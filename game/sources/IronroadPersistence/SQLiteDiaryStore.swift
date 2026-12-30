@@ -536,7 +536,13 @@ private func isAnotherPlayers(_ outingID: String, than user: UserID, in db: Data
 /// always sent the last 30 days when there was no workout yet, so an outing
 /// that was recent when it arrived still counts. Deleted workouts hold the
 /// line where it was, or deleting the first one would take ticks away.
+///
+/// Nor does one from before the day its player joined. One that came before that
+/// rule did still counts, because it may have ticked something already.
 private func readStoredOutings(in db: Database, for user: UserID) throws -> [DiaryOutingEvidence] {
+    /// 30 December 2026.
+    let joiningDayRuleBegan = 1_798_588_800.0
+    let countsFrom = try trainingCountsFrom(in: db, for: user)?.timeIntervalSince1970 ?? 0
     // The copy carries an ID of its own, so it is known by its times. A
     // recording of the same run that still stands in the Log keeps the tick.
     let deleted = try healthActivityTimes(deleted: true, in: db, for: user)
@@ -550,6 +556,7 @@ private func readStoredOutings(in db: Database, for user: UserID) throws -> [Dia
           AND (ended_at >= recorded_at - 31 * 86400
                -- A minute, because the phone's copy of a time drops the fraction.
                OR ended_at >= (SELECT MIN(log.ended_at) FROM workout_log log WHERE log.user_id = outing.user_id) - 60)
+          AND (ended_at >= ? OR recorded_at < ?)
           AND NOT EXISTS (SELECT 1 FROM activity_record record
                           WHERE record.user_id = outing.user_id
                             AND record.record_id = '\(ActivityAwards.healthRecordID(workoutUUID: ""))' || outing.outing_id
@@ -557,7 +564,7 @@ private func readStoredOutings(in db: Database, for user: UserID) throws -> [Dia
           AND NOT EXISTS (SELECT 1 FROM workout_log award
                           WHERE award.user_id = outing.user_id AND award.deleted_at IS NOT NULL
                             AND award.workout_id = '\(DerivedAwardConstants.awardIDPrefix)' || outing.outing_id)
-        """, arguments: [user.rawValue]).compactMap { row in
+        """, arguments: [user.rawValue, countsFrom, joiningDayRuleBegan]).compactMap { row in
         guard let kind = DiaryOutingKind(rawValue: row["kind"]) else { return nil }
         let startedAt: Double = row["started_at"]
         let endedAt: Double = row["ended_at"]

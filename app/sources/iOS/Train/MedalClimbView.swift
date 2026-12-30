@@ -13,8 +13,14 @@ struct MedalClimbView: View {
     let figuresFoot: CGFloat
     let ended: () -> Void
 
-    @State private var art: MedalClimbArt?
+    @State private var art: (subject: Subject, pictures: MedalClimbArt)?
     @Environment(\.ownBody) private var ownBody
+    @Environment(\.wardrobeScope) private var scope
+
+    private struct Subject: Equatable {
+        let scope: String?
+        let body: OwnBody?
+    }
     @State private var started: Date?
     @State private var isOver: Bool
     @Environment(\.workoutMoment) private var moment
@@ -32,16 +38,20 @@ struct MedalClimbView: View {
     }
 
     var body: some View {
+        let subject = Subject(scope: scope, body: ownBody)
         GeometryReader { proxy in
             let page = proxy.frame(in: .global)
             let place = MedalClimbPlace(picture: picture?.offsetBy(dx: -page.minX, dy: -page.minY)
                 ?? CGRect(x: 0, y: 0, width: page.width, height: 318), figuresFoot: figuresFoot - page.minY, displayScale: displayScale)
-            TimelineView(.animation(paused: isOver || moment != nil)) { timeline in
-                if let art {
-                    let frame = climb.frame(at: isOver ? climb.seconds : moment ?? started.map(timeline.date.timeIntervalSince) ?? 0)
-                    ZStack(alignment: .topLeading) {
-                        MedalClimbScene(frame: frame, art: art, medal: climb.win.medal, kind: kind, place: place)
-                        if let prize = frame.prize { words(frame, prize, place) }
+            WardrobeFigures(poses: MedalClimbArt.poses) { dressed in
+                TimelineView(.animation(paused: isOver || moment != nil)) { timeline in
+                    if let art, art.subject.scope == subject.scope {
+                        let frame = climb.frame(at: isOver ? climb.seconds : moment ?? started.map(timeline.date.timeIntervalSince) ?? 0)
+                        ZStack(alignment: .topLeading) {
+                            let pictures = art.subject.body == subject.body ? art.pictures.wearing(dressed) : art.pictures
+                            MedalClimbScene(frame: frame, art: pictures, medal: climb.win.medal, kind: kind, place: place)
+                            if let prize = frame.prize { words(frame, prize, place) }
+                        }
                     }
                 }
             }
@@ -50,7 +60,13 @@ struct MedalClimbView: View {
         .contentShape(Rectangle())
         .onTapGesture(perform: finish)
         .allowsHitTesting(!isOver)
-        .task { await play() }
+        .task(id: subject) {
+            let pictures = await MedalClimbArt.load(subject.body)
+            if !Task.isCancelled { art = (subject, pictures) }
+        }
+        .task(id: art != nil) {
+            if art != nil { await play() }
+        }
         .accessibilityIdentifier("train.medal.climb")
     }
 
@@ -62,7 +78,6 @@ struct MedalClimbView: View {
 
     private func play() async {
         // Its clock starts once there is something to see, or the run in would be missed.
-        art = await MedalClimbArt.load(ownBody)
         guard moment == nil, !isOver, !Task.isCancelled else { return }
         // Left part way through and come back to: it never begins again.
         guard started == nil else { return finish() }
@@ -171,6 +186,12 @@ struct MedalClimbPlace: Equatable {
 private struct MedalClimbArt: Sendable {
     private let pictures: [String: UIImage]
     let standing: FigureArt, stride: FigureArt
+
+    static let poses = ["TrainRunPaused", "TrainRunStride"]
+
+    func wearing(_ dressed: [String: FigureArt]) -> MedalClimbArt {
+        MedalClimbArt(pictures: pictures, standing: dressed["TrainRunPaused"] ?? standing, stride: dressed["TrainRunStride"] ?? stride)
+    }
 
     static func load(_ body: OwnBody?) async -> MedalClimbArt {
         let names = ["TrainRunFar", "TrainRunGround", "TrainRunFireworks", "TrainMedalSteps"]
@@ -285,7 +306,7 @@ private struct MedalClimbScene: View {
             var beside = context
             beside.translateBy(x: isTurned ? left + width : left, y: 0)
             beside.scaleBy(x: isTurned ? -1 : 1, y: 1)
-            beside.draw(art[name], in: CGRect(x: 0, y: top, width: width, height: height))
+            beside.draw(art[name].interpolation(.high), in: CGRect(x: 0, y: top, width: width, height: height))
             left += width
         }
     }

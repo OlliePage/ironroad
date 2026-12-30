@@ -90,9 +90,27 @@ public struct SQLiteAccountStore: Sendable {
 /// bonus on top: they were not playing when the bonus was running. The owner
 /// was, long before they had an account.
 func endedBeforeJoining(_ date: Date, in db: Database, for user: UserID) throws -> Bool {
-    guard user != .owner, try db.tableExists("account") else { return false }
+    try joinedAt(in: db, for: user).map { date < $0 } ?? false
+}
+
+/// Nil for the owner, whose history is older than their account.
+func joinedAt(in db: Database, for user: UserID) throws -> Date? {
+    guard user != .owner, try db.tableExists("account") else { return nil }
     return try Double.fetchOne(db, sql: "SELECT joined_at FROM account WHERE user_id = ?", arguments: [user.rawValue])
-        .map { date.timeIntervalSince1970 < $0 } ?? false
+        .map(Date.init(timeIntervalSince1970:))
+}
+
+/// Everybody starts at level 1: only training from the day they joined counts
+/// (Ollie, 29 December 2026). The whole day does, so that a run in the morning
+/// is not lost by signing in at night. The day is UTC's, as fading's days are.
+func trainingCountsFrom(in db: Database, for user: UserID) throws -> Date? {
+    try joinedAt(in: db, for: user).map {
+        Date(timeIntervalSince1970: ($0.timeIntervalSince1970 / 86_400).rounded(.down) * 86_400)
+    }
+}
+
+func isFromBeforeJoiningDay(_ date: Date, in db: Database, for user: UserID) throws -> Bool {
+    try trainingCountsFrom(in: db, for: user).map { date < $0 } ?? false
 }
 
 /// v86. It puts nobody in the tables, the owner included: see `prepareOwner`.

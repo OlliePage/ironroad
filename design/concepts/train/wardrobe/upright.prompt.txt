@@ -1,0 +1,5 @@
+origin: generated
+tool: OpenAI ImageGen
+date: 2026-12-30
+subject: Training motion source, upright
+prompt: Draw the same FOUR fantasy athlete torsos side by side 2 by 2. Same faces and garments, integrated shoulders and realistic short neck with smooth contours, crisp sophisticated hand painted style. One crucial CHANGE to all four: STAND PERFECTLY VERTICALLY UPRIGHT facing right instead of leaning forwards. Side profile standing straight to walk or run, gaze dead level horizontally right, head centred above shoulders above hips, strong posture like a standing soldier. Exactly side on. Head + torso cut off at belt. Only include shoulder deltoids as in reference, no further arms, no legs, no pedestal. All four roughly equal height. Keep separated by transparent space. Clear true transparent backdrop behind everything. No words, no props.

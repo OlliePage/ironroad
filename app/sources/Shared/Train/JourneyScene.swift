@@ -26,27 +26,34 @@ extension JourneyKit.Figure {
 /// The road's pictures, cut up and unpacked before anything moves.
 struct JourneyArt: Sendable {
     fileprivate let kit: JourneyKit, body: OwnBody?
+    fileprivate let scope: String?, wardrobe: UUID?
     fileprivate let far: UIImage, ground: UIImage, stone: UIImage
-    fileprivate let stride: FigureArt, fireworks: [UIImage]
+    fileprivate let rook: FigureArt?
+    fileprivate let stride: FigureArt
+    fileprivate let fallbackStride: FigureArt?
+    let fireworks: [UIImage]
     fileprivate let coins: [Medal: UIImage]
-    /// Somebody standing, above and below the waist. A boat at rest is the last of its strokes, and a bicycle whichever turn it stopped at.
-    fileprivate let standing: (body: UIImage, legs: UIImage, margin: CGFloat)?
+    fileprivate let standing: FigureArt?
+    fileprivate let fallbackStanding: FigureArt?
 
-    /// Art pixels from the top of the figure to the waist.
-    fileprivate static let waist = 27.0
-
-    fileprivate static func load(_ kit: JourneyKit, of body: OwnBody?) async -> JourneyArt {
-        await Task.detached(priority: .userInitiated) {
-            let paused = kit.figure.isOnFoot ? OwnBodyArt.shipped.figure("TrainRunPaused", of: body) : nil
-            return JourneyArt(kit: kit, body: body, far: picture("TrainRunFar"), ground: picture(kit.ground == .river ? "TrainRowRiver" : "TrainRunGround"), stone: picture("TrainRunStone"),
-                              stride: OwnBodyArt.shipped.figure(kit.figure.strip, of: body),
+    fileprivate static func load(_ kit: JourneyKit, of body: OwnBody?, scope: String?, ready: WardrobeReady?) async -> JourneyArt {
+        let paused = kit.figure.isOnFoot ? await ready?.figure("TrainRunPaused", using: .shipped) : nil
+        let stride = await ready?.figure(kit.figure.strip, using: .shipped)
+        let fullyDressed = stride != nil && (!kit.figure.isOnFoot || paused != nil)
+        return await Task.detached(priority: .userInitiated) {
+            let standing = kit.figure.isOnFoot
+                ? (fullyDressed ? paused : nil) ?? OwnBodyArt.shipped.figure("TrainRunPaused", of: body) : nil
+            let strideArt = (fullyDressed ? stride : nil) ?? OwnBodyArt.shipped.figure(kit.figure.strip, of: body)
+            return JourneyArt(kit: kit, body: body, scope: scope, wardrobe: ready?.id,
+                              far: picture("TrainRunFar"), ground: picture(kit.ground == .river ? "TrainRowRiver" : "TrainRunGround"), stone: picture("TrainRunStone"),
+                              rook: kit.figure == .boat ? OwnBodyArt.shipped.figure(kit.figure.strip, of: nil) : nil,
+                              stride: strideArt,
+                              fallbackStride: scope == nil ? nil : OwnBodyArt.shipped.figure(kit.figure.strip, of: nil),
                               fireworks: strip("TrainRunFireworks", of: JourneyFrame.bursts.drawings),
                               coins: Dictionary(uniqueKeysWithValues: Medal.allCases.map { ($0, picture($0.coin)) }),
-                              standing: paused.map {
-                                  let whole = $0.drawings[0], waist = waist + $0.margin
-                                  return (cut(whole, CGRect(x: 0, y: 0, width: whole.size.width, height: waist)),
-                                          cut(whole, CGRect(x: 0, y: waist, width: whole.size.width, height: whole.size.height - waist)), $0.margin)
-                              })
+                              standing: standing,
+                              fallbackStanding: scope != nil && kit.figure.isOnFoot
+                                  ? OwnBodyArt.shipped.figure("TrainRunPaused", of: nil) : nil)
         }.value
     }
 
@@ -63,23 +70,36 @@ struct JourneyArt: Sendable {
         return (0..<count).map { cut(row, CGRect(x: CGFloat($0) * width, y: 0, width: width, height: row.size.height)) }
     }
 
-    private static func cut(_ image: UIImage, _ box: CGRect) -> UIImage { image.cgImage?.cropping(to: box).map { UIImage(cgImage: $0) } ?? UIImage() }
+    private static func cut(_ image: UIImage, _ box: CGRect) -> UIImage {
+        let pixels = box.applying(CGAffineTransform(scaleX: image.scale, y: image.scale))
+        return image.cgImage?.cropping(to: pixels).map { UIImage(cgImage: $0, scale: image.scale, orientation: .up) } ?? UIImage()
+    }
 }
 
 private struct JourneyArtLoader: ViewModifier {
     @Binding var art: JourneyArt?
     let kit: JourneyKit?
     @Environment(\.ownBody) private var ownBody
+    @Environment(\.wardrobeScope) private var scope
+    @Environment(\.wardrobeReady) private var ready
 
     private struct Subject: Equatable {
         let kit: JourneyKit?
         let body: OwnBody?
+        let scope: String?
+        let ready: UUID?
     }
 
     func body(content: Content) -> some View {
-        content.task(id: Subject(kit: kit, body: ownBody)) {
-            guard let kit, art?.kit != kit || art?.body != ownBody else { return }
-            let drawn = await JourneyArt.load(kit, of: ownBody)
+        let available: WardrobeReady? = kit.flatMap { kit in
+            let poses = kit.figure.isOnFoot ? [kit.figure.strip, "TrainRunPaused"] : [kit.figure.strip]
+            return ready.flatMap { $0.includesAll(poses) ? $0 : nil }
+        }
+        let subject = Subject(kit: kit, body: ownBody, scope: scope, ready: available?.id)
+        content.task(id: subject) {
+            guard let kit = subject.kit, art?.kit != kit || art?.body != subject.body ||
+                    art?.scope != subject.scope || art?.wardrobe != subject.ready else { return }
+            let drawn = await JourneyArt.load(kit, of: subject.body, scope: subject.scope, ready: available)
             if !Task.isCancelled { art = drawn }
         }
     }
@@ -97,15 +117,18 @@ struct JourneyScene: View {
     let instant: RaceInstant
     var kit = JourneyKit.running
     let art: JourneyArt
-    /// Any clock that runs, for those who stand and breathe.
-    let second: Double
     /// Your own turns of the pedals, from a machine that counts them.
     var turns: Double?
     /// Too small for a word: the road in the corner of an iPad's map.
     var isBare = false
     /// At the top right, where something else stands: the map in the corner of an iPad. What is written keeps clear of it, and so does everybody.
     var corner = CGSize.zero
+    /// The whole of a Watch's screen.
+    var fillsWrist = false
     @Environment(\.displayScale) private var displayScale
+    @Environment(\.wardrobeScope) private var scope
+
+    private var stride: FigureArt? { scope == art.scope ? art.stride : art.fallbackStride }
 
     static let ghostName = Color(hex: 0xCFE0EE)
     /// As TRAIN's quiet buttons are edged on iPhone. The Watch draws this road too.
@@ -113,7 +136,7 @@ struct JourneyScene: View {
 
     var body: some View {
         Canvas { context, size in
-            let frame = JourneyFrame(instant, kit: kit, yourCycles: turns, width: size.width, height: size.height, covered: corner.width)
+            let frame = JourneyFrame(instant, kit: kit, yourCycles: turns, width: size.width, height: size.height, covered: corner.width, fillsWrist: fillsWrist)
             context.clip(to: Path(CGRect(origin: .zero, size: size)))
             scenery(frame, size, context)
             for stone in frame.stones { draw(stone, frame, size, context) }
@@ -123,6 +146,7 @@ struct JourneyScene: View {
                              in: whole(CGRect(x: burst.middle - side / 2, y: size.height - 140 * frame.scale, width: side, height: side)))
             }
             if frame.dusk > 0 { context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(hex: 0x182041).opacity(0.6 * frame.dusk))) }
+            let lanes = riverLanes(frame)
             for runner in frame.ghosts {
                 var ghost = context
                 // Whoever you run with is pale blue, medal or none.
@@ -130,18 +154,48 @@ struct JourneyScene: View {
                 ghost.opacity = metal == nil ? 0.55 : 0.74
                 ghost.addFilter(.colorMatrix(metal?.tint ?? .ghost))
                 // Out of step in this too.
-                draw(runner.pose, middle: runner.middle, top: runner.top, breath: second + 1.1, frame, size, ghost)
+                if let lanes {
+                    let rect = lanes.ghost(at: runner.middle, above: runner.top - kit.figure.top.ghost)
+                    skiff(stride, pose: runner.pose, rect: rect, ghost)
+                    continue
+                }
+                draw(runner.pose, middle: runner.middle, top: runner.top, frame, size, ghost)
             }
             for grain in frame.dust {
                 let box = CGRect(x: frame.middle + grain.x * frame.scale, y: size.height - (20.5 + grain.y) * frame.scale,
                                  width: grain.size * frame.scale, height: grain.size * frame.scale)
                 context.fill(Path(whole(box)), with: .color(Color(hex: 0xD9C79C).opacity(grain.opacity)))
             }
-            draw(frame.you, middle: frame.yourMiddle, top: frame.yourTop, breath: second, frame, size, context)
+            if let lanes, let rival = instant.rival {
+                let cycles = rival.metres / kit.metresPerCycle + 0.35
+                let pose: JourneyFrame.Pose = rival.isStanding || instant.dusk > 0 ? .standing : .stride(kit.drawing(cycles))
+                skiff(art.rook, pose: pose, rect: lanes.rook, isRook: true, context)
+                skiff(stride, pose: frame.you, rect: lanes.player, context)
+            } else {
+                draw(frame.you, middle: frame.yourMiddle, top: frame.yourTop, frame, size, context)
+            }
             // The wrist has a badge of its own size (`WatchRunBadge`).
             if !frame.isOnWrist, !isBare { words(frame, size, context) }
         }
         .accessibilityIdentifier("train.run.road")
+    }
+
+    /// Keep all three waterlines distinct even as the bows draw level.
+    private func riverLanes(_ frame: JourneyFrame) -> RowingLanes? {
+        guard kit.figure == .boat, let rival = instant.rival else { return nil }
+        return RowingLanes(frame, rival: rival, covered: corner.width)
+    }
+
+    private func skiff(_ art: FigureArt?, pose: JourneyFrame.Pose, rect: CGRect, isRook: Bool = false, _ context: GraphicsContext) {
+        guard let art else { return }
+        let index: Int
+        switch pose {
+        case .standing: index = 4
+        case .stride(let drawing): index = drawing
+        }
+        var boat = context
+        if isRook { boat.addFilter(.colorMatrix(.rook)) }
+        boat.draw(art.image(index), in: whole(art.box(rect)))
     }
 
     // MARK: - The road
@@ -150,10 +204,11 @@ struct JourneyScene: View {
         // A road taller than the hills has sky above them.
         context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(hex: 0x2B2B45)))
         func row(_ image: UIImage, _ length: Double, _ height: Double, top: Double, gone: Double, scale: Double) {
+            let picture = context.resolve(Image(uiImage: image).interpolation(.high))
             var left = -gone * scale + (size.width - length * scale) / 2
             while left > 0 { left -= length * scale }
             while left < size.width {
-                context.draw(pixels(image), in: whole(CGRect(x: left, y: size.height - top, width: length * scale, height: height * scale)))
+                context.draw(picture, in: whole(CGRect(x: left, y: size.height - top, width: length * scale, height: height * scale)))
                 left += length * scale
             }
         }
@@ -165,7 +220,11 @@ struct JourneyScene: View {
             context.fill(Path(blend), with: .linearGradient(Gradient(colors: [Color(hex: 0x2B2B45), Color(hex: 0x2B2B45).opacity(0)]),
                                                             startPoint: CGPoint(x: 0, y: edge), endPoint: CGPoint(x: 0, y: blend.maxY)))
         }
-        row(art.ground, JourneyFrame.groundLength, kit.ground.height, top: kit.ground.top * frame.scale, gone: frame.ground, scale: frame.scale)
+        // Raise the bank as the third boat comes in so the ghost still sits on water.
+        let arrival = instant.rival.map { min(1, max(0, $0.joinedFor / 1.5)) } ?? 0
+        let riverHeight = 1 + (frame.isOnWrist ? 0 : 0.24 * arrival)
+        row(art.ground, JourneyFrame.groundLength, kit.ground.height * riverHeight, top: kit.ground.top * riverHeight * frame.scale,
+            gone: frame.ground, scale: frame.scale)
         let shade = CGRect(x: 0, y: 0, width: size.width, height: size.height * 0.35)
         context.fill(Path(shade), with: .linearGradient(
             Gradient(colors: [IronroadStyle.background.opacity(0.8), IronroadStyle.background.opacity(0)]),
@@ -179,7 +238,7 @@ struct JourneyScene: View {
         // Its foot is at the ghost's feet, and its top clear of the switch. On the wrist it is in the grass, and beside a river on the far bank.
         let foot = (frame.isOnWrist || kit.ground == .river ? kit.ground.stoneFoot : 21.5) * frame.scale
         let box = whole(CGRect(x: stone.middle - width / 2, y: size.height - foot - height, width: width, height: height))
-        context.draw(pixels(art.stone), in: box)
+        context.draw(Image(uiImage: art.stone).interpolation(.high), in: box)
         let level = Text(verbatim: "\(stone.level)").font(IronroadStyle.gameFont(size: isSmall ? 16 : 21 * pixel))
         let place = CGPoint(x: box.midX, y: box.minY + (isSmall ? 16.5 : 23 * pixel)), shadow: CGFloat = isSmall ? 1 : 2
         context.draw(level.foregroundStyle(.black), at: CGPoint(x: place.x + shadow, y: place.y + shadow))
@@ -191,18 +250,30 @@ struct JourneyScene: View {
     }
 
     /// `top` is art pixels up from the bottom of the road.
-    private func draw(_ pose: JourneyFrame.Pose, middle: Double, top: Double, breath: Double, _ frame: JourneyFrame, _ size: CGSize,
+    private func draw(_ pose: JourneyFrame.Pose, middle: Double, top: Double, _ frame: JourneyFrame, _ size: CGSize,
                       _ context: GraphicsContext) {
         let scale = frame.scale, figure = kit.figure.size
         let box = whole(CGRect(x: middle - figure.width * scale / 2, y: size.height - top * scale, width: figure.width * scale, height: figure.height * scale))
+        if kit.figure == .boat {
+            skiff(stride, pose: pose, rect: box, context)
+            return
+        }
+        // Keep the shadow on the road through the airborne part of the stride.
+        // Tyres meet the road 3⅓ units above the frame edge, soles one (two at rest).
+        let riding = kit.figure == .bicycle
+        let inset: CGFloat = riding ? 10.0 / 3 : (pose == .standing ? 2 : 1)
+        let radius = (riding ? 24 : 14) * scale
+        let shadow = CGRect(x: box.midX - radius, y: box.maxY - (inset + 1.45) * scale, width: 2 * radius, height: 2.9 * scale)
+        context.fill(Path(ellipseIn: shadow), with: .color(Color(hex: 0x241C17).opacity(0.36)))
         switch pose {
-        case .stride(let drawing): context.draw(art.stride.image(drawing), in: art.stride.box(box))
+        case .stride(let drawing):
+            if let stride { context.draw(stride.image(drawing), in: stride.box(box)) }
         case .standing:
-            guard let standing = art.standing else { return context.draw(art.stride.image(art.stride.drawings.count - 1), in: art.stride.box(box)) }
-            // Breathing: the shoulders settle by one pixel and rise again.
-            let settles = breath.truncatingRemainder(dividingBy: 2.6) > 1.4 ? scale : 0, waist = JourneyArt.waist * scale, edge = standing.margin * scale
-            context.draw(pixels(standing.legs), in: CGRect(x: box.minX - edge, y: box.minY + waist, width: box.width + 2 * edge, height: box.height - waist))
-            context.draw(pixels(standing.body), in: CGRect(x: box.minX - edge, y: box.minY + settles - edge, width: box.width + 2 * edge, height: waist + edge))
+            guard let standing = scope == art.scope ? art.standing : art.fallbackStanding else {
+                if let stride { context.draw(stride.image(stride.drawings.count - 1), in: stride.box(box)) }
+                return
+            }
+            context.draw(standing.image(0), in: standing.box(box))
         }
     }
 
@@ -246,15 +317,38 @@ struct JourneyScene: View {
         let colour = instant.gap.rounded() < 0 ? IronroadStyle.lagging : IronroadStyle.progress
         let front = (instant.inFrontFor ?? instant.behindFor).map(FrontWords.init), isPast = instant.inFrontFor != nil
         var taken: [CGRect] = []
+        let lanes = riverLanes(frame)
+        // TrainRunViewSwitch has three 46-point buttons in the upper trailing corner.
+        func labelEnd(at top: CGFloat) -> CGFloat {
+            if lanes != nil, !frame.isOnWrist, size.width < 700, top < 112 { return min(size.width - 156, end(size, at: top)) }
+            return end(size, at: top)
+        }
+        if let rival = instant.rival, let lanes, front == nil {
+            let joined = rival.joinedFor < RowRivalInstant.momentSeconds
+            let distance = RaceWords.distance(abs(rival.gap), .rowing)
+            let direction = rival.gap < 0 ? "ahead" : "behind"
+            let gap = abs(rival.gap) < 0.5 ? "level" : "\(distance) \(direction)"
+            let words = joined ? "\(RowRivalInstant.name) joined!" : "\(RowRivalInstant.name)  \(gap)"
+            let ink = joined ? IronroadStyle.figure : rival.gap < 0 ? IronroadStyle.lagging : IronroadStyle.progress
+            let text = context.resolve(Text(verbatim: words).font(IronroadStyle.gameFont(size: sizes.text)).foregroundStyle(ink))
+            let measured = text.measure(in: CGSize(width: size.width - 32, height: 60))
+            let width = measured.width + sizes.inset.width * 2
+            let top = max(8, lanes.rook.minY - measured.height - 3)
+            let left = min(max(8, lanes.rook.midX - width / 2), labelEnd(at: top) - width - 8)
+            let box = whole(CGRect(x: left, y: top, width: width, height: measured.height + sizes.taller))
+            context.fill(Path(roundedRect: box, cornerRadius: sizes.corner), with: .color(IronroadStyle.background.opacity(0.87)))
+            context.draw(text, at: CGPoint(x: box.midX, y: box.midY))
+            taken.append(box)
+        }
         // Not while "You are past it" is up, for they share the place.
         if let name = instant.name, front == nil, let runner = frame.ghosts.last(where: \.ghost.isMain) {
             let gap = IronroadStyle.numberText(RaceWords.gap(instant.gap), size: sizes.text).foregroundStyle(colour)
             let badge = context.resolve(Text("\(Text(verbatim: name).foregroundStyle(Self.ghostName)) \(gap)").font(IronroadStyle.gameFont(size: sizes.text)))
             let medal = runner.ghost.medal, mark = medal == nil ? 0 : sizes.small + 6
             let room = badge.measure(in: CGSize(width: size.width - 32 - mark, height: 60))
-            let top: CGFloat = size.height - CGFloat(kit.figure.top.ghost * frame.scale) - (kit.figure.isOnFoot ? sizes.name : sizes.name - 6)
+            let top = (lanes?.ghost(at: runner.middle, above: 0).minY ?? (size.height - kit.figure.top.ghost * frame.scale)) - (kit.figure.isOnFoot ? sizes.name : sizes.name - 6)
             let width = room.width + 2 * sizes.inset.width + mark
-            let left = min(max(runner.middle + head - width / 2, 8), end(size, at: top) - 8 - width)
+            let left = min(max(runner.middle + head - width / 2, 8), labelEnd(at: top) - 8 - width)
             let box = whole(CGRect(x: left, y: top, width: width, height: room.height + sizes.taller))
             context.fill(Path(roundedRect: box, cornerRadius: sizes.corner), with: .color(IronroadStyle.background.opacity(0.77)))
             if let medal { draw(medal, sizes.small, at: CGPoint(x: box.minX + sizes.inset.width + sizes.small / 2, y: box.midY), context) }
@@ -265,7 +359,7 @@ struct JourneyScene: View {
         let over = kit.figure == .boat ? sizes.over - 4 : sizes.over
         for runner in frame.ghosts where !runner.ghost.isMain {
             guard let medal = runner.ghost.medal else { continue }
-            let top = size.height - CGFloat(runner.top * frame.scale) - over
+            let top = (lanes?.ghost(at: runner.middle, above: runner.top - kit.figure.top.ghost).minY ?? (size.height - runner.top * frame.scale)) - over
             let above = CGRect(x: CGFloat(runner.middle + head) - sizes.coin / 2, y: top, width: sizes.coin, height: sizes.coin)
             let place = MedalCoinPlace.clear(above, of: taken)
             taken.append(place)
@@ -347,7 +441,9 @@ struct JourneyScene: View {
         small.addFilter(.colorMatrix(.ghost))
         // The head and the shoulders.
         let picture = kit.figure.size, corner = kit.figure.bust
-        small.draw(art.stride.image(0), in: art.stride.box(CGRect(x: figure.minX - corner.x, y: figure.minY - corner.y, width: picture.width, height: picture.height)))
+        if let stride {
+            small.draw(stride.image(0), in: stride.box(CGRect(x: figure.minX - corner.x, y: figure.minY - corner.y, width: picture.width, height: picture.height)))
+        }
 
         let left = isBehind ? figure.maxX + 6 : figure.minX - 6 - text, wordsTop = middle - (first.height + second.height) / 2
         func at(_ part: CGSize) -> CGFloat { isBehind ? left : left + text - part.width }
@@ -355,7 +451,7 @@ struct JourneyScene: View {
         context.draw(gap, in: CGRect(origin: CGPoint(x: at(second), y: wordsTop + first.height), size: second))
     }
 
-    private func pixels(_ image: UIImage) -> Image { Image(uiImage: image).interpolation(.none) }
+    private func pixels(_ image: UIImage) -> Image { Image(uiImage: image).interpolation(image.scale > 1 ? .high : .none) }
 
     /// On the screen's own pixels, or the art would blur as it moves.
     private func whole(_ box: CGRect) -> CGRect {
@@ -365,6 +461,15 @@ struct JourneyScene: View {
 }
 
 extension ColorMatrix {
+    /// A silhouette in the stock skiff. Rook never copies the traveller’s outfit.
+    static let rook: ColorMatrix = {
+        var ink = ColorMatrix()
+        (ink.r1, ink.r2, ink.r3) = (0.13, 0, 0.55)
+        (ink.g1, ink.g2, ink.g3) = (0, 0.06, 0.45)
+        (ink.b1, ink.b2, ink.b3) = (0, 0.15, 0.7)
+        return ink
+    }()
+
     /// The pale blue of a ghost that has no medal.
     static let ghost = lit(red: 1.755, green: 1.86, blue: 1.946)
 }
@@ -390,7 +495,7 @@ struct TrainRunRoad: View {
                     let now = still ?? timeline.date
                     ZStack(alignment: .topLeading) {
                         JourneyScene(instant: race.instant(atRaceSeconds: clock.raceSeconds(at: now)), kit: race.kit, art: art,
-                                     second: now.timeIntervalSinceReferenceDate, turns: turns?.count(at: now), corner: corner)
+                                     turns: turns?.count(at: now), corner: corner)
                         if let held = clock.pausedFor(at: now) {
                             Text(verbatim: RunCopy.paused(WorkoutLogCopy.clock(held)))
                                 .font(IronroadStyle.gameFont(size: isWide ? 56 : 34)).foregroundStyle(IronroadStyle.figure)
@@ -406,3 +511,67 @@ struct TrainRunRoad: View {
     }
 }
 #endif
+
+/// One continuous sunrise for the rest clock on both platforms. Keeping a
+/// single landscape avoids decoding nine full-resolution copies on Watch.
+struct RestValley: View {
+    let road: String
+    let light: Double
+
+    var body: some View {
+        let daylight = min(1, max(0, light))
+        Image(road + "Valley").resizable().interpolation(.high)
+            .colorMultiply(RestPortrait.sunlight(daylight))
+            .overlay {
+                if daylight < 0.5 {
+                    ZStack {
+                        LinearGradient(colors: [Color(red: 0.045, green: 0.075, blue: 0.16), .clear],
+                                       startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.5))
+                        Canvas { context, size in
+                            // Fixed positions keep stars still when the clock ticks.
+                            for index in 1...86 {
+                                let x = CGFloat(index * 83 % 173) / 173
+                                let y = CGFloat(index * index * 47 % 199) / 199
+                                guard x < 0.7 || y < 0.5 else { continue }
+                                let diameter = size.height * (index.isMultiple(of: 9) ? 0.003 : 0.0016)
+                                let rect = CGRect(x: size.width * x, y: size.height * y * 0.17,
+                                                  width: diameter, height: diameter)
+                                context.fill(Path(ellipseIn: rect), with: .color(.white.opacity(0.65)))
+                            }
+                        }
+                    }
+                    .opacity(1 - 2 * daylight)
+                }
+            }
+    }
+}
+
+/// Presentation only. Positions follow the measured gap and compress near the
+/// screen edges. A paused or finished row stays where the two boats stopped.
+private struct RowingLanes {
+    let player: CGRect
+    let rook: CGRect
+    let scale: CGFloat
+
+    init(_ frame: JourneyFrame, rival: RowRivalInstant, covered: CGFloat) {
+        let width = max(1, frame.size.width - covered)
+        let height = frame.size.height
+        let step = min(frame.scale * (frame.fillsWrist ? 0.72 : 1), width / 193, height / 141)
+        let gap = rival.gap
+        let lead = min(1, abs(gap) / 5)
+        let offset = min(width * 0.215, 86 * step) * (gap < 0 ? -lead : lead)
+        let middle = width / 2
+        let lift = frame.fillsWrist ? 8.0 : 0.0
+        let y = height - (65 + lift) * step
+        let surge = frame.yourMiddle - frame.middle - (frame.fillsWrist ? 6 : 5.5 * frame.scale)
+        scale = step
+        player = CGRect(x: middle + offset - 60 * step + surge, y: y, width: 120 * step, height: 64 * step)
+        let arriving = max(0, 1 - rival.joinedFor / 1.5)
+        rook = CGRect(x: middle - offset - 55 * step - width * arriving * arriving,
+                      y: y - 23 * step, width: 110 * step, height: 64 * step * 11 / 12)
+    }
+
+    func ghost(at x: CGFloat, above: CGFloat) -> CGRect {
+        CGRect(x: x - 47 * scale, y: rook.minY - (19 + above) * scale, width: 94 * scale, height: 94 * scale * 64 / 120)
+    }
+}

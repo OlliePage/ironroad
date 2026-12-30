@@ -1194,6 +1194,22 @@ Local database copies contain private workout history. Keep them only on
 encrypted storage with mode `0600`; never upload a plaintext copy to a ticket,
 chat, source control or generic cloud drive.
 
+### The same without a copy on the Mac (on trial at the next release)
+
+`tools/scripts/rehearse_on_fly.py` does this rehearsal on Fly and brings back counts,
+yes or no, and never the data. It has been tested on
+made-up data only. On 29 December 2026 Ollie said yes to trying it at the next server
+release: whoever releases runs it beside the ordinary one, and compares the two
+answers. The ordinary one still decides, and its `predeploy` gives the
+deploy command:
+
+```sh
+python3 tools/scripts/rehearse_on_fly.py all --label v<N> --preapprove-rehearsal
+```
+
+Write down how it went in
+[2026-12-29-rehearsal-without-a-copy.md](2026-12-29-rehearsal-without-a-copy.md).
+
 ### When a server crashes in the boot check ("Signal 4")
 
 `bootcheck` stops at once when a server's log reports a crash, and names it. On an

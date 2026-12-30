@@ -39,7 +39,7 @@ final class IronroadJourneyTests: XCTestCase {
         // The code's field alone: no choice of server, no address and no keys.
         bring("phone.settings.setup-code", on: Self.connection)
         check(!element("phone.settings.server-url").exists && !element("phone.settings.keys-disclosure").exists
-              && !app.segmentedControls["phone.settings.world"].exists, "The developer's settings are open")
+              && !element("phone.settings.world").exists, "The developer's settings are open")
 
         // The welcome was that once.
         open()
@@ -91,7 +91,7 @@ final class IronroadJourneyTests: XCTestCase {
         see("phone.settings.sign-in")
         check(!element("phone.settings.server-url").exists && !element("phone.settings.keys-disclosure").exists
               && !element("phone.settings.setup-code").exists
-              && !app.segmentedControls["phone.settings.world"].exists, "The developer's settings are open")
+              && !element("phone.settings.world").exists, "The developer's settings are open")
         tap("phone.settings.developer-disclosure")
         bring("phone.settings.setup-code", on: Self.connection)
         // The keyboard covers the page and moves neither its panel nor the tabs.
@@ -113,11 +113,9 @@ final class IronroadJourneyTests: XCTestCase {
         bring("phone.settings.server-url", on: Self.connection)
         // Just above it, and the page has come up from the code below them both.
         bring("phone.settings.world", on: Self.connection)
-        let world = app.segmentedControls["phone.settings.world"].firstMatch
-        check(world.exists, "There is no choice of world")
-        if !isLost { world.buttons["Dev"].tap() }
+        if !isLost { app.buttons["Dev"].firstMatch.tap() }
         read("phone.settings.server-url", "== 'https://ironroad-dev.fly.dev'", of: "value")
-        if !isLost { world.buttons["Prod"].tap() }
+        if !isLost { app.buttons["Prod"].firstMatch.tap() }
         read("phone.settings.server-url", "== 'https://ironroad.fly.dev'", of: "value")
         // The first sign-in waits to be let in and the second plays.
         bring("phone.settings.sign-in", on: Self.connection, isAbove: true)
@@ -214,24 +212,28 @@ final class IronroadJourneyTests: XCTestCase {
         see("train.finish.save")
         let shown = try XCTUnwrap(Int(settled("train.finish.total").filter(\.isNumber)))
         tap("train.finish.save")
-        // It pours where the finish stood, to what was shown before. A tap goes to its end.
+        // Let the skills and level banners finish before comparing with the saved estimate.
         read("train.finish.caption", "== 'XP'", 40)
         XCTAssertFalse(app.buttons["Close"].exists, "The result covered its own finish")
         photograph("practice-pour")
-        tap("train.finish.total")
-        seeEither("train.finish.chest", "train.finish.done")
+        let endings = NSPredicate(format: "identifier IN {'train.finish.chest', 'train.finish.done'}")
+        let next = app.buttons.matching(endings).firstMatch
+        XCTAssertTrue(next.waitForExistence(timeout: 60), "The skills did not finish")
         XCTAssertEqual(Int(words("train.finish.total").filter(\.isNumber)), shown)
         photograph("practice-collected")
-        if button("train.finish.chest").exists {
+        let openedChest = next.identifier == "train.finish.chest"
+        if openedChest {
             tap("train.finish.chest", until: !element("train.finish.total").exists)
-            tap("phone.outcome.reward-done")
-            see("train.finish.done")
+            see("phone.outcome.reward-done")
             photograph("practice-chest-opened")
+            tap("phone.outcome.reward-done")
+        } else {
+            tap("train.finish.done", until: !element("train.finish.page").exists)
         }
-        tap("train.finish.done", until: !element("train.finish.page").exists)
+        gone("train.finish.page")
         see("train.page")
         gone("train.bar")
-        try await server.check(ironroad: 1, hevy: 0, shown: shown)
+        try await server.check(ironroad: 1, hevy: 0, shown: shown, chestOpened: openedChest)
 
         // Nothing tells of it again, now or at the next opening, and the Log has the same total.
         let notice = button("phone.outcome.banner.open"), close = app.buttons["Close"].firstMatch
@@ -272,11 +274,11 @@ final class IronroadJourneyTests: XCTestCase {
             open("--ironroad-home-first")
             let hevy = app.switches["phone.settings.hevy.toggle"].firstMatch
             tap("phone.navigation.settings")
-            bring("phone.settings.cardio", on: Self.settings)
-            tap("phone.settings.cardio")
+            tap("phone.settings.connectors")
+            tap("phone.settings.hevy")
             see("phone.settings.hevy.toggle", 20)
             XCTAssertEqual(isOff.evaluate(with: hevy), !off, "The server did not keep the switch")
-            flip("phone.settings.hevy.toggle", on: "phone.settings.cardio.screen", until: isOff.evaluate(with: hevy) == off)
+            flip("phone.settings.hevy.toggle", on: "phone.settings.hevy.screen", until: isOff.evaluate(with: hevy) == off)
         }
     }
 
@@ -540,7 +542,8 @@ final class IronroadJourneyTests: XCTestCase {
         see("train.rep.8")
         if !isLost {
             let here = button("train.rep.8").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-            let place = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: here.screenPoint.x, dy: here.screenPoint.y))
+            // 8 is near the left edge, so both ends of the drag are to its right: one off the screen moves nothing.
+            let place = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: here.screenPoint.x + 180, dy: here.screenPoint.y))
             let along = place.withOffset(CGVector(dx: -120, dy: 0))
             place.press(forDuration: 0.05, thenDragTo: along, withVelocity: .slow, thenHoldForDuration: 0.3)
             along.press(forDuration: 0.05, thenDragTo: place, withVelocity: .slow, thenHoldForDuration: 0.3)
@@ -855,7 +858,7 @@ final class IronroadJourneyTests: XCTestCase {
         tap("phone.route-map.close")
         gone("phone.route-map.screen")
         // Where they stood, with the chart to open again.
-        tap("phone.vista.chart")
+        tap("phone.vista.chart", until: element("phone.route-map.screen").exists)
         touch(element("phone.route-map.node.shallows"), "The next stop")
         tap("phone.route-map.walk")
         gone("phone.route-map.screen")
@@ -901,7 +904,7 @@ final class IronroadJourneyTests: XCTestCase {
         see(Self.settings)
         for (row, page) in [("body-mass", "phone.body-mass.screen"), ("notifications", "phone.settings.notifications.screen"),
                             ("privacy", "phone.settings.privacy.screen"),
-                            ("workout-diagnostics", "phone.settings.diagnostics.screen"), ("whats-new", "phone.settings.whats-new.screen")] {
+                            ("whats-new", "phone.settings.whats-new.screen")] {
             bring("phone.settings.\(row)", on: Self.settings)
             tap("phone.settings.\(row)")
             see(page)
@@ -909,6 +912,19 @@ final class IronroadJourneyTests: XCTestCase {
             gone(page)
         }
         photograph("03-settings-lower")
+        // A swipe from the screen's edge goes back a page at a time, and no further than the list.
+        bring("phone.settings.connectors", on: Self.settings, isAbove: true)
+        tap("phone.settings.connectors")
+        tap("phone.settings.workout-diagnostics")
+        see("phone.settings.workout-diagnostics.screen")
+        swipeBack()
+        gone("phone.settings.workout-diagnostics.screen")
+        see("phone.settings.connectors.screen")
+        swipeBack()
+        gone("phone.settings.connectors.screen")
+        see(Self.settings)
+        swipeBack()
+        see(Self.settings)
         // A tab tapped again closes its page, and the world is under it.
         tap("phone.navigation.settings")
         gone("phone.shell.overlay")
@@ -954,15 +970,25 @@ final class IronroadJourneyTests: XCTestCase {
 
         // Hevy and Apple Health are switched off and on: their workouts dim, and none goes.
         open("--ironroad-train-state", "Choice")
-        see("phone.settings.cardio.screen", 20)
+        see("phone.settings.connectors.screen", 20)
         let dimmed = app.descendants(matching: .any).matching(identifier: "settings.sources.workout.off")
         let bright = app.descendants(matching: .any).matching(identifier: "settings.sources.workout.on")
+        let shown = 2
         for (app, off) in [("hevy", 1), ("cardio", 2), ("hevy", 1), ("cardio", 0)] {
-            flip("phone.settings.\(app).toggle", on: "phone.settings.cardio.screen", until: dimmed.count == off)
-            XCTAssertEqual(bright.count, 4 - off, "A workout has gone from the list")
+            tap("phone.settings.\(app)")
+            see("phone.settings.\(app).toggle")
+            let toggle = self.app.switches["phone.settings.\(app).toggle"].firstMatch, before = toggle.value as? String
+            flip("phone.settings.\(app).toggle", on: "phone.settings.\(app).screen", until: toggle.value as? String != before)
+            tap("phone.panel.back")
+            see("phone.settings.connectors.screen")
+            XCTAssertEqual(dimmed.count, off, "The workouts of an app that is off are not the dim ones")
+            XCTAssertEqual(bright.count, shown - off, "A workout has gone from the list")
             photograph("sources-\(app)-\(off)")
         }
-        bring("phone.settings.cardio.maximum", on: "phone.settings.cardio.screen")
+        tap("phone.settings.cardio")
+        bring("phone.settings.heart-rates", on: "phone.settings.cardio.screen")
+        tap("phone.settings.heart-rates")
+        see("phone.settings.cardio.maximum")
         photograph("sources-heart-rate")
     }
 
@@ -1116,8 +1142,18 @@ final class IronroadJourneyTests: XCTestCase {
         if !isLost { tapInView(first.identifier, line: line) }
     }
 
+    /// The page can still be sliding in, and a touch goes where the row was. So it is touched once it stands still.
     private func tapRow(_ title: String, line: UInt = #line) {
-        touch(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch, title, line: line)
+        guard !isLost else { return }
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
+        if comes(row) {
+            var (last, now) = (CGRect.null, row.frame)
+            for _ in 0..<20 where now != last {
+                Thread.sleep(forTimeInterval: 0.1)
+                (last, now) = (now, row.frame)
+            }
+        }
+        touch(row, title, line: line)
     }
 
     private func type(_ text: String, into identifier: String, line: UInt = #line) {
@@ -1164,9 +1200,16 @@ final class IronroadJourneyTests: XCTestCase {
     private func openConnection(line: UInt = #line) {
         tap("phone.navigation.settings", line: line)
         see(Self.settings, line: line)
-        bring("phone.settings.connection", on: Self.settings, line: line)
+        bring("phone.settings.connectors", on: Self.settings, isAbove: true, line: line)
+        tap("phone.settings.connectors", line: line)
         tap("phone.settings.connection", line: line)
         see(Self.connection, line: line)
+    }
+
+    private func swipeBack() {
+        guard !isLost else { return }
+        let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5))
+        edge.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.5)))
     }
 
     private func dismissAlert(_ what: String, line: UInt = #line) {

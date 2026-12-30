@@ -12,15 +12,22 @@ public struct HevySwitch: Sendable, Equatable {
     }
 
     private let changes: [Change]
+    /// Nothing that finished before this counts: it is the day the player joined.
+    /// Nil for the owner, who trained here before there were accounts.
+    public let countsFrom: Date?
 
     /// With no changes it has always been on.
-    public init(_ changes: [Change] = []) { self.changes = changes.sorted { $0.at < $1.at } }
+    public init(_ changes: [Change] = [], countsFrom: Date? = nil) {
+        self.changes = changes.sorted { $0.at < $1.at }
+        self.countsFrom = countsFrom
+    }
 
     public var isOn: Bool { changes.last?.isOn ?? true }
     public var changedAt: Date? { changes.last?.at }
 
     /// A change counts from its own instant.
-    public func wasOn(at date: Date) -> Bool { changes.last { $0.at <= date }?.isOn ?? true }
+    public func wasOn(at date: Date) -> Bool { !isBeforeJoining(date) && changes.last { $0.at <= date }?.isOn ?? true }
+    public func isBeforeJoining(_ date: Date) -> Bool { countsFrom.map { date < $0 } ?? false }
 }
 
 /// `GET /workout-sources`, and the answer to a change.

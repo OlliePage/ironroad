@@ -72,8 +72,9 @@ struct WatchSkillGridScreen: View {
     // Rows for an eager Grid. Fifteen tiles need no laziness, and an eager grid
     // lays every tile out once rather than as it scrolls into view.
     private var rows: [[SkillSnapshot]] {
-        stride(from: 0, to: viewModel.snapshots.count, by: columnCount).map {
-            Array(viewModel.snapshots[$0..<min($0 + columnCount, viewModel.snapshots.count)])
+        let snapshots = viewModel.gridSnapshots(across: columnCount)
+        return stride(from: 0, to: snapshots.count, by: columnCount).map {
+            Array(snapshots[$0..<min($0 + columnCount, snapshots.count)])
         }
     }
 
@@ -85,7 +86,7 @@ struct WatchSkillGridScreen: View {
                 VStack(spacing: 6) {
                     VStack(spacing: 0) {
                         header
-                        WatchFadingRow(snapshots: viewModel.snapshots, settings: settings)
+                        WatchFadingRow(snapshots: viewModel.gridSnapshots(), settings: settings)
                     }
 
                     Grid(horizontalSpacing: 5, verticalSpacing: 5) {

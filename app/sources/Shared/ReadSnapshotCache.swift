@@ -7,6 +7,7 @@ struct CachedReadSnapshot<Value: Codable & Sendable>: Codable, Sendable {
     let scope: String
     let savedAt: Date
     let value: Value
+    var observedAt: Date? = nil
 }
 
 enum ReadSnapshotCacheError: Error, LocalizedError {
@@ -47,26 +48,30 @@ struct ReadSnapshotCache<Value: Codable & Sendable>: Sendable {
             let record = try JSONDecoder().decode(CachedReadSnapshot<Value>.self,
                                                   from: Data(contentsOf: url))
             guard record.schemaVersion == 1, record.scope == scope,
-                  record.savedAt.timeIntervalSinceReferenceDate.isFinite else {
+                  record.savedAt.timeIntervalSinceReferenceDate.isFinite,
+                  record.observedAt?.timeIntervalSinceReferenceDate.isFinite != false else {
                 throw ReadSnapshotCacheError.unreadable
             }
             let value = cachedValue(record.value)
             try validate(value)
-            return .init(schemaVersion: record.schemaVersion, scope: record.scope, savedAt: record.savedAt, value: value)
+            return .init(schemaVersion: record.schemaVersion, scope: record.scope,
+                         savedAt: record.savedAt, value: value, observedAt: record.observedAt)
         } catch {
             throw ReadSnapshotCacheError.unreadable
         }
     }
 
-    func save(_ value: Value, at date: Date, scope: String) throws {
+    func save(_ value: Value, at date: Date, scope: String, observedAt: Date? = nil) throws {
         do {
             let value = cachedValue(value)
             try validate(value)
-            guard date.timeIntervalSinceReferenceDate.isFinite, scope != "unconfigured" else {
+            guard date.timeIntervalSinceReferenceDate.isFinite,
+                  observedAt?.timeIntervalSinceReferenceDate.isFinite != false,
+                  scope != "unconfigured" else {
                 throw ReadSnapshotCacheError.cannotSave
             }
             let data = try JSONEncoder().encode(CachedReadSnapshot(
-                schemaVersion: 1, scope: scope, savedAt: date, value: value
+                schemaVersion: 1, scope: scope, savedAt: date, value: value, observedAt: observedAt
             ))
             try OutOfBackups.makeFolder(rootURL)
             try data.write(to: fileURL(scope: scope),

@@ -332,7 +332,7 @@ final class PhoneJourneyStore: ObservableObject {
             self.state = JourneyStatePayload(
                 balance: state.balance - plan.legs, position: plan.toLeg, regionID: state.regionID,
                 spendable: max(0, state.spendable - plan.legs), lastSpendOrdinal: (state.lastSpendOrdinal ?? 0) + 1,
-                movePointsPerLeg: state.movePointsPerLeg
+                movePointsPerLeg: state.movePointsPerLeg, regionDocument: state.regionDocument
             )
             await walk(JourneyArrivalSteps.passThrough(from: plan.fromLeg, to: plan.toLeg, region: region))
             return

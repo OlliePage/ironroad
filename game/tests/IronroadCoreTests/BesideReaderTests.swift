@@ -181,9 +181,23 @@ struct BesideReaderTests {
         #expect(now.you == 1_000 && abs(later.you - 1_008) < 0.01 && abs(lost.you - 1_012) < 0.01)
         #expect(abs((lost.ghosts.first?.metres ?? 0) - 1_002) < 0.01 && lost.gap == 10 && !later.isStanding && lost.isStanding && lost.ghosts.first?.isStanding == true)
         #expect(road.strip(at: Self.six)?.you == 0.2 && road.strip(at: Self.six)?.hasFlag == true)
-        // One with no race in it, as in a pause, leaves none behind.
+        // An iPad's row has no race in it: its river has nobody else there, and no end.
         road.take(BesideState(workoutID: "row", revision: 2, kind: .row, startedAt: Self.six, metres: 1_012), at: Self.six + 31)
-        #expect(road.instant(at: Self.six + 31) == nil)
+        let alone = try #require(road.instant(at: Self.six + 31))
+        #expect(alone.you == 1_012 && alone.ghosts.isEmpty && road.share(at: Self.six + 31) == nil)
+        road.take(BesideState(workoutID: "run", revision: 1, kind: .run, startedAt: Self.six, metres: 1_012), at: Self.six + 32)
+        #expect(road.instant(at: Self.six + 32) == nil)
+    }
+
+    @Test("In a pause the river stands where it was, with the same ghost, and it goes on after")
+    func roadPaused() throws {
+        var road = BesideRoad()
+        road.take(told(1, metres: 1_000, ghost: 990), at: Self.six)
+        road.take(BesideState(workoutID: "row", revision: 2, kind: .row, startedAt: Self.six, pausedAt: Self.six + 1, metres: 1_004), at: Self.six + 1)
+        let early = try #require(road.instant(at: Self.six + 1)), late = try #require(road.instant(at: Self.six + 60))
+        #expect(early.you == late.you && late.isStanding && late.name == "Last time" && road.share(at: Self.six + 60) == road.share(at: Self.six + 1))
+        road.take(told(3, metres: 1_005, ghost: 995), at: Self.six + 61)
+        #expect(road.instant(at: Self.six + 61)?.isStanding == false)
     }
 
     @Test("Passing somebody, and a level, show once. Those from before the Watch came do not")
@@ -196,6 +210,7 @@ struct BesideReaderTests {
         road.take(told(2, metres: 1_005, ghost: 1_004, levels: [mark(56, 900, true), mark(57, 1_004, true)], overtakes: 2), at: Self.six + 1)
         let passed = try #require(road.instant(at: Self.six + 2))
         #expect(passed.inFrontFor == 1 && passed.bursts.map(\.atMetres) == [1_004] && passed.bursts.first?.seconds == 1)
+        #expect(road.levelUp(at: Self.six + 2)?.mark.level == 57 && road.levelUp(at: Self.six + 20) == nil)
         #expect(road.instant(at: Self.six + 20)?.bursts.isEmpty == true)
         // Another workout begins its own road.
         road.take(told(1, metres: 20, ghost: nil, id: "next"), at: Self.six + 30)

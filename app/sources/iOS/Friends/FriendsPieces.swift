@@ -82,7 +82,7 @@ struct FriendLevelsGrid: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let tiles = FriendsPresentation.tiles(levels)
+            let tiles = FriendsPresentation.tiles(levels, across: columns)
             let rows = CGFloat((tiles.count + columns - 1) / columns)
             let height = min(tallest, max(56, ((proxy.size.height - (rows - 1) * 6) / rows).rounded(.down)))
             // It scrolls only where a window is too short for it.

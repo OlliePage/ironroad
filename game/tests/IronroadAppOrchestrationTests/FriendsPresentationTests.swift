@@ -90,19 +90,20 @@ struct FriendsPresentationTests {
         #expect(shown.other(nil) == nil)
     }
 
-    @Test("The player's own name, and the one suggested to them, are not on the list")
+    @Test("The player's own row has the name they chose, and one only suggested to them is not on the list")
     func ownName() {
-        #expect(Self.shown(you: 15, [], suggested: "Sam").suggestedName == "Sam")
+        let suggested = Self.shown(you: 15, [], suggested: "Sam")
+        #expect(suggested.suggestedName == "Sam" && suggested.rows.map(\.name) == ["You"])
         let named = Self.shown(you: 15, [], name: "Sam")
         #expect(named.name == "Sam")
-        #expect(named.rows.map(\.name) == ["You"])
+        #expect(named.rows.map(\.name) == ["Sam"] && named.rows.map(\.isYou) == [true])
     }
 
     @Test("The grid is all fifteen in the Skills page's order, and leaves out a skill this app does not know")
     func grid() {
         let levels = FriendLevels(totalLevel: 99, skills: [.init(skill: "juggling", level: 30), .init(skill: "endurance", level: 12), .init(skill: "chest", level: 40)])
         let tiles = FriendsPresentation.tiles(levels)
-        #expect(tiles.map(\.skill) == Skill.allCases)
+        #expect(tiles.map(\.skill) == Skill.gridOrder)
         #expect(tiles.first { $0.skill == .chest }?.level == 40)
         #expect(tiles.first { $0.skill == .endurance }?.level == 12)
         #expect(tiles.filter { $0.level == 1 }.count == 13)

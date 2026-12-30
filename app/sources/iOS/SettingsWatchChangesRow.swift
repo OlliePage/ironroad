@@ -7,13 +7,10 @@ struct SettingsWatchChangesRow: View {
 
     var body: some View {
         if keeper.isShown {
-            Rectangle().fill(IronroadStyle.phoneBronze.opacity(0.25)).frame(height: 1).padding(.horizontal, 12)
-            Toggle(isOn: Binding(get: { keeper.isOn }, set: keeper.setOn)) {
-                SettingsPreferenceLabel(title: WatchChangesCopy.title, detail: detail, icon: "applewatch")
+            SettingsCard {
+                SettingsSwitchRow(title: WatchChangesCopy.title, detail: detail, symbol: "applewatch", identifier: "settings.watch-changes",
+                                  height: 62, isOn: Binding(get: { keeper.isOn }, set: keeper.setOn))
             }
-            .padding(.horizontal, 14).padding(.vertical, 15)
-            .tint(IronroadStyle.phoneBronze)
-            .accessibilityIdentifier("settings.watch-changes")
         }
     }
 

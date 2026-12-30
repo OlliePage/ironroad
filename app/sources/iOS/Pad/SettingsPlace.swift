@@ -367,7 +367,7 @@ final class SettingsForm {
     fileprivate func open(_ words: [String]) {
         guard let first = words.first, let page = SettingsPage(rawValue: first) else { return }
         chosen = page
-        if words.contains("sample") { samples = PadSettingsSamples() }
+        if words.contains("sample") { samples = PadSettingsSamples(hasHevy: page != .hevy) }
         // Harmless words where a key would be: a picture must never hold a real one.
         if words.contains("typed") || words.contains("refused") || words.contains("replace") { showsDeveloperSettings = true }
         if words.contains("code") { cameWithSetupCode = true }
@@ -390,9 +390,6 @@ final class WeightEntry {
     var kilogramsText = ""
     /// Nil until the player picks a time.
     private(set) var pickedAt: Date?
-    /// The iPhone's page opens on the moment it was opened. An iPad's can
-    /// stand open all day, so there an unpicked time means now.
-    private var openedAt = Date()
     /// The first of the month the calendar shows, or nil for the measurement's own.
     var month: Date?
     var showsMonth = false
@@ -400,17 +397,9 @@ final class WeightEntry {
     /// confirmed, which can be while another page is in front.
     var sentReadingID: String?
 
-    var phoneMeasuredAt: Date {
-        get { pickedAt ?? openedAt }
-        set { pickedAt = newValue }
-    }
-
+    /// The page can stand open all day, so a time that was not picked means now.
     func measuredAt(now: Date) -> Date { min(pickedAt ?? now, now) }
     func pick(_ date: Date) { pickedAt = date }
-
-    /// The iPad's page is going away, perhaps because its window has just
-    /// become an iPhone's. That page starts from this moment.
-    func padDidClose() { openedAt = Date() }
 
     /// A time picked for a weight that was never typed is not the next one's.
     func dropUnusedPick() { if kilogramsText.isEmpty { reset() } }
@@ -424,7 +413,6 @@ final class WeightEntry {
         kilogramsText = ""
         sentReadingID = nil
         pickedAt = nil
-        openedAt = Date()
         month = nil
         showsMonth = false
     }

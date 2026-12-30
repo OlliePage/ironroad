@@ -26,8 +26,8 @@
 #
 # `--python` runs `tools/scripts/test-python.sh` after the Swift suite passes (the
 # character, world and art pytest suites; about six minutes with the default
-# IRONROAD_FAST=1). Plain `./tools/scripts/test.sh` never touches Python -- not
-# every card needs it -- so `--python` is opt in; it is stripped out before
+# IRONROAD_FAST=1). The default runs the quick brand, art and Train checks.
+# The longer suites use the opt-in `--python` flag. It is stripped out before
 # the remaining arguments reach `swift test`, and so is `--full`, which is
 # forwarded to `tools/scripts/test-python.sh` instead (it runs the ~30-minute
 # character conformance suite; see that script for what it does). `--full`
@@ -56,6 +56,9 @@ python3 "$(dirname "${BASH_SOURCE[0]}")/check_brand.py"
 # release, and what it finds goes in the next (Ollie, 28 December 2026).
 # A friend's copy of the repository has no design folder, and nothing to check.
 repo_root="$(dirname "${BASH_SOURCE[0]}")/../.."
+if [ -d "$repo_root/design" ]; then
+    python3 "$repo_root/tools/art/validate_art.py" "$repo_root"
+fi
 if [ -d "$repo_root/design/contract/train" ]; then
     python3 "$repo_root/tools/design/train_contract.py" whole
 fi

@@ -25,6 +25,7 @@ extension View {
 }
 
 struct PhoneFitnessGuide: View {
+    @Environment(\.ownBody) private var traveller
     static let padWidth: CGFloat = 300
     let guide: FitnessLevelGuide
     let openWiki: () -> Void
@@ -34,8 +35,10 @@ struct PhoneFitnessGuide: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 7) {
             HStack(spacing: 10) {
-                Image("EquipmentWeapon").resizable().interpolation(.none).scaledToFit()
-                    .frame(width: 30, height: 37)
+                if let traveller {
+                    TravellerPortrait(traveller: traveller)
+                        .frame(width: isPad ? 100 : 80, height: isPad ? 156 : 125)
+                }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(guide.nextLevel == nil ? "POWER LEVEL" : "NEXT POWER LEVEL")
                         .font(IronroadStyle.gameFont(size: isPad ? 15 : 12)).foregroundStyle(IronroadStyle.header)

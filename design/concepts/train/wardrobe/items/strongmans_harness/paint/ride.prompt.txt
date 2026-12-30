@@ -1,0 +1,7 @@
+origin: generated
+date: 2026-12-30
+tool: tools/art/wardrobe/upper-fits.cjs
+subject: strongmans_harness ride
+reference 1: app/sources/Shared/SkillAssets.xcassets/Items/Item_strongmans_harness.imageset/Item_strongmans_harness@3x.png
+reference 2: design/concepts/train/wardrobe/busts.png
+prompt: Crossing oxhide straps on a bare torso with broad riveted iron catches. Registered to leather_jerkin at 0, 0, 627, 627.

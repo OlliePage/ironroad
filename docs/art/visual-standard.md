@@ -1,5 +1,9 @@
 # Approved visual standard
 
+Follow the [field guide](field-guide.md) for inventory, icon, brand and
+traveller artwork (AD-075). Use the [illustrated comparisons](illustrated-guide.html).
+Proposed drawings there have no approval of their own.
+
 Version 1.0.0 · 2026-09-08 · USER decisions AD-025, AD-027 and AD-028.
 
 This is the appearance and live-presentation amendment to the character,
@@ -44,12 +48,15 @@ rivet is superseded. Closed-state and separate-lid art is still to come; see
 | [Fight](../../design/style/fight.png) | Large, unobscured near-left traveller, far-right enemy, full-body silhouettes with grounded feet; illustrated arena; clear cards and app chrome. Intent icon and learned name, without predicted damage. |
 | [Closer map](../../design/style/map-framing.png) | Framing only: a larger readable traveller **and** enough surrounding route to navigate. Not the tighter Avatar-first candidate, and not approval of every proposed biome or prop. |
 
-**Which traveller goes where (AD-042).** Today's app draws him in pixels: the Skills widget, the
-Watch, celebrations and any welcome use the camp traveller, "Pixel in today's app". The realistic 3D
-traveller above belongs to the 3D world and fights, and replaces the pixel one only when that world
-ships. The pixel body and its growth are approved and pinned as `pixel-traveller-growth` in
-`design/style/approved-visuals.json`; its face is not (AD-046). It must come to look like Ollie, from
-the photos they said they would provide later. Do not ask for them again.
+**Which traveller goes where (AD-042, AD-046, AD-081).** Use the [illustrated front portraits](own-body-brief.md#front-view-in-skills)
+for Skills, Watch portraits, the large widget and the README. The workout poses have separate fitted
+art. Celebrations and welcomes retain their camp treatment. The dimensional traveller belongs to the
+3D world and fights. The `pixel-traveller-growth` entry in `design/style/approved-visuals.json` preserves
+the October decision. For portraits and workouts, AD-083 supersedes the thin starting build.
+Follow the [field guide](field-guide.md) for the relaxed waist and gradual definition.
+Take workout anatomy, garment contact and lighting from the [painted rest traveller](own-body-brief.md#the-painted-workout-traveller).
+The October face was rejected. The illustrated face is a study pending
+Ollie’s likeness references. Do not ask for them again.
 
 The V Rising reference concerns dimensional human meshes, material separation
 and natural motion at map distance, **not** vampires, gothic architecture or

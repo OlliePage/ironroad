@@ -259,7 +259,6 @@ final class ForgeEngine: ObservableObject {
             swing(0.105, power: 0.3 + strength * 0.7),
             .act { forge in
                 forge.strike(min(0.85, max(0.4, 0.34 + strength * 0.62)), stage: 1)
-                forge.feelBlow(strength)
                 forge.recoiled = false
                 forge.run(ForgeEngine.recoil(23, 0.17 * pace) + [.act { $0.recoiled = true }])
             }
@@ -308,7 +307,6 @@ final class ForgeEngine: ObservableObject {
             swing(0.13, power: 0.3 + strength * 0.7),
             .act { forge in
                 forge.strike(mix(0.7, 1.15, strength), stage: 2)
-                if strength > 0.5 { forge.feelLastBlow() } else { forge.feelBlow(strength) }
                 forge.slowness = 0.35
             },
             .wait(0.12),
@@ -470,7 +468,13 @@ final class ForgeEngine: ObservableObject {
     }
 
     private func strike(_ power: Double, stage: Int) {
-        senses?.play(.clang(min(4, Int(power * 4.2))))
+        // The picture still follows the XP. Sound and touch build together even
+        // when the skills paid the same, with the full impact saved for the finish.
+        let last = strikes == blows.count - 1
+        let progress = Double(strikes) / Double(max(1, blows.count - 1))
+        let weight = last ? 1 : 0.85 * progress + 0.15 * blows[strikes].strength
+        senses?.play(.clang(last ? 4 : min(3, Int(weight * 5))))
+        feelBlow(weight, last: last)
         flash = power
         light = 0.9 + power * 0.9
         camera.shake = 3 + power * 9
@@ -528,20 +532,15 @@ final class ForgeEngine: ObservableObject {
         senses?.feel(ForgeFeel(intensity: min(1, intensity), sharpness: sharpness, duration: duration, delay: delay, shape: shape))
     }
 
-    /// A crack, the weight behind it, and then the anvil ringing.
-    private func feelBlow(_ strength: Double) {
-        let hard = 0.3 + 0.66 * strength
-        feel(hard, mix(0.85, 0.55, strength))
-        feel(hard * 0.8, 0.08, for: 0.07 + 0.1 * strength, after: 0.012, .fade)
-        if strength > 0.38 { feel(0.16 + 0.12 * strength, 0.7, for: 0.22 + 0.2 * strength, after: 0.05, .fade) }
-    }
-
-    private func feelLastBlow() {
-        for (delay, sharpness) in [(0, 0.9), (0.032, 0.35), (0.068, 0.05)] { feel(1, sharpness, after: delay) }
-        feel(1, 0.02, for: 0.42, after: 0.02, .fade)
-        feel(0.5, 0.75, for: 1.1, after: 0.12, .fade)
-        feel(0.55, 0.3, after: 0.36)
-        feel(0.32, 0.3, after: 0.5)
+    /// A heavy tap at contact, then the vibration through the anvil. The
+    /// last blow has a second knock and a longer, softer aftershock.
+    private func feelBlow(_ weight: Double, last: Bool) {
+        feel(mix(0.66, 1, weight), 0.35)
+        feel(mix(0.65, 1, weight), 0.08, for: mix(0.16, 0.46, weight), after: 0.012, .fade)
+        if last {
+            feel(0.9, 0.25, after: 0.065)
+            feel(0.5, 0.06, for: 0.85, after: 0.12, .fade)
+        }
     }
 
     // MARK: One step

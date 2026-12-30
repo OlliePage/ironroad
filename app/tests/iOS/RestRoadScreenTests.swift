@@ -84,6 +84,35 @@ struct RestRoadScreenTests {
         }
     }
 
+    @Test("Only a complete fit replaces the existing traveller")
+    func portraits() {
+        let items: [(WornSlot, ItemID)] = [(.body, "plate_cuirass"), (.legs, "leather_leggings"), (.feet, "wooden_heeled_boots")]
+        for bits in 0..<8 {
+            var worn: [WornSlot: ItemID] = [:]
+            for (index, pair) in items.enumerated() where bits & (1 << index) != 0 { worn[pair.0] = pair.1 }
+            let actor = OwnBody(levels: [.chest: 55], worn: worn)
+            #expect(RestPortrait(actor, wide: false, standing: false, light: 0.36) != nil)
+            let stretch = RestPortrait(actor, wide: true, standing: true, light: 1)
+            #expect((stretch != nil) == (bits == 0))
+            worn[.head] = "plate_helm"
+            #expect(RestPortrait(OwnBody(levels: [:], worn: worn), wide: true, standing: false, light: 1) == nil)
+        }
+    }
+
+    @Test("The painted iron keeps the next set's plates on each sleeve")
+    func paintedIron() {
+        #expect(RestIron.paint != nil)
+        for weight in [20, 22.5, 82.5, 105, 180, 303.75] {
+            let load = PlateRule.load(weight).eachSide
+            let discs = RestIron.sleeve(load)
+            #expect(discs.count == load.count)
+            #expect(discs.allSatisfy { $0.x + $0.width / 2 <= 72 })
+            for (inside, outside) in zip(discs, discs.dropFirst()) {
+                #expect(inside.x < outside.x && inside.height >= outside.height)
+            }
+        }
+    }
+
     /// A workout whose clock the test moves, with a set just logged.
     @MainActor private struct Rested {
         let store: LiveWorkoutStore, place = TrainPlace(), clock: Clock

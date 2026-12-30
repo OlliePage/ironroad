@@ -1,0 +1,7 @@
+origin: generated
+date: 2026-12-30
+tool: tools/art/wardrobe/upper-fits.cjs
+subject: chain_hauberk ride
+reference 1: app/sources/Shared/SkillAssets.xcassets/Items/Item_chain_hauberk.imageset/Item_chain_hauberk@3x.png
+reference 2: design/concepts/train/wardrobe/busts.png
+prompt: Overlapping rows of riveted steel links, tanned leather collar and belt. Registered to leather_jerkin at 0, 627, 627, 627.

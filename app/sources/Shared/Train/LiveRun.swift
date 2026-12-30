@@ -281,7 +281,8 @@ final class LiveRun {
         // With no distance the road still moves, and there is nobody on it.
         if kind.hasRoad {
             started.race = RaceState(activity: kind.activity, plannedMetres: target.metres, ghost: distance == nil ? nil : ghost,
-                                     medals: distance == nil ? [] : medals)
+                                     medals: distance == nil ? [] : medals,
+                                     allowsRowRival: kind.activity == .rowing && started.distanceSource == .machine)
         }
         body = started
         write()

@@ -24,7 +24,7 @@ public enum WhetstonePresentation {
 
     /// Every skill in the fixed grid order, with what a stone would add to it now.
     public static func options(totalXPBySkill: [Skill: Double], atWork: [WhetstoneAtWork]) -> [SkillOption] {
-        Skill.allCases.map { skill in
+        Skill.gridOrder.map { skill in
             guard let total = totalXPBySkill[skill] else {
                 return SkillOption(skill: skill, level: nil, charge: nil, detail: "Level not loaded")
             }
@@ -53,7 +53,7 @@ public enum WhetstonePresentation {
     /// What the stones paid for one workout, in the grid's order.
     public static func paid(for workoutID: String, in payments: [WhetstonePayment]) -> [PaidLine] {
         let own = payments.filter { $0.workoutID == workoutID }
-        return Skill.allCases.compactMap { skill in
+        return Skill.gridOrder.compactMap { skill in
             let xp = own.filter { $0.skill == skill }.reduce(0) { $0 + $1.xp }
             return xp > 0 ? PaidLine(skill: skill, paidXP: "+\(XPFormat.whole(xp)) XP") : nil
         }

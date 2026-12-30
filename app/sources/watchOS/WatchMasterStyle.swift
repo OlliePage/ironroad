@@ -125,12 +125,13 @@ enum WatchCharacterArtwork: String, Equatable {
 }
 
 struct WatchCharacterPortrait: View {
+    @Environment(\.ownBody) private var traveller
     let artwork: WatchCharacterArtwork?
     var height: CGFloat = 170
     var body: some View {
         Group {
-            if let artwork {
-                Image(artwork.rawValue).resizable().interpolation(.none).scaledToFit()
+            if let artwork, let traveller {
+                TravellerPortrait(traveller: traveller, ironbound: artwork == .ironbound)
             } else {
                 VStack(spacing: 5) {
                     WatchMasterIcon(name: "NavEquipment", size: 30)

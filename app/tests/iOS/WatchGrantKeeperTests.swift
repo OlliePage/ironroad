@@ -1292,7 +1292,7 @@ final class WatchChangesSettingsPresentationTests: XCTestCase {
         try ReleaseCheck.leavesOut("reads the words beside one switch at six moments and two widths")
         let phone = PhoneFixture()
         await phone.keeper.finishWork()
-        try await expect(phone, "on", "watch can make changes", "without this iphone")
+        try await expect(phone, "on", "watch can make changes", "save lifts")
         phone.server.mode = .noSignal
         phone.keeper.setOn(false)
         await phone.keeper.finishWork()
@@ -1305,12 +1305,12 @@ final class WatchChangesSettingsPresentationTests: XCTestCase {
         phone.connect(full: "")
         await phone.keeper.finishWork()
         var said = try await expect(phone, "needs-full-code", "watch can make changes", "sign in with apple")
-        XCTAssertFalse(said.contains("without this iphone"), said)
+        XCTAssertFalse(said.contains("save lifts"), said)
         phone.server.mode = .notOffered
         phone.connect(full: "full-2")
         await phone.keeper.finishWork()
         said = try await expect(phone, "not-offered", "watch can make changes", "will ask again")
-        XCTAssertFalse(said.contains("without this iphone"), said)
+        XCTAssertFalse(said.contains("save lifts"), said)
         phone.keeper.setOn(false)
         await phone.keeper.finishWork()
         phone.server.mode = .normal
@@ -1330,7 +1330,7 @@ final class WatchChangesSettingsPresentationTests: XCTestCase {
         var text = ""
         for width: CGFloat in [390, 320] {
             let host = try WorkoutViewHost(VStack(spacing: 0) {
-                CelebrationSoundsRow(settings: phone.settings)
+                SettingsRowLabel(title: DiaryCopy.celebrationSoundsSetting, symbol: "sparkles")
                 SettingsWatchChangesRow(keeper: phone.keeper)
             }.background(IronroadStyle.inset).frame(width: width).preferredColorScheme(.dark))
             defer { host.close() }

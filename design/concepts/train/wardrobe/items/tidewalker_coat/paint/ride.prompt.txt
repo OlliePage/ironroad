@@ -1,0 +1,7 @@
+origin: generated
+date: 2026-12-30
+tool: tools/art/wardrobe/upper-fits.cjs
+subject: tidewalker_coat ride
+reference 1: app/sources/Shared/SkillAssets.xcassets/Items/Item_tidewalker_coat.imageset/Item_tidewalker_coat@3x.png
+reference 2: design/concepts/train/wardrobe/busts.png
+prompt: Weathered blue with a diagonal brown baldric, oiled shoulder cape and pale seam. Registered to leather_jerkin at 0, 627, 627, 627.

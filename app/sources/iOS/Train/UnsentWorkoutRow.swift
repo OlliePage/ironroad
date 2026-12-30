@@ -28,7 +28,6 @@ struct UnsentWorkoutRows: View {
 /// At the head of Settings while a finished workout waits, because from there
 /// somebody goes to delete the app, and no app can stop that.
 struct NotSentYetNotice: View {
-    let isPad: Bool
     @Environment(LiveWorkoutStore.self) private var store: LiveWorkoutStore?
     @Environment(LiveRun.self) private var run: LiveRun?
 
@@ -40,12 +39,12 @@ struct NotSentYetNotice: View {
     var body: some View {
         let count = Self.count(store, run)
         if count > 0 {
-            let words = SettingsPreferenceLabel(title: WorkoutLogCopy.notSentYet(count), detail: WorkoutLogCopy.keepIronroad(count),
-                                                icon: "arrow.up.circle")
+            let words = SettingsRowLabel(title: WorkoutLogCopy.notSentYet(count), detail: WorkoutLogCopy.keepIronroad(count),
+                                         symbol: "arrow.up.circle")
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 14).padding(.vertical, 15)
                 .containerIdentifier("settings.not-sent-yet")
-            if isPad { words.padSettingsStone().padding(.bottom, 14) } else { words.settingsSurface() }
+            words.settingsSurface().padding(.bottom, 14)
         }
     }
 }

@@ -8,9 +8,10 @@ import UIKit
 @Suite("iPhone skills widget presentation", .serialized)
 struct PhoneSkillsWidgetPresentationTests {
     @Test func productionLayoutsAndPortraitAssets() throws {
-        for portrait in [SkillsWidgetPortrait.unarmed, .ironbound] {
-            #expect(UIImage(named: portrait.rawValue) != nil)
+        for suffix in ["1", "20", "40", "60", "80", "99", "Upper", "Lower"] {
+            #expect(UIImage(named: "TravellerFront" + suffix) != nil)
         }
+        #expect(UIImage(named: "FrontBarbell") != nil)
         for skill in Skill.allCases { #expect(UIImage(named: skill.assetName) != nil) }
         let now = Date()
         let generation = UUID()

@@ -20,7 +20,7 @@ struct PadTrainRest: View {
                 // A fifteen counts at once, not at the next second.
                 let now = still ?? max(timeline.date, .now)
                 ZStack(alignment: .top) {
-                    RestRoadScene(kit: workout.nextKit ?? .clear, plates: workout.nextPlates, light: RestRoad.light(rest, now: now))
+                    RestRoadScene(workout: workout, light: RestRoad.light(rest, now: now))
                         .animation(still == nil ? .easeInOut(duration: 0.5) : nil, value: rest.endsAt)
                         .contentShape(Rectangle())
                         .onTapGesture { place.leaveRoad(store) }
@@ -58,7 +58,7 @@ struct PadTrainRest: View {
                     .padding(.horizontal, 30)
                 }
                 .overlay(alignment: .bottom) {
-                    RestLineStrip(line: workout.restLine, rest: rest, now: now, isPad: true, isWide: isWide)
+                    RestLineStrip(workout: workout, rest: rest, now: now, isPad: true, isWide: isWide)
                 }
                 .clipped()
             }

@@ -1,0 +1,16 @@
+origin: generated
+status: proposed
+tool: OpenAI ImageGen
+date: 2026-12-30
+cells: chalk_block chalk_pouch tacky_chalk quarry_kings_chalk collar_ring iron_plate
+reference 1: app/sources/Shared/SkillAssets.xcassets/Items/Item_wood_axe.imageset/Item_wood_axe@2x.png
+reference 2: app/sources/Shared/SkillAssets.xcassets/Items/Item_plate_cuirass.imageset/Item_plate_cuirass@2x.png
+reference 3: app/sources/Shared/SkillAssets.xcassets/Items/Item_leather_hood.imageset/Item_leather_hood@2x.png
+prompt: Create a 3:2 wide landscape transparent PNG inventory sprite atlas for Ironroad. EXACTLY SIX distinct separate illustrations arranged in a precise equal 3 columns by 2 rows invisible grid. Six equal square cells. Place their centres at x=16.67%,50%,83.33% and y=25%,75%. Keep a generous fully empty transparent gutter between each asset, including between the two rows. Each item entirely inside its own square, using about 77% of its cell. No cropping or crossing the boundaries. Background is transparent alpha. NO sheet graphics, NO lettering, NO text or numbers, NO borders, NO backdrop or floor, NO cast shadows, NO extra objects. Inventory cutouts, not a scene.
+Match the first TWO references closely for style: beautifully finished high resolution hand-painted 2.5D fantasy RPG small inventory art. Firm thin deep warm umber outlines with sharp edges, controlled generous painted planes of light, rich natural colour, softly brushed texture without noise. Forge-worn, restrained. Strong warm light from upper left, cool steel highlights, quiet dark seam occlusion, broad silhouettes readable on a watch. Three-quarter view. NOT pixelated, no flat vector symbols, no photorealism, no extreme grime. Use later references only where appropriate for item identity, harmonise with first two. Long handheld objects go diagonally from bottom left grip to top right tip WITHIN THEIR CELL. All clothing is empty, no human.
+Top left: Matte white rectangular lifting chalk block, thumb-worn shallow indentation and a chipped corner with a few powder crumbs.
+Top middle: Open drawstring brown suede chalk bag with bone toggle, white chalk dust on rim, small block of white chalk peeking out.
+Top right: Single rough pale block of chalk streaked across with glossy amber resin, sticky golden drips at one corner.
+Bottom left: Chunk of chalk in white crystalline rock form threaded with fine gold veins, held in a broad aged bronze cuff with crown motif.
+Bottom middle: Barbell spring collar bent into a finger ring, shiny coiled steel wire with two small pinching handles.
+Bottom right: Three quarter view of a single round dark cast iron gym weight plate, thick rim and central round mounting hole with steel collar, no text.

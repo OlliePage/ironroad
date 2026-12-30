@@ -65,12 +65,8 @@ final class TrainRunTests: XCTestCase {
         XCTAssertTrue(app.buttons["train.run.forge"].waitForExistence(timeout: 40), "The XP did not end on the forge")
         XCTAssertEqual(element("train.finish.caption").label, "XP")
         photograph("06 Poured")
-        // The button is there before it is drawn. A press on the page while the XP is still landing ends the pour, and the next opens the forge.
-        element("train.finish.caption").tap()
-        sleep(1)
         app.buttons["train.run.forge"].tap()
         sleep(3)
-        if app.buttons["train.run.forge"].exists, !app.buttons["phone.forge.skip"].exists { photograph("07a Pressed once"); app.buttons["train.run.forge"].tap(); sleep(3) }
         photograph("07 Forge")
         tap("phone.forge.skip")
         XCTAssertTrue(app.buttons["train.finish.chest"].waitForExistence(timeout: 10), "No chest after the forge")
@@ -301,9 +297,8 @@ final class TrainRunTests: XCTestCase {
     // MARK: - With the real recorder and a real server
 
     /// Recorded by the iPhone's own GPS and Apple Health, closed on the way, saved with
-    /// no signal, and paid when there is some again. The Simulator must be on the move:
-    /// `xcrun simctl location <UDID> start --speed=4 --interval=1 0.001,0.001 0.05,0.001`, then
-    /// `tools/qa/check_train.py phone --routine r-legs-a --test TrainRunTests/testARealRunIsKeptAndPaid`.
+    /// no signal, and paid when there is some again. The Simulator runs at 4 m/s:
+    /// `tools/qa/check_train.py phone --routine r-legs-a --walking --test TrainRunTests/testARealRunIsKeptAndPaid`.
     func testARealRunIsKeptAndPaid() async throws {
         let server = try PracticeServer()
         app = XCUIApplication()
@@ -336,7 +331,8 @@ final class TrainRunTests: XCTestCase {
         app.launch()
         XCTAssertTrue(far.waitForExistence(timeout: 30), "The run did not come back")
         XCTAssertGreaterThanOrEqual(Double(far.label) ?? 0, before - 0.02)
-        reach(before + 0.05)
+        // Run far enough to give the chest a chance, and at least 50 m since reopening.
+        reach(max(before + 0.05, 0.31))
         photograph("real-2 opened again")
 
         try await server.stop()
@@ -355,7 +351,7 @@ final class TrainRunTests: XCTestCase {
         let paid = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'XP'"), object: element("train.finish.caption"))
         XCTAssertEqual(XCTWaiter.wait(for: [paid], timeout: 90), .completed, "It was not paid when the signal came back")
         photograph("real-5 paid")
-        try await isOnEveryPage(of: server)
+        try await isOnEveryPage(of: server, expectsForge: true)
     }
 
     /// A treadmill run by time, put in today from the week, is what TRAIN then opens at, already
@@ -486,29 +482,38 @@ final class TrainRunTests: XCTestCase {
 
     /// From its XP to the forge, the chest if it won one, Home, the Log and Skills: it is there once, with
     /// what was poured, and the server has paid that. `task` is the diary's that it does, where it surely does one.
-    private func isOnEveryPage(of server: PracticeServer, does task: String? = nil) async throws {
-        let forge = app.buttons["train.run.forge"], skip = app.buttons["phone.forge.skip"], chest = app.buttons["train.finish.chest"]
-        func comes(_ identifiers: String) -> Bool {
-            app.buttons.matching(NSPredicate(format: "identifier IN \(identifiers)")).firstMatch.waitForExistence(timeout: 60)
-        }
-        XCTAssertTrue(comes("{'train.run.forge', 'train.finish.chest', 'train.finish.done'}"), "The pour did not end")
+    private func isOnEveryPage(of server: PracticeServer, does task: String? = nil, expectsForge: Bool = false) async throws {
+        // The action appears once the last skill has been paid.
+        let endings = NSPredicate(format: "identifier IN {'train.run.forge', 'train.finish.chest', 'train.finish.done'}")
+        let next = app.buttons.matching(endings).firstMatch
+        XCTAssertTrue(next.waitForExistence(timeout: 60), "The pour did not end")
         XCTAssertEqual(element("train.finish.caption").label, "XP")
-        // The figure runs as it pours. A tap anywhere goes to its end.
-        element("train.finish.total").tap()
-        let shown = try XCTUnwrap(Int(settled("train.finish.total").filter(\.isNumber)))
+        let shown = try XCTUnwrap(Int(element("train.finish.total").label.filter(\.isNumber)))
         XCTAssertGreaterThan(shown, 0)
-        // The first press may only end the pour.
-        for _ in 0..<2 where forge.exists && !skip.exists {
-            forge.tap()
-            _ = skip.waitForExistence(timeout: 5)
+        if expectsForge { XCTAssertEqual(next.identifier, "train.run.forge") }
+        if next.identifier == "train.run.forge" {
+            next.tap()
+            see("phone.forge.screen")
+            // The first blow falls by itself after a run.
+            let advance = app.buttons["phone.forge.advance"]
+            XCTAssertTrue(advance.wait(for: \.label, toEqual: "View rewards", timeout: 30), "The forge did not finish")
+            if expectsForge { photograph("paid-forge View rewards") }
+            advance.tap()
+            XCTAssertTrue(element("phone.forge.screen").waitForNonExistence(timeout: 10), "The forge stayed open")
+            XCTAssertTrue(next.waitForExistence(timeout: 10), "Nothing came after the forge")
+            XCTAssertNotEqual(next.identifier, "train.run.forge")
         }
-        if skip.exists { skip.tap() }
-        XCTAssertTrue(comes("{'train.finish.chest', 'train.finish.done'}"), "Nothing came after the forge")
-        if chest.exists {
-            chest.tap()
+        let openedChest = next.identifier == "train.finish.chest"
+        if openedChest {
+            next.tap()
+            see("phone.outcome.reward-done")
+            XCTAssertEqual(app.buttons["phone.outcome.reward-done"].label, "DONE")
+            if expectsForge { photograph("paid-chest Rewards") }
             tap("phone.outcome.reward-done")
+        } else {
+            tap("train.finish.done")
         }
-        tap("train.finish.done")
+        XCTAssertTrue(element("train.run.done").waitForNonExistence(timeout: 10), "The finish stayed open")
         see("train.page")
         if let task {
             see("phone.diary.celebration.row.\(task)")
@@ -527,18 +532,7 @@ final class TrainRunTests: XCTestCase {
         let row = logged.firstMatch.label.filter { $0 != "," }
         XCTAssertTrue(row.contains("+\(shown)"), "\(shown) was poured: \(row)")
         photograph("paid-2 the Log")
-        try await server.check(outings: 1, shown: shown, level: app.totalLevel())
-    }
-
-    /// Its words once they have stood for six seconds, longer than the pour stops for a level.
-    private func settled(_ identifier: String) -> String {
-        var last = element(identifier).label, since = Date()
-        let end = Date().addingTimeInterval(60)
-        while Date().timeIntervalSince(since) < 6, Date() < end {
-            let now = element(identifier).label
-            if now != last { (last, since) = (now, Date()) }
-        }
-        return last
+        try await server.check(outings: 1, shown: shown, level: app.totalLevel(), chestOpened: openedChest)
     }
 
     /// What was just done may do a diary's task. Its card comes over the page once the diaries have been read.

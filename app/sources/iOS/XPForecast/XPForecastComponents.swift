@@ -437,6 +437,7 @@ struct XPForecastScreen<Content: View>: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("phone.forecast.back")
+        .swipesBack { dismiss() }
     }
 }
 

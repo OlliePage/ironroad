@@ -148,7 +148,9 @@ final class IronroadPadTests: XCTestCase {
 
     private func openConnection() {
         tap("phone.navigation.settings")
-        see(element("phone.settings.connection"), "Settings did not open")
+        see(element("phone.settings.connectors"), "Settings did not open")
+        element("phone.settings.connectors").tap()
+        see(element("phone.settings.connection"), "Connectors did not open")
         element("phone.settings.connection").tap()
     }
 
@@ -237,8 +239,9 @@ final class IronroadPadTests: XCTestCase {
         if ending.identifier == "train.finish.chest" {
             tap("train.finish.chest")
             tap("phone.outcome.reward-done")
+        } else {
+            tap("train.finish.done")
         }
-        tap("train.finish.done")
         see(element("train.page"), "Closing the finish did not return to TRAIN")
         XCTAssertFalse(app.buttons["train.bar"].exists, "The bar outlived its workout")
 

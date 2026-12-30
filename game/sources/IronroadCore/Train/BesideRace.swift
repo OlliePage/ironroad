@@ -31,7 +31,7 @@ extension BesideState.Race {
                   cadence: run.activity == .cycling ? run.turns?.perMinute(at: now) : nil,
                   // "Reconnecting", with the last gap, while the machine is out of reach.
                   ghostName: instant.name, ghostMetres: ghost.map { _ in metres - instant.gap }, ghostMetresPerSecond: ghostSpeed,
-                  levels: reached + (next.map { [$0] } ?? []), at: metres)
+                  rival: instant.rival, levels: reached + (next.map { [$0] } ?? []), at: metres)
     }
 }
 
@@ -68,33 +68,49 @@ public struct BesideRoad: Equatable, Sendable {
     private var heard: BesideState?
     private var you = RoadGlide()
     private var ghost: Runner?
+    private var rival: Runner?
     private var pedals = TurnCount()
     private var passedAt: Double?, wasPassedAt: Double?
     private var bursts: [Burst] = []
+    /// Since when it stands still. A message in a pause has no race in it, so the last one stays.
+    private var pausedAt: Double?
+    private var heardAt = 0.0
 
     public init() {}
 
-    /// The newest message, by the Watch's own clock. One with no race in it leaves no road.
+    /// The newest message, by the Watch's own clock. A row or a ride with no race in it, as an iPad tells it, has its
+    /// river or its road with nobody else there. Anything else has none.
     public mutating func take(_ state: BesideState?, at now: Date) {
         guard state != heard else { return }
-        guard let state, let race = state.race, let metres = state.metres else {
+        let second = now.timeIntervalSinceReferenceDate
+        if let state, state.pausedAt != nil, state.workoutID == heard?.workoutID {
+            pausedAt = pausedAt ?? second
+            return
+        }
+        guard let state, let metres = state.metres, state.kind == .row || state.kind == .ride else {
             self = BesideRoad()
             return
         }
         if state.workoutID != heard?.workoutID { self = BesideRoad() }
-        let second = now.timeIntervalSinceReferenceDate, before = heard
+        pausedAt = state.pausedAt == nil ? nil : second
+        let before = heard, race = state.race
+        // Without a race nobody says how fast, so it goes by the last two messages.
+        let passed = second - heardAt
+        let guessed = before?.metres.map { passed > 0.5 && passed < 10 ? max(0, metres - $0) / passed : 0 } ?? 0
+        heardAt = second
         // Where you are when the Watch joins is no distance to catch up.
         if before == nil { you.read(metres: metres, at: second - 1, speed: 0) }
-        you.read(metres: metres, at: second, speed: race.metresPerSecond ?? 0)
-        ghost = race.ghostMetres.map { Runner(metres: $0, at: second, speed: race.ghostMetresPerSecond ?? 0, shown: ghost?.drawn(at: second)) }
-        if let cadence = race.cadence { pedals.take(cadence, at: now) }
+        you.read(metres: metres, at: second, speed: race?.metresPerSecond ?? guessed)
+        ghost = race?.ghostMetres.map { Runner(metres: $0, at: second, speed: race?.ghostMetresPerSecond ?? 0, shown: ghost?.drawn(at: second)) }
+        rival = race?.rival.map { Runner(metres: $0.metres, at: second, speed: $0.isStanding ? 0 : $0.metresPerSecond, shown: rival?.drawn(at: second)) }
+        if let cadence = race?.cadence { pedals.take(cadence, at: now) }
         if let before {
             // It goes back to nothing when another ghost is chosen.
             if state.overtakes != before.overtakes { passedAt = state.overtakes > before.overtakes ? second : nil }
             let fell = state.overtaken ?? 0, had = before.overtaken ?? 0
             if fell != had { wasPassedAt = fell > had ? second : nil }
             let known = before.race?.levels.filter(\.isReached) ?? []
-            for mark in race.levels where mark.isReached && !known.contains(where: { $0.skill == mark.skill && $0.level == mark.level }) {
+            for mark in race?.levels ?? [] where mark.isReached && !known.contains(where: { $0.skill == mark.skill && $0.level == mark.level }) {
                 // Two at once go up one after the other, as on the iPhone.
                 bursts.append(Burst(at: max(second, (bursts.last?.at ?? 0) + RaceState.burstSeconds), metres: mark.atMetres))
             }
@@ -105,21 +121,49 @@ public struct BesideRoad: Equatable, Sendable {
 
     /// Nil with no race to draw.
     public func instant(at now: Date) -> RaceInstant? {
-        guard let heard, let race = heard.race, let metres = heard.metres else { return nil }
-        let second = now.timeIntervalSinceReferenceDate
+        guard let heard, let metres = heard.metres else { return nil }
+        let second = min(now.timeIntervalSinceReferenceDate, pausedAt ?? .infinity)
         var instant = RaceInstant(you: you.drawn(at: second))
-        instant.isStanding = !you.isMoving(at: second)
+        instant.isStanding = pausedAt != nil || !you.isMoving(at: second)
+        guard let race = heard.race else { return instant }
         if let ghost, let ghostMetres = race.ghostMetres {
-            instant.ghosts = [JourneyGhost(metres: ghost.drawn(at: second), isMain: true, isStanding: ghost.isStanding(at: second))]
+            instant.ghosts = [JourneyGhost(metres: ghost.drawn(at: second), isMain: true, isStanding: pausedAt != nil || ghost.isStanding(at: second))]
             instant.name = race.ghostName
             // As the iPhone tells it, and not as it is drawn.
             instant.gap = metres - ghostMetres
+        }
+        if let rival, let reading = race.rival {
+            let age = max(0, second - heardAt)
+            let line = race.plannedMetres ?? .infinity
+            let at = min(rival.drawn(at: second), line)
+            instant.rival = RowRivalInstant(metres: at, gap: reading.gap, metresPerSecond: reading.metresPerSecond,
+                                            joinedFor: reading.joinedFor + age, passedFor: reading.passedFor.map { $0 + age },
+                                            fellFor: reading.fellFor.map { $0 + age },
+                                            isStanding: pausedAt != nil || at >= line || rival.isStanding(at: second))
         }
         instant.stones = race.levels.map { .init(skill: $0.skill, level: $0.level, atMetres: $0.isReached ? $0.atMetres : max($0.atMetres, instant.you)) }
         instant.bursts = bursts.filter { (0..<RaceState.burstSeconds).contains(second - $0.at) }.map { .init(atMetres: $0.metres, seconds: second - $0.at) }
         instant.inFrontFor = passedAt.map { max(0, second - $0) }
         instant.behindFor = wasPassedAt.map { max(0, second - $0) }
         return instant
+    }
+
+    /// The level whose fireworks are up, and for how long they have been.
+    public func levelUp(at now: Date) -> (mark: BesideState.Race.Mark, seconds: Double)? {
+        guard pausedAt == nil, let burst = instant(at: now)?.bursts.first,
+              let mark = heard?.race?.levels.first(where: { $0.isReached && $0.atMetres == burst.atMetres }) else { return nil }
+        return (mark, burst.seconds)
+    }
+
+    /// How much of what was planned is done, 0 to 1. Nil with no end that was set.
+    public func share(at now: Date) -> Double? {
+        guard let heard, let race = heard.race else { return nil }
+        if let seconds = race.plannedSeconds, seconds > 0 {
+            let until = min(now.timeIntervalSinceReferenceDate, pausedAt ?? .infinity)
+            return min(1, heard.activeSeconds(at: Date(timeIntervalSinceReferenceDate: until)) / seconds)
+        }
+        guard let metres = race.plannedMetres, metres > 0, let you = instant(at: now)?.you else { return nil }
+        return min(1, max(0, you / metres))
     }
 
     /// How often the pedals have gone round, where the bike says. Else they go by the metres.

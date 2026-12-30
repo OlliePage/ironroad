@@ -13,8 +13,8 @@ import Foundation
 /// - Maximum total level is 1,485, not the 1,386 the spec quotes.
 /// - Power combines primary and ancillary group averages at 70/30.
 ///
-/// Declaration order stays canonical for skill grids, wire data and receipts.
-/// Power roles affect the calculation, not the grid layout or tile order.
+/// Declaration order stays canonical for wire data, receipts and reward draws.
+/// What a player sees follows `gridOrder`, and Power roles affect neither.
 public enum Skill: String, CaseIterable, Sendable, Codable, Hashable {
     // Lifting (11)
     case chest
@@ -56,6 +56,25 @@ public enum Skill: String, CaseIterable, Sendable, Codable, Hashable {
     }
 
     public var isLifting: Bool { category == .lifting }
+
+    /// Every page that shows all the skills shows them so (Ollie, 30 December
+    /// 2026: designed once, "so we don't change it again"). The grid is a body,
+    /// head to toe: the front of it on the left, the back on the right, and what
+    /// is in neither between them. The bottom row is what is no muscle.
+    public static let gridOrder: [Skill] = [
+        .chest, .conditioning, .back,
+        .biceps, .shoulders, .triceps,
+        .forearms, .core, .glutes,
+        .quads, .calves, .hamstrings,
+        .prayer, .endurance, .flexibility
+    ]
+
+    /// The same body lying down, for a grid five across: its front along the
+    /// top, its back along the bottom.
+    public static func grid(across columns: Int) -> [Skill] {
+        guard columns == 5 else { return gridOrder }
+        return (0..<3).flatMap { side in stride(from: side, to: gridOrder.count, by: 3).map { gridOrder[$0] } }
+    }
 
     public static let lifting: [Skill] = allCases.filter { $0.category == .lifting }
     public static let cardio: [Skill] = allCases.filter { $0.category == .cardio }

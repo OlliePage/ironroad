@@ -11,6 +11,7 @@ import IronroadCore
 @MainActor
 enum WatchBoxProof {
     static let isResult = WatchMasterProof.screen == "box"
+    private static let isTrain = WatchMasterProof.screen == "train" && WatchTrainProof.state == .saved
     static let isEntry = WatchMasterProof.screen == "entry"
     static let resultID = "box-proof-workout", entryID = "activity-health-proof-walk"
     static let shake: ItemID = "creatine_shake"
@@ -23,12 +24,17 @@ enum WatchBoxProof {
     // MARK: - What the server holds
 
     private static func items(in dropID: String) -> [SessionDropItemPayload] {
-        dropID == rowID ? [.init(itemID: "lamp_lesser", quantity: 1)]
+        if isTrain {
+            return [.init(itemID: "lamp_lesser", quantity: 2), .init(itemID: "lamp_standard", quantity: 1),
+                    .init(itemID: "lamp_greater", quantity: 1)]
+        }
+        return dropID == rowID ? [.init(itemID: "lamp_lesser", quantity: 1)]
             : [.init(itemID: "lamp_lesser", quantity: 2), .init(itemID: "leather_hood", quantity: 1)]
     }
 
     static func drops() -> SessionDropsPayload {
-        let boxes: [(id: String, entry: String?)] = isResult ? [(resultID, nil)] : isEntry ? [(entryID, nil), (rowID, entryID)] : []
+        let boxes: [(id: String, entry: String?)] = isTrain ? [("practice", nil)]
+            : isResult ? [(resultID, nil)] : isEntry ? [(entryID, nil), (rowID, entryID)] : []
         return .init(bundles: boxes.map {
             .init(workoutID: $0.id, parentWorkoutID: $0.entry, occurredAt: WatchMasterProof.date,
                   state: openIDs.contains($0.id) ? .opened : .unopened, items: items(in: $0.id))
@@ -52,7 +58,7 @@ enum WatchBoxProof {
 
     /// Nil for the screens without a box or a question, which keep the shipping one and have no key.
     static func actions(settings: ConnectionSettings) -> WatchActions? {
-        guard isResult || isEntry else { return nil }
+        guard isResult || isEntry || isTrain else { return nil }
         settings.takeWatchGrant(.init(scope: ReadRequestIdentity.current(settings).scope, revision: 1,
                                       watchKey: "irw1_watch-master-fixture-only", changes: .on, readsOutings: nil))
         return WatchActions(settings: settings) { try await answer($0) }

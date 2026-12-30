@@ -1,0 +1,6 @@
+origin: generated
+date: 2026-12-30
+tool: tools/art/wardrobe/accessory-fits.cjs
+reference 1: design/concepts/train/wardrobe/upper.png
+reference 2: app/sources/Shared/SkillAssets.xcassets/Items/Item_abbey_handwraps.imageset/Item_abbey_handwraps@3x.png
+prompt: Oatmeal linen strips on a dark leather pad with a twisted straw cuff and brass stud. Match the leather_palm_guards attachment in the training atlas. Render the isolated grip on a transparent canvas.

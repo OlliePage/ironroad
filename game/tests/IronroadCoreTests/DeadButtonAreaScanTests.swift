@@ -27,8 +27,6 @@ struct DeadButtonAreaScanTests {
     private static let listRows: [(path: String, call: String)] = [
         ("app/sources/iOS/PhoneInventoryScreen.swift", "PhoneInventoryItemDetail("),
         ("app/sources/iOS/PhoneInventoryScreen.swift", "PhoneBagItemDetail("),
-        ("app/sources/iOS/SettingsScreen.swift", "showsDeveloperSettings.toggle("),
-        ("app/sources/iOS/SettingsScreen.swift", "showsIndividualKeys.toggle("),
     ]
 
     /// Paint or a stated shape inside a label: the whole of it takes the tap.

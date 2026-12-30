@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ironroad · Between sets</title>
+<style>
+@font-face{font-family:Road;src:url('../../app/sources/Shared/Fonts/runescape_uf.ttf')}
+*{box-sizing:border-box}
+body{margin:0;background:#15130f;color:#f4ead0;font:15px/1.45 system-ui}
+main{margin:auto;max-width:1220px;padding:24px}
+header,form,label{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+header{justify-content:space-between}h1{font:38px Georgia;margin:0}
+a,small{color:#daba6e}a{text-decoration:none}
+small{text-transform:uppercase;letter-spacing:.12em}
+form{border-block:1px solid #524632;padding:17px 0;margin:18px auto 26px}
+select{background:#29251f;color:inherit;border:1px solid #635639;border-radius:5px;font:inherit;padding:6px}
+input{accent-color:#e4c277}
+#boards{display:grid;grid-template-columns:208fr 402fr 535fr;gap:23px;align-items:start}
+.frame{position:relative;overflow:hidden;container-type:inline-size;border-radius:28px;outline:1px solid #796445;background:#181619;margin:12px 0}
+#watch{border-radius:24% / 20%}
+#pad{border-radius:14px}
+.frame div,.frame img{position:absolute}
+.frame img,.frame canvas{width:100%;height:100%;inset:0;position:absolute}
+.label{font:normal 8cqw/1 Road,"Arial Black",system-ui;color:#ffea42;-webkit-text-stroke:.9cqw #170f09;paint-order:stroke fill;text-align:center;white-space:nowrap;transform:translate(-50%,-50%);text-shadow:0 .65cqw #180f07}
+.button{color:#faebcd;background:#171309df;border-radius:1.9cqw;border:.2cqw solid #a18958;padding:1.7cqw 4cqw;text-shadow:none;-webkit-text-stroke:0}
+p{color:#c7b99f;font-size:14px}
+@media(max-width:760px){#boards{display:flex;flex-direction:column}article{width:100%}article:first-child{width:65%;max-width:246px}main{padding:18px}}
+</style>
+<main>
+<header><h1>Between sets</h1><a href="item-gallery.html">The quartermaster’s book →</a></header>
+<form>
+<label>Outfit <select id="kit"><option>Plain</option><option>Leather</option><option>Plate</option></select></label>
+<label>Build <span id="fixed" hidden>Fixed painting</span><select id="level"><option value="1">Level 1</option><option value="4">Level 20</option><option value="8">Level 40</option><option value="12">Level 60</option><option value="16">Level 80</option><option value="20" selected>Level 99</option></select></label>
+<label>Next set <select id="lift"><option>Barbell</option><option>Dumbbells</option><option>Stretch</option><option>Clear</option></select></label>
+<label>Night <input id="sun" type="range" min="0" max="120" value="82"> Sunrise</label>
+</form>
+<section id="boards">
+<article><small>Watch</small><div class="frame" id="watch"></div><p>The Watch keeps the resting pose and shows the next set in figures.</p></article>
+<article><small>iPhone</small><div class="frame" id="phone"></div></article>
+<article><small>iPad</small><div class="frame" id="pad"></div><p>Change the next set to compare the weighted bar, dumbbells and standing stretch.</p></article>
+</section>
+<p id="source"></p>
+<p>Art preview using the app’s paintings and layout coordinates. Lighting, clock and controls are approximate.</p>
+</main>
+<script src="item-gallery-data.js"></script>
+<script src="wardrobe.js"></script>
+<script src="rest-portrait.js"></script>
+<script>
+const by=id=>document.getElementById(id), base='../../app/sources/';
+const custom=readKit(wardrobeQuery);
+if(wardrobeQuery.has('stage')){
+ if(Object.keys(custom).length)by('kit').add(new Option('My outfit','custom',true,true));
+ else by('kit').value='Plain';
+ const stage=Number(wardrobeQuery.get('stage'));
+ by('level').value=[1,4,8,12,16,20].reduce((a,b)=>Math.abs(a-stage)<=Math.abs(b-stage)?a:b);
+}
+if(wardrobeQuery.get('pose')==='stretch')by('lift').value='Stretch';
+function scene(id){
+ const watch=id==='watch', wide=id==='pad', frame=by(id), road=wide?'RestRoadWide':'RestRoadTall';
+ const [width,height]=watch?[208,248]:wide?[398,278]:[201,300];
+ const [scale,left,top]=watch?[1.5,-93,-104]:[1,0,0];
+ frame.style.aspectRatio=width+'/'+height;frame.replaceChildren();
+ function layer(src,x,y,w,h){
+  const box=document.createElement('div'),img=new Image();
+  Object.assign(box.style,{left:(left+scale*x)/width*100+'%',top:(top+scale*y)/height*100+'%',width:scale*w/width*100+'%',height:scale*h/height*100+'%',overflow:'hidden'});
+  if(src){img.src=src;box.append(img)}frame.append(box);return box;
+ }
+ const assets=base+'iOS/TrainAssets.xcassets/';
+ const path=(p,name)=>p+name+'.imageset/'+name+'.png';
+ const land=layer(path(wide?assets:base+'Shared/TrainRoad.xcassets/',road+'Valley'),0,0,wide?398:201,wide?278:300);
+ const stand=!watch&&by('lift').value==='Stretch', pose=road+(stand?'Standing':'Sitting');
+ const [x,y,w,h]=wide?(stand?[262,136,62,113]:[300,156,50,86]):(stand?[94,151,46,84]:[145,158,49,65]);
+ const outfit=by('kit').value, stage=Number(by('level').value);
+ const kit=outfit==='custom'?custom:{};
+ const direct=outfit==='custom'||outfit==='Plain';
+ const portrait=direct&&restPicture.portrait(pose,kit);
+ const body=layer('',...(portrait?portrait.box:[x-12,y-12,w+24,h+12]));
+ frame.dataset.source=portrait?'painting':'layers';
+ if(portrait){
+  body.style.overflow='visible';
+  const shadow=document.createElement('div');
+  Object.assign(shadow.style,{left:stand?'2%':'21%',top:stand?'93.3%':'83.6%',width:'100%',height:stand?'6.4%':'14.8%',background:'radial-gradient(ellipse closest-side,#23110ac0,transparent)'});
+  body.append(shadow);
+  portrait.load().then(image=>{
+   if(body.isConnected)body.append(image instanceof HTMLImageElement?image.cloneNode():image);
+  }).catch(()=>body.textContent='Missing rest painting');
+ }else{
+  const files=direct?wardrobeFiles(pose,kit,stage):catalogue.rest[pose][outfit][stage>10?1:0];
+  for(const file of files){
+   const img=new Image();img.src='../../design/assets/own-body/'+pose+'/'+file;body.append(img);
+  }
+ }
+ const seconds=+by('sun').value, light=seconds/120;
+ // A translucent multiply layer approximates the app's continuous dusk tint.
+ const tint=document.createElement('div');
+ Object.assign(tint.style,{inset:'0',background:'#47567f',opacity:1-light,mixBlendMode:'multiply'});
+ land.append(tint);
+ body.style.filter='brightness('+(0.38+light*0.62)+')';
+ const lift=by('lift').value;
+ if(!watch&&(lift==='Barbell'||lift==='Dumbbells')){
+  const iron=layer('',0,0,wide?398:201,wide?278:300);
+  iron.style.filter=body.style.filter;
+  restPicture.image('RestIron').then(sheet=>{
+   if(iron.isConnected)iron.append(drawWeights(sheet,wide,lift));
+  }).catch(()=>iron.textContent='Missing iron painting');
+ }
+ function text(copy,x,y,size,button=false){
+  const d=document.createElement('div');d.className='label'+(button?' button':'');d.textContent=copy;
+  Object.assign(d.style,{left:x+'%',top:y+'%',fontSize:size+'cqw'});frame.append(d);
+  // Local viewers can block the game font. Reserve both buttons' space
+  // even for the wider fallback numerals and the Ready label.
+  if(!button&&x===50){
+   const fit=()=>{
+    d.style.fontSize=size+'cqw';
+    const budget=frame.clientWidth*(watch?0.89:0.50);
+    if(d.offsetWidth>budget)d.style.fontSize=size*budget/d.offsetWidth+'cqw';
+   };
+   fit();
+   document.fonts.ready.then(()=>{if(d.isConnected)fit()});
+  }
+ }
+ const t=120-seconds;
+ text(t?Math.floor(t/60)+':'+String(t%60).padStart(2,'0'):'Ready',50,watch?29:19,watch?36:wide?22:26);
+ if(!watch){for(const s of [-1,1])text(s===1?'+15':'−15',50+s*38,19,wide?5:6,true)}
+ else text(['80 kg × 8','16 kg × 8','0:30','× 8'][by('lift').selectedIndex],28,80,10);
+}
+function paint(){
+ const devices=['watch','phone','pad'];
+ for(const id of devices)scene(id);
+ const fixed=devices.filter(id=>by(id).dataset.source==='painting');
+ by('level').disabled=by('level').hidden=fixed.length===devices.length;
+ by('fixed').hidden=!by('level').disabled;
+ by('source').textContent=by('level').disabled?'This outfit uses a fixed painting at every level.':
+   fixed.length?'The Watch uses a fixed seated painting. The stretch uses fitted layers.':
+   'This outfit uses fitted layers. The build control changes the figure underneath.';
+}
+document.querySelector('form').oninput=paint;paint();
+</script>
+</html>

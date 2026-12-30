@@ -10,6 +10,9 @@ Machine, pushing the release image) asks for a typed "yes" first. Nothing is
 ever deleted: the rehearsal volume and Machine are kept until the drill is
 signed off, as the runbook requires, and cleanup is a separate reviewed action.
 
+The copy holds every player's records. tools/scripts/rehearse_on_fly.py makes no
+copy; it is on trial.
+
 Private database copies stay under this checkout's shared Git directory in
 ironroad-rehearsals/<label>/, mode 0700 directories and 0600 files, never in
 the working tree. Every download, rehearsal attempt and boot check gets its

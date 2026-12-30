@@ -1,6 +1,49 @@
 import IronroadCore
 import SwiftUI
 
+/// Count the same sets the server will judge. Only its receipt can say who won.
+struct SmithWorkoutProgress: View {
+    enum Mode { case sets, rest, finish }
+    @Environment(\.smithRoute) private var route
+    let workout: LiveWorkout
+    let mode: Mode
+
+    var body: some View {
+        if let route, route.wager.routineID == workout.routineID,
+           let accepted = route.wager.acceptedAt, workout.startedAt >= accepted {
+            let wager = route.wager
+            if wager.state == .accepted, wager.countdown(at: route.now) != nil {
+                let submission = workout.submission(finishedAt: workout.finishedAt ?? route.now, keepBoth: false)
+                let hits = submission.map { SmithRules.matched(wager.targets, in: $0) } ?? 0
+                let count = "\(min(hits, wager.required))/\(wager.required)"
+                if mode == .rest {
+                    line(count)
+                } else if mode == .sets, let current = workout.current, let block = workout.block(current.block),
+                          let target = wager.targets.first(where: { $0.templateID == block.templateID }) {
+                    line("\(count) · \(target.target) reps in \(target.sets) sets at \(KilogramCopy.liftedKilograms(target.weightKilograms))")
+                } else {
+                    line("\(count) targets for \(wager.gold.name)")
+                }
+            } else if mode == .finish, wager.workoutID == LoggedWorkouts.workoutID(for: workout.id.uuidString.lowercased()),
+                      wager.state == .won || wager.state == .lost {
+                line(wager.state == .won ? "\(wager.gold.name) won" : "\(wager.silver.name) lost")
+            }
+        }
+    }
+
+    private func line(_ text: String) -> some View {
+        HStack(spacing: 5) {
+            Image("SmithCoin").resizable().scaledToFit().frame(width: 25, height: 25)
+            IronroadStyle.numberText(text, size: 19)
+                .foregroundStyle(Color(hex: 0xE0C18B)).lineLimit(1).minimumScaleFactor(0.8)
+        }
+        .padding(.vertical, 3)
+        .padding(.horizontal, 6)
+        .background(TrainPalette.pill, in: Capsule())
+        .accessibilityIdentifier("smith.workout")
+    }
+}
+
 /// The workout while its sets are logged: what it has paid, the exercise in
 /// hand, and what is still to come. One tap on a count logs a set, and the next
 /// one stands ready in its place.
@@ -46,6 +89,7 @@ struct LiveWorkoutScreen: View {
                 exerciseList(list)
             } else {
             if !isPad { header }
+            SmithWorkoutProgress(workout: workout, mode: .sets)
             GeometryReader { proxy in
                 let layout = TrainPageLayout.make(size: proxy.size)
                 let sizes = SetTableSizes.make(isPad: isPad, columns: layout.columns, work: layout.work.width)
@@ -201,6 +245,9 @@ struct LiveWorkoutScreen: View {
 
     private func work(_ sizes: SetTableSizes, showsHead: Bool) -> some View {
         let page = page, inset = isPad ? sizes.inset : 10
+        let sizes = inHand.map { block in
+            block.rows.contains { workout.rookLift(.init(block: block.id, row: $0.id)) != nil }
+        } == true ? sizes.withRook() : sizes
         // Beside the list there is nothing over the sets to scroll away.
         let fitted = showsHead ? sizes : sizes.fitting(finished: finishedAbove, in: setsHeight)
         return VStack(spacing: 0) {

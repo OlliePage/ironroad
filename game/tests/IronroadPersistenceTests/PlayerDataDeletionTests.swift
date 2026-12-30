@@ -38,6 +38,14 @@ struct PlayerDataDeletionTests {
                 try db.execute(sql: "UPDATE kinetics_policy SET enabled_at = 0")
                 // A real one instead: a sitting and a run are paid by what was worn as they came.
                 for user in Fixture.users {
+                    // Every scored lift checks the last wager. Keep the account row, but give
+                    // the fixture's placeholder a readable, already declined offer.
+                    let wager = SmithWager(id: "id of \(user)", routineID: "push", routineTitle: "Push A",
+                                           offeredAt: Fixture.day(0), expiresAt: Fixture.day(7), state: .declined,
+                                           silver: SmithArmour.silver, gold: SmithArmour.gold, targets: [], required: 3,
+                                           endedAt: Fixture.day(0))
+                    try db.execute(sql: "UPDATE smith_wager SET payload_json = ? WHERE user_id = ?",
+                                   arguments: [String(decoding: try APIJSONCoding.encode(wager), as: UTF8.self), user.rawValue])
                     try db.execute(sql: "INSERT INTO worn_gear_record (user_id, worn_json, recorded_at) VALUES (?, ?, ?)", arguments: [
                         user.rawValue, #"{"generic":[{"itemID":"wayfarer_boots","slot":"feet"}],"legacy":[]}"#,
                         Fixture.day(0).timeIntervalSince1970])

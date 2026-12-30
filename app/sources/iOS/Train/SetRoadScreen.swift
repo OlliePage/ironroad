@@ -89,8 +89,7 @@ private struct SetRoadScene: View {
             if let art {
                 TimelineView(.animation(minimumInterval: 1 / 30, paused: still != nil)) { timeline in
                     let now = still ?? timeline.date
-                    JourneyScene(instant: road.instant(seconds: now.timeIntervalSince(startedAt)), kit: road.kit, art: art,
-                                 second: now.timeIntervalSinceReferenceDate)
+                    JourneyScene(instant: road.instant(seconds: now.timeIntervalSince(startedAt)), kit: road.kit, art: art)
                 }
             }
         }

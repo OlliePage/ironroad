@@ -2,6 +2,7 @@ import IronroadCore
 import SwiftUI
 
 struct PhoneSkillGridScreen: View {
+    @Environment(\.ownBody) private var traveller
     @ObservedObject var viewModel: SkillGridViewModel
     @ObservedObject var settings: ConnectionSettings
     var xpFinalizationRevision = 0
@@ -26,14 +27,17 @@ struct PhoneSkillGridScreen: View {
                     HStack(spacing: 6) {
                         if let pet = viewModel.activePet { PhoneActivePetBadge(skill: pet) }
                         Button(action: showFitnessGuide) {
-                            FadingHeadline(now: "Power level \(viewModel.fitnessLevel)",
-                                           lost: viewModel.bestFitnessLevel.map { "best \($0)" }, size: 22)
-                                .frame(maxWidth: .infinity, minHeight: 32).contentShape(Rectangle())
+                            HStack(spacing: 6) {
+                                if let traveller { TravellerPortrait(traveller: traveller).frame(height: 32) }
+                                FadingHeadline(now: "Power level \(viewModel.fitnessLevel)",
+                                               lost: viewModel.bestFitnessLevel.map { "best \($0)" }, size: 22)
+                            }
+                            .frame(maxWidth: .infinity, minHeight: 32).contentShape(Rectangle())
                         }.buttonStyle(.plain).fitnessAnchor("skills")
                             .accessibilityIdentifier("phone.skills.fitness")
                     }
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: columnCount), spacing: 6) {
-                        ForEach(viewModel.snapshots) { snapshot in
+                        ForEach(viewModel.gridSnapshots()) { snapshot in
                             SkillsLink(route: .skill(snapshot.skill)) {
                                 PhoneSkillDetailScreen(
                                     snapshot: snapshot, skillGridViewModel: viewModel,

@@ -170,7 +170,7 @@ public enum WatchChangesObstacle: Sendable, Equatable, CaseIterable {
 /// What iPhone Settings says about letting the Watch make changes.
 public enum WatchChangesCopy {
     public static let title = "Watch can make changes"
-    public static let on = "Save lifts, open loot, rub lamps and change gear without this iPhone."
+    public static let on = "Save lifts, open loot, rub lamps and change gear"
     /// In the place of `on` while the Watch can have no key, so that it never promises what cannot happen.
     public static func message(for obstacle: WatchChangesObstacle) -> String {
         switch obstacle {

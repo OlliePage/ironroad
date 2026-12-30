@@ -13,6 +13,7 @@ struct ChooserScreen<Exercises: View>: View {
     @ViewBuilder let exercises: Exercises
 
     @Environment(\.shellLayout) private var shellLayout
+    @Environment(\.smithRoute) private var smithRoute
     @FocusState private var isSearching: Bool
     @State private var places = ChooserPlaces()
     /// Room under the last row, where the list has to stand so low as it opens that there would be none.
@@ -143,7 +144,10 @@ struct ChooserScreen<Exercises: View>: View {
                             XPForecastNoPastSessions(message: empty)
                         } else if isOpen || group.title.isEmpty {
                             ForEach(group.rows) { row in
-                                ChooserRow(row: row, isTight: look.isTight, tick: { choose { actions.tick(row.id) } }, open: { choose { actions.open(row) } })
+                                ChooserRow(row: row, isTight: look.isTight,
+                                           tick: { choose { actions.tick(row.id) } },
+                                           open: { choose { actions.open(row) } },
+                                           openSmith: { choose { smithRoute?.open() } })
                                     .gesture(hold(row))
                                     .modifier(ChooserPlace(spot: .row(row.id), places: places))
                             }
@@ -396,7 +400,8 @@ struct ChooserTally: View {
                     if model.xp != nil { Text("XP").font(IronroadStyle.font(.label, size: 15)).tracking(1.2).foregroundStyle(IronroadStyle.muted) }
                 }
                 // Its line is kept when there is nothing to say, or a tick would move the rows under the finger.
-                Group {
+                // A stack, because an empty group has no frame to keep.
+                ZStack(alignment: .leading) {
                     if !model.inReach.isEmpty {
                         reach
                     } else if model.notEstimated > 0 {

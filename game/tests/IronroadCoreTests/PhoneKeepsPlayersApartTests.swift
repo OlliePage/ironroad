@@ -95,20 +95,28 @@ struct PhoneKeepsPlayersApartTests {
 
     /// iCloud carries one deletion to every device of that player, so whoever signs out
     /// or makes way on one of them must keep it. The owner is offered no deletion.
-    @Test("The key that a player's iPhone and iPad share goes when they turn it off and with a deleted account, and for nothing else")
+    @Test("The keys that a player's devices share go with a deleted account, and for nothing else")
     func sharedKey() throws {
         let code = try Self.code()
         let deletions = code.flatMap { file in
-            file.code.components(separatedBy: "\n").filter { $0.contains(#/[kK]eys(?:\.keychain)?\.delete\b/#) }
+            file.code.components(separatedBy: "\n").filter { $0.contains(#/[kK]eys?(?:\.keychain)?\.delete\b/#) }
                 .map { "\(file.path): \($0.trimmingCharacters(in: .whitespaces))" }
         }
         #expect(deletions.sorted() == ["app/sources/Shared/ConnectionSettings.swift: if isDeleted { nearbyKeys.delete(scope) }",
-                                       "app/sources/iOS/Train/NearbyHeart.swift: services.keys.delete(player)"])
+                                       "app/sources/Shared/ConnectionSettings.swift: if isDeleted { nearbyWatchKey.delete(scope) }",
+                                       "app/sources/Shared/ConnectionSettings.swift: nearbyWatchKey.keys.delete(scope)",
+                                       "app/sources/Shared/Train/NearbyWatchKey.swift: keys.delete(player)"])
         let settings = try #require(code.first { $0.path == "app/sources/Shared/ConnectionSettings.swift" }).code
         #expect(Self.holds(settings, "deleted = defaults.string(forKey: Keys.deletedPlayer)") && Self.holds(settings, "let isDeleted = scope == deleted\n"))
-        // Nothing else can empty the Keychain of it.
+        // The one without a question is the Watch's, whose copy iCloud does not know of.
+        #expect(Self.holds(settings, "#elseif os(watchOS)\n") && settings.components(separatedBy: "#elseif os(watchOS)\n").contains {
+            $0.split(separator: "#endif").first?.contains("nearbyWatchKey.keys.delete(scope)") == true
+        })
+        let keychain = try #require(code.first { $0.path == "app/sources/Shared/Train/NearbyKey.swift" }).code
+        #expect(keychain.contains(#/#if os\(watchOS\)\s+private static let goesToOthers = false\s+#else/#))
+        // Nothing else can empty the Keychain of them.
         #expect(Set(code.filter { Self.holds($0.code, "SecItemDelete") }.map(\.path))
-            == ["app/sources/iOS/Train/NearbyKey.swift", "app/sources/WatchComplicationSupport/WatchComplicationStore.swift"])
+            == ["app/sources/Shared/Train/NearbyKey.swift", "app/sources/WatchComplicationSupport/WatchComplicationStore.swift"])
     }
 
     private static func holds(_ code: String, _ words: String) -> Bool { code.range(of: words, options: .literal) != nil }

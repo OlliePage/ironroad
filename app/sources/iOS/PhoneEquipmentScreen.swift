@@ -303,6 +303,7 @@ struct PhoneAdventurerAvatarLayer: Identifiable, Hashable {
 /// is every build until plan A's bake pipeline produces one (design "The
 /// app": PhoneAdventurerAvatar).
 struct PhoneAdventurerAvatar: View {
+    @Environment(\.ownBody) private var traveller
     let equipmentLayers: [PhoneAdventurerAvatarLayer]
     let petLayer: PhoneAdventurerAvatarLayer?
     let bake: LoadedBake?
@@ -344,7 +345,15 @@ struct PhoneAdventurerAvatar: View {
         .aspectRatio(20.0 / 24.0, contentMode: .fit)
     }
 
-    private var pixelArtBody: some View {
+    @ViewBuilder private var pixelArtBody: some View {
+        if equipmentLayers.isEmpty, petLayer == nil {
+            TravellerPortrait(traveller: traveller ?? OwnBody(levels: [:]))
+        } else {
+            layeredPixelBody
+        }
+    }
+
+    private var layeredPixelBody: some View {
         ZStack {
             PixelIcon(rows: InterfacePixelArt.adventurer)
 
@@ -442,17 +451,15 @@ private struct PhoneCompactAvatarStage: View {
                 .frame(width: 72, height: 106)
                 .padding(.bottom, 10)
 
-            // A baked sprite already composes worn items (design "The bake,
-            // frame by frame" step 2), so this separate weapon overlay is
-            // only correct for the pixel-art fallback.
+            // Only the front study needs an item badge. A bake contains its kit.
             if let equippedWeapon, bake == nil {
                 Image(equippedWeapon.item.assetName)
                     .resizable()
                     .renderingMode(.original)
                     .scaledToFit()
-                    .rotationEffect(.degrees(-18))
-                    .frame(width: 90, height: 90)
-                    .offset(x: 10, y: -20)
+                    .frame(width: 23, height: 23)
+                    .background(.black.opacity(0.8), in: Circle())
+                    .offset(x: 25, y: -7)
             }
         }
         .overlay {

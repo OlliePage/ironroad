@@ -428,3 +428,18 @@ def test_approved_asset_rejects_drift(tmp_path, change, expected):
     change(manifest["approvedAssets"][0])
     (root / va.VISUAL_MANIFEST).write_text(json.dumps(manifest))
     assert any(expected in b for b in va.check_approved_visuals(root))
+
+
+def test_guide_rejects_missing_images_and_drift(monkeypatch):
+    assert va.check_field_guide(REPO) == []
+    original = Path.is_file
+    absent = {"field-guide.md", "WatchAppIcon.png", "Item_abbot_blade@3x.png",
+              "TravellerFrontUpper.png", "mixed.jpg"}
+    monkeypatch.setattr(Path, "is_file", lambda path: path.name not in absent and original(path))
+    errors = va.check_field_guide(REPO)
+    assert any("field-guide.md" in msg for msg in errors)
+    assert any("WatchAppIcon" in msg for msg in errors)
+    assert any("abbot_blade: missing phone" in msg for msg in errors)
+    assert any("abbot_blade: missing watch" in msg for msg in errors)
+    assert any("TravellerFrontUpper: missing front portrait" in msg for msg in errors)
+    assert any("README.md: missing front plate mixed.jpg" in msg for msg in errors)

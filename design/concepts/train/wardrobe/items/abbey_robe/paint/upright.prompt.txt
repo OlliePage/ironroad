@@ -1,0 +1,7 @@
+origin: generated
+date: 2026-12-30
+tool: tools/art/wardrobe/upper-fits.cjs
+subject: abbey_robe upright
+reference 1: app/sources/Shared/SkillAssets.xcassets/Items/Item_abbey_robe.imageset/Item_abbey_robe@3x.png
+reference 2: design/concepts/train/wardrobe/upright.png
+prompt: Warm stone folds with a heavy turned cowl, bronze clasp and knotted hemp cord. Registered to leather_jerkin at 159, 605, 322, 601.

@@ -147,6 +147,7 @@ struct TrainRunFinish: View {
     private var isTyping: Bool { typing != nil }
     private static let space = "run.finish"
     private var page: RunFinish { RunFinish(reading) }
+    private var rival: RowRivalResult? { reading.body.rivalResult(at: reading.now) }
     /// Who won, once it is saved. A medal that was won has its climb and its words there instead, and the race a line under them.
     private var raced: RaceFinish.Page? { saved == .no || win != nil ? nil : race?.page }
     private var phone: RunFinishSizes { raced != nil ? .raced(page.skills.count) : page.skills.count > 5 ? .many : isCrowded ? .close : .phone }
@@ -224,7 +225,7 @@ struct TrainRunFinish: View {
                 // The question of how far needs the room.
                 .frame(height: sizes.picture - (page.asksWatts ? 86 : page.asksHowFar ? 68 : 0) - (page.leftGoing == nil ? 0 : 108))
                 // A medal and its words take its place.
-                .overlay(alignment: .bottomLeading) { if win == nil, raced == nil { name(sizes).padding(.leading, sizes.side).padding(.bottom, 8) } }
+                .overlay(alignment: .bottomLeading) { if win == nil, raced == nil, rival == nil { name(sizes).padding(.leading, sizes.side).padding(.bottom, 8) } }
                 .padding(.bottom, 8)
             told(sizes).padding(.horizontal, sizes.side)
             paid(sizes)
@@ -251,7 +252,9 @@ struct TrainRunFinish: View {
     private func picture(_ sizes: RunFinishSizes) -> some View {
         let dark = Color(hex: 0x141109)
         return Group {
-            if let raced {
+            if let rival {
+                RowRivalFinishScene(row: reading.body, result: rival)
+            } else if let raced {
                 RaceEndScene(end: raced.end, activity: reading.body.activity, metres: reading.body.distance ?? 0)
             } else {
                 RunFinishPicture(reading: reading) { ground }
@@ -264,6 +267,13 @@ struct TrainRunFinish: View {
             .overlay(alignment: .bottom) {
                 if sizes.picture != RunFinishSizes.wide.picture {
                     LinearGradient(colors: [dark.opacity(0), dark], startPoint: .top, endPoint: .bottom).frame(height: 50)
+                }
+            }
+            .overlay(alignment: .top) {
+                if let rival {
+                    RowRivalFinishWords(result: rival, isPad: isPad)
+                        .padding(.horizontal, sizes.side)
+                        .padding(.top, isPad ? 36 : 60)
                 }
             }
     }
@@ -287,7 +297,7 @@ struct TrainRunFinish: View {
     /// The figures of the run, and once it is saved who won its race.
     @ViewBuilder
     private func told(_ sizes: RunFinishSizes) -> some View {
-        if let raced { RaceEndWords(page: raced, sizes: sizes) } else { facts(sizes) }
+        if let raced { RaceEndWords(page: raced, sizes: sizes, rival: rival) } else { facts(sizes) }
     }
 
     private func facts(_ sizes: RunFinishSizes) -> some View {
@@ -373,6 +383,7 @@ struct TrainRunFinish: View {
     /// Who won, in a line. It is not told before the run is saved, and has a page's place where no medal has.
     private var who: String {
         guard let race else { return "" }
+        if rival != nil { return saved == .no ? "" : race.race.joined(separator: " ") }
         guard let page = race.page else { return race.race.joined(separator: " ") }
         return saved == .no ? "" : [page.words.line, page.words.score].map { $0 + "." }.joined(separator: " ")
     }
@@ -649,7 +660,7 @@ struct TrainRunFinish: View {
                         }
                     }
                     .frame(maxWidth: .infinity, minHeight: sizes.card, maxHeight: sizes.card, alignment: .bottom)
-                    ending(sizes)
+                    ending(sizes, isFinished: frame.isFinished)
                     onceMore(sizes)
                 }
                 .opacity(frame.isFinished ? 1 : 0)
@@ -731,8 +742,10 @@ struct TrainRunFinish: View {
         }
     }
 
-    private func ending(_ sizes: RunFinishSizes) -> some View {
-        Button(forges ? RunCopy.forge : hasChest ? WorkoutLogCopy.openTheChest : WorkoutLogCopy.done) {
+    private func ending(_ sizes: RunFinishSizes, isFinished: Bool) -> some View {
+        // The button reserves its space while the XP is landing. Give it its action ID only when it can be pressed.
+        let actionID = forges ? "train.run.forge" : hasChest ? "train.finish.chest" : "train.finish.done"
+        return Button(forges ? RunCopy.forge : hasChest ? WorkoutLogCopy.openTheChest : WorkoutLogCopy.done) {
             if forges {
                 withAnimation(.easeOut(duration: 0.25)) { isForging = true }
             } else if hasChest {
@@ -742,7 +755,7 @@ struct TrainRunFinish: View {
             }
         }
         .buttonStyle(TrainStartButtonStyle(height: sizes.button, text: sizes.saveText))
-        .accessibilityIdentifier(forges ? "train.run.forge" : hasChest ? "train.finish.chest" : "train.finish.done")
+        .accessibilityIdentifier(isFinished ? actionID : "train.run.pouring")
     }
 
     private func chestPicture(_ width: CGFloat) -> some View {
@@ -791,19 +804,8 @@ struct TrainRunFinish: View {
     @ViewBuilder
     private var chestPage: some View {
         if let chest = pour?.chest {
-            VStack(spacing: 12) {
-                PhoneSealedRewardPage(title: SealedRewardRevealCopy.name(chest.reveal.casket), chest: chest, isActive: true,
-                                      open: openChest, close: { isChestOpen = false })
-                // With no signal it stays shut. It is in the Log, so the player is not kept here.
-                if case .failed = chest.reveal.state {
-                    Button(WorkoutLogCopy.done, action: actions.leave)
-                        .buttonStyle(TrainStartButtonStyle(height: 60, text: 24))
-                        .padding(.horizontal, 16)
-                        .accessibilityIdentifier("train.finish.done")
-                }
-            }
-            .frame(maxWidth: isPad ? 600 : .infinity)
-            .padding(.bottom, isPad ? 24 : 18)
+            WorkoutChestPage(chest: chest, isPad: isPad, retry: openChest,
+                             back: { isChestOpen = false }, done: actions.leave)
         }
     }
 

@@ -37,7 +37,13 @@ extension WatchTrain {
             askForKey: { await keys.ask() }))
         train.run = WatchRun.live(settings: settings, notifications: notifications, hub: hub, session: session, keys: keys,
                                   isLifting: { [weak store] in store?.workout != nil })
-        train.lend(WatchWorkoutSession(), .init(isThisPlayers: { settings.phoneIsThisPlayers(saying: $0) }, haptic: haptics.play, trial: .shared))
+        let pad = WatchPadWire(radio: BluetoothSeeker(NearbyService.pad), services: .init(key: { NearbyKeys.watch.read(settings.accountScope) }))
+        train.lend(WatchWorkoutSession(), .init(isThisPlayers: { settings.phoneIsThisPlayers(saying: $0) }, haptic: haptics.play, trial: .shared, wire: settings,
+                                                pad: pad))
+        pad.services.isHelping = { [weak train] in train?.beside?.isHelping == true }
+        pad.services.begin = { [weak train] in await train?.beside?.asked($0, byPad: true) ?? false }
+        pad.services.lost = { [weak train] in train?.beside?.padLost() }
+        train.pad = pad
         notifications.isWorkoutOnScreen = { [weak train] in train?.isOnScreen == true && train?.isBusy == true }
         // A new connection is announced before it is in place.
         train.following = settings.objectWillChange.receive(on: DispatchQueue.main)

@@ -5,6 +5,22 @@ import Testing
 
 @Suite("The player's own body")
 struct OwnBodyTests {
+    @Test("The same eight front portraits as the illustrated growth guide")
+    func portraits() {
+        func portrait(_ top: Int, _ legs: Int) -> String {
+            var levels = Dictionary(uniqueKeysWithValues: Skill.lifting.map { ($0, top) })
+            for leg in [Skill.quads, .hamstrings, .glutes, .calves] { levels[leg] = legs }
+            return OwnBody(levels: levels).frontPortrait
+        }
+        for level in [1, 20, 40, 60, 80, 99] {
+            #expect(portrait(level, level) == "TravellerFront\(level)")
+        }
+        #expect(portrait(80, 20) == "TravellerFrontUpper")
+        #expect(portrait(20, 80) == "TravellerFrontLower")
+        #expect(portrait(50, 50) == "TravellerFront40")
+        #expect(OwnBody(levels: [.endurance: 99]).frontPortrait == "TravellerFront1")
+    }
+
     /// Worked out by `tools/character/pixel/levels.py`, which the art is drawn to.
     @Test("Levels fall on the same twenty stages as the art", arguments: [(1, 1), (5, 1), (6, 2), (50, 10), (51, 11), (95, 19), (96, 20), (99, 20)])
     func stages(level: Int, stage: Int) {
@@ -54,6 +70,23 @@ struct OwnBodyTests {
     func shipped() throws {
         let folder = URL(fileURLWithPath: #filePath).appendingPathComponent("../../../../design/assets/own-body").standardized
         let book = try JSONDecoder().decode(BodyArtBook.self, from: Data(contentsOf: folder.appendingPathComponent("book.json")))
+        for pose in ["TrainRunPaused", "RestRoadTallStanding", "RestRoadWideStanding"] {
+            for level in [1, 20, 40, 60, 80, 99] {
+                let levels = Dictionary(uniqueKeysWithValues: Skill.lifting.map { ($0, level) })
+                let stage = String(format: "%02d", OwnBody.stage(level: level))
+                let ground = pose.hasPrefix("Rest") ? ["\(pose)/ground.png"] : []
+                #expect(book.files(for: pose, of: OwnBody(levels: levels)) == ground + ["\(pose)/whole-\(stage).png"])
+            }
+            for (stag, fit) in [(SmithArmour.silver, "plate_cuirass"), (SmithArmour.gold, "blackiron_cuirass")] {
+                let armoured = OwnBody(levels: [:], worn: [.body: ItemID(rawValue: stag.productID)])
+                let layers = try #require(book.files(for: pose, of: armoured))
+                #expect(layers.contains { $0.contains(fit) })
+            }
+            let dressed = OwnBody(levels: [:], worn: [.head: ItemID(rawValue: "plate_helm")])
+            let files = try #require(book.files(for: pose, of: dressed))
+            #expect(files.contains("\(pose)/headgear-plate_helm.png"))
+            #expect(!files.contains { $0.contains("/whole-") })
+        }
         let missing = book.allFiles.filter { !FileManager.default.fileExists(atPath: folder.appendingPathComponent($0).path) }
         #expect(missing.isEmpty)
         #expect(Set(book.pictures.keys).isSubset(of: BodyArtBook.drawings.keys))

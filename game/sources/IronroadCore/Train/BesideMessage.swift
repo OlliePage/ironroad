@@ -54,11 +54,12 @@ public struct BesideState: Codable, Equatable, Sendable {
         /// Just now, so that it can be drawn until the next message.
         public let ghostMetresPerSecond: Double?
         public let levels: [Mark]
+        public let rival: RowRivalInstant?
 
         /// Of the levels the four nearest to `metres` are kept, in the order they are reached.
         public init(plannedMetres: Double? = nil, plannedSeconds: Double? = nil, metresPerSecond: Double? = nil, usualSpeed: Double? = nil,
                     cadence: Double? = nil, ghostName: String? = nil, ghostMetres: Double? = nil, ghostMetresPerSecond: Double? = nil,
-                    levels: [Mark] = [], at metres: Double = 0) {
+                    rival: RowRivalInstant? = nil, levels: [Mark] = [], at metres: Double = 0) {
             self.plannedMetres = plannedMetres?.toTheHundredth
             self.plannedSeconds = plannedSeconds?.toTheHundredth
             self.metresPerSecond = metresPerSecond?.toTheThousandth
@@ -67,6 +68,11 @@ public struct BesideState: Codable, Equatable, Sendable {
             self.ghostName = ghostName?.cut(to: BesideState.longestGhost)
             self.ghostMetres = ghostMetres?.toTheHundredth
             self.ghostMetresPerSecond = ghostMetresPerSecond?.toTheThousandth
+            self.rival = rival.map {
+                RowRivalInstant(metres: $0.metres.toTheHundredth, gap: $0.gap.toTheHundredth, metresPerSecond: $0.metresPerSecond.toTheThousandth,
+                                joinedFor: $0.joinedFor.toTheHundredth, passedFor: $0.passedFor?.toTheHundredth,
+                                fellFor: $0.fellFor?.toTheHundredth, isStanding: $0.isStanding)
+            }
             let nearest = levels.sorted { abs($0.atMetres - metres) < abs($1.atMetres - metres) }.prefix(BesideState.mostLevels)
             self.levels = nearest.sorted { $0.atMetres < $1.atMetres }
         }
@@ -96,6 +102,11 @@ public struct BesideState: Codable, Equatable, Sendable {
     /// How often the ghost has gone past the player, in the same way. Nil from an older app.
     public let overtaken: Int?
     public let race: Race?
+    /// The finish can be paused while Save is on screen, when there is no live race.
+    public let rivalResult: RowRivalResult?
+    /// Only the rower's boat needs this. An older sender has no pennant to report.
+    private let pennant: Bool?
+    public var hasPennant: Bool { kind == .row && pennant == true }
     public let ended: Bool
     /// Whose workout it is (`mark(of:)`), for a Watch that is signed in by itself. Nil from
     /// an older app, and from an iPhone that is signed out. An older Watch leaves it unread.
@@ -103,7 +114,8 @@ public struct BesideState: Codable, Equatable, Sendable {
 
     public init(workoutID: String, revision: Int = 0, kind: Kind, isIndoor: Bool = true, startedAt: Date, pausedAt: Date? = nil,
                 countsFrom: Date? = nil, rest: Rest? = nil, next: String? = nil, metres: Double? = nil, records: Int = 0,
-                overtakes: Int = 0, overtaken: Int? = nil, race: Race? = nil, ended: Bool = false, player: String? = nil) {
+                overtakes: Int = 0, overtaken: Int? = nil, race: Race? = nil, rivalResult: RowRivalResult? = nil, ended: Bool = false, player: String? = nil,
+                hasPennant: Bool = false) {
         v = Self.version
         self.workoutID = workoutID
         self.revision = revision
@@ -119,6 +131,8 @@ public struct BesideState: Codable, Equatable, Sendable {
         self.overtakes = overtakes
         self.overtaken = overtaken
         self.race = race
+        self.rivalResult = rivalResult
+        pennant = kind == .row && hasPennant ? true : nil
         self.ended = ended
         self.player = player
     }
@@ -139,6 +153,8 @@ public struct BesideState: Codable, Equatable, Sendable {
         overtakes = state.overtakes
         overtaken = state.overtaken
         race = state.race
+        rivalResult = state.rivalResult
+        pennant = state.pennant
         self.ended = ended
         self.player = player
     }
@@ -155,6 +171,9 @@ public struct BesideState: Codable, Equatable, Sendable {
     /// A player's mark, from the name their files are kept under, which both devices work out.
     /// It is short, because a message must be, and tells one player from another and no more.
     public static func mark(of scope: String) -> String { String(SHA256.hexDigest(Array(scope.utf8)).prefix(16)) }
+
+    /// Watch to iPhone, the other way (`BesideWire`): nothing has come, say how the workout stands.
+    public static let hello = Data("ironroad-beside".utf8)
 
     /// To a Watch that helps with a workout this iPhone does not have.
     public static func nothing(at now: Date) -> BesideState { .init(workoutID: "", kind: .lift, startedAt: now, ended: true) }
@@ -194,7 +213,7 @@ extension BesideState {
     /// A run, a walk, a row or a ride in hand. With no `overtakes` given it goes by
     /// the second of the race at which the ghost was last passed. That goes up
     /// with every pass, and is still right after the app was closed.
-    public init(_ run: RunBody, overtakes: Int? = nil, race: Race? = nil) {
+    public init(_ run: RunBody, overtakes: Int? = nil, race: Race? = nil, hasPennant: Bool = false) {
         let overtakes = overtakes ?? run.race?.passedAt.map { Int($0) + 1 } ?? 0
         let kind: Kind = switch run.activity {
         case .walking: .walk
@@ -202,9 +221,10 @@ extension BesideState {
         case .cycling: .ride
         default: .run
         }
+        let result = run.finishPressedAt.flatMap { run.rivalResult(at: $0) }
         self.init(workoutID: run.runID.uuidString.lowercased(), kind: kind, isIndoor: run.isIndoor, startedAt: run.clock.startedAt,
                   pausedAt: run.clock.pausedAt, countsFrom: run.clock.countsFrom, metres: run.metres, overtakes: overtakes,
-                  overtaken: run.race?.wasPassedAt.map { Int($0) + 1 }, race: race)
+                  overtaken: run.race?.wasPassedAt.map { Int($0) + 1 }, race: race, rivalResult: result, hasPennant: hasPennant)
     }
 }
 

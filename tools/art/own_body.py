@@ -2,18 +2,19 @@
 
     python3 tools/art/own_body.py templates <folder>   today's figure in frames of the right size, to draw over
     python3 tools/art/own_body.py check                does everything in design/assets/own-body fit?
-    python3 tools/art/own_body.py preview <file.png>   bodies put together as the app does it, four times as large
+    python3 tools/art/own_body.py preview <file.png>   assembled at native resolution or at least 4× the template
 
 `docs/art/own-body-brief.md` says what is wanted. Needs Pillow. `BodyArtBook` in
 `game/sources/IronroadCore/Train/OwnBody.swift` is the app's reading of the same book.
 """
 import json
-import re
-import sqlite3
 import sys
 from pathlib import Path
 
 from PIL import Image
+
+import wardrobe_coverage as coverage
+from wardrobe_coverage import SHARED_FITS, SLOTS, promised
 
 ROOT = Path(__file__).resolve().parents[2]
 ART = ROOT / "design/assets/own-body"
@@ -21,22 +22,12 @@ SWIFT = ROOT / "game/sources/IronroadCore/Train/OwnBody.swift"
 CONTENT = ROOT / "game/content/ironroad-content.sqlite"
 STAGES = 20
 SKILLS = ("chest", "back", "shoulders", "biceps", "triceps", "forearms", "core", "quads", "hamstrings", "glutes", "calves")
-# Hands are on handlebars and oars, and a ring or an arrow is smaller than a pixel.
-SLOTS = ("head", "cape", "neck", "body", "legs", "hands", "feet")
 # Shown one after another on one screen, so one without the rest would turn back into the stand-in half way.
 TOGETHER = (("TrainRunStride", "TrainWalkStride", "TrainRunPaused", "TrainGhostCheer", "TrainGhostBeaten"),
             ("RestRoadTallSitting", "RestRoadTallStanding"), ("RestRoadWideSitting", "RestRoadWideStanding"))
 
 
-def app_table() -> tuple[dict[str, int], int]:
-    """The pictures, how many drawings each has, and the margin, as the app has them."""
-    text = SWIFT.read_text()
-    table = text[text.index("public static let drawings"):text.index("public static let margin")]
-    return ({name: int(count) for name, count in re.findall(r'"(\w+)": (\d+)', table)},
-            int(re.search(r"margin = (\d+)", text)[1]))
-
-
-DRAWINGS, MARGIN = app_table()
+DRAWINGS, MARGIN = coverage.app_table(SWIFT)
 
 
 def stand_in(name: str) -> Image.Image:
@@ -58,12 +49,17 @@ def stage(level: int) -> int:
 
 def files(layers: list[dict], levels: dict[str, int], worn: dict[str, str]) -> list[str]:
     """`BodyArtBook.files`: the pictures that make up one body, the furthest back first."""
+    worn = {slot: SHARED_FITS.get(item, item) for slot, item in worn.items()}
+
     def item(layer):
         return worn.get(layer.get("slot")) if worn.get(layer.get("slot")) in layer.get("items", []) else None
 
     drawn = {layer["slot"] for layer in layers if item(layer)}
+    whole = not drawn and any(layer["name"] == "whole" for layer in layers)
     out = []
     for layer in layers:
+        if layer["name"] != "ground" and (layer["name"] == "whole") != whole:
+            continue
         if drawn & set(layer.get("hiddenBy", [])) or (layer.get("slot") and not item(layer)):
             continue
         parts = [layer["name"]] + ([item(layer)] if layer.get("slot") else [])
@@ -74,14 +70,16 @@ def files(layers: list[dict], levels: dict[str, int], worn: dict[str, str]) -> l
     return out
 
 
-def promised(layers: list[dict]) -> list[str]:
-    return ["-".join([layer["name"], *([item] if item else []), *([f"{step:02}"] if step else [])]) + ".png"
-            for layer in layers for item in (layer.get("items", []) if layer.get("slot") else [None])
-            for step in (layer.get("stages", []) if layer.get("skills") else [None])]
+def pixel_scale(book: dict, name: str) -> int:
+    scale = book.get("scales", {}).get(name, 1)
+    if type(scale) is not int or not 1 <= scale <= 6:
+        raise ValueError(f"{name}: scale must be an integer from 1 to 6")
+    return scale
 
 
-def assembled(name: str, layers: list[dict], levels: dict[str, int], worn: dict[str, str], art: Path = ART) -> Image.Image:
-    out = Image.new("RGBA", stand_in(name).size)
+def assembled(name: str, layers: list[dict], levels: dict[str, int], worn: dict[str, str], art: Path = ART, scale: int = 1) -> Image.Image:
+    width, height = stand_in(name).size
+    out = Image.new("RGBA", (width * scale, height * scale))
     for file in files(layers, levels, worn):
         out.alpha_composite(Image.open(art / name / file).convert("RGBA"))
     return out
@@ -96,9 +94,7 @@ def soles(sheet: Image.Image, count: int) -> list[int]:
 
 
 def wearable() -> dict[str, list[str]]:
-    with sqlite3.connect(f"file:{CONTENT}?mode=ro", uri=True) as content:
-        rows = content.execute("SELECT slot, id FROM item WHERE slot IS NOT NULL ORDER BY position").fetchall()
-    return {slot: [item for place, item in rows if place == slot] for slot in SLOTS}
+    return coverage.wearable(CONTENT)
 
 
 def problems(book: dict, art: Path = ART) -> list[str]:
@@ -118,7 +114,13 @@ def problems(book: dict, art: Path = ART) -> list[str]:
                 out.append(f"{where}: nothing worn as {layer['slot']} is drawn")
             elif layer.get("slot"):
                 out += [f"{where}: {item} is not worn there" for item in layer.get("items", []) if item not in gear[layer["slot"]]]
-        size, wanted = stand_in(name).size, set(promised(layers))
+        try:
+            scale = pixel_scale(book, name)
+        except ValueError as error:
+            out.append(str(error))
+            continue
+        size = tuple(length * scale for length in stand_in(name).size)
+        wanted = set(promised(layers))
         there = {path.name for path in (art / name).glob("*.png")}
         out += [f"{name}/{file} is missing" for file in sorted(wanted - there)]
         out += [f"{name}/{file} is not in the book" for file in sorted(there - wanted)]
@@ -131,12 +133,12 @@ def problems(book: dict, art: Path = ART) -> list[str]:
             continue
         # Weedy, and as large as they come: on their feet both times, and inside the frame.
         for level in (1, 99):
-            body, count = assembled(name, layers, dict.fromkeys(SKILLS, level), {}, art), DRAWINGS[name]
+            body, count = assembled(name, layers, dict.fromkeys(SKILLS, level), {}, art, scale), DRAWINGS[name]
             for index, (own, today) in enumerate(zip(soles(body, count), soles(stand_in(name), count)), 1):
                 if own < 0:
                     out.append(f"{name}, drawing {index} at level {level} is empty")
-                elif abs(own - today) > 2:
-                    out.append(f"{name}, drawing {index} at level {level}: the feet are on row {own}, and today's figure stands on {today}")
+                elif abs(own // scale - today) > 2:
+                    out.append(f"{name}, drawing {index} at level {level}: the feet are on row {own // scale}, and today's figure stands on {today}")
             width, alpha = body.width // count, body.getchannel("A")
             for index in range(count):
                 left, right = index * width, (index + 1) * width
@@ -154,7 +156,7 @@ def undrawn(book: dict) -> list[str]:
     out = [f"{name}: today's figure" for name in DRAWINGS if name not in book["pictures"]]
     for name, layers in book["pictures"].items():
         drawn = {item for layer in layers if layer.get("slot") for item in layer.get("items", [])}
-        missing = [item for items in wearable().values() for item in items if item not in drawn]
+        missing = [item for items in wearable().values() for item in items if SHARED_FITS.get(item, item) not in drawn]
         if missing:
             out.append(f"{name}: worn but not seen: {', '.join(missing)}")
     return out
@@ -166,7 +168,12 @@ def preview(book: dict, out: Path, art: Path = ART) -> None:
     for name, layers in book["pictures"].items():
         dressed = {layer["slot"]: layer["items"][-1] for layer in layers if layer.get("slot") and layer.get("items")}
         looks = [(level, {}) for level in (1, 20, 40, 60, 80, 99)] + [(level, dressed) for level in (1, 99) if dressed]
-        rows += [assembled(name, layers, dict.fromkeys(SKILLS, level), worn, art) for level, worn in looks]
+        scale = pixel_scale(book, name)
+        for level, worn in looks:
+            row = assembled(name, layers, dict.fromkeys(SKILLS, level), worn, art, scale)
+            if scale < 4:
+                row = row.resize((row.width * 4 // scale, row.height * 4 // scale), Image.Resampling.NEAREST)
+            rows.append(row)
     if not rows:
         sys.exit("Nothing has been drawn yet.")
     sheet = Image.new("RGBA", (max(row.width for row in rows), sum(row.height for row in rows)), (43, 43, 69, 255))
@@ -174,7 +181,7 @@ def preview(book: dict, out: Path, art: Path = ART) -> None:
     for row in rows:
         sheet.alpha_composite(row, (0, top))
         top += row.height
-    sheet.resize((sheet.width * 4, sheet.height * 4), Image.Resampling.NEAREST).save(out)
+    sheet.save(out)
 
 
 def main(words: list[str]) -> None:
@@ -186,7 +193,8 @@ def main(words: list[str]) -> None:
             stand_in(name).save(folder / f"{name}.png")
         print(f"{len(DRAWINGS)} pictures are in {folder}")
     elif words == ["check"]:
-        print("\n".join(["Not drawn yet:", *(f"  {line}" for line in undrawn(book))]))
+        if missing := undrawn(book):
+            print("\n".join(["Not drawn yet:", *(f"  {line}" for line in missing)]))
         wrong = problems(book)
         if wrong:
             sys.exit("\n".join(["Does not fit:", *(f"  {line}" for line in wrong)]))

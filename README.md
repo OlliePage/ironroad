@@ -11,17 +11,16 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/brochure/growth.jpg" alt="Six drawings of the same character at levels 1, 20, 40, 60, 80 and 99, from skin and bone to enormous">
+  <img src="docs/images/brochure/growth.jpg" alt="The same traveller at levels 1, 20, 40, 60, 80 and 99, with gradually broader shoulders and stronger legs">
 </p>
 
-You start at level 1: all ribs, in a loincloth. Every muscle you train has a level, and the level is how big that
-muscle is on your character. Bench for a year and it grows a chest. Skip legs for a year and everybody can see.
+You start at level 1 in a linen wrap. Lift for a year and you’ll see it in your shoulders.
+Skip leg day for a year and you’ll see that too.
 
 You can't buy a bigger body or pick one from a menu. You have to go and lift something.
 
-> **The growing body isn't in the app yet.** The levels are real and work today. The bodies on this page are the
-> approved design, and the face is still to be drawn. [What's built and what isn't](#whats-built-and-what-isnt) has
-> the rest.
+**Tap Power level in Skills** to see your traveller. The six figures above show what happens when
+all eleven lifting skills reach the same level. The number below each figure is that skill level.
 
 [Quick start](#quick-start) · [What's built and what isn't](#whats-built-and-what-isnt) · [Licence](#licence)
 
@@ -32,14 +31,14 @@ You can't buy a bigger body or pick one from a menu. You have to go and lift som
 </p>
 
 Chest, back, shoulders, biceps, triceps, forearms, quads, hamstrings, glutes, calves and core each have a level of
-their own, and each will grow by itself. Two people with the same total level can look nothing alike.
+their own. The portrait compares your upper body and legs and picks the closest of eight drawings.
+The two above show the difference between training mostly upper body and training mostly legs.
 
 It goes the other way too. Leave a muscle alone for long enough and its level drops, and your character will shrink
 with it. The level comes back quicker the second time.
 
-Whatever you equip goes on top, so your armour will sit on the shoulders you built. That's the character you'll see
-everywhere: running when you run, sitting on the wall while you rest, and standing in front of whatever wants to
-fight you.
+The portrait shows the build under your kit. On the road and between sets you can see the clothes
+you’ve equipped. [See how we draw the traveller](docs/art/own-body-brief.md).
 
 ## Fifteen skills
 
@@ -111,9 +110,12 @@ with Apple Health, those count too.
   <img src="docs/images/brochure/gate.jpg" alt="The locked gate in the app today, the design for the fight screen, and the design for the bestiary">
 </p>
 
-Ironroad isn't finished, and the biggest missing piece is the one at the top of this page. Today the figure on the
-running, lifting and rest screens is a stand-in. It looks the same at level 1 as it does at level 99, and it doesn't
-wear your gear. Your own character will take its place on every one of those screens.
+The pictures at the top of this page come from the same paintings as the portraits in this build.
+In plain linen, you’ll also see six builds when you pause a run. Between sets, the
+[painted stretch](docs/art/2026-12-30-rest-paintings.md) has one build.
+Cycling has six sizes per muscle group. Running, walking, rowing and the fitted rest poses use
+two per group. Some seated outfits share one painting. During a lifting set you still see an
+illustration of the exercise.
 
 The other missing piece is behind the Map tab, where there's a locked gate and half the game behind it. The gate in the
 picture is the real app. The fight and the bestiary beside it are designs.
@@ -123,7 +125,7 @@ picture is the real app. The fight and the bestiary beside it are designs.
 | **You can play now** | Lifting, running, riding and rowing. Skills, loot, gear, pets, achievements and random visitors. iPhone, iPad and Watch. |
 | **Being tested** | Joining gym treadmills, bikes and rowers, so the distance comes from the machine. |
 | **Built, behind the gate** | The road, the map, campfires, the shop, and turn-based fights with what you've trained as your strength. A rough 3D character whose upper and lower body grow with your levels. |
-| **Still to make** | A character good enough to be yours: every muscle growing by itself, your gear on it, and on every screen. Art for eighteen creatures, nine of them bosses. |
+| **Still to make** | Independent growth for each muscle, a personal figure during lifting sets and ghosts that remember their kit. Art for eighteen creatures, nine of them bosses. |
 | **Then** | Letting other people in. It's in private testing on TestFlight and isn't on the App Store. |
 
 The gate opens when the 3D world is good enough to walk around in. There's no date. The

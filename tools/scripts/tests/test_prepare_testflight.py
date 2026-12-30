@@ -1,4 +1,6 @@
+import hashlib
 import importlib.util
+import json
 import plistlib
 import re
 import sys
@@ -20,6 +22,10 @@ class PreparationTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.run = Path(self.temp.name)
         self.cache = self.run / 'shared-package-cache'
+        self.wardrobe_catalogues = {}
+        pins = patch.object(tf, 'WARDROBE_CATALOGUES', self.wardrobe_catalogues)
+        pins.start()
+        self.addCleanup(pins.stop)
         # The checkout is made up too, so there is no project in it to read.
         for name, stand_in in (('PACKAGE_CACHE', self.cache), ('check_source', Mock()), ('release_number', Mock(return_value=60))):
             patcher = patch.object(tf, name, stand_in)
@@ -48,7 +54,28 @@ class PreparationTests(unittest.TestCase):
                 info.update(WKCompanionAppBundleIdentifier=tf.MAIN_ID, WKApplication=True, WKBackgroundModes=['workout-processing'],
                             NSLocationWhenInUseUsageDescription='Draws a route.', UIBackgroundModes=['remote-notification', 'location', 'audio'])
             (bundle / 'Info.plist').write_bytes(plistlib.dumps(info))
+            if relative in ('', 'Watch/Ironroad.app'):
+                self.package_wardrobe(bundle, relative)
         return app
+
+    def package_wardrobe(self, bundle, relative):
+        def digest(data):
+            return hashlib.sha256(data).hexdigest()
+
+        body = bundle / 'own-body'
+        (body / 'Rest').mkdir(parents=True, exist_ok=True)
+        book = json.dumps({'device': relative or 'phone'}).encode()
+        layer = b'base artwork'
+        (body / 'book.json').write_bytes(book)
+        (body / 'Rest/base.png').write_bytes(layer)
+        index = {'schema': 1, 'bookSHA256': digest(book), 'files': {
+            'Rest/base.png': {'bytes': len(layer), 'sha256': digest(layer)},
+            'Rest/vest.png': {'bytes': 4, 'sha256': digest(b'vest'), 'item': 'vest'},
+        }}
+        catalogue = json.dumps(index).encode()
+        (bundle / 'wardrobe.json').write_bytes(catalogue)
+        (bundle / 'wardrobe-origin.txt').write_bytes(tf.WARDROBE_ORIGIN)
+        self.wardrobe_catalogues[relative] = digest(catalogue)
 
     def entitlements(self, bundle):
         identifier = plistlib.loads((bundle / 'Info.plist').read_bytes())['CFBundleIdentifier']
@@ -96,6 +123,32 @@ class PreparationTests(unittest.TestCase):
         result = tf.audit(app, SHA, '3000', distribution=True, signed=self.entitlements)
         self.assertEqual(len(result['bundles']), 6)
 
+    def test_both_signed_wardrobes_must_match_the_verified_release(self):
+        app = self.package()
+        cases = (
+            ('wardrobe-origin.txt', b'https://example.org/', 'origin differs'),
+            ('wardrobe.json', b'{}', 'catalogue differs'),
+            ('own-body/book.json', b'{}', 'book differs'),
+            ('own-body/Rest/base.png', b'fake artwork', 'layer differs'),
+            ('own-body/Rest/base.png', None, 'missing a local layer'),
+            ('own-body/Rest/vest.png', b'vest', 'unexpected local layer'),
+        )
+        for relative, label in (('', 'iPhone and iPad'), ('Watch/Ironroad.app', 'Watch')):
+            for path, contents, error in cases:
+                with self.subTest(device=label, path=path, error=error):
+                    file = app / relative / path
+                    original = file.read_bytes() if file.exists() else None
+                    if contents is None:
+                        file.unlink()
+                    else:
+                        file.write_bytes(contents)
+                    with self.assertRaisesRegex(tf.UpdateError, f'{label} wardrobe.*{error}'):
+                        tf.audit(app, SHA, '3000', distribution=True, signed=self.entitlements)
+                    if original is None:
+                        file.unlink()
+                    else:
+                        file.write_bytes(original)
+
     def test_a_new_version_is_taken_in_all_six_bundles_and_refused_in_five(self):
         version = re.search(r'MARKETING_VERSION: (\S+)', (tf.ROOT / 'app/project.yml').read_text()).group(1)
         app = self.package(version)
@@ -115,6 +168,23 @@ class PreparationTests(unittest.TestCase):
         self.assertEqual(audit('60')['version'], '60')
         with self.assertRaisesRegex(tf.UpdateError, 'says version 60, but this release is 60.1'):
             audit('60.1')
+
+    def test_a_watch_app_too_big_for_apple_stops_the_audit(self):
+        app = self.package()
+        audit = lambda: tf.audit(app, SHA, '3000', signed=self.entitlements)
+        picture = app / 'Watch/Ironroad.app/own-body.png'
+        with patch.object(tf, 'WATCH_LIMIT', 20_000):
+            audit()
+            picture.write_bytes(b'a' * 20_001)
+            with self.assertRaisesRegex(tf.UpdateError, 'Watch app is'): audit()
+
+    def test_a_program_counts_once_for_the_watch_that_runs_it(self):
+        header = b'\xca\xfe\xba\xbe' + (2).to_bytes(4, 'big')
+        for size in (300, 500):
+            header += b''.join(value.to_bytes(4, 'big') for value in (0, 0, 0, size, 0))
+        program = self.run / 'Ironroad'
+        program.write_bytes(header + b'a' * 800)
+        self.assertEqual(tf.largest_slice(program), 500)
 
     def test_missing_encryption_metadata_fails_archive_audit(self):
         app = self.package()

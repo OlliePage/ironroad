@@ -146,6 +146,7 @@ struct ExercisePage: View {
             .lineLimit(1)
             .fixedSize()
             Spacer(minLength: 0)
+            if question != nil || button == WorkoutLogCopy.start { WatchReadyNotice() }
             if let remove {
                 Button(action: remove) {
                     Text(ChooserCopy.remove).font(IronroadStyle.gameFont(size: 18)).foregroundStyle(IronroadStyle.decayText)
