@@ -12199,13 +12199,14 @@
       "id": "sh-rook-match",
       "area": "shell",
       "title": "A workout match with Rook",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Offer a match before lifting and show a lead over comparable working sets. Keep personal XP and the forge unchanged.",
       "depends": [
         "sh-rook-work-in"
       ],
       "evidence": [
+        "app/sources/iOS/Train/RepStrip.swift",
         "app/sources/iOS/Train/RestRoadScreen.swift",
         "app/sources/watchOS/Train/WatchRestScreen.swift",
         "docs/superpowers/plans/2026-12-30-rook-workout-match.md",
@@ -12213,8 +12214,7 @@
         "game/tests/IronroadCoreTests/LiveWorkoutScorerTests.swift"
       ],
       "updated": "2026-12-30",
-      "branch": "Codex/sh-rook-match",
-      "session": "Codex/sh-rook-match — Keep one face over the active rep and leave more room between mixed loads and XP"
+      "branch": "Codex/sh-rook-match"
     },
     {
       "id": "sh-rook-offer",
