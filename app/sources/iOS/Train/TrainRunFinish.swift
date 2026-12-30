@@ -247,32 +247,40 @@ struct TrainRunFinish: View {
     }
 
     private func swimHeader(_ swim: SwimChallenge) -> some View {
-        VStack(spacing: 10) {
-            HStack {
-                name(.phone)
-                Spacer(minLength: 4)
+        VStack(spacing: 0) {
+            HStack(spacing: 4) {
+                Text(verbatim: page.name)
+                    .font(IronroadStyle.gameFont(size: 31)).foregroundStyle(IronroadStyle.figure)
+                    .accessibilityIdentifier("train.run.name")
+                Spacer(minLength: 0)
                 Text(verbatim: RunCopy.metres(swim.metres)).foregroundStyle(IronroadStyle.cream)
                     .font(IronroadStyle.gameFont(size: 25))
             }
-            RoadSpeech(gap: swim.comparison, line: swim.reply, finish: true).frame(height: 66)
+            .frame(height: 32)
+            .padding(.horizontal, 4)
+            RoadSpeech(gap: swim.comparison, line: swim.reply, finish: true)
+                .frame(height: 68).padding(.top, 22)
             HStack {
                 time("You", swim.elapsed, leading: true)
                 Spacer(minLength: 8)
                 time("Rook’s target", swim.target, leading: false)
             }
-            IronroadStyle.phoneBronze.frame(height: 1)
+            .padding(.top, 26)
+            IronroadStyle.phoneBronze.frame(height: 1).padding(.horizontal, 6).padding(.top, 12)
         }
         .lineLimit(1).minimumScaleFactor(0.7)
         .padding(.horizontal, 16)
-        .padding(.top, 71).padding(.bottom, 8)
+        .padding(.top, 74).padding(.bottom, 14)
     }
 
     private func time(_ label: String, _ seconds: Double, leading: Bool) -> some View {
-        VStack(alignment: leading ? .leading : .trailing, spacing: 2) {
+        VStack(alignment: leading ? .leading : .trailing, spacing: 4) {
             Text(verbatim: label).font(IronroadStyle.gameFont(size: 20))
                 .foregroundStyle(leading ? IronroadStyle.muted : Color(hex: 0xEDC2F5))
-            IronroadStyle.numberText(RaceWords.time(seconds), size: 43)
-                .font(IronroadStyle.gameFont(size: 43))
+                .frame(height: 22)
+            IronroadStyle.numberText(RaceWords.time(seconds), size: 44)
+                .font(IronroadStyle.gameFont(size: 44))
+                .frame(height: 43)
                 .foregroundStyle(leading ? IronroadStyle.figure : IronroadStyle.cream)
         }
         .padding(.horizontal, 8)
@@ -412,7 +420,9 @@ struct TrainRunFinish: View {
                 }
                 .padding(.top, 8)
             } else if page.asksHowFar {
-                beside(.distance, page.howFar, sizes)
+                // Keep the same editable field in the hierarchy while a correction
+                // temporarily makes the comparison ineligible.
+                beside(.distance, page.howFar, sizes, compact: swimChallenge != nil)
             } else if page.asksWatts {
                 beside(.watts, RunCopy.averageWatts, sizes)
             }
@@ -457,14 +467,15 @@ struct TrainRunFinish: View {
     }
 
     /// Nothing measured it, so the player says.
-    private func beside(_ field: Field, _ question: String, _ sizes: RunFinishSizes) -> some View {
-        HStack(spacing: 10) {
-            IronroadStyle.wordsText(question, size: sizes.saveText).font(IronroadStyle.gameFont(size: sizes.saveText)).foregroundStyle(IronroadStyle.cream)
+    private func beside(_ field: Field, _ question: String, _ sizes: RunFinishSizes, compact: Bool = false) -> some View {
+        let text = compact ? 20 : sizes.saveText
+        return HStack(spacing: 10) {
+            IronroadStyle.wordsText(question, size: text).font(IronroadStyle.gameFont(size: text)).foregroundStyle(IronroadStyle.cream)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
-            box(field, sizes)
+            box(field, sizes, compact: compact)
         }
-        .padding(.top, 8)
+        .padding(.top, compact ? 0 : 8)
     }
 
     /// Two of them share the row, each with its question below it.
@@ -477,21 +488,22 @@ struct TrainRunFinish: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func box(_ field: Field, _ sizes: RunFinishSizes, isWide: Bool = false) -> some View {
+    private func box(_ field: Field, _ sizes: RunFinishSizes, isWide: Bool = false, compact: Bool = false) -> some View {
+        let digits = compact ? 31 : sizes.typed
         let kept = written(field), isOpen = typing == field, shape = RoundedRectangle(cornerRadius: 8)
         let words = isOpen ? typed ?? kept : kept, prompt = kept.isEmpty ? field == .watts ? RunCopy.noPace : "0" : kept
         return HStack(alignment: .firstTextBaseline, spacing: 6) {
             // The row is measured by these words, which are not seen. Their width is fixed after the least width, not before it: a frame
             // that has only a least gives way down to it, and "5.00" beside "km" was then "...", or under it.
-            IronroadStyle.numberText(words.isEmpty ? prompt : words, size: sizes.typed)
-                .font(IronroadStyle.gameFont(size: sizes.typed))
+            IronroadStyle.numberText(words.isEmpty ? prompt : words, size: digits)
+                .font(IronroadStyle.gameFont(size: digits))
                 .frame(minWidth: 40, alignment: .trailing)
                 .fixedSize()
                 .hidden()
                 .overlay {
                     TextField("", text: Binding(get: { isOpen ? typed ?? kept : kept }, set: { if typing == field { change($0, field) } }),
                               prompt: Text(prompt).foregroundStyle(IronroadStyle.figure.opacity(0.45)))
-                        .font(IronroadStyle.gameFont(size: sizes.typed))
+                        .font(IronroadStyle.gameFont(size: digits))
                         .foregroundStyle(IronroadStyle.figure)
                         .tint(IronroadStyle.figure)
                         .multilineTextAlignment(.trailing)
@@ -508,7 +520,7 @@ struct TrainRunFinish: View {
         }
         .padding(.horizontal, 12)
         .frame(maxWidth: isWide ? .infinity : nil)
-        .frame(height: 54)
+        .frame(height: compact ? 44 : 54)
         .background { shape.fill(TrainPalette.well).overlay { shape.strokeBorder(isOpen ? IronroadStyle.figure : Color(hex: 0x6D5A38)) } }
         .contentShape(Rectangle())
         .onTapGesture { typing = field }

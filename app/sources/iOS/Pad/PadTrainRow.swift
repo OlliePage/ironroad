@@ -73,6 +73,30 @@ struct PadTrainRow: View {
 
     // MARK: - On the river
 
+    /// The machine or outdoor activity, the target and the active clock from this reading.
+    private func roadTitle(_ reading: RunReading, _ page: RunNumbers) -> some View {
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 5) {
+                Text(verbatim: reading.body.kind.name)
+                    .font(IronroadStyle.gameFont(size: 24)).foregroundStyle(IronroadStyle.cream)
+                if let planned = page.planned {
+                    IronroadStyle.numberText(planned, size: 23)
+                        .font(IronroadStyle.gameFont(size: 23)).foregroundStyle(IronroadStyle.figure)
+                }
+            }
+            Spacer(minLength: 0)
+            IronroadStyle.numberText(page.clock, size: 35)
+                .font(IronroadStyle.gameFont(size: 35)).foregroundStyle(IronroadStyle.cream)
+        }
+        .lineLimit(1).minimumScaleFactor(0.7)
+        .padding(.horizontal, 16)
+        .frame(width: 308, height: 76)
+        .background(IronroadStyle.background.opacity(0.87), in: RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color(hex: 0x9A7D48)))
+        .padding(.leading, 25).padding(.top, 49)
+        .allowsHitTesting(false)
+    }
+
     @ViewBuilder
     private func river(_ reading: RunReading, _ page: RunNumbers) -> some View {
         if let race = reading.body.race {
@@ -80,6 +104,13 @@ struct PadTrainRow: View {
             TrainRunRoad(race: race, clock: reading.body.clock, turns: reading.body.turns, isWide: true,
                          corner: hasSquare ? CGSize(width: InkedMapCorner.side + 22, height: 312) : .zero)
                 .frame(height: min(430, max(180, window.height - 404)))
+                .overlay(alignment: .topLeading) {
+                    if window.width >= Self.narrowest, window.height >= 754,
+                       race.kit.figure != .boat, !reading.body.clock.isPaused,
+                       race.instant(atRaceSeconds: reading.body.clock.raceSeconds(at: reading.now)).rival != nil {
+                        roadTitle(reading, page)
+                    }
+                }
         }
         IronroadStyle.phoneBronze.frame(height: 5)
         VStack(spacing: 0) {

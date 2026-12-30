@@ -207,15 +207,18 @@ struct JourneyScene: View {
         return frame.scale * (kit.figure == .bicycle ? 0.76 : 0.9)
     }
 
+    private func roadRise(_ frame: JourneyFrame) -> CGFloat {
+        if frame.fillsWrist { return 5 }
+        return !frame.isOnWrist && frame.size.width < 700 ? 4 : 7
+    }
+
     private func drawRook(_ rival: RowRivalInstant, _ frame: JourneyFrame, _ size: CGSize, _ context: GraphicsContext) {
         let middle = roadMiddle(rival, frame, size)
         let turns = rival.metres / kit.metresPerCycle + 0.35
         let pose: JourneyFrame.Pose = rival.isStanding && kit.figure.isOnFoot ? .standing : .stride(kit.drawing(turns))
         var dark = context
         dark.addFilter(.colorMatrix(.rook))
-        // On the full-screen Watch ride the heart and zone bars leave less sky below the label.
-        let rise = frame.fillsWrist ? 5.0 : 7.0
-        draw(pose, middle: middle, top: frame.yourTop + rise, frame, size, dark, isRook: true)
+        draw(pose, middle: middle, top: frame.yourTop + roadRise(frame), frame, size, dark, isRook: true)
     }
 
     /// Keep all three waterlines distinct even as the bows draw level.
@@ -370,17 +373,25 @@ struct JourneyScene: View {
             let phone = size.width < 700
             let speaking = symbol.size.height > 30
             let right = end(size, at: 80) - (phone ? 12 : 24)
-            let factor = min(phone ? 1 : 1.44, max(0.6, (right - 98) / symbol.size.width))
+            // The wide title ends at 333. The map's leading edge sets the other limit.
+            let leading: CGFloat = size.width >= 1_100 && size.height >= 350 ? 349 : 16
+            let available = right - (phone ? 98 : leading)
+            let factor = min(phone ? (speaking ? 0.95 : 1) : 1.44, max(0.6, available / symbol.size.width))
             let width = symbol.size.width * factor, height = symbol.size.height * factor
             let middle = roadMiddle(rival, frame, size)
-            let left = phone ? right - width : min(right - width, max(16, middle - width * 0.6))
+            let left = phone ? right - width : min(right - width, max(leading, middle - width * 0.6))
             let top: CGFloat = phone ? (speaking ? 108 : 131) : min(78, max(24, size.height - 270))
             let box = CGRect(x: left, y: top, width: width, height: height)
-            if speaking {
+            // Bound the pointer by the whole drawing, including hair in every stride.
+            // On a short road leave it off when there is no daylight below the plate.
+            let foot = size.height - (frame.yourTop + roadRise(frame) - kit.figure.size.height) * frame.scale
+            let head = foot - kit.figure.size.height * roadScale(frame)
+            let depth = min(9 * factor, floor(head) - box.maxY - 5)
+            if speaking, depth >= 3 {
                 let x = min(box.maxX - 16, max(box.minX + 26, middle))
                 var tail = Path()
-                tail.move(to: CGPoint(x: x - 16 * factor, y: box.maxY - 1))
-                tail.addLine(to: CGPoint(x: x, y: box.maxY + 9 * factor))
+                tail.move(to: CGPoint(x: x - 1.8 * depth, y: box.maxY - 1))
+                tail.addLine(to: CGPoint(x: x, y: box.maxY + depth))
                 tail.addLine(to: CGPoint(x: x + 2 * factor, y: box.maxY - 1))
                 context.fill(tail, with: .color(Color(hex: 0x241923)))
                 context.stroke(tail, with: .color(Color(hex: 0xC89D77)), lineWidth: factor)
