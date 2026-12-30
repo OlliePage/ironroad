@@ -38,3 +38,7 @@
 The combined simulator build at `4eae69ba2` used isolated practice inputs on iPhone, a 46 mm Watch and a landscape 11-inch iPad. The phone showed separate rival and record marks at nine reps. The Watch showed the marker fallback, invitation and illustrated rest. The iPad showed 3,278 versus 3,064 match XP and kept warm-ups out of Rook’s score. The landscape screen test passed. Xcode’s optional simulator diagnostics were stopped after that pass. Its attachment and the export had identical hashes.
 
 These screens still differ visually from their studies, particularly the separate match and total XP on iPad and the second line in the Watch capsule. The later invitation, high rep and swipe-back changes are outside this capture. The Watch can return to rest without accepting. Check that gesture and the phone’s warm-up handover on device before rollout.
+
+## Updated device evidence, 30 December
+
+The Debug build from `513c6b25c` passed the landscape iPad journey with controlled practice inputs. Both columns show 3,064 XP over the same two lifts and the warm-ups stay on the player's side. The bench view on iPhone gives way to personal history during rest. At equal scores the picker keeps eight selected while showing that nine takes the lead. The Watch shows a full bench scene and a single line after the opening margin. The newer portrait, the space opposite the warm-ups and the absent wager remain visible differences. The captures document layout, not release readiness. The iOS and Watch SDK checks and artwork validation passed.

@@ -14,10 +14,10 @@ A player trailing by 172 whose next opponent set brings 760 would move 39 ahead 
 
 ## How the match fits each device
 
-- On iPhone, put the invitation under the exercise. Give Rook his own portrait and a row for both choices. When the player accepts, keep one short lead line and put the totals and the solo option behind a tap. Rook's portrait marks his rep on the picker. A personal record can share that tile.
+- On iPhone, put the invitation under the exercise. Give Rook his own portrait and a row for both choices. When the player accepts, let the player tap Rook's heading for the score and solo option. Rook's portrait marks his rep on the picker. A personal record can share that tile.
 - Keep the comparison cells in their own column. At the same weight the pill gives reps. At different weights show both numbers. Preserve the player's XP and check mark.
 - On a wide iPad give Rook a separate column beside the player's log. Use the same vertical positions for both sets. Show XP for completed pairs only. Subtract consecutive rounded totals for the row awards, so the awards add back to the score. Compact windows retain the inline treatment.
-- On Watch show his count on the rep drum. If his weight differs, his count is outside the drum or a medal would collide, give an explicit comparison. During rest show the illustrated bench with the timer above and a single capsule below. Solo keeps the normal road.
+- On Watch show his count on the rep drum. If his weight differs, his count is outside the drum or a medal would collide, give an explicit comparison. During rest show the illustrated bench with the timer above and a single capsule below. For the first 12 seconds the capsule can also show the margin. Then keep just the portrait, name and lift. Solo keeps the normal road.
 
 The portrait uses the first panel of the selected training illustration. The rest scene comes from the shared-rack study. The references establish the intended composition. A green design check still requires a separate visual review on that device.
 

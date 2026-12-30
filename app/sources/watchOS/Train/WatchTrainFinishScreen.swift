@@ -5,6 +5,7 @@ import SwiftUI
 /// what it brought pours into its skills.
 struct WatchTrainFinishScreen: View {
     @State private var viewedAwards: String?
+    @State private var viewedForge: String?
     let train: WatchTrain
     let finish: LiveWorkoutStore.Finish
     /// Leaves the page, by way of the box if the workout brought one.
@@ -19,7 +20,19 @@ struct WatchTrainFinishScreen: View {
             let summary = WorkoutFinishSummary(finish.workout, finishedAt: finish.workout.finishedAt ?? .now, figures: finish.figures)
             let match = summary.workoutID == outcome.workoutID ? summary.rook : nil
             if let match, viewedAwards == summary.workoutID {
-                WatchRookResult(result: match) { leave(outcome) }
+                if let receipt = outcome.kinetics, receipt.eligibleUnits > 0, viewedForge != summary.workoutID {
+                    WatchTrainPage { scale in
+                        // This is the original receipt. Nothing on this page claims a reward.
+                        KineticsRewardView(receipt: receipt, animate: outcome.seenAt == nil)
+                            .frame(width: 184)
+                            .scaleEffect(scale(1))
+                            .placed(scale, 12, 28, 184, 162)
+                        WatchMatchButton(scale: scale, opensForge: false) { viewedForge = summary.workoutID }
+                    }
+                    .containerIdentifier("watch.train.rook.receipt")
+                } else {
+                    WatchRookResult(result: match) { leave(outcome) }
+                }
             } else {
                 WatchSavedScreen(outcome: outcome, plan: WorkoutPourPlan(outcome, order: summary.skills, pets: outcome.petWins),
                                  gain: summary.gainOnLastTime(total: outcome.totalXP), shortfalls: train.shortfalls,
@@ -131,6 +144,19 @@ struct WatchTrainFinishScreen: View {
     }
 }
 
+private struct WatchMatchButton: View {
+    let scale: WatchBoardScale
+    let opensForge: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(opensForge ? "Go to the forge" : "Match result", action: action)
+            .buttonStyle(WatchTrainButtonStyle(look: .gold, scale: scale, width: 184, height: 36, text: 19))
+            .placed(scale, 12, 196, 184, 36)
+            .accessibilityIdentifier(opensForge ? "watch.train.rook.forge" : "watch.train.rook.show")
+    }
+}
+
 /// A separate page keeps the personal awards intact even in a loss.
 /// Dismissing it follows the normal chest and result acknowledgement route.
 private struct WatchRookResult: View {
@@ -143,28 +169,42 @@ private struct WatchRookResult: View {
                 .font(IronroadStyle.gameFont(size: scale(18)))
                 .foregroundStyle(WatchTrainColour.cream)
                 .placed(scale, 20, 12, 110, 24, alignment: .leading)
-            RookPortrait(size: scale(51)).placed(scale, 78.5, 38, 51, 51)
-            Text(result.you == result.rook ? "Draw" : result.you > result.rook ? "You won" : "Rook won")
-                .font(IronroadStyle.gameFont(size: scale(28)))
-                .foregroundStyle(WatchTrainColour.figure)
-                .placed(scale, 12, 92, 184, 30)
-            HStack(spacing: 0) {
-                total("You", result.you, WatchTrainColour.cream, scale)
-                Color(hex: 0x926880).frame(width: scale(1), height: scale(35))
-                total(RowRivalInstant.name, result.rook, Color(hex: 0xEEC1FA), scale)
-            }
-            .frame(width: scale(182), height: scale(56))
-            .background(Color(hex: 0x291C24), in: RoundedRectangle(cornerRadius: scale(10)))
-            .placed(scale, 13, 129, 182, 56)
+            WatchRookScore(result: result, unit: scale(1))
+                .placed(scale, 13, 38, 182, 147)
             WatchDoneButton(scale: scale, done: done)
         }
         .containerIdentifier("watch.train.rook.result")
     }
+}
 
-    private func total(_ name: String, _ xp: Int, _ colour: Color, _ scale: WatchBoardScale) -> some View {
-        VStack(spacing: scale(1)) {
-            Text(name).font(IronroadStyle.gameFont(size: scale(16)))
-            IronroadStyle.numberText(XPFormat.whole(xp), size: scale(22))
+/// The same verdict in the live finish and a saved workout in Results.
+struct WatchRookScore: View {
+    let result: RookResult
+    let unit: CGFloat
+
+    var body: some View {
+        VStack(spacing: 0) {
+            RookPortrait(size: 51 * unit)
+            Text(result.you == result.rook ? "Draw" : result.you > result.rook ? "You won" : "Rook won")
+                .font(IronroadStyle.gameFont(size: 28 * unit))
+                .foregroundStyle(WatchTrainColour.figure)
+                .frame(height: 30 * unit)
+                .padding(.top, 3 * unit)
+            HStack(spacing: 0) {
+                total("You", result.you, WatchTrainColour.cream)
+                Color(hex: 0x926880).frame(width: unit, height: 35 * unit)
+                total(RowRivalInstant.name, result.rook, Color(hex: 0xEEC1FA))
+            }
+            .frame(maxWidth: .infinity, minHeight: 56 * unit)
+            .background(Color(hex: 0x291C24), in: RoundedRectangle(cornerRadius: 10 * unit))
+            .padding(.top, 7 * unit)
+        }
+    }
+
+    private func total(_ name: String, _ xp: Int, _ colour: Color) -> some View {
+        VStack(spacing: unit) {
+            Text(name).font(IronroadStyle.gameFont(size: 16 * unit))
+            IronroadStyle.numberText(XPFormat.whole(xp), size: 22 * unit)
         }
         .lineLimit(1).minimumScaleFactor(0.65)
         .foregroundStyle(colour)
@@ -219,10 +259,7 @@ struct WatchSavedScreen: View {
                 pour(plan.frame(at: time(moment.date).timeIntervalSince(since)), scale)
             }
             if hasMatch {
-                Button("Match result", action: done)
-                    .buttonStyle(WatchTrainButtonStyle(look: .gold, scale: scale, width: 184, height: 36, text: 19))
-                    .placed(scale, 12, 196, 184, 36)
-                    .accessibilityIdentifier("watch.train.rook.show")
+                WatchMatchButton(scale: scale, opensForge: (outcome.kinetics?.eligibleUnits ?? 0) > 0, action: done)
             } else {
                 WatchDoneButton(scale: scale, done: done)
             }
