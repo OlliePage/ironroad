@@ -6669,15 +6669,19 @@
       "id": "ch-outfit-workshop",
       "area": "character",
       "title": "Fit new kit to every exercise pose",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "An artist supplies fitted pieces and reviews the assembled outfit across movement and growth before any artwork ships.",
-      "session": "Codex/ch-own-body-ride — Turn the existing animation poses into a repeatable artwork import, fitting, review and verification process.",
       "depends": [
         "ch-own-body-ride"
       ],
-      "evidence": [],
-      "updated": "2026-12-30"
+      "evidence": [
+        "docs/art/wardrobe.md",
+        "tools/art/tests/test_wardrobe_render.py",
+        "tools/art/wardrobe.py"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/ch-own-body-ride"
     },
     {
       "id": "ch-own-body-ride",
