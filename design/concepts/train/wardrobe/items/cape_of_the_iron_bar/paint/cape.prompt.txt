@@ -1,0 +1,6 @@
+origin: generated
+date: 2026-12-30
+tool: tools/art/wardrobe/accessory-fits.cjs
+reference 1: design/concepts/train/wardrobe/extras.png
+reference 2: app/sources/Shared/SkillAssets.xcassets/Items/Item_cape_of_the_iron_bar.imageset/Item_cape_of_the_iron_bar@3x.png
+prompt: Smoke-grey wool with a diagonal iron bar in beaten brass and a squared hem. Match the tattered_cape attachment in the training atlas. Render the isolated cape on a transparent canvas.

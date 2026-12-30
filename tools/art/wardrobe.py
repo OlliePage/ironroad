@@ -19,6 +19,7 @@ from PIL import Image
 
 import own_body as body
 import validate_art
+import wardrobe_coverage
 
 HERE = Path(__file__).resolve().parent / "wardrobe"
 SOURCE = body.ROOT / "design/concepts/train/wardrobe"
@@ -57,18 +58,26 @@ def safe(name):
     return name
 
 
-def plan(item, like):
+def plan(item, like, *, draft=None):
     require(safe(like) in FITS, f"Choose one of {', '.join(FITS)}")
     require(safe(item) in SLOTS, f"{item} is not wearable in the game catalogue")
     slot = SLOTS[item]
     require(slot == SLOTS[like], f"{item} belongs on {slot}, {like} belongs on {SLOTS[like]}")
     require(item not in FITS or item == like, "An original painting needs its own fit")
-    draft = book()
+    if draft is None:
+        draft = book()
     pictures = []
     for name, layers in draft["pictures"].items():
+        # The sash occupies the cape slot in game, but sits over the waist.
+        if item == "ironbelly_sash":
+            require(like == "tattered_cape", "Use the cape atlas for the sash")
+            if not any(layer["name"] == "sash" for layer in layers):
+                belt = next(i for i, layer in enumerate(layers) if layer["name"] == "belt")
+                layers.insert(belt + 1, dict(name="sash", slot=slot, items=[]))
         for layer in layers:
             items = layer.get("items", [])
-            if like in items:
+            matches = layer["name"] == "sash" if item == "ironbelly_sash" else like in items
+            if matches:
                 require(layer.get("slot") == slot, f"{name} has the wrong slot for {like}")
                 if item not in items:
                     items.append(item)
@@ -141,6 +150,8 @@ def check_strips(batch, out, item=None, like=None):
         if not item:
             continue
         ref = ART / path.parent / path.name.replace(f"-{item}", f"-{like}")
+        if job.get("layer") == "sash":
+            ref = ref.with_name("belt-leather_leggings" + ("-01" if job["picture"] == "TrainRideTurn" else "") + ".png")
         with Image.open(ref) as template:
             expected = template.getchannel("A")
         for i in range(job["count"]):
@@ -196,16 +207,8 @@ def describe(item, like):
 
 
 def coverage():
-    pictures = book()["pictures"]
-    writer = csv.writer(sys.stdout)
-    writer.writerow(["item", "slot", *pictures])
-    for item, slot in sorted(SLOTS.items(), key=lambda pair: (pair[1], pair[0])):
-        row = [item, slot]
-        for layers in pictures.values():
-            possible = [layer for layer in layers if layer.get("slot") == slot]
-            drawn = any(item in layer.get("items", []) for layer in possible)
-            row.append("drawn" if drawn else "needs art" if possible else "needs pose support")
-        writer.writerow(row)
+    writer = csv.writer(sys.stdout, lineterminator="\n")
+    writer.writerows(wardrobe_coverage.coverage_rows(body.ROOT))
 
 
 def extract(folder, sheet, frame):

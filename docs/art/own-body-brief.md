@@ -20,9 +20,9 @@ The panorama is drawn at 4× and the three foreground assets at 6×. Preserve th
 and the different scrolling speeds. Check the join over a whole repeat. Regenerate the catalogue with
 `python3 tools/art/train_run_assets.py --scenery-only` and run `python3 tools/art/tests/test_train_run_assets.py`.
 
-The ride uses six growth drawings per group. The first walking, running and rowing sets have two, with
-leather and plate choices for head, body, legs and feet. The rider also has gloves, a cape and an amulet.
-Unsupported items leave the underlying drawing visible. The pause, cheer and defeat drawings follow the
+The ride uses six growth drawings per group. Walking, running and rowing use two.
+Try the 66 wearable items in the [fitting room](wardrobe-gallery.html). All eleven poses take kit
+for head, neck, cape, body, legs, hands and feet. The pause, cheer and defeat drawings follow the
 on-foot model. The landscape, bodies, kit, bicycle and skiff use OpenAI ImageGen illustrations made from
 Ironroad references. Jointed limbs and separate equipment layers form the frame strips in the book.
 

@@ -1,0 +1,6 @@
+origin: generated
+date: 2026-12-30
+tool: tools/art/wardrobe/accessory-fits.cjs
+reference 1: design/concepts/train/wardrobe/upper.png
+reference 2: app/sources/Shared/SkillAssets.xcassets/Items/Item_stoker_gauntlets.imageset/Item_stoker_gauntlets@3x.png
+prompt: Charred leather with ember-orange cuffs, brass studs and a black strap. Match the plate_gauntlets attachment in the training atlas. Render the isolated grip on a transparent canvas.

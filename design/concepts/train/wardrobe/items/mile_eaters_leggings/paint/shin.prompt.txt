@@ -1,0 +1,8 @@
+origin: generated
+status: proposed
+date: 2026-12-30
+subject: mile_eaters_leggings shin
+tool: tools/art/wardrobe/lower-fits.cjs
+reference 1: app/sources/Shared/SkillAssets.xcassets/Items/Item_mile_eaters_leggings.imageset/Item_mile_eaters_leggings@3x.png
+reference 2: design/concepts/train/wardrobe/parts.png
+prompt: Claret cloth, reflective white piping and riveted knee leather. Cut the shin for the plate_greaves pivots. Use warm upper-left light and warm contour. Preserve the transparent joint margins.

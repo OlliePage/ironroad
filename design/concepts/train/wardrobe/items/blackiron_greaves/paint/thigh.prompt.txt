@@ -1,0 +1,8 @@
+origin: generated
+status: proposed
+date: 2026-12-30
+subject: blackiron_greaves thigh
+tool: tools/art/wardrobe/lower-fits.cjs
+reference 1: app/sources/Shared/SkillAssets.xcassets/Items/Item_blackiron_greaves.imageset/Item_blackiron_greaves@3x.png
+reference 2: design/concepts/train/wardrobe/parts.png
+prompt: Overlapping blued armour with gold rims and bright-edge rivets. Cut the thigh for the plate_greaves pivots. Use warm upper-left light and warm contour. Preserve the transparent joint margins.

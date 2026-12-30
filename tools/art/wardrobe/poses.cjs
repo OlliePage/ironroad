@@ -155,7 +155,24 @@ function frame(mode, f, l, i, item, g) {
       }
     return;
   }
-  if (l.endsWith('arm')) {
+  if (l === 'mantle') {
+    // Wind lifts the hem behind the runner. At rest it drops back against
+    // the stone, or gathers above the gunwale during the stroke.
+    const flutter = sin(tau * f);
+    const fall = run ? -0.15 + 0.09 * flutter : walk ? -0.44 + 0.06 * flutter
+      : row ? -0.24 + 0.18 * p : sit ? -0.59 : -0.72;
+    tile(g, 'extras', [0, 0, 828, 646], [767, 121], [shoulder[0] - 3, shoulder[1] - 8],
+      row || sit ? 0.149 : 0.202, sit ? 0.119 : 0.147, fall);
+    return;
+  }
+  if (l === 'pendant') {
+    const collar = add(hip, 104, turn - PI / 2);
+    const swing = stride ? sin(tau * f) * (run ? 0.13 : 0.065) : row ? -0.19 * recovery : 0;
+    tile(g, 'extras', [851, 67, 377, 549], [1042, 133], [collar[0] + 9, collar[1]],
+      0.115, 0.121, -0.31 + turn * 0.48 + swing);
+    return;
+  }
+  if (l.endsWith('arm') || l.endsWith('gloves')) {
     const s = [shoulder[0] + (far ? 7 : -5), shoulder[1] + (far ? -4 : 0)];
     let elbow, hand;
     if (sit) {
@@ -195,6 +212,15 @@ function frame(mode, f, l, i, item, g) {
                 : swing - 0.25,
       );
     }
+    if (l.endsWith('gloves')) {
+      // The fist on the grip painting points down and right. Rotate about
+      // its knuckles to follow the actual forearm through the whole stroke.
+      const angle = atan2(hand[1] - elbow[1], hand[0] - elbow[0]);
+      const long = kit === 3;
+      tile(g, 'upper', long ? [611, 1076, 201, 152] : [687, 831, 138, 86],
+        long ? [749, 1176] : [757, 881], hand, 0.229, 0.234, angle - 0.55, far);
+      return;
+    }
     let y = skin ? 562 : 0;
     segment(g, 'arms', [20, 166 + y, 570, 340], [162, 308 + y], [498, 365 + y], s, elbow, skin ? 1.18 : 1, far);
     segment(
@@ -229,6 +255,10 @@ function frame(mode, f, l, i, item, g) {
       0.403,
       turn - 0.02,
     );
+    return;
+  }
+  if (l === 'sash') {
+    tile(g, 'extras', [0, 0, 828, 646], [414, 323], [hip[0], hip[1] - 6], 0.111, 0.102, turn);
     return;
   }
   if (l === 'belt') {

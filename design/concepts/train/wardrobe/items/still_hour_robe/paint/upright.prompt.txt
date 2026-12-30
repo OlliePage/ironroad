@@ -1,0 +1,7 @@
+origin: generated
+date: 2026-12-30
+tool: tools/art/wardrobe/upper-fits.cjs
+subject: still_hour_robe upright
+reference 1: app/sources/Shared/SkillAssets.xcassets/Items/Item_still_hour_robe.imageset/Item_still_hour_robe@3x.png
+reference 2: design/concepts/train/wardrobe/upright.png
+prompt: Dark indigo wrap with cream lapel, gold edging and a sun wheel. Registered to leather_jerkin at 159, 605, 322, 601.

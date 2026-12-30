@@ -1,0 +1,8 @@
+origin: generated
+status: proposed
+date: 2026-12-30
+subject: fellrunners_breeches belt
+tool: tools/art/wardrobe/lower-fits.cjs
+reference 1: app/sources/Shared/SkillAssets.xcassets/Items/Item_fellrunners_breeches.imageset/Item_fellrunners_breeches@3x.png
+reference 2: design/concepts/train/wardrobe/extras.png
+prompt: Moss breeches with plum side gores and turned leather cuffs. Cut the belt for the leather_leggings pivots. Use warm upper-left light and warm contour. Preserve the transparent joint margins.

@@ -16,6 +16,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import wardrobe_coverage
+
 ORIGINS = {"USER", "AI"}
 STATUSES = {"in build", "proposed", "rejected", "anchor"}
 SUPERSEDED = re.compile(r"^superseded by (AD-\d{3})$")
@@ -436,7 +438,15 @@ def check_field_guide(root: Path) -> list[str]:
             for device in ("phone", "watch"):
                 if not (root / row[device]).is_file():
                     errors.append(f"T-ART-09 {row['id']}: missing {device} artwork")
-    except (OSError, TypeError, KeyError, csv.Error, sqlite3.Error) as exc:
+        coverage = list(wardrobe_coverage.coverage_rows(root))
+        with (root / "docs/art/wardrobe-coverage.csv").open() as source:
+            if list(csv.reader(source)) != coverage:
+                errors.append("T-ART-09 Refresh the wardrobe coverage report")
+        for item, slot, *cells in coverage[1:]:
+            for pose, status in zip(coverage[0][2:], cells):
+                if status != "drawn":
+                    errors.append(f"T-ART-09 {item} ({slot}) in {pose} {status}")
+    except (OSError, TypeError, KeyError, ValueError, csv.Error, sqlite3.Error) as exc:
         errors.append(f"T-ART-09 Inventory cannot be checked: {exc}")
     return errors
 

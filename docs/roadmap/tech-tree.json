@@ -2298,16 +2298,18 @@
       "releaseExemption": "Additional training art requested by Ollie on 30 December 2026. The current release can ship independently.",
       "area": "character",
       "title": "All 66 items fitted for training",
-      "status": "active",
+      "status": "branch",
       "size": "L",
       "summary": "Give every wearable a fitted drawing for every training and rest pose.",
-      "session": "Codex/ch-rest-study — Complete the 66-item wardrobe",
       "depends": [
         "ch-outfit-workshop",
         "ch-own-body-ride"
       ],
-      "evidence": [],
-      "updated": "2026-12-30"
+      "evidence": [
+        "docs/art/wardrobe-coverage.csv"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/ch-rest-study"
     },
     {
       "id": "ch-contract",
@@ -2442,15 +2444,17 @@
       "releaseExemption": "Local preview tool, outside the released app.",
       "area": "character",
       "title": "Rest artwork preview at every width",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Keep the preview clock between its controls even when the browser substitutes its own typeface.",
-      "session": "Codex/ch-rest-study — Check clock fit on all three screens",
       "depends": [
         "ch-own-body-ride"
       ],
-      "evidence": [],
-      "updated": "2026-12-30"
+      "evidence": [
+        "docs/art/rest-valley.html"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/ch-rest-study"
     },
     {
       "id": "ch-swift-port",

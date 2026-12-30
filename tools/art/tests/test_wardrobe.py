@@ -1,4 +1,6 @@
 """Catalogue and approval checks. The full renderer runs with wardrobe.py verify."""
+import csv
+import io
 import json
 import sys
 import tempfile
@@ -39,12 +41,44 @@ class Wardrobe(unittest.TestCase):
         self.assertEqual({j["layer"] for j in jobs if j["picture"] == "TrainRideTurn"},
                          {"far-shin", "near-shin", "far-breeches", "near-breeches", "belt"})
 
-    def test_no_made_up_slots_and_no_implicit_cape_support(self):
+    def test_no_made_up_slots_and_capes_in_every_pose(self):
         for item in ("no_such_item", "../a", "plate_helm"):
             with self.assertRaises(ValueError):
                 shop.plan(item, "leather_jerkin")
         _, names = shop.plan("belted_plaid", "tattered_cape")
-        self.assertEqual(names, ["TrainRideTurn"])
+        self.assertEqual(set(names), set(shop.body.DRAWINGS))
+
+    def test_every_wearable_has_all_its_strips_and_the_report_is_current(self):
+        with patch("sys.stdout", new_callable=io.StringIO) as report:
+            shop.coverage()
+            text = report.getvalue()
+        header, *rows = csv.reader(io.StringIO(text))
+        self.assertEqual(set(header[2:]), set(shop.body.DRAWINGS))
+        self.assertEqual({r[0] for r in rows}, set(shop.SLOTS))
+        self.assertGreaterEqual(len(rows), 66)
+        for row in rows:
+            self.assertEqual(row[2:], ["drawn"] * len(shop.body.DRAWINGS), row[0])
+        self.assertEqual(text, (shop.body.ROOT / "docs/art/wardrobe-coverage.csv").read_text())
+
+    def test_partial_pairs_and_missing_sizes_do_not_count(self):
+        name = "TrainRideTurn"
+        layers = shop.book()["pictures"][name]
+        files = set(shop.body.promised(layers))
+        files.remove("chestpiece-abbey_robe-08.png")
+        self.assertEqual(shop.wardrobe_coverage.coverage_cell(name, layers, "abbey_robe", "body", files), "needs art")
+        near = [l for l in layers if l["name"] != "far-gloves"]
+        self.assertEqual(shop.wardrobe_coverage.coverage_cell(name, near, "abbey_handwraps", "hands", files), "needs art")
+        shorts = [l for l in layers if not l["name"].endswith("-shin")]
+        cell = shop.wardrobe_coverage.coverage_cell
+        self.assertEqual(cell(name, shorts, "chain_leggings", "legs", files, "plate_greaves"), "needs art")
+        self.assertEqual(cell(name, shorts, "heather_kilt", "legs", files, "leather_leggings"), "drawn")
+
+    def test_sash_wraps_over_belt_instead_of_hanging_from_shoulders(self):
+        for layers in shop.book()["pictures"].values():
+            files = shop.body.files(layers, {}, {"cape": "ironbelly_sash", "legs": "plate_greaves"})
+            belt = next(i for i, file in enumerate(files) if file.startswith("belt-"))
+            self.assertEqual(files[belt+1], "sash-ironbelly_sash.png")
+            self.assertFalse(any(file.startswith("mantle-") for file in files))
 
     def test_one_correction_only_changes_the_named_pose_and_build(self):
         draft, _ = shop.plan("fellrunners_vest", "leather_jerkin")

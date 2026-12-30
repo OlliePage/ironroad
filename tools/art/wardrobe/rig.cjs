@@ -193,6 +193,7 @@ function draw(c, name, i, item, f) {
         1.34,
       );
   }
+  if (name == 'sash') tile(c, 'extras', [0, 0, 828, 646], [414, 323], [222, 308], 0.18, 0.165, 0.16);
   if (name == 'mantle')
     tile(c, 'extras', [0, 0, 828, 646], [767, 121], shoulder, 0.396, 0.313, 0.105 * sin(t) - 0.07);
   if (name == 'torso' || name == 'chestpiece') {
@@ -255,8 +256,8 @@ function draw(c, name, i, item, f) {
       kit == 3 ? [611, 1076, 201, 152] : [687, 831, 138, 86],
       grip,
       far ? [450, 339] : hand,
-      0.875,
-      0.86,
+      kit == 3 ? 0.68 : 0.76,
+      kit == 3 ? 0.68 : 0.76,
       0.13,
       far,
     );

@@ -1,0 +1,8 @@
+origin: generated
+status: proposed
+date: 2026-12-30
+subject: quilted_knee_wraps shin
+tool: tools/art/wardrobe/lower-fits.cjs
+reference 1: app/sources/Shared/SkillAssets.xcassets/Items/Item_quilted_knee_wraps.imageset/Item_quilted_knee_wraps@3x.png
+reference 2: design/concepts/train/wardrobe/parts.png
+prompt: Quilted natural linen with crossed red and cream knee straps. Cut the shin for the plate_greaves pivots. Use warm upper-left light and warm contour. Preserve the transparent joint margins.

@@ -1,0 +1,7 @@
+origin: generated
+date: 2026-12-30
+tool: tools/art/wardrobe/upper-fits.cjs
+subject: knurled_tabard upright
+reference 1: app/sources/Shared/SkillAssets.xcassets/Items/Item_knurled_tabard.imageset/Item_knurled_tabard@3x.png
+reference 2: design/concepts/train/wardrobe/upright.png
+prompt: Midnight blue linen with a red band and small steel bars. Registered to leather_jerkin at 159, 605, 322, 601.

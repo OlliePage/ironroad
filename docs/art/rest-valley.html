@@ -42,8 +42,14 @@ p{color:#c7b99f;font-size:14px}
 <p>Art preview using the app’s paintings, fitted layers and layout coordinates. The clock and controls show scale. The rest of the workout interface is omitted.</p>
 </main>
 <script src="item-gallery-data.js"></script>
+<script src="wardrobe.js"></script>
 <script>
 const by=id=>document.getElementById(id), base='../../app/sources/';
+const custom=readKit(wardrobeQuery);
+if(Object.keys(custom).length){
+ by('kit').add(new Option('My outfit','custom',true,true));
+ by('level').selectedIndex=Number(wardrobeQuery.get('stage'))>10?1:0;
+}
 function scene(id){
  const watch=id==='watch', wide=id==='pad', frame=by(id), road=wide?'RestRoadWide':'RestRoadTall';
  const [width,height]=watch?[208,248]:wide?[398,278]:[201,300];
@@ -61,7 +67,9 @@ function scene(id){
  const stand=!watch&&by('lift').value==='Stretch', pose=road+(stand?'Standing':'Sitting');
  const [x,y,w,h]=wide?(stand?[262,136,62,113]:[300,156,50,86]):(stand?[94,151,46,84]:[145,158,49,65]);
  const body=layer('',x-12,y-12,w+24,h+12);
- for(const file of catalogue.rest[pose][by('kit').value][by('level').selectedIndex]){
+ const files=by('kit').value==='custom'?wardrobeFiles(pose,custom,by('level').selectedIndex?20:1)
+   :catalogue.rest[pose][by('kit').value][by('level').selectedIndex];
+ for(const file of files){
   const img=new Image();img.src='../../design/assets/own-body/'+pose+'/'+file;body.append(img);
  }
  const seconds=+by('sun').value, light=seconds/120;
@@ -81,6 +89,17 @@ function scene(id){
  function text(copy,x,y,size,button=false){
   const d=document.createElement('div');d.className='label'+(button?' button':'');d.textContent=copy;
   Object.assign(d.style,{left:x+'%',top:y+'%',fontSize:size+'cqw'});frame.append(d);
+  // Local viewers can block the game font. Reserve both buttons' space
+  // even for the wider fallback numerals and the Ready label.
+  if(!button&&x===50){
+   const fit=()=>{
+    d.style.fontSize=size+'cqw';
+    const budget=frame.clientWidth*(watch?0.89:0.50);
+    if(d.offsetWidth>budget)d.style.fontSize=size*budget/d.offsetWidth+'cqw';
+   };
+   fit();
+   document.fonts.ready.then(()=>{if(d.isConnected)fit()});
+  }
  }
  const t=120-seconds;
  text(t?Math.floor(t/60)+':'+String(t%60).padStart(2,'0'):'Ready',50,watch?29:19,watch?36:wide?22:26);
