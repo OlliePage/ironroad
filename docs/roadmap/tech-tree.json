@@ -5536,7 +5536,7 @@
       "id": "sh-settings-connectors",
       "area": "shell",
       "title": "Settings with one Connectors page, skills in body order",
-      "status": "branch",
+      "status": "live",
       "size": "L",
       "summary": "Settings drops from 18 rows to 11, everything linked to Ironroad sits in Connectors, and the skill grid follows the body. Swiping back works, the forge vibrates, and the castle gate shows behind Settings.",
       "depends": [
@@ -5544,11 +5544,12 @@
       ],
       "evidence": [
         "app/sources/iOS/ConnectorPages.swift",
-        "app/sources/iOS/SettingsRows.swift"
+        "app/sources/iOS/SettingsRows.swift",
+        "https://github.com/OlliePage/ironroad/pull/815",
+        "teardown 2026-12-30: freed 15.2 GB; worktree kept (no worktree at that path); simulators: 3 removed, 0 kept"
       ],
       "releaseExemption": "Faults and redesign Ollie asked for on 30 December 2026; the game's release does not wait for it.",
-      "updated": "2026-12-30",
-      "branch": "claude/settings-connectors"
+      "updated": "2026-12-30"
     },
     {
       "id": "sh-setup-code",
@@ -17015,7 +17016,7 @@
       "id": "sh-train-tab-stone",
       "area": "shell",
       "title": "The Train tab is a riveted stone",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "Train's tab on iPhone is a dark stone with a tan edge and bronze rivets, so the eye goes to it first. Bronze when open.",
       "depends": [
@@ -17023,6 +17024,7 @@
       ],
       "evidence": [
         "app/sources/iOS/WorldMap/PhoneShellTabs.swift",
+        "https://github.com/OlliePage/ironroad/pull/815",
         "teardown 2026-12-30: freed 0.0 GB; worktree kept (worktree holds ignored files that are not build output: tools/qa/__pycache__/, tools/scripts/__pycache__/, tools/scripts/rehearsal_room/__pycache__/, tools/scripts/tests/__pycache__/); simulators: 0 removed, 2 kept",
         "teardown 2026-12-30: freed 3.0 GB; worktree kept (no worktree at that path); simulators: 1 removed, 0 kept",
         "teardown 2026-12-30: freed 7.7 GB; worktree removed; simulators: 1 removed, 1 kept",
