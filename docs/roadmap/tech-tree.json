@@ -12159,7 +12159,7 @@
       "id": "sh-rook-match",
       "area": "shell",
       "title": "A workout match with Rook",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Offer a match before lifting and show a lead over comparable working sets. Keep personal XP and the forge unchanged.",
       "depends": [
@@ -12172,8 +12172,7 @@
         "game/tests/IronroadCoreTests/LiveWorkoutScorerTests.swift"
       ],
       "updated": "2026-12-30",
-      "branch": "Codex/sh-rook-match",
-      "session": "Codex/sh-rook-match — Finish the shared bench, set comparisons, Watch capsule and rep preview against the chosen designs"
+      "branch": "Codex/sh-rook-match"
     },
     {
       "id": "sh-rook-river",
@@ -12193,7 +12192,7 @@
       "id": "sh-rook-road",
       "area": "shell",
       "title": "Rook joins a run, walk or ride at halfway",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Show Rook alongside a personal ghost in measured runs, walks and rides, using existing movement art on iPhone, iPad and Watch.",
       "depends": [
@@ -12201,11 +12200,11 @@
       ],
       "evidence": [
         "app/sources/Shared/Train/JourneyScene.swift",
+        "app/sources/iOS/Train/TrainRunFinish.swift",
         "app/sources/watchOS/Train/WatchRunRoadPage.swift"
       ],
       "updated": "2026-12-30",
-      "branch": "Codex/sh-rook-road",
-      "session": "Codex/sh-rook-road — Fit speech and portrait to the road and show the result on a finished swim"
+      "branch": "Codex/sh-rook-road"
     },
     {
       "id": "sh-rook-stakes",
@@ -18071,6 +18070,21 @@
       ],
       "updated": "2026-12-29",
       "releaseExemption": "Part of an addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "sh-train-routine-search",
+      "area": "shell",
+      "title": "Give routines and past sessions room to browse",
+      "status": "active",
+      "size": "S",
+      "summary": "Give more space to the routine list in Train and open search full screen, with a way back to the same choices.",
+      "releaseExemption": "An improvement to the existing routine chooser. The game can launch without it.",
+      "session": "Codex/sh-train-routine-search — Improve browsing and searching routines on iPhone",
+      "depends": [
+        "sh-one-routine-screen"
+      ],
+      "evidence": [],
+      "updated": "2026-12-30"
     },
     {
       "id": "sh-train-treadmill",
