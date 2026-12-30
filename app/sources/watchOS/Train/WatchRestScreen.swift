@@ -120,7 +120,7 @@ struct WatchRestScreen: View {
                 .padding(.horizontal, scale(8)).frame(height: scale(train.store.rookScore == nil ? 30 : 48))
                 .background(Color(hex: 0x2D1F2B), in: Capsule())
                 .overlay(Capsule().stroke(Color(hex: 0xAC7999), lineWidth: scale(1)))
-                .placed(scale, 16, 115, 176, 48)
+                .placed(scale, 16, 108, 120, 48, alignment: .leading)
             }
             if let next { nextSet(next, scale) }
         }
