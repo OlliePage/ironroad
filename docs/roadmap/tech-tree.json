@@ -2451,7 +2451,8 @@
         "ch-own-body-ride"
       ],
       "evidence": [
-        "docs/art/rest-valley.html"
+        "docs/art/rest-valley.html",
+        "docs/art/wardrobe.js"
       ],
       "updated": "2026-12-30",
       "branch": "Codex/ch-rest-study"
