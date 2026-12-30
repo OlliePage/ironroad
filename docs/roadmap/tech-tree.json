@@ -2466,16 +2466,18 @@
       "releaseExemption": "Preserves the rest paintings already in the app and aligns the local art previews. No release depends on the preview.",
       "area": "character",
       "title": "Keep the painted rest traveller in view",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Keep the rest portraits in the app and show the same painted figure in the wardrobe previews.",
-      "session": "Codex/ch-rest-study — Align the rest renderer and the wardrobe preview with the painted traveller.",
       "depends": [
         "ch-rest-iron",
         "ch-continuous-figure"
       ],
-      "evidence": [],
-      "updated": "2026-12-30"
+      "evidence": [
+        "docs/art/own-body-brief.md"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/ch-rest-study"
     },
     {
       "id": "ch-rest-study",
@@ -8162,6 +8164,26 @@
         "docs/ironroad-app-spec.md#screens"
       ],
       "updated": "2026-12-27"
+    },
+    {
+      "id": "sh-connected-journeys",
+      "releaseExemption": "Appraisal evidence, connected practice tests and design review only. No player feature depends on this verification.",
+      "area": "shell",
+      "title": "Follow connected workouts from Train to the Log",
+      "status": "branch",
+      "size": "M",
+      "summary": "Trace real practice-server payouts, the forge and chest, and what the player finds on return. Keep design alternatives separate from recorded evidence.",
+      "depends": [
+        "sh-train-run"
+      ],
+      "evidence": [
+        "app/tests/iOSUITests/IronroadJourneyTests.swift",
+        "app/tests/iOSUITests/TrainRunTests.swift",
+        "docs/operations/2026-12-30-connected-workouts.md",
+        "tools/qa/test_check_train.py"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/sh-connected-journeys"
     },
     {
       "id": "sh-fitness-wiki-native",
