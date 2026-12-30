@@ -10708,6 +10708,21 @@
       "updated": "2026-10-14"
     },
     {
+      "id": "sh-phone-edge-to-edge",
+      "area": "shell",
+      "title": "Carry the iPhone frame to the edges of the screen",
+      "status": "active",
+      "size": "S",
+      "summary": "Let the stone bars fill the screen around the system controls, with full-width pages and search in the same shell.",
+      "releaseExemption": "An improvement to the existing iPhone layout. The game can launch without it.",
+      "session": "Codex/sh-phone-edge-to-edge — Extend the phone frame and keep controls clear of the camera and home indicator",
+      "depends": [
+        "sh-shell-floating-bar"
+      ],
+      "evidence": [],
+      "updated": "2026-12-30"
+    },
+    {
       "id": "sh-lift-row-tap",
       "area": "shell",
       "title": "Whole lift row opens the lift",
@@ -12204,7 +12219,7 @@
       "status": "active",
       "size": "L",
       "summary": "Offer a funded contest, keep its agreed sets across retries and reveal both balances after the forge.",
-      "session": "Codex/sh-rook-offer — Verify full-page workout offers, delayed decisions and the post-forge transfer",
+      "session": "Codex/sh-rook-offer — Recover ambiguous acceptance, preserve saved outcomes and rehearse the forge against local receipts",
       "depends": [
         "sh-rook-stakes",
         "sh-rook-finish"
@@ -12216,16 +12231,21 @@
       "id": "sh-rook-profile",
       "area": "shell",
       "title": "Choose a private training rival",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Save a rival name, challenge and weekly limit for one player across devices. Match the limit to recent training days.",
-      "session": "Codex/sh-rook-profile — Build the player’s rival profile and check training frequency",
       "depends": [
         "sh-rook-work-in",
         "sh-rook-boat"
       ],
-      "evidence": [],
-      "updated": "2026-12-30"
+      "evidence": [
+        "game/sources/IronroadCore/Train/RivalProfile.swift",
+        "game/sources/IronroadPersistence/SQLiteRivalProfileStore.swift",
+        "game/sources/IronroadServer/RivalRoutes.swift",
+        "game/tests/IronroadPersistenceTests/RivalProfileTests.swift"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/sh-rook-profile"
     },
     {
       "id": "sh-rook-river",
@@ -12254,7 +12274,7 @@
       "id": "sh-rook-road",
       "area": "shell",
       "title": "Rook joins a run, walk or ride at halfway",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Show Rook alongside a personal ghost in measured runs, walks and rides, using existing movement art on iPhone, iPad and Watch.",
       "depends": [
@@ -12264,11 +12284,11 @@
         "app/sources/Shared/Train/JourneyScene.swift",
         "app/sources/iOS/Pad/PadTrainRow.swift",
         "app/sources/iOS/Train/TrainRunFinish.swift",
-        "app/sources/watchOS/Train/WatchRunRoadPage.swift"
+        "app/sources/watchOS/Train/WatchRunRoadPage.swift",
+        "game/tests/IronroadCoreTests/RoadRookTests.swift"
       ],
       "updated": "2026-12-30",
-      "branch": "Codex/sh-rook-road",
-      "session": "Codex/sh-rook-road — Space the three bikes on a phone and review real previous efforts beside the map"
+      "branch": "Codex/sh-rook-road"
     },
     {
       "id": "sh-rook-stakes",
