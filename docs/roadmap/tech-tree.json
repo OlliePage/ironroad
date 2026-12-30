@@ -5206,6 +5206,21 @@
       "updated": "2026-12-29"
     },
     {
+      "id": "pl-xp-delay-drill",
+      "area": "quality",
+      "title": "Rehearse delayed XP comparisons offline",
+      "status": "active",
+      "size": "S",
+      "summary": "Use sample players to detect a missing daily XP check, persistent disagreement and recovery, with no live alert or player information.",
+      "session": "Codex/pl-xp-delay-drill — Rehearse delays, isolation and recovery against the XP comparison table",
+      "depends": [
+        "pl-xp-history",
+        "pl-monitoring"
+      ],
+      "evidence": [],
+      "updated": "2026-12-30"
+    },
+    {
       "id": "qa-roadmap-pages",
       "area": "quality",
       "title": "Tech tree hosted on GitHub Pages (public mirror)",
