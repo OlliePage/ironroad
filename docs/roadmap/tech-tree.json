@@ -5206,6 +5206,25 @@
       "updated": "2026-12-29"
     },
     {
+      "id": "pl-xp-delay-drill",
+      "area": "quality",
+      "title": "Rehearse delayed XP comparisons offline",
+      "status": "branch",
+      "size": "S",
+      "summary": "Use sample players to detect a missing daily XP check, persistent disagreement and recovery, with no live alert or player information.",
+      "depends": [
+        "pl-xp-history",
+        "pl-monitoring"
+      ],
+      "evidence": [
+        "docs/operations/2026-12-30-xp-check-drill.md",
+        "tools/scripts/tests/test_xp_check_drill.py",
+        "tools/scripts/xp_check_drill.py"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/pl-xp-delay-drill"
+    },
+    {
       "id": "qa-roadmap-pages",
       "area": "quality",
       "title": "Tech tree hosted on GitHub Pages (public mirror)",
@@ -12890,6 +12909,23 @@
       "updated": "2026-12-29"
     },
     {
+      "id": "ch-cloth-motion",
+      "releaseExemption": "Follow-up to wardrobe coverage. Independent of the current release.",
+      "area": "character",
+      "title": "Cloth follows the traveller",
+      "status": "branch",
+      "size": "M",
+      "summary": "Fit the waist wrap to moving thighs and carry motion through each cape from the shoulder to the hem.",
+      "depends": [
+        "ch-all-fits"
+      ],
+      "evidence": [
+        "docs/art/wardrobe-gallery.html"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/ch-rest-study"
+    },
+    {
       "id": "ch-traveller-source-preflight",
       "area": "character",
       "title": "Traveller historical source input preflight",
@@ -13501,6 +13537,22 @@
         "teardown 2026-10-14: freed 5.2 GB; worktree kept (no worktree at that path)"
       ],
       "updated": "2026-12-27"
+    },
+    {
+      "id": "qa-journeys-after-69",
+      "area": "quality",
+      "title": "The full check passes again after version 69",
+      "status": "done",
+      "size": "S",
+      "summary": "Three tests of the full run held old words, a hidden name or a row still sliding in; the app was right.",
+      "depends": [
+        "qa-journeys-iphone"
+      ],
+      "evidence": [
+        "app/tests/iOSUITests/IronroadJourneyTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/820"
+      ],
+      "updated": "2026-12-30"
     },
     {
       "id": "qa-journeys-ipad-watch",
