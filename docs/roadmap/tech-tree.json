@@ -8151,15 +8151,20 @@
       "releaseExemption": "Appraisal evidence, connected practice tests and design review only. No player feature depends on this verification.",
       "area": "shell",
       "title": "Follow connected workouts from Train to the Log",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Trace real practice-server payouts, the forge and chest, and what the player finds on return. Keep design alternatives separate from recorded evidence.",
-      "session": "Codex/sh-connected-journeys — Close recording gaps, test settlement and device boundaries, and compare with existing artwork intact.",
       "depends": [
         "sh-train-run"
       ],
-      "evidence": [],
-      "updated": "2026-12-30"
+      "evidence": [
+        "app/tests/iOSUITests/IronroadJourneyTests.swift",
+        "app/tests/iOSUITests/TrainRunTests.swift",
+        "docs/operations/2026-12-30-connected-workouts.md",
+        "tools/qa/test_check_train.py"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/sh-connected-journeys"
     },
     {
       "id": "sh-fitness-wiki-native",
