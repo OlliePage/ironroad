@@ -12173,6 +12173,7 @@
       ],
       "evidence": [
         "game/sources/IronroadPersistence/SQLiteRowRivalEvidence.swift",
+        "game/sources/IronroadPersistence/SQLiteRowRivalLedger.swift",
         "game/tests/IronroadPersistenceTests/SQLiteRowRivalEvidenceTests.swift"
       ],
       "updated": "2026-12-30",
@@ -12182,7 +12183,7 @@
       "id": "sh-rook-finish",
       "area": "shell",
       "title": "Rook settles after the forge",
-      "status": "branch",
+      "status": "active",
       "size": "L",
       "summary": "Keep a workout result by player and workout, show personal XP and the forge first, then let Rook react to the final score.",
       "depends": [
@@ -12195,7 +12196,8 @@
         "game/tests/IronroadCoreTests/RookVoiceTests.swift"
       ],
       "updated": "2026-12-30",
-      "branch": "Codex/sh-rook-finish"
+      "branch": "Codex/sh-rook-finish",
+      "session": "Codex/sh-rook-finish — Frame the ordinary result separately from the earned dialogue"
     },
     {
       "id": "sh-rook-match",
@@ -12223,7 +12225,7 @@
       "id": "sh-rook-offer",
       "area": "shell",
       "title": "Rook’s workout wager on the phone",
-      "status": "branch",
+      "status": "active",
       "size": "L",
       "summary": "Offer a funded contest, keep its agreed sets across retries and reveal both balances after the forge.",
       "depends": [
@@ -12234,7 +12236,8 @@
         "docs/operations/2026-12-30-rook-offer.md"
       ],
       "updated": "2026-12-30",
-      "branch": "Codex/sh-rook-offer"
+      "branch": "Codex/sh-rook-offer",
+      "session": "Codex/sh-rook-offer — Separate wager receipts from the personalised forge and inn exchanges"
     },
     {
       "id": "sh-rook-profile",
@@ -12262,7 +12265,7 @@
       "id": "sh-rook-river",
       "area": "shell",
       "title": "Race Rook from the first stroke to the saved row",
-      "status": "branch",
+      "status": "active",
       "size": "M",
       "summary": "Bring the river, distance, split and race result together on iPhone, iPad and Watch. Keep the personal ghost and the real recording controls.",
       "depends": [
@@ -12287,7 +12290,8 @@
         "game/tests/IronroadCoreTests/RowRivalTests.swift"
       ],
       "updated": "2026-12-30",
-      "branch": "Codex/sh-rook-river"
+      "branch": "Codex/sh-rook-river",
+      "session": "Codex/sh-rook-river — Align the Watch rowing controls, comparisons and finish with their native designs"
     },
     {
       "id": "sh-rook-road",
@@ -12309,7 +12313,7 @@
       ],
       "updated": "2026-12-30",
       "branch": "Codex/sh-rook-road",
-      "session": "Codex/sh-rook-road — Use spare height above live iPhone ghost race figures for the road"
+      "session": "Codex/sh-rook-road — Show the current heart zone and time in each zone during iPhone road races"
     },
     {
       "id": "sh-rook-stakes",
