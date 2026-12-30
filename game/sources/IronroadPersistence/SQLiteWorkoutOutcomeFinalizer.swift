@@ -254,6 +254,7 @@ struct SQLiteWorkoutOutcomeFinalizer: Sendable {
             throw SQLiteWorkoutOutcomeFinalizerError.invalidProgression(workoutID: workoutID)
         }
         let forged = try forgeKinetics(workoutID: workoutID, xp: totalXP, occurredAt: shell.occurredAt, in: db, for: user)
+        try settleRookWager(workoutID, forged: forged, in: db, for: user)
         let totalLevelBefore = beforeTotals.reduce(0) { $0 + $1.level }
         let totalLevelAfter = afterTotals.reduce(0) { $0 + $1.level }
         let progression: WorkoutOutcomeProgressionSnapshot? = schemaVersion == 2

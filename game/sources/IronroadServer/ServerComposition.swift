@@ -250,6 +250,7 @@ public struct ServerComposition {
         // The parts of Train that are switched on. They use the forecast's
         // service whether or not the forecast itself is.
         trainParts: Set<TrainPart> = [],
+        rookWagers: (any RookWagerStore)? = nil,
         mixingEnabled: Bool = false,
         // `it-progression-contracts`: the gear engine's outfits; nil (the
         // default) scores every workout as before.
@@ -456,7 +457,8 @@ public struct ServerComposition {
                                  templates: playerTemplates, library: stores.trainExercises,
                                  countsHistory: settings.liftHistoryImportEnabled, parts: trainParts, ownRoutines: stores.ownRoutines,
                                  ownExercises: stores.ownExercises,
-                                 records: stores.liftRecords, historyEnabled: settings.liftHistoryImportEnabled, others: othersLifts, now: now)
+                                 records: stores.liftRecords, historyEnabled: settings.liftHistoryImportEnabled, others: othersLifts,
+                                 rookWagers: rookWagers, now: now)
         }
         // Planning offers the ready-made routines to whom TRAIN does.
         var planning = xpForecast

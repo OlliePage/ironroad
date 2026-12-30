@@ -616,7 +616,7 @@ struct SQLiteImmediateWorkoutOutcomeTests {
         #expect(try await outcome(database: database, id: "new")?.kinetics == receipt)
     }
 
-    private func score(
+    func score(
         database: IronroadDatabase, id: String, xpBySkill: [Skill: Double],
         store: SQLiteWorkoutScoreStore? = nil, endedAt: Date? = nil,
         allStateWrites: Bool = false, legacyPending: Bool = false, hasStartTime: Bool = true

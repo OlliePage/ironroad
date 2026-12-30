@@ -2868,6 +2868,9 @@ public struct IronroadDatabase: Sendable {
             try migrateSmithGear(in: db)
             try migrateSmithWagers(in: db)
         }
+        migrator.registerMigration("v124-rook-wagers") { db in
+            try migrateRookWagers(in: db)
+        }
         return migrator
     }
 }

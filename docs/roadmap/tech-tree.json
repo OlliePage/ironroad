@@ -12180,16 +12180,18 @@
       "id": "sh-rook-stakes",
       "area": "shell",
       "title": "Fund and settle Rook’s workout wagers",
-      "status": "active",
+      "status": "branch",
       "size": "L",
       "summary": "Optional server-owned match stakes, shared scoring, two balances and one receipt after forging. Disabled pending release review.",
-      "session": "Codex/sh-rook-stakes — Implement and verify server-frozen matches with funded stakes and safe replay",
       "depends": [
         "it-smith-wager",
         "sh-rook-work-in"
       ],
-      "evidence": [],
-      "updated": "2026-12-30"
+      "evidence": [
+        "docs/operations/2026-12-30-rook-stakes.md"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/sh-rook-stakes"
     },
     {
       "id": "sh-row-report-fixes",
