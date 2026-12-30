@@ -2443,15 +2443,17 @@
       "id": "ch-rest-iron",
       "area": "character",
       "title": "Rest on the road with painted iron and a seated traveller",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "A first set of painted poses and weights between sets, with the existing clock and offline wardrobe.",
-      "session": "Codex/ch-rest-iron — Try the fitted paintings and loaded bar during a gym session",
       "depends": [
         "ch-own-body-ride"
       ],
-      "evidence": [],
-      "updated": "2026-12-30"
+      "evidence": [
+        "app/tests/iOS/RestRoadScreenTests.swift"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/ch-rest-iron"
     },
     {
       "id": "ch-rest-study",
