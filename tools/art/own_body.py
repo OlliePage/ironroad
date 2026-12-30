@@ -2,7 +2,7 @@
 
     python3 tools/art/own_body.py templates <folder>   today's figure in frames of the right size, to draw over
     python3 tools/art/own_body.py check                does everything in design/assets/own-body fit?
-    python3 tools/art/own_body.py preview <file.png>   bodies put together as the app does it, four times as large
+    python3 tools/art/own_body.py preview <file.png>   assembled at native resolution or at least 4× the template
 
 `docs/art/own-body-brief.md` says what is wanted. Needs Pillow. `BodyArtBook` in
 `game/sources/IronroadCore/Train/OwnBody.swift` is the app's reading of the same book.
@@ -80,8 +80,16 @@ def promised(layers: list[dict]) -> list[str]:
             for step in (layer.get("stages", []) if layer.get("skills") else [None])]
 
 
-def assembled(name: str, layers: list[dict], levels: dict[str, int], worn: dict[str, str], art: Path = ART) -> Image.Image:
-    out = Image.new("RGBA", stand_in(name).size)
+def pixel_scale(book: dict, name: str) -> int:
+    scale = book.get("scales", {}).get(name, 1)
+    if type(scale) is not int or not 1 <= scale <= 6:
+        raise ValueError(f"{name}: scale must be an integer from 1 to 6")
+    return scale
+
+
+def assembled(name: str, layers: list[dict], levels: dict[str, int], worn: dict[str, str], art: Path = ART, scale: int = 1) -> Image.Image:
+    width, height = stand_in(name).size
+    out = Image.new("RGBA", (width * scale, height * scale))
     for file in files(layers, levels, worn):
         out.alpha_composite(Image.open(art / name / file).convert("RGBA"))
     return out
@@ -118,7 +126,13 @@ def problems(book: dict, art: Path = ART) -> list[str]:
                 out.append(f"{where}: nothing worn as {layer['slot']} is drawn")
             elif layer.get("slot"):
                 out += [f"{where}: {item} is not worn there" for item in layer.get("items", []) if item not in gear[layer["slot"]]]
-        size, wanted = stand_in(name).size, set(promised(layers))
+        try:
+            scale = pixel_scale(book, name)
+        except ValueError as error:
+            out.append(str(error))
+            continue
+        size = tuple(length * scale for length in stand_in(name).size)
+        wanted = set(promised(layers))
         there = {path.name for path in (art / name).glob("*.png")}
         out += [f"{name}/{file} is missing" for file in sorted(wanted - there)]
         out += [f"{name}/{file} is not in the book" for file in sorted(there - wanted)]
@@ -131,12 +145,12 @@ def problems(book: dict, art: Path = ART) -> list[str]:
             continue
         # Weedy, and as large as they come: on their feet both times, and inside the frame.
         for level in (1, 99):
-            body, count = assembled(name, layers, dict.fromkeys(SKILLS, level), {}, art), DRAWINGS[name]
+            body, count = assembled(name, layers, dict.fromkeys(SKILLS, level), {}, art, scale), DRAWINGS[name]
             for index, (own, today) in enumerate(zip(soles(body, count), soles(stand_in(name), count)), 1):
                 if own < 0:
                     out.append(f"{name}, drawing {index} at level {level} is empty")
-                elif abs(own - today) > 2:
-                    out.append(f"{name}, drawing {index} at level {level}: the feet are on row {own}, and today's figure stands on {today}")
+                elif abs(own // scale - today) > 2:
+                    out.append(f"{name}, drawing {index} at level {level}: the feet are on row {own // scale}, and today's figure stands on {today}")
             width, alpha = body.width // count, body.getchannel("A")
             for index in range(count):
                 left, right = index * width, (index + 1) * width
@@ -166,7 +180,12 @@ def preview(book: dict, out: Path, art: Path = ART) -> None:
     for name, layers in book["pictures"].items():
         dressed = {layer["slot"]: layer["items"][-1] for layer in layers if layer.get("slot") and layer.get("items")}
         looks = [(level, {}) for level in (1, 20, 40, 60, 80, 99)] + [(level, dressed) for level in (1, 99) if dressed]
-        rows += [assembled(name, layers, dict.fromkeys(SKILLS, level), worn, art) for level, worn in looks]
+        scale = pixel_scale(book, name)
+        for level, worn in looks:
+            row = assembled(name, layers, dict.fromkeys(SKILLS, level), worn, art, scale)
+            if scale < 4:
+                row = row.resize((row.width * 4 // scale, row.height * 4 // scale), Image.Resampling.NEAREST)
+            rows.append(row)
     if not rows:
         sys.exit("Nothing has been drawn yet.")
     sheet = Image.new("RGBA", (max(row.width for row in rows), sum(row.height for row in rows)), (43, 43, 69, 255))
@@ -174,7 +193,7 @@ def preview(book: dict, out: Path, art: Path = ART) -> None:
     for row in rows:
         sheet.alpha_composite(row, (0, top))
         top += row.height
-    sheet.resize((sheet.width * 4, sheet.height * 4), Image.Resampling.NEAREST).save(out)
+    sheet.save(out)
 
 
 def main(words: list[str]) -> None:

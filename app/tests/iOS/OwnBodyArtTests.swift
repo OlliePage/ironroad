@@ -59,6 +59,20 @@ final class OwnBodyArtTests: XCTestCase {
         }
     }
 
+    func testRiderKeepsTheFullImageInsideTheSameRoadBox() throws {
+        let art = OwnBodyArt.shipped
+        for body in [OwnBody(levels: [:]), OwnBody(levels: [.calves: 99, .chest: 99], worn: [.head: "plate_helm", .legs: "leather_leggings"])] {
+            let ride = art.figure("TrainRideTurn", of: body)
+            XCTAssertEqual(ride.drawings.count, 8)
+            for frame in ride.drawings {
+                XCTAssertEqual(frame.size, CGSize(width: 100, height: 72))
+                let pixels = try XCTUnwrap(frame.cgImage)
+                XCTAssertEqual([pixels.width, pixels.height], [600, 432])
+            }
+            XCTAssertEqual(ride.box(CGRect(x: 24, y: 24, width: 152, height: 120)), CGRect(x: 0, y: 0, width: 200, height: 144))
+        }
+    }
+
     func testFeetStandWhereTheStandInsDo() {
         let own = FigureArt(drawings: [sheetImage(CGSize(width: 96, height: 68)) {}], margin: 12)
         XCTAssertEqual(own.box(CGRect(x: 100, y: 200, width: 144, height: 112)), CGRect(x: 76, y: 176, width: 192, height: 136))

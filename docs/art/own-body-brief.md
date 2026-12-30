@@ -1,5 +1,17 @@
 # Drawing the player's own body
 
+## Detail in motion, 30 December 2026
+
+Ollie wants the face, anatomy, cloth folds and metalwork of the detailed rider study to survive the animation.
+For the ride, the study takes precedence over the old stand-in head and the small pixel treatment below.
+The new face is a proposal for this ride. Check the actual assembled frames in motion before approval.
+
+The table gives the **logical** dimensions used to position a figure on the road. A picture can declare an
+integer scale from 1 to 6 in the book's top-level `scales` map. The default is 1. The rider uses
+`"scales": {"TrainRideTurn": 6}`. Every layer is 4800 × 432 pixels, eight 600 × 432 frames. Each frame still
+occupies 100 × 72 logical units with the original margins. Draw the detail at the larger resolution.
+The checker measures ground contact in logical units and the preview keeps the full resolution.
+
 For whoever draws it, a person or a model. The app and the checker are ready. When the pictures are in
 `design/assets/own-body/` and the book there names them, they are in the app, with no code to change.
 

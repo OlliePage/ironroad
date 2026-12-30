@@ -1,4 +1,5 @@
 {
+  "scales": {"TrainRideTurn": 6},
   "pictures": {
     "TrainRideTurn": [
       {"name": "far-calf", "skills": ["calves"], "stages": [1, 4, 8, 12, 16, 20]},
@@ -8,6 +9,7 @@
       {"name": "far-foot", "hiddenBy": ["feet"]},
       {"name": "far-shoe", "slot": "feet", "items": ["wooden_heeled_boots", "plate_sabatons"]},
       {"name": "far-arm", "skills": ["shoulders", "biceps", "triceps", "forearms"], "stages": [1, 4, 8, 12, 16, 20]},
+      {"name": "far-gloves", "slot": "hands", "items": ["leather_palm_guards", "plate_gauntlets"]},
       {"name": "bicycle"},
       {"name": "mantle", "slot": "cape", "items": ["tattered_cape"]},
       {"name": "torso", "skills": ["chest", "back", "core"], "stages": [1, 4, 8, 12, 16, 20], "hiddenBy": ["body"]},
