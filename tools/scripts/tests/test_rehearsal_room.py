@@ -76,6 +76,8 @@ def stop(*_):
         print("2026-12-29T02:00:09+0000 info ironroad: [server] Shut down cleanly", flush=True)
         os._exit(0)
 signal.signal(signal.SIGTERM, stop)
+if "stops" in does or "listens" in does:
+    (Path(__file__).parent / f"armed-{os.getpid()}").touch()
 if does.get("listens", True):
     print("2026-12-29T02:00:01+0000 info ironroad: [server] Server started and listening on 0.0.0.0:8080", flush=True)
     print("2026-12-29T02:00:02+0000 info ironroad: [server] Compared the XP logs", flush=True)
@@ -92,6 +94,7 @@ def free_port():
 class PlainRoom(inside.Room):
     """A room without walls: the server is a program of this Mac."""
 
+    wait_for_fault = False
     pause = 0.02
     limits = {"limit": 15, "compare_limit": 5, "stop_limit": 5}
 
@@ -104,6 +107,7 @@ class PlainRoom(inside.Room):
         self.routes, self.adds = "Iface\tDestination\n", {}
 
     def start(self, image, data, settings, program, log):
+        injecting = self.wait_for_fault and image == "release" and program == ["./ironroad-server"]
         settings = settings | {"DATABASE_PATH": str(data / "ironroad.sqlite")}
         if program == ["/usr/bin/env", "-0"]:
             # macOS and Python each add one of their own, which Fly's `env` does not.
@@ -114,8 +118,24 @@ class PlainRoom(inside.Room):
             program = [sys.executable, "-c", f"print({said!r}, end='')"]
         else:
             program = [sys.executable, str(self.folder / image / "server.py"), *program[1:]]
-        return subprocess.Popen(program, env={"PATH": inside.PATH_IN_IMAGE} | settings | self.adds,
-                                stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT)
+        process = subprocess.Popen(program, env={"PATH": inside.PATH_IN_IMAGE} | settings | self.adds,
+                                   stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT)
+        if injecting:
+            # Measure the simulated fault from when the fake can handle SIGTERM.
+            # A loaded Mac may still be importing Python during the short test deadline.
+            armed = self.folder / image / f"armed-{process.pid}"
+            deadline = time.monotonic() + 15
+            try:
+                while not armed.exists():
+                    if process.poll() is not None or time.monotonic() >= deadline:
+                        raise AssertionError("The fake server did not reach its simulated fault")
+                    time.sleep(self.pause)
+                armed.unlink()
+            except BaseException:
+                process.kill()
+                process.wait()
+                raise
+        return process
 
     def ask(self, process, settings, paths):
         return inside.ask(int(settings["PORT"]), settings["READ_API_KEY"], paths)
@@ -378,6 +398,7 @@ class WhatIsSaidOfAFault(RoomCase):
         self.does("release", migrations=MIGRATIONS, says=[f"{inside.old.LISTENING}\n*** Signal 4: Backtracing from 0x1... failed ***"])
         boot = self.failed(self.rehearse(), "exit_code_0", "shut_down_cleanly")
         self.assertEqual((boot["log"]["crash"], boot["exit_code"]), ("Signal 4", 137))
+        self.room.wait_for_fault = True
         for what, checks in {"listens": ("listened",), "stops": ("exit_code_0", "shut_down_cleanly")}.items():
             with self.subTest(what=what), patch.dict(PlainRoom.limits, {"limit": 1.5, "stop_limit": 1.5}):
                 shutil.rmtree(self.room.work)
