@@ -11,6 +11,7 @@ import json
 import re
 import sqlite3
 import sys
+from contextlib import closing
 from pathlib import Path
 
 from PIL import Image
@@ -104,7 +105,7 @@ def soles(sheet: Image.Image, count: int) -> list[int]:
 
 
 def wearable() -> dict[str, list[str]]:
-    with sqlite3.connect(f"file:{CONTENT}?mode=ro", uri=True) as content:
+    with closing(sqlite3.connect(f"file:{CONTENT}?mode=ro", uri=True)) as content:
         rows = content.execute("SELECT slot, id FROM item WHERE slot IS NOT NULL ORDER BY position").fetchall()
     return {slot: [item for place, item in rows if place == slot] for slot in SLOTS}
 

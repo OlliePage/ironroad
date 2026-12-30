@@ -1,5 +1,8 @@
 # Drawing the player's own body
 
+For new equipment, follow [Fitting a new item to the training animations](wardrobe.md).
+It covers drawing guides, motion review, individual redraws and importing an approved item.
+
 ## Detail in motion, 30 December 2026
 
 Ollie wants the face, anatomy, cloth folds and metalwork of the detailed rider study to survive the animation.
