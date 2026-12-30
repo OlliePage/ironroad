@@ -29,7 +29,7 @@ struct WatchBoxScreen: View {
         let shown = boxes.current(box)
         Group {
             if case .opened(let opened) = shown.state, onInventory == nil {
-                WatchTrainReward(opened: opened)
+                WatchTrainReward(opened: opened, isFresh: boxes.isFresh(box.dropID))
                     .id(opened.items)
                     .toolbar(.hidden, for: .navigationBar)
             } else {
@@ -193,12 +193,14 @@ struct WatchBoxOffer: View {
 /// Train has already left its saved result. The only thing under this page is Routines.
 struct WatchTrainReward: View {
     let opened: OpenedWorkoutDrop
+    let isFresh: Bool
     @Environment(\.dismiss) private var dismiss
     /// First is the centre, then the right and left neighbours. Only a tap changes this order.
     @State private var order: [Int]
     @State private var raised = false
 
-    init(opened: OpenedWorkoutDrop) {
+    init(opened: OpenedWorkoutDrop, isFresh: Bool) {
+        self.isFresh = isFresh
         self.opened = opened
         _order = State(initialValue: Array(opened.items.indices))
     }
@@ -229,7 +231,7 @@ struct WatchTrainReward: View {
                 .accessibilityIdentifier("watch.box.done")
         }
         .onAppear {
-            if opened.alreadyOpened { raised = true }
+            if !isFresh { raised = true }
             else { withAnimation(.easeOut(duration: 0.48)) { raised = true } }
         }
     }

@@ -239,8 +239,9 @@ final class IronroadPadTests: XCTestCase {
         if ending.identifier == "train.finish.chest" {
             tap("train.finish.chest")
             tap("phone.outcome.reward-done")
+        } else {
+            tap("train.finish.done")
         }
-        tap("train.finish.done")
         see(element("train.page"), "Closing the finish did not return to TRAIN")
         XCTAssertFalse(app.buttons["train.bar"].exists, "The bar outlived its workout")
 

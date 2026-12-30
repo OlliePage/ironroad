@@ -507,10 +507,12 @@ final class TrainRunTests: XCTestCase {
         if openedChest {
             next.tap()
             see("phone.outcome.reward-done")
+            XCTAssertEqual(app.buttons["phone.outcome.reward-done"].label, "DONE")
             if expectsForge { photograph("paid-chest Rewards") }
             tap("phone.outcome.reward-done")
+        } else {
+            tap("train.finish.done")
         }
-        tap("train.finish.done")
         XCTAssertTrue(element("train.run.done").waitForNonExistence(timeout: 10), "The finish stayed open")
         see("train.page")
         if let task {

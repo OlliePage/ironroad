@@ -224,11 +224,13 @@ final class IronroadJourneyTests: XCTestCase {
         let openedChest = next.identifier == "train.finish.chest"
         if openedChest {
             tap("train.finish.chest", until: !element("train.finish.total").exists)
-            tap("phone.outcome.reward-done")
-            see("train.finish.done")
+            see("phone.outcome.reward-done")
             photograph("practice-chest-opened")
+            tap("phone.outcome.reward-done")
+        } else {
+            tap("train.finish.done", until: !element("train.finish.page").exists)
         }
-        tap("train.finish.done", until: !element("train.finish.page").exists)
+        gone("train.finish.page")
         see("train.page")
         gone("train.bar")
         try await server.check(ironroad: 1, hevy: 0, shown: shown, chestOpened: openedChest)
