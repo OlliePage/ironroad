@@ -8823,13 +8823,15 @@
       "id": "pr-chest-finish",
       "area": "progression",
       "title": "Finish a workout chest in one tap",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Show the rewards together and let Done close the result on all three devices.",
-      "session": "Codex/pr-chest-finish — Use the approved workout chest design with tap-only Watch selection and the existing reward opening.",
       "depends": [],
-      "evidence": [],
-      "updated": "2026-12-30"
+      "evidence": [
+        "app/sources/Shared/Train/JourneyScene.swift"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/pr-chest-finish"
     },
     {
       "id": "pr-activity-calibration",
