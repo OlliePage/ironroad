@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ironroad · Between sets</title>
+<style>
+@font-face{font-family:Road;src:url('../../app/sources/Shared/Fonts/runescape_uf.ttf')}
+*{box-sizing:border-box}
+body{margin:0;background:#15130f;color:#f4ead0;font:15px/1.45 system-ui}
+main{margin:auto;max-width:1220px;padding:24px}
+header,form,label{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+header{justify-content:space-between}h1{font:38px Georgia;margin:0}
+a,small{color:#daba6e}a{text-decoration:none}
+small{text-transform:uppercase;letter-spacing:.12em}
+form{border-block:1px solid #524632;padding:17px 0;margin:18px auto 26px}
+select{background:#29251f;color:inherit;border:1px solid #635639;border-radius:5px;font:inherit;padding:6px}
+input{accent-color:#e4c277}
+#boards{display:grid;grid-template-columns:208fr 402fr 535fr;gap:23px;align-items:start}
+.frame{position:relative;overflow:hidden;container-type:inline-size;border-radius:28px;outline:1px solid #796445;background:#181619;margin:12px 0}
+#watch{border-radius:24% / 20%}
+#pad{border-radius:14px}
+.frame div,.frame img{position:absolute}
+.frame img{width:100%;height:100%;inset:0}
+.label{font:normal 8cqw/1 Road,"Arial Black",system-ui;color:#ffea42;-webkit-text-stroke:.9cqw #170f09;paint-order:stroke fill;text-align:center;white-space:nowrap;transform:translate(-50%,-50%);text-shadow:0 .65cqw #180f07}
+.button{color:#faebcd;background:#171309df;border-radius:1.9cqw;border:.2cqw solid #a18958;padding:1.7cqw 4cqw;text-shadow:none;-webkit-text-stroke:0}
+p{color:#c7b99f;font-size:14px}
+@media(max-width:760px){#boards{display:flex;flex-direction:column}article{width:100%}article:first-child{width:65%;max-width:246px}main{padding:18px}}
+</style>
+<main>
+<header><h1>Between sets</h1><a href="item-gallery.html">The quartermaster’s book →</a></header>
+<form>
+<label>Outfit <select id="kit"><option>Plain</option><option selected>Leather</option><option>Plate</option></select></label>
+<label>Build <select id="level"><option>Lean</option><option selected>Strong</option></select></label>
+<label>Next set <select id="lift"><option>Barbell</option><option>Dumbbells</option><option>Stretch</option><option>Clear</option></select></label>
+<label>Night <input id="sun" type="range" min="0" max="120" value="82"> Sunrise</label>
+</form>
+<section id="boards">
+<article><small>Watch</small><div class="frame" id="watch"></div><p>The Watch keeps the resting pose and shows the next set in figures.</p></article>
+<article><small>iPhone</small><div class="frame" id="phone"></div></article>
+<article><small>iPad</small><div class="frame" id="pad"></div><p>Change the next set to compare the weighted bar, dumbbells and standing stretch.</p></article>
+</section>
+<p>Art preview using the app’s paintings, fitted layers and layout coordinates. The clock and controls show scale. The rest of the workout interface is omitted.</p>
+</main>
+<script src="item-gallery-data.js"></script>
+<script>
+const by=id=>document.getElementById(id), base='../../app/sources/';
+function scene(id){
+ const watch=id==='watch', wide=id==='pad', frame=by(id), road=wide?'RestRoadWide':'RestRoadTall';
+ const [width,height]=watch?[208,248]:wide?[398,278]:[201,300];
+ const [scale,left,top]=watch?[1.5,-93,-104]:[1,0,0];
+ frame.style.aspectRatio=width+'/'+height;frame.replaceChildren();
+ function layer(src,x,y,w,h,row){
+  const box=document.createElement('div'),img=new Image();
+  Object.assign(box.style,{left:(left+scale*x)/width*100+'%',top:(top+scale*y)/height*100+'%',width:scale*w/width*100+'%',height:scale*h/height*100+'%',overflow:'hidden'});
+  if(row!=null){img.style.height='900%';img.style.top=-row*100+'%'}
+  if(src){img.src=src;box.append(img)}frame.append(box);return box;
+ }
+ const assets=base+'iOS/TrainAssets.xcassets/';
+ const path=(p,name)=>p+name+'.imageset/'+name+'.png';
+ const land=layer(path(wide?assets:base+'Shared/TrainRoad.xcassets/',road+'Valley'),0,0,wide?398:201,wide?278:300);
+ const stand=!watch&&by('lift').value==='Stretch', pose=road+(stand?'Standing':'Sitting');
+ const [x,y,w,h]=wide?(stand?[262,136,62,113]:[300,156,50,86]):(stand?[94,151,46,84]:[145,158,49,65]);
+ const body=layer('',x-12,y-12,w+24,h+12);
+ for(const file of catalogue.rest[pose][by('kit').value][by('level').selectedIndex]){
+  const img=new Image();img.src='../../design/assets/own-body/'+pose+'/'+file;body.append(img);
+ }
+ const seconds=+by('sun').value, light=seconds/120;
+ // A translucent multiply layer approximates the app's continuous dusk tint.
+ const tint=document.createElement('div');
+ Object.assign(tint.style,{inset:'0',background:'#47567f',opacity:1-light,mixBlendMode:'multiply'});
+ land.append(tint);
+ body.style.filter='brightness('+(0.38+light*0.62)+')';
+ function prop(name,box){return layer(path(assets,road+name),...box,Math.round(light*8))}
+ if(!watch&&by('lift').value==='Barbell'){
+  const [bx,by0,bw,bh]=wide?[126,211,167,39]:[34,231,155,36];
+  prop('Barbell',[bx,by0,bw,bh]);
+  for(const [name,px,py,pw,ph] of wide?[['20',26,0,7,36],['10',20,4,6,28]]:[['20',22,0,6,31],['10',16,4,5,23]]){
+   prop('Plate'+name,[bx+px,by0+py,pw,ph]);prop('Plate'+name,[bx+bw-1-px-pw,by0+py,pw,ph]).style.transform='scaleX(-1)';
+  }
+ }else if(!watch&&by('lift').value==='Dumbbells')prop('Dumbbells',wide?[145,212,126,40]:[53,228,115,37]);
+ function text(copy,x,y,size,button=false){
+  const d=document.createElement('div');d.className='label'+(button?' button':'');d.textContent=copy;
+  Object.assign(d.style,{left:x+'%',top:y+'%',fontSize:size+'cqw'});frame.append(d);
+ }
+ const t=120-seconds;
+ text(t?Math.floor(t/60)+':'+String(t%60).padStart(2,'0'):'Ready',50,watch?29:19,watch?36:wide?22:26);
+ if(!watch){for(const s of [-1,1])text(s===1?'+15':'−15',50+s*38,19,wide?5:6,true)}
+ else text(['80 kg × 8','16 kg × 8','0:30','× 8'][by('lift').selectedIndex],28,80,10);
+}
+function paint(){for(const id of ['watch','phone','pad'])scene(id)}
+document.querySelector('form').oninput=paint;paint();
+</script>
+</html>

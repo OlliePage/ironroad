@@ -1,0 +1,16 @@
+origin: generated
+status: proposed
+tool: OpenAI ImageGen
+date: 2026-12-30
+cells: book_of_hours breath_counting_beads drowned_abbots_rosary medal_of_the_long_road memento_mori_ring ring_of_the_second_wind
+reference 1: app/sources/Shared/SkillAssets.xcassets/Items/Item_wood_axe.imageset/Item_wood_axe@2x.png
+reference 2: app/sources/Shared/SkillAssets.xcassets/Items/Item_plate_cuirass.imageset/Item_plate_cuirass@2x.png
+reference 3: app/sources/Shared/SkillAssets.xcassets/Items/Item_leather_hood.imageset/Item_leather_hood@2x.png
+prompt: Create a 3:2 wide landscape transparent PNG inventory sprite atlas for Ironroad. EXACTLY SIX distinct separate illustrations arranged in a precise equal 3 columns by 2 rows invisible grid. Six equal square cells. Place their centres at x=16.67%,50%,83.33% and y=25%,75%. Keep a generous fully empty transparent gutter between each asset, including between the two rows. Each item entirely inside its own square, using about 77% of its cell. No cropping or crossing the boundaries. Background is transparent alpha. NO sheet graphics, NO lettering, NO text or numbers, NO borders, NO backdrop or floor, NO cast shadows, NO extra objects. Inventory cutouts, not a scene.
+Match the first TWO references closely for style: beautifully finished high resolution hand-painted 2.5D fantasy RPG small inventory art. Firm thin deep warm umber outlines with sharp edges, controlled generous painted planes of light, rich natural colour, softly brushed texture without noise. Forge-worn, restrained. Strong warm light from upper left, cool steel highlights, quiet dark seam occlusion, broad silhouettes readable on a watch. Three-quarter view. NOT pixelated, no flat vector symbols, no photorealism, no extreme grime. Use later references only where appropriate for item identity, harmonise with first two. Long handheld objects go diagonally from bottom left grip to top right tip WITHIN THEIR CELL. All clothing is empty, no human.
+Top left: Thick closed red calfskin medieval prayer book in angled perspective, brass corner plates, clasp, vellum pages, one faded gold ribbon bookmark, no text.
+Top middle: Hanging oval loop of polished honey brown wooden beads on cord with a single carved wooden disk and three short linen tassels.
+Top right: Sea-worn loop of alternating jade and pearl rosary beads, aged bronze couplers, tiny verdigris Celtic cross charm.
+Bottom left: Bronze round finisher medal with winding mountain path embossed on front, suspended from folded short striped muted deep blue and amber ribbon.
+Bottom middle: Thick Tudor mourning ring in dark silver and black enamel, tiny silver skull on the bezel.
+Bottom right: Open silver ring like a gust of wind, two sweeping engraved feather tips cradle clear sky-blue stone, warm brass trim.

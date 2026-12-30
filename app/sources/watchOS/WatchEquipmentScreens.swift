@@ -427,7 +427,7 @@ struct WatchBagItemArt: View {
         if entry.isSystemImage {
             Image(systemName: entry.assetName).resizable().scaledToFit().scaleEffect(0.55)
         } else {
-            ItemSlotArtwork(assetName: entry.assetName, interpolation: .none)
+            ItemSlotArtwork(assetName: entry.assetName)
         }
     }
 }
@@ -452,7 +452,7 @@ struct WatchInventoryCell: View {
                 KineticsInventoryIcon(balance: balance, countFontSize: InventoryBadgeLayout.watchCountFontSize)
             } else if let item {
                 VStack(spacing: 2) {
-                    ItemSlotArtwork(assetName: item.item.assetName, interpolation: .none)
+                    ItemSlotArtwork(assetName: item.item.assetName)
                         .gearLeft(left, size: 13)
                 }
             } else if let unownedArt {

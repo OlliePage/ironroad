@@ -2294,6 +2294,24 @@
       "pauseReason": "Sixteen models for the Lowlands road are in the app (batch 5). Next: bedroll, anvil, stall and chest, both spruces a second time, and the places that python3 tools/content/inventory.py lists without a picture."
     },
     {
+      "id": "ch-all-fits",
+      "releaseExemption": "Additional training art requested by Ollie on 30 December 2026. The current release can ship independently.",
+      "area": "character",
+      "title": "All 66 items fitted for training",
+      "status": "branch",
+      "size": "L",
+      "summary": "Give every wearable a fitted drawing for every training and rest pose.",
+      "depends": [
+        "ch-outfit-workshop",
+        "ch-own-body-ride"
+      ],
+      "evidence": [
+        "docs/art/wardrobe-coverage.csv"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/ch-rest-study"
+    },
+    {
       "id": "ch-contract",
       "area": "character",
       "title": "Character contract v1.0.0 (§13.22)",
@@ -2420,6 +2438,24 @@
       ],
       "updated": "2026-12-29",
       "session": "claude/ch-renderer — Gate 1's speed: a journey sheet in under 60 seconds with the same pixels, and golden frames for the look"
+    },
+    {
+      "id": "ch-rest-study",
+      "releaseExemption": "Local preview tool, outside the released app.",
+      "area": "character",
+      "title": "Rest artwork preview at every width",
+      "status": "branch",
+      "size": "S",
+      "summary": "Keep the preview clock between its controls even when the browser substitutes its own typeface.",
+      "depends": [
+        "ch-own-body-ride"
+      ],
+      "evidence": [
+        "docs/art/rest-valley.html",
+        "docs/art/wardrobe.js"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/ch-rest-study"
     },
     {
       "id": "ch-swift-port",
@@ -5727,6 +5763,25 @@
       "updated": "2026-12-27"
     },
     {
+      "id": "sh-welcome-apple",
+      "area": "shell",
+      "title": "Join with Apple from the welcome",
+      "status": "branch",
+      "size": "S",
+      "summary": "A new player signs in with Apple on iPhone and iPad. A refusal leads to the account page with the reason. Setup codes stay in Developer settings except for App Review, which takes a test server code through Help signing in.",
+      "depends": [
+        "sh-first-run-on",
+        "pl-open-sign-up"
+      ],
+      "evidence": [
+        "app/tests/iOS/PadPlacesTests.swift",
+        "app/tests/iOSUITests/IronroadJourneyTests.swift",
+        "docs/operations/a-friend-comes-in.md"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/sh-welcome-apple"
+    },
+    {
       "id": "sh-watch-workout-dashboard",
       "area": "shell",
       "title": "Native Watch workout dashboard",
@@ -6391,12 +6446,13 @@
         "pl-privacy-policy",
         "pl-data-deletion",
         "sh-onboarding",
-        "pl-rehearsal-no-copy"
+        "pl-rehearsal-no-copy",
+        "sh-welcome-apple"
       ],
       "evidence": [
         "docs/roadmap/2026-09-08-full-game-audit.md"
       ],
-      "updated": "2026-12-29",
+      "updated": "2026-12-30",
       "releaseRequired": true,
       "session": "claude/pl-friend-build — A build friends can be given, and what a friend does from the invitation onwards"
     },
@@ -6671,7 +6727,7 @@
       "id": "ch-outfit-workshop",
       "area": "character",
       "title": "Fit new kit to every exercise pose",
-      "status": "branch",
+      "status": "done",
       "size": "M",
       "summary": "An artist supplies fitted pieces and reviews the assembled outfit across movement and growth before any artwork ships.",
       "depends": [
@@ -6682,14 +6738,13 @@
         "tools/art/tests/test_wardrobe_render.py",
         "tools/art/wardrobe.py"
       ],
-      "updated": "2026-12-30",
-      "branch": "Codex/ch-own-body-ride"
+      "updated": "2026-12-30"
     },
     {
       "id": "ch-own-body-ride",
       "area": "character",
       "title": "Your own rider on the bicycle",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "The cyclist grows with the player's lifting skills and wears the gear they put on. Eight pedal positions keep feet on the original pedals.",
       "depends": [
@@ -6699,10 +6754,11 @@
         "app/sources/Shared/Train/JourneyScene.swift",
         "design/assets/own-body/TrainRideTurn",
         "design/assets/own-body/book.json",
-        "docs/art/own-body-brief.md"
+        "docs/art/own-body-brief.md",
+        "docs/art/rest-valley.html",
+        "teardown 2026-12-30: kept resources — Ollie's open gallery tab still uses /Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/ch-own-body-ride/docs/art/item-gallery.html. Codex to recheck on close or 2027-01-06 before teardown."
       ],
-      "updated": "2026-12-30",
-      "branch": "Codex/ch-own-body-ride"
+      "updated": "2026-12-30"
     },
     {
       "id": "ch-pet-deer",
@@ -8983,6 +9039,21 @@
       "updated": "2026-10-02"
     },
     {
+      "id": "sh-appraisal-screens",
+      "releaseExemption": "A design review with practice data in debug builds only. No release depends on it.",
+      "area": "shell",
+      "title": "See the training appraisal in the app",
+      "status": "active",
+      "size": "M",
+      "summary": "Review example rest, workout receipt and return screens on iPhone, iPad and Watch in the app with practice data.",
+      "session": "Codex/sh-appraisal-screens — Build native review screens from the 30 December appraisal",
+      "depends": [
+        "sh-train-log-iphone"
+      ],
+      "evidence": [],
+      "updated": "2026-12-30"
+    },
+    {
       "id": "sh-atrophy-plan",
       "area": "shell",
       "title": "Atrophy on Home, joined to your plan",
@@ -10925,15 +10996,19 @@
       "id": "ch-item-style",
       "area": "character",
       "title": "One visual language for inventory and worn kit",
-      "status": "active",
+      "status": "merged",
       "size": "L",
       "summary": "Audit every catalogue picture and its sources, draw missing and revised items, and define how equipment, icons and avatars fit the world.",
-      "session": "Codex/ch-own-body-ride — Review catalogue, candidates and visible kit together and build the illustrated style guide.",
       "depends": [
         "ch-outfit-workshop",
         "it-approved-asset-library"
       ],
-      "evidence": [],
+      "evidence": [
+        "docs/art/field-guide.md",
+        "docs/art/inventory-review.md",
+        "docs/art/item-gallery.html",
+        "tools/art/item_audit.py"
+      ],
       "updated": "2026-12-30"
     },
     {

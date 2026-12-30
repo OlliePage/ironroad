@@ -1,72 +1,5 @@
 [
   {
-    "card": "it-charged-items",
-    "kind": "item",
-    "lacks": [
-      "picture"
-    ],
-    "why": "A plain box is drawn. One is found about once in 13 million XP.",
-    "ids": [
-      "whetstone"
-    ]
-  },
-  {
-    "card": "it-ladder-pictures",
-    "kind": "item",
-    "lacks": [
-      "picture"
-    ],
-    "why": "A plain box is drawn for each. All but the Star-Iron and Lodestone Barbells and the Gilded Laurel come from fights, the world and the shop, which are closed.",
-    "ids": [
-      "moor_cudgel",
-      "rusted_dirk",
-      "pitch_torch",
-      "iron_maul",
-      "ash_spear",
-      "quarry_blade",
-      "ember_brand",
-      "reeve_hammer",
-      "hart_spear",
-      "abbot_blade",
-      "ash_king_brand",
-      "chain_hauberk",
-      "chain_coif",
-      "chain_leggings",
-      "sandbag_cosh",
-      "chalked_hatchet",
-      "skipping_rope_lash",
-      "hex_bar_halberd",
-      "larch_caber",
-      "wheelwrights_axle",
-      "star_iron_barbell",
-      "lodestone_barbell",
-      "linen_vest",
-      "hobnailed_boots",
-      "linen_wrist_wraps",
-      "bumper_plate_buckler",
-      "iron_plate_targe",
-      "basalt_tower_shield",
-      "heather_kilt",
-      "belted_plaid",
-      "gilded_laurel",
-      "mug_of_raw_eggs",
-      "bowl_of_porridge",
-      "kipper",
-      "roast_hen_and_barley",
-      "fell_haggis",
-      "oxblood_draught",
-      "bent_collar_clip",
-      "frayed_skipping_rope",
-      "cracked_iron_plate",
-      "sweat_stained_towel",
-      "odd_glove",
-      "empty_shaker_flask",
-      "bog_iron_lump",
-      "wolf_chewed_boot",
-      "drowned_hymnal"
-    ]
-  },
-  {
     "card": "it-ladder-pictures",
     "kind": "item",
     "lacks": [
@@ -80,7 +13,7 @@
     "lacks": [
       "source"
     ],
-    "why": "No workout leaves a piece before it has a picture.",
+    "why": "These three pieces have pictures. No workout currently awards them.",
     "ids": [
       "star_iron_barbell",
       "lodestone_barbell",

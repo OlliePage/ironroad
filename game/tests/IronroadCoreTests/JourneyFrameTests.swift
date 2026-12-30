@@ -80,7 +80,7 @@ private func near(_ one: Double?, _ other: Double, _ within: Double = 0.05) -> B
         #expect(drawing(0) == 0 && drawing(1) == 14 && drawing(2.34) == 33 && drawing(2.4) == nil)
     }
 
-    /// The board changes drawing at 22, 38 and 60 hundredths of a stroke.
+    /// The board changes phase at 22, 38 and 60 hundredths of a stroke.
     @Test func aStrokeReachesPullsLeansBackAndComesForward() {
         func river(_ strokes: Double, standing: Bool = false) -> JourneyFrame {
             var instant = RaceInstant(you: strokes * JourneyKit.rowing.metresPerCycle)
@@ -89,7 +89,10 @@ private func near(_ one: Double?, _ other: Double, _ within: Double = 0.05) -> B
             return JourneyFrame(instant, kit: .rowing, width: 402, height: 318)
         }
         let poses = [0, 0.21, 0.23, 0.39, 0.61, 1].map { river($0).you }
-        #expect(poses == [.stride(0), .stride(0), .stride(1), .stride(2), .stride(3), .stride(0)])
+        #expect(poses == [.stride(0), .stride(2), .stride(3), .stride(6), .stride(9), .stride(0)])
+        let samples = [0.0, 0.08, 0.15, 0.22, 0.28, 0.33, 0.38, 0.46, 0.53, 0.60, 0.74, 0.87]
+        #expect(samples.map { river($0).you } == (0..<12).map(JourneyFrame.Pose.stride))
+        #expect(BodyArtBook.drawings["TrainRowStroke"] == JourneyKit.rowing.drawings)
         // The pull pushes the boat on by 8 points and up by 2, and it eases back.
         #expect(near(river(0.45).yourMiddle - river(0).yourMiddle, 8) && near(river(0.45).yourTop - river(0).yourTop, 1))
         #expect(near(river(0.999).yourMiddle, river(0).yourMiddle))

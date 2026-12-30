@@ -1,7 +1,7 @@
 origin: generated
-tool: composed in code from existing app art; no image model
-date: 2026-12-27
-subject: sh-train-in-ironroad concept
+tool: OpenAI ImageGen, isolated and fitted to the original game tile
+date: 2026-12-30
+subject: Train ground at high resolution
 status: proposed
-reference: app/sources/iOS/RoadwardenAssets.xcassets/RoadwardenRoad.imageset/RoadwardenRoad.png
-prompt: Repeating road surface made from the painted road in code.
+source-revision: 954b9a453, shared TrainRunAssets catalogue before the high resolution scenery pass
+prompt: Remaster these two tileable side scrolling game textures on one wide 16:9 full bleed image split EXACTLY into TWO equally high wide horizontal strips with NO labels, gutter, gaps or borders. Top half ONE entire road tile, bottom half ONE entire river tile. Beautiful hand painted high definition fantasy RPG at amber sunset, polished delicate texture detail and gorgeous ambient occlusion, ZERO pixelation. Orthographic strict side-on, absolutely straight horizontal parallel bands like references. No sky, no people, nothing else. TOP HALF: y0-12% a continuous low rustic grey warm brown old stone parapet wall with large capstones, little moss in cracks, rim lit from upper left, y12-22% a continuous strip of lush meadow grasses with occasional tiny gold wildflowers at base of wall. Then y22-50% of image wide open soft warm ochre packed dirt and fine gravel ground with a few flat little stones, very restrained shading across surface, horizontal wheel scuffs, space for runner's feet, all the way to exact middle. BOTTOM HALF: from halfway down y50-62% dark olive-green riverbank grasses, golden-tipped reeds and little rocks then y62-100% deep indigo blue river water to bottom edge, shimmering gentle ripples with scattered short orange sunset gold reflections towards bottom. Water should be the vast majority of bottom tile. Both tiles must extend all the way left to right, matching level and colour at both ends to repeat. NOT perspective. No shore in front of water. Road transitions DIRECTLY to the grass of the river tile halfway down the picture. Sharp rich digital illustration, restrained contrast, no drama.

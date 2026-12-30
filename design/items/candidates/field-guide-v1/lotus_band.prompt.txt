@@ -1,0 +1,8 @@
+origin: generated
+status: proposed
+tool: OpenAI ImageGen
+date: 2026-12-30
+reference 1: app/sources/Shared/SkillAssets.xcassets/Items/Item_plate_cuirass.imageset/Item_plate_cuirass@2x.png
+reference 2: app/sources/Shared/SkillAssets.xcassets/Items/Item_leather_hood.imageset/Item_leather_hood@2x.png
+reference 3: app/sources/Shared/SkillAssets.xcassets/Items/Item_lotus_band.imageset/Item_lotus_band@2x.png
+prompt: Redraw ONLY the item in reference 3. A SINGLE finished square transparent equipment-view inventory illustration for Ironroad. One worn gold finger ring in three-quarter view, crowned with a beautifully crafted dimensional pink water lotus, hand-cut petal-shaped rose enamel set within fine chased gold rims around a raised pollen centre. Curve the forged shoulders smoothly up to SUPPORT the floral setting. No flat paper flower. Preserve clear hole and open band. Keep the identity, colours, count and angle from image 3. Use ONLY references 1 and 2 for the finish and texture: a crafted, high-fidelity hand-painted illustrated RPG cutout, broad sculpted light and dark planes, dark umber crisp contour with a thin warm reflected edge, rich natural materials, warm directional upper-left light, occlusion at seams. Clear silhouette at 26pt and detailed at 240pt. No pixels, no photographic texture, no stickers, no cartoon vectors, no halo. Show whole object centred, fills 80% of the square. No extra objects, no ground shadows, no lettering or frame. Empty real transparent alpha around all sides.

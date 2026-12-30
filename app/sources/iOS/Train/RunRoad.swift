@@ -139,7 +139,7 @@ struct RunRoad: View {
 
     /// One picture beside another for as wide as it has to be.
     private func row(_ name: String, _ size: CGSize, gone: Double, top: CGFloat, width: CGFloat, _ context: GraphicsContext) {
-        let picture = context.resolve(Image(name).interpolation(.none))
+        let picture = context.resolve(Image(name).interpolation(.high))
         var left = -CGFloat(gone.truncatingRemainder(dividingBy: size.width).rounded(.down))
         while left < width {
             context.draw(picture, in: CGRect(x: left, y: top.rounded(.down), width: size.width, height: size.height))

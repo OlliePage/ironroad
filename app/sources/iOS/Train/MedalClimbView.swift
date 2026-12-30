@@ -285,7 +285,7 @@ private struct MedalClimbScene: View {
             var beside = context
             beside.translateBy(x: isTurned ? left + width : left, y: 0)
             beside.scaleBy(x: isTurned ? -1 : 1, y: 1)
-            beside.draw(art[name], in: CGRect(x: 0, y: top, width: width, height: height))
+            beside.draw(art[name].interpolation(.high), in: CGRect(x: 0, y: top, width: width, height: height))
             left += width
         }
     }

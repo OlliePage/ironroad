@@ -28,6 +28,17 @@ class Delivery(unittest.TestCase):
     def test_todays_own_figure_fits(self):
         self.assertEqual(self.wrong(), [])
 
+    def test_more_pixels_keep_the_same_frame_and_ground(self):
+        book = dict(BOOK, scales={NAME: 2})
+        self.assertTrue(self.wrong(book))
+        template = own.stand_in(NAME)
+        large = template.resize((template.width * 2, template.height * 2), own.Image.Resampling.NEAREST)
+        for file in own.promised(book["pictures"][NAME]):
+            large.save(self.art / NAME / file)
+        self.assertEqual(self.wrong(book), [])
+        for scale in (0, 1.5, 99):
+            self.assertTrue(self.wrong(dict(BOOK, scales={NAME: scale})))
+
     def test_a_file_missing_extra_or_of_another_size(self):
         (self.art / NAME / "body-20.png").unlink()
         own.stand_in(NAME).save(self.art / NAME / "body-07.png")
