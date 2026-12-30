@@ -4115,15 +4115,17 @@
       "id": "pl-wager-coverage",
       "area": "platform",
       "title": "Cover wager routes and records in release checks",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Include the smith’s two write routes and private records in the access and privacy checks.",
-      "session": "Codex/pl-wager-coverage — Check wager access on phone and Watch and document the account records",
       "depends": [
         "it-smith-wager"
       ],
-      "evidence": [],
-      "updated": "2026-12-30"
+      "evidence": [
+        "tools/scripts/tests/test_rehearsal_room.py"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/pl-wager-coverage"
     },
     {
       "id": "pl-notification-scoping",
