@@ -4,6 +4,11 @@ import Foundation
 public struct RookLift: Codable, Equatable, Sendable {
     public let kilograms: Double
     public let reps: Int
+
+    public init(kilograms: Double, reps: Int) {
+        self.kilograms = kilograms
+        self.reps = reps
+    }
 }
 
 extension LiveWorkout {
