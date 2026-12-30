@@ -252,7 +252,7 @@ struct TrainRunFinish: View {
     private func picture(_ sizes: RunFinishSizes) -> some View {
         let dark = Color(hex: 0x141109)
         return Group {
-            if let rival {
+            if let rival, reading.body.activity == .rowing {
                 RowRivalFinishScene(row: reading.body, result: rival)
             } else if let raced {
                 RaceEndScene(end: raced.end, activity: reading.body.activity, metres: reading.body.distance ?? 0)
@@ -270,7 +270,14 @@ struct TrainRunFinish: View {
                 }
             }
             .overlay(alignment: .top) {
-                if let rival {
+                if let rival, reading.body.activity != .rowing {
+                    IronroadStyle.wordsText(rival.roadFinish, size: isPad ? 32 : 22)
+                        .font(IronroadStyle.gameFont(size: isPad ? 32 : 22))
+                        .foregroundStyle(IronroadStyle.cream).lineLimit(1).minimumScaleFactor(0.75)
+                        .padding(.horizontal, 12).padding(.vertical, 6)
+                        .background(Color(hex: 0x251A26), in: RoundedRectangle(cornerRadius: 8))
+                        .padding(.top, isPad ? 36 : 60)
+                } else if let rival {
                     RowRivalFinishWords(result: rival, isPad: isPad)
                         .padding(.horizontal, sizes.side)
                         .padding(.top, isPad ? 36 : 60)
@@ -297,7 +304,7 @@ struct TrainRunFinish: View {
     /// The figures of the run, and once it is saved who won its race.
     @ViewBuilder
     private func told(_ sizes: RunFinishSizes) -> some View {
-        if let raced { RaceEndWords(page: raced, sizes: sizes, rival: rival) } else { facts(sizes) }
+        if let raced { RaceEndWords(page: raced, sizes: sizes, rival: reading.body.activity == .rowing ? rival : nil) } else { facts(sizes) }
     }
 
     private func facts(_ sizes: RunFinishSizes) -> some View {

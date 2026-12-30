@@ -241,7 +241,7 @@ final class WatchBesideSession: BesideHelping {
     /// A pass lasts several messages on screen but gets one tap. Attaching in the
     /// middle of a race or coming out of a pause must not replay an earlier pass.
     private func rivalTap(before: BesideState?, after: BesideState?) -> WatchOutcomeHaptic? {
-        guard let before, let after, after.revision > before.revision, after.kind == .row, !after.ended,
+        guard let before, let after, after.revision > before.revision, after.kind == .row || after.kind == .ride, !after.ended,
               before.pausedAt == nil, after.pausedAt == nil, let rival = after.race?.rival else { return nil }
         guard let prior = before.race?.rival else {
             return rival.joinedFor < RowRivalInstant.momentSeconds ? .rivalJoined : nil

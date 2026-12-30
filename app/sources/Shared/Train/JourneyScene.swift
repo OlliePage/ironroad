@@ -46,7 +46,7 @@ struct JourneyArt: Sendable {
             let strideArt = (fullyDressed ? stride : nil) ?? OwnBodyArt.shipped.figure(kit.figure.strip, of: body)
             return JourneyArt(kit: kit, body: body, scope: scope, wardrobe: ready?.id,
                               far: picture("TrainRunFar"), ground: picture(kit.ground == .river ? "TrainRowRiver" : "TrainRunGround"), stone: picture("TrainRunStone"),
-                              rook: kit.figure == .boat ? OwnBodyArt.shipped.figure(kit.figure.strip, of: nil) : nil,
+                              rook: OwnBodyArt.shipped.figure(kit.figure.strip, of: nil),
                               stride: strideArt,
                               fallbackStride: scope == nil ? nil : OwnBodyArt.shipped.figure(kit.figure.strip, of: nil),
                               fireworks: strip("TrainRunFireworks", of: JourneyFrame.bursts.drawings),
@@ -172,12 +172,30 @@ struct JourneyScene: View {
                 skiff(art.rook, pose: pose, rect: lanes.rook, isRook: true, context)
                 skiff(stride, pose: frame.you, rect: lanes.player, context)
             } else {
+                if let rival = instant.rival, kit.figure != .boat {
+                    drawRook(rival, frame, size, context)
+                }
                 draw(frame.you, middle: frame.yourMiddle, top: frame.yourTop, frame, size, context)
             }
             // The wrist has a badge of its own size (`WatchRunBadge`).
             if !frame.isOnWrist, !isBare { words(frame, size, context) }
         }
         .accessibilityIdentifier("train.run.road")
+    }
+
+    /// Use the stock stride, never the traveller's clothes. Keep a second track a little
+    /// higher on the road so the silhouettes separate as the lead changes hands.
+    private func drawRook(_ rival: RowRivalInstant, _ frame: JourneyFrame, _ size: CGSize, _ context: GraphicsContext) {
+        let gap = (instant.you - rival.metres) / kit.metresToOne
+        let margin = kit.figure.size.width * frame.scale / 2
+        let right = max(margin, size.width - corner.width - margin)
+        let spread = GhostScale.offset(gap: gap, width: size.width) + margin * tanh(-gap * 1.5)
+        let middle = min(right, max(margin, frame.yourMiddle + spread))
+        let turns = rival.metres / kit.metresPerCycle + 0.35
+        let pose: JourneyFrame.Pose = rival.isStanding && kit.figure.isOnFoot ? .standing : .stride(kit.drawing(turns))
+        var dark = context
+        dark.addFilter(.colorMatrix(.rook))
+        draw(pose, middle: middle, top: frame.yourTop + 9, frame, size, dark, isRook: true)
     }
 
     /// Keep all three waterlines distinct even as the bows draw level.
@@ -221,7 +239,7 @@ struct JourneyScene: View {
                                                             startPoint: CGPoint(x: 0, y: edge), endPoint: CGPoint(x: 0, y: blend.maxY)))
         }
         // Raise the bank as the third boat comes in so the ghost still sits on water.
-        let arrival = instant.rival.map { min(1, max(0, $0.joinedFor / 1.5)) } ?? 0
+        let arrival = kit.figure == .boat ? min(1, max(0, (instant.rival?.joinedFor ?? 0) / 1.5)) : 0
         let riverHeight = 1 + (frame.isOnWrist ? 0 : 0.24 * arrival)
         row(art.ground, JourneyFrame.groundLength, kit.ground.height * riverHeight, top: kit.ground.top * riverHeight * frame.scale,
             gone: frame.ground, scale: frame.scale)
@@ -251,7 +269,8 @@ struct JourneyScene: View {
 
     /// `top` is art pixels up from the bottom of the road.
     private func draw(_ pose: JourneyFrame.Pose, middle: Double, top: Double, _ frame: JourneyFrame, _ size: CGSize,
-                      _ context: GraphicsContext) {
+                      _ context: GraphicsContext, isRook: Bool = false) {
+        let stride = isRook ? art.rook : self.stride
         let scale = frame.scale, figure = kit.figure.size
         let box = whole(CGRect(x: middle - figure.width * scale / 2, y: size.height - top * scale, width: figure.width * scale, height: figure.height * scale))
         if kit.figure == .boat {
@@ -269,7 +288,7 @@ struct JourneyScene: View {
         case .stride(let drawing):
             if let stride { context.draw(stride.image(drawing), in: stride.box(box)) }
         case .standing:
-            guard let standing = scope == art.scope ? art.standing : art.fallbackStanding else {
+            guard !isRook, let standing = scope == art.scope ? art.standing : art.fallbackStanding else {
                 if let stride { context.draw(stride.image(stride.drawings.count - 1), in: stride.box(box)) }
                 return
             }
@@ -320,8 +339,34 @@ struct JourneyScene: View {
         let lanes = riverLanes(frame)
         // TrainRunViewSwitch has three 46-point buttons in the upper trailing corner.
         func labelEnd(at top: CGFloat) -> CGFloat {
-            if lanes != nil, !frame.isOnWrist, size.width < 700, top < 112 { return min(size.width - 156, end(size, at: top)) }
+            if instant.rival != nil, !frame.isOnWrist, size.width < 700, top < 112 { return min(size.width - 156, end(size, at: top)) }
             return end(size, at: top)
+        }
+        if let rival = instant.rival, let words = RoadRook.forFigure(kit.figure), front == nil, instant.dusk == 0 {
+            // The ghost keeps its own score above the figures. Leave the view switch clear.
+            let line = words.speech(rival)
+            let top: CGFloat = size.width < 700 ? 58 : 40
+            let limit = labelEnd(at: top) - 24
+            let room = size.height - (kit.figure.top.ghost + 9) * frame.scale - sizes.name - top
+            let font = min(sizes.text, limit / 10)
+            let title = Text(verbatim: "Rook  ").foregroundStyle(Color(hex: 0xEDC2F5))
+            let gap = Text(verbatim: RoadRook.gap(rival.gap)).foregroundStyle(IronroadStyle.cream)
+            let name = context.resolve(Text("\(title)\(gap)").font(IronroadStyle.gameFont(size: font)))
+            let speech = line.map { context.resolve(Text(verbatim: $0).font(IronroadStyle.gameFont(size: font)).foregroundStyle(IronroadStyle.cream)) }
+            let bounds = CGSize(width: limit - 16, height: 80)
+            let head = name.measure(in: bounds)
+            let reply = speech?.measure(in: bounds) ?? .zero
+            let speaking = reply.height > 0 && head.height + reply.height + 12 <= room
+            let width = max(head.width, speaking ? reply.width : 0) + 16
+            let box = CGRect(x: 12, y: top, width: width, height: head.height + 8 + (speaking ? reply.height + 3 : 0))
+            let plate = Path(roundedRect: box, cornerRadius: 7)
+            context.fill(plate, with: .color(Color(hex: 0x251A26).opacity(0.96)))
+            context.stroke(plate, with: .color(Color(hex: 0xC69C72)), lineWidth: 1)
+            context.draw(name, in: CGRect(origin: CGPoint(x: box.minX + 8, y: top + 4), size: head))
+            if speaking, let speech {
+                context.draw(speech, in: CGRect(origin: CGPoint(x: box.minX + 8, y: top + 7 + head.height), size: reply))
+            }
+            taken.append(box)
         }
         if let rival = instant.rival, let lanes, front == nil {
             let joined = rival.joinedFor < RowRivalInstant.momentSeconds

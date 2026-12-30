@@ -17,7 +17,7 @@ struct WatchBesideRiver: View {
         static func now(_ helper: WatchBesideSession, at now: Date) -> Moment {
             guard let state = helper.state else { return .finding }
             // The phone holds the clock while the player looks at the finish.
-            if state.kind == .row, let result = state.rivalResult { return .finish(result) }
+            if state.kind == .row || state.kind == .ride, let result = state.rivalResult { return .finish(result) }
             if state.pausedAt != nil { return .paused }
             if helper.lostAt != nil { return .lost }
             if let up = helper.road.levelUp(at: now) { return .level(up.mark.skill, up.mark.level) }
@@ -128,6 +128,9 @@ struct WatchBesideRiver: View {
         case .lost: return Text(verbatim: helper.helpsPad ? WorkoutLogCopy.waitingForPad : WorkoutLogCopy.waitingForPhone).foregroundStyle(WatchTrainColour.amber)
         case .paused: return Text(verbatim: RunCopy.pausedHead).foregroundStyle(WatchTrainColour.amber)
         case .rival(let rival):
+            if activity == .cycling, let words = RoadRook.forFigure(.bicycle)?.speech(rival, onWrist: true) {
+                return Text(verbatim: "Rook  " + words).foregroundStyle(WatchTrainColour.cream)
+            }
             if rival.joinedFor < RowRivalInstant.momentSeconds {
                 return Text(verbatim: "\(RowRivalInstant.name) joined!").foregroundStyle(WatchTrainColour.figure)
             }

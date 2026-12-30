@@ -58,11 +58,11 @@ struct RowRival: Codable, Sendable, Equatable {
     private var finish: Double { joined + line / 2 / speed }
     private func metres(at seconds: Double) -> Double { min(line, line / 2 + (seconds - joined) * speed) }
 
-    init?(runID: UUID, line: Double, joined: Double, active: Double, ghost: Ghost?) {
+    init?(runID: UUID, line: Double, joined: Double, active: Double, ghost: Ghost?, pace: PaceUnit = .per500Metres) {
         // One in four fresh UUIDs. The same run takes the same branch on every device.
         guard runID.uuid.15 < 64, line.isFinite, line >= 500, joined > 0, active > 0,
               let ghost, ghost.runID != nil, (0.9...1.1).contains(ghost.distanceMetres / line),
-              PaceUnit.per500Metres.range.contains(ghost.secondsPerKilometre) else { return nil }
+              pace.range.contains(ghost.secondsPerKilometre) else { return nil }
         switch ghost.kind {
         case .lastTime, .best, .past: break
         case .setPace, .justAhead, .usual: return nil
@@ -96,16 +96,21 @@ struct RowRival: Codable, Sendable, Equatable {
 }
 
 extension RunBody {
-    mutating func rowRival(from: Double, at earlier: Double, to: Double, at seconds: Double, active: Double) {
-        guard activity == .rowing, distanceSource == .machine, let line = plannedMetres,
-              race?.allowsRowRival == true, !clock.isPaused, to >= line / 2 else { return }
+    mutating func advanceRival(from: Double, at earlier: Double, to: Double, at seconds: Double, active: Double) {
+        guard let line = plannedMetres, !clock.isPaused, to >= line / 2 else { return }
+        if activity == .rowing {
+            guard distanceSource == .machine, race?.allowsRowRival == true else { return }
+        } else {
+            guard measuresRoadRace, race?.activity == activity else { return }
+        }
         func crossed(_ mark: Double) -> Double {
             earlier + (seconds - earlier) * (mark - from) / (to - from)
         }
         if from < line / 2, to < line, race?.rival == nil {
             let joined = crossed(line / 2)
             // The race clock never stops. A rest before halfway should not slow Rook down.
-            let rival = RowRival(runID: runID, line: line, joined: joined, active: active - (seconds - joined), ghost: race?.race.first)
+            let rival = RowRival(runID: runID, line: line, joined: joined, active: active - (seconds - joined), ghost: race?.race.first,
+                                 pace: JourneyKit.kit(for: activity).pace)
             race?.rival = rival
         }
         let crossing = from < line && to >= line ? crossed(line) : nil

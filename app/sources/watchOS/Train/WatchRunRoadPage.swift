@@ -292,6 +292,7 @@ struct WatchRunScene: View {
         guard let held = body.clock.pausedFor(at: now) else { return true }
         guard held > 0.5, !run.isSliding(at: now), let race = body.race else { return true }
         let instant = race.instant(atRaceSeconds: body.clock.raceSeconds(at: now))
+        if let rival = instant.rival, !rival.isStanding { return true }
         return instant.ghosts.contains { !$0.isStanding && GhostScale.isOnScreen(gap: (instant.you - $0.metres) / race.kit.metresToOne) }
     }
 
@@ -301,7 +302,7 @@ struct WatchRunScene: View {
         // Nothing measures it, or no longer. The road goes by at an ordinary pace, with nobody on it.
         let blind = RaceInstant(you: instant.you + body.clock.activeSeconds(at: now) * race.kit.usualSpeed)
         (instant.you, instant.isStanding) = (blind.you, body.clock.isPaused)
-        (instant.ghosts, instant.stones, instant.name) = ([], [], nil)
+        (instant.ghosts, instant.stones, instant.name, instant.rival) = ([], [], nil, nil)
         return instant
     }
 }
@@ -340,7 +341,15 @@ struct WatchRunPicture: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             JourneyScene(instant: instant, kit: kit, art: art, turns: turns)
-            if let badge { WatchRunBadgeView(badge: badge, medal: instant.ghosts.first { $0.isMain }?.medal, middle: middle, top: top, scale: scale) }
+            if let rival = instant.rival, let words = RoadRook.forFigure(kit.figure) {
+                let line = words.speech(rival, onWrist: true) ?? RoadRook.gap(rival.gap)
+                Text(verbatim: "Rook  " + line)
+                    .font(IronroadStyle.gameFont(size: scale(17))).foregroundStyle(IronroadStyle.cream)
+                    .lineLimit(1).minimumScaleFactor(0.65).padding(.horizontal, scale(7)).frame(height: scale(21))
+                    .background(Color(hex: 0x251A26), in: RoundedRectangle(cornerRadius: scale(5)))
+                    .anchorPreference(key: WatchRunBadgeBounds.self, value: .bounds) { $0 }
+                    .frame(width: scale.size.width - scale(12)).offset(x: scale(6), y: scale(29))
+            } else if let badge { WatchRunBadgeView(badge: badge, medal: instant.ghosts.first { $0.isMain }?.medal, middle: middle, top: top, scale: scale) }
         }
         .overlayPreferenceValue(WatchRunBadgeBounds.self) { badge in
             if instant.ghosts.contains(where: { !$0.isMain }) {
