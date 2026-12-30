@@ -81,6 +81,18 @@ The import only adds new items. It saves fitted sources and corrections under `d
 
 ## Maintaining the renderer
 
+The two [profile sheets](../../design/concepts/train/wardrobe/) are `pause.png` and `stretch.png`.
+Read across each row, from a relaxed, untrained build to a strong one. Follow AD-083 in the
+[field guide](field-guide.md) for the first two stages. The renderer registers each full figure at the waist
+and sole using a uniform scale. A book entry named `whole` replaces the separate body layers
+when no visible item is selected. Keep `ground` under it. A worn item without a drawing in the
+pose cannot select the fitted layers. The game, gallery and checker all follow this rule.
+
+Check both [the plain stretch](rest-valley.html?stage=20&pose=stretch) and an outfit with a single
+item. Inspect the join under the heel, hem over the near thigh, overlap at the shoulder and the
+far elbow. A cape must stay behind the arm. The modular figure still uses two sizes per muscle
+group on foot. The new whole poses have six. Do not infer independent muscle growth from them.
+
 Use [Cape & wrap](wardrobe-gallery.html#cloth) and step through a turn, then a run. Keep the band against the waist and lift the front fold with the near knee. The short end should trail the stride and clear the saddle. The torso ends inside the binding so a second hem cannot peek through. The wrap is drawn in `linen.cjs` and yields to equipped legwear.
 
 On each moving cape, watch a single fold travel from the shoulder to the loose edge. The brooch follows the shoulder. Wool has more drag than light chalk linen. `mantle.cjs` maps the painted folds, trim and crest together onto the moving cloth. Choose a weight for each new cape and check the end of the loop against its beginning. Keep the seated and standing rest poses still. Render these changes into the app strips before review.

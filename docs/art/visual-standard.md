@@ -52,7 +52,9 @@ rivet is superseded. Closed-state and separate-lid art is still to come; see
 for Skills, Watch portraits, the large widget and the README. The workout poses have separate fitted
 art. Celebrations and welcomes retain their camp treatment. The dimensional traveller belongs to the
 3D world and fights. The `pixel-traveller-growth` entry in `design/style/approved-visuals.json` preserves
-the approved proportions. The October face was rejected. The illustrated face is a study pending
+the October decision. For portraits and workouts, AD-083 supersedes the thin starting build.
+Follow the [field guide](field-guide.md) for the relaxed waist and gradual definition.
+The October face was rejected. The illustrated face is a study pending
 Ollie’s likeness references. Do not ask for them again.
 
 The V Rising reference concerns dimensional human meshes, material separation

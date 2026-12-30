@@ -15,6 +15,21 @@ import wardrobe as shop  # noqa: E402
 
 
 class Wardrobe(unittest.TestCase):
+    def test_whole_figure_keeps_the_ground_and_yields_to_each_visible_item(self):
+        pictures = shop.book()["pictures"]
+        for pose in ("TrainRunPaused", "RestRoadTallStanding", "RestRoadWideStanding"):
+            layers = pictures[pose]
+            ground = ["ground.png"] if pose.startswith("Rest") else []
+            for level in (1, 20, 40, 60, 80, 99):
+                levels = dict.fromkeys(shop.body.SKILLS, level)
+                plain = shop.body.files(layers, levels, {})
+                self.assertEqual(plain, ground + [f"whole-{shop.body.stage(level):02}.png"])
+                self.assertEqual(plain, shop.body.files(layers, levels, {"ring": "lotus_ring"}))
+                for item, slot in shop.SLOTS.items():
+                    dressed = shop.body.files(layers, levels, {slot: item})
+                    self.assertFalse(any(name.startswith("whole-") for name in dressed))
+                    self.assertTrue(any(item in name for name in dressed), (pose, level, item))
+
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)

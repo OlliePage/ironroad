@@ -61,15 +61,21 @@ async function main() {
   const figures = builds.map((build, i) => {
     const canvas = createCanvas(312, 488);
     const ctx = canvas.getContext('2d');
-    ctx.drawImage(sheet, (i % 4) * 384 + 36, Math.floor(i / 4) * 512 + 10, 312, 488, 0, 0, 312, 488);
-    const pixels = ctx.getImageData(0, 0, 312, 488).data;
+    const centre = [192, 576, 946, 1329, 192, 576, 960, 1344][i];
+    ctx.drawImage(sheet, centre - 156, Math.floor(i / 4) * 512 + 10, 312, 488, 0, 0, 312, 488);
+    const image = ctx.getImageData(0, 0, 312, 488);
+    const pixels = image.data;
     let area = 0;
     for (let p = 0; p < pixels.length / 4; p++) {
-      if (pixels[p * 4 + 3] < 64) continue;
+      // Remove the study's translucent backing, keeping a soft silhouette.
+      const alpha = p * 4 + 3;
+      pixels[alpha] = (pixels[alpha] - 223) * 255 / 31;
+      if (pixels[alpha] < 64) continue;
       assert(p % 312 > 0 && p % 312 < 311 && p >= 312 && p < 487 * 312, 'Cropped ' + build);
       area++;
     }
     assert(area > 20000);
+    ctx.putImageData(image, 0, 0);
     asset('TravellerFront' + build, canvas.toBuffer('image/png'));
     return canvas;
   });

@@ -13028,15 +13028,17 @@
       "releaseExemption": "Art refinement for the existing exercise and rest poses, independent of the release gate.",
       "area": "character",
       "title": "Draw the whole figure through a stretch",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Draw shoulders, linen, knees and ankles together for rest and pause. Improve the joins in fitted movement.",
-      "session": "Codex/ch-rest-study — Address doubled contours, broken ankles and loose linen on the road and at rest",
       "depends": [
         "ch-traveller-front"
       ],
-      "evidence": [],
-      "updated": "2026-12-30"
+      "evidence": [
+        "docs/art/own-body-brief.md"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/ch-rest-study"
     },
     {
       "id": "ch-traveller-source-preflight",

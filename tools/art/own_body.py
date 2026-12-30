@@ -53,8 +53,11 @@ def files(layers: list[dict], levels: dict[str, int], worn: dict[str, str]) -> l
         return worn.get(layer.get("slot")) if worn.get(layer.get("slot")) in layer.get("items", []) else None
 
     drawn = {layer["slot"] for layer in layers if item(layer)}
+    whole = not drawn and any(layer["name"] == "whole" for layer in layers)
     out = []
     for layer in layers:
+        if layer["name"] != "ground" and (layer["name"] == "whole") != whole:
+            continue
         if drawn & set(layer.get("hiddenBy", [])) or (layer.get("slot") and not item(layer)):
             continue
         parts = [layer["name"]] + ([item(layer)] if layer.get("slot") else [])

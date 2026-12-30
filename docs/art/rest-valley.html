@@ -30,7 +30,7 @@ p{color:#c7b99f;font-size:14px}
 <header><h1>Between sets</h1><a href="item-gallery.html">The quartermaster’s book →</a></header>
 <form>
 <label>Outfit <select id="kit"><option>Plain</option><option selected>Leather</option><option>Plate</option></select></label>
-<label>Build <select id="level"><option>Lean</option><option selected>Strong</option></select></label>
+<label>Build <select id="level"><option value="1">Level 1</option><option value="4">Level 20</option><option value="8">Level 40</option><option value="12">Level 60</option><option value="16">Level 80</option><option value="20" selected>Level 99</option></select></label>
 <label>Next set <select id="lift"><option>Barbell</option><option>Dumbbells</option><option>Stretch</option><option>Clear</option></select></label>
 <label>Night <input id="sun" type="range" min="0" max="120" value="82"> Sunrise</label>
 </form>
@@ -49,8 +49,10 @@ const custom=readKit(wardrobeQuery);
 if(wardrobeQuery.has('stage')){
  if(Object.keys(custom).length)by('kit').add(new Option('My outfit','custom',true,true));
  else by('kit').value='Plain';
- by('level').selectedIndex=Number(wardrobeQuery.get('stage'))>10?1:0;
+ const stage=Number(wardrobeQuery.get('stage'));
+ by('level').value=[1,4,8,12,16,20].reduce((a,b)=>Math.abs(a-stage)<=Math.abs(b-stage)?a:b);
 }
+if(wardrobeQuery.get('pose')==='stretch')by('lift').value='Stretch';
 function scene(id){
  const watch=id==='watch', wide=id==='pad', frame=by(id), road=wide?'RestRoadWide':'RestRoadTall';
  const [width,height]=watch?[208,248]:wide?[398,278]:[201,300];
@@ -68,8 +70,9 @@ function scene(id){
  const stand=!watch&&by('lift').value==='Stretch', pose=road+(stand?'Standing':'Sitting');
  const [x,y,w,h]=wide?(stand?[262,136,62,113]:[300,156,50,86]):(stand?[94,151,46,84]:[145,158,49,65]);
  const body=layer('',x-12,y-12,w+24,h+12);
- const files=by('kit').value==='custom'?wardrobeFiles(pose,custom,by('level').selectedIndex?20:1)
-   :catalogue.rest[pose][by('kit').value][by('level').selectedIndex];
+ const outfit=by('kit').value, stage=Number(by('level').value);
+ const files=outfit==='custom'||outfit==='Plain'?wardrobeFiles(pose,outfit==='custom'?custom:{},stage)
+   :catalogue.rest[pose][outfit][stage>10?1:0];
  for(const file of files){
   const img=new Image();img.src='../../design/assets/own-body/'+pose+'/'+file;body.append(img);
  }

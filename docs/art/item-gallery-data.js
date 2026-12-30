@@ -6038,29 +6038,11 @@ const catalogue = {
       "Plain": [
         [
           "ground.png",
-          "far-shin-01.png",
-          "far-thigh-01.png",
-          "far-foot.png",
-          "far-arm-01.png",
-          "torso-01.png",
-          "near-shin-01.png",
-          "near-thigh-01.png",
-          "near-foot.png",
-          "linen.png",
-          "arm-01.png"
+          "whole-01.png"
         ],
         [
           "ground.png",
-          "far-shin-20.png",
-          "far-thigh-20.png",
-          "far-foot.png",
-          "far-arm-20.png",
-          "torso-20.png",
-          "near-shin-20.png",
-          "near-thigh-20.png",
-          "near-foot.png",
-          "linen.png",
-          "arm-20.png"
+          "whole-20.png"
         ]
       ],
       "Leather": [
@@ -6218,29 +6200,11 @@ const catalogue = {
       "Plain": [
         [
           "ground.png",
-          "far-shin-01.png",
-          "far-thigh-01.png",
-          "far-foot.png",
-          "far-arm-01.png",
-          "torso-01.png",
-          "near-shin-01.png",
-          "near-thigh-01.png",
-          "near-foot.png",
-          "linen.png",
-          "arm-01.png"
+          "whole-01.png"
         ],
         [
           "ground.png",
-          "far-shin-20.png",
-          "far-thigh-20.png",
-          "far-foot.png",
-          "far-arm-20.png",
-          "torso-20.png",
-          "near-shin-20.png",
-          "near-thigh-20.png",
-          "near-foot.png",
-          "linen.png",
-          "arm-20.png"
+          "whole-20.png"
         ]
       ],
       "Leather": [
@@ -7872,6 +7836,30 @@ const catalogue = {
     ],
     "TrainRunPaused": [
       {
+        "name": "whole",
+        "skills": [
+          "chest",
+          "back",
+          "shoulders",
+          "biceps",
+          "triceps",
+          "forearms",
+          "core",
+          "quads",
+          "hamstrings",
+          "glutes",
+          "calves"
+        ],
+        "stages": [
+          1,
+          4,
+          8,
+          12,
+          16,
+          20
+        ]
+      },
+      {
         "name": "far-shin",
         "skills": [
           "calves"
@@ -9370,6 +9358,30 @@ const catalogue = {
         "name": "ground"
       },
       {
+        "name": "whole",
+        "skills": [
+          "chest",
+          "back",
+          "shoulders",
+          "biceps",
+          "triceps",
+          "forearms",
+          "core",
+          "quads",
+          "hamstrings",
+          "glutes",
+          "calves"
+        ],
+        "stages": [
+          1,
+          4,
+          8,
+          12,
+          16,
+          20
+        ]
+      },
+      {
         "name": "far-shin",
         "skills": [
           "calves"
@@ -10120,6 +10132,30 @@ const catalogue = {
     "RestRoadWideStanding": [
       {
         "name": "ground"
+      },
+      {
+        "name": "whole",
+        "skills": [
+          "chest",
+          "back",
+          "shoulders",
+          "biceps",
+          "triceps",
+          "forearms",
+          "core",
+          "quads",
+          "hamstrings",
+          "glutes",
+          "calves"
+        ],
+        "stages": [
+          1,
+          4,
+          8,
+          12,
+          16,
+          20
+        ]
       },
       {
         "name": "far-shin",

@@ -25,6 +25,24 @@ It covers drawing guides, motion review, individual redraws and importing an app
 
 The two [valley paintings](../../design/concepts/train/rest-valley/) retain the landscape anchors. The Watch crops the phone painting. The app tints a single full-resolution picture continuously and blends the nine light levels on the traveller and weights. The seated pose owns the stone. Keep the foreground clear for the standing stretch. Verify equipment with `python3 tools/art/rest_bar.py --check` after installing the wardrobe dependencies.
 
+## The paused run and the standing stretch
+
+![Level 99 paused on the road and stretching between sets](../images/brochure/profiles.jpg)
+
+These are crops rendered from the app’s artwork. Compare the [standing stretch in the valley](rest-valley.html?stage=20&pose=stretch)
+at all six sizes. Keep the jaw clear of the shoulder, the heel continuous with the calf and the waist
+covered as the thigh rises. The first stretch study made the head look too small at the strongest build.
+The revised paintings keep a consistent head size and lower the shoulders. Compare
+[the first stretch](rest-valley.html?stage=1&pose=stretch) with the second at stage 4.
+The first gains show up at the shoulder and upper arm. Keep the stomach relaxed in both.
+
+In these three views (pause, tall stretch and wide stretch), the plain linen traveller is a single
+painting at the nearest of six stages averaged across lifting skills. Visible kit still uses fitted parts.
+Those parts support different builds above and below the waist, with two sizes per group.
+The two techniques can still look different when equipping an item. Check both before approval.
+On iPhone and iPad the standing drawings in the book take precedence over the fixed
+`RestStretch` painting. Seated rest has its own paintings for linen and compatible kit.
+
 ## Detail in motion, 30 December 2026
 
 Ollie wants the face, anatomy, cloth folds and metalwork of the detailed rider study to survive the animation.
@@ -40,7 +58,7 @@ and the different scrolling speeds. Check the join over a whole repeat. Regenera
 
 The ride uses six growth drawings per group. Walking, running and rowing use two.
 Try the 66 wearable items in the [fitting room](wardrobe-gallery.html). All eleven poses take kit
-for head, neck, cape, body, legs, hands and feet. The pause, cheer and defeat drawings follow the
+for head, neck, cape, body, legs, hands and feet. The cheer and defeat drawings follow the
 on-foot model. The landscape, bodies, kit, bicycle and skiff use OpenAI ImageGen illustrations made from
 Ironroad references. Jointed limbs and separate equipment layers form the frame strips in the book.
 
@@ -59,8 +77,10 @@ its skills are."
 
 ## What it has to look like
 
-- **Growth** runs from very lean at level 1 to almost comically large at 99. The October approval
-  (AD-046) covers proportions only. Use the front paintings above for current portrait work.
+- **Growth (AD-083)** starts with an ordinary untrained adult. Keep the first two waists almost
+  flat with a little softness below the navel. Leave the ribs and abs undefined. Gradually widen
+  the shoulders, fill out the arms and thighs and bring out the muscle planes. Keep the head,
+  skeleton and height stable through level 99. The drawings represent game progress only.
 - **The drawing** keeps a dark brown contour, directional light and clear folds in the linen.
   Check the face, neck and shoulders as one form at Watch size and at full resolution.
 - With nothing on, it wears a loincloth and is barefoot. Gear matches its own picture in
@@ -85,7 +105,7 @@ right and at the top of each drawing, for shoulders at 99, a cape or a helmet. S
 |---|---|---|---|
 | `TrainRunStride` | 1152 × 68 | 12 | One stride of a run |
 | `TrainWalkStride` | 1152 × 68 | 12 | One stride of a walk |
-| `TrainRunPaused` | 96 × 68 | 1 | Standing, stretching an arm. The app moves all above row 39 down by a pixel to breathe |
+| `TrainRunPaused` | 96 × 68 | 1 | Standing with hands together in linen. Fitted arms hang at the sides. The app moves the upper body down a pixel to breathe. |
 | `TrainGhostCheer` | 192 × 80 | 2 | Arms in the air |
 | `TrainGhostBeaten` | 192 × 68 | 2 | Standing, then hanging its head |
 | `TrainRideTurn` | 800 × 72 | 8 | One turn of the pedals, with the bicycle |
@@ -99,7 +119,7 @@ The four at rest are drawn by daylight at 6×. The app makes the other eight lig
 The seated traveller leans forward over the thighs. The seat and contact shadows are the first layer
 of that pose. Keep the boulder out of the background so the stretching traveller can stand on clear
 ground. Fit kit against both tall and wide postures. Before the first skills read, rest uses the
-lean drawing with no equipment. The original nine-light strip sets the logical size and serves as
+starting drawing with no equipment. The original nine-light strip sets the logical size and serves as
 a fallback if the detailed layers are unavailable.
 
 These go in together, or a figure would change into today's half way through a screen: the first five; the two tall ones;

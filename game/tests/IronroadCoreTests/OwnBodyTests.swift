@@ -70,6 +70,18 @@ struct OwnBodyTests {
     func shipped() throws {
         let folder = URL(fileURLWithPath: #filePath).appendingPathComponent("../../../../design/assets/own-body").standardized
         let book = try JSONDecoder().decode(BodyArtBook.self, from: Data(contentsOf: folder.appendingPathComponent("book.json")))
+        for pose in ["TrainRunPaused", "RestRoadTallStanding", "RestRoadWideStanding"] {
+            for level in [1, 20, 40, 60, 80, 99] {
+                let levels = Dictionary(uniqueKeysWithValues: Skill.lifting.map { ($0, level) })
+                let stage = String(format: "%02d", OwnBody.stage(level: level))
+                let ground = pose.hasPrefix("Rest") ? ["\(pose)/ground.png"] : []
+                #expect(book.files(for: pose, of: OwnBody(levels: levels)) == ground + ["\(pose)/whole-\(stage).png"])
+            }
+            let dressed = OwnBody(levels: [:], worn: [.head: ItemID(rawValue: "plate_helm")])
+            let files = try #require(book.files(for: pose, of: dressed))
+            #expect(files.contains("\(pose)/headgear-plate_helm.png"))
+            #expect(!files.contains { $0.contains("/whole-") })
+        }
         let missing = book.allFiles.filter { !FileManager.default.fileExists(atPath: folder.appendingPathComponent($0).path) }
         #expect(missing.isEmpty)
         #expect(Set(book.pictures.keys).isSubset(of: BodyArtBook.drawings.keys))

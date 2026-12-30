@@ -11,8 +11,10 @@ function readKit(query) {
 function wardrobeFiles(pose, kit, stage) {
   const layers = catalogue.pictures[pose];
   const selected = layers.filter(layer => !layer.slot || layer.items.includes(kit[layer.slot]));
-  const slots = new Set(selected.map(layer => layer.slot));
-  return selected.filter(layer => !layer.hiddenBy?.some(slot => slots.has(slot))).map(layer => {
+  const slots = new Set(selected.map(layer => layer.slot).filter(Boolean));
+  const whole = !slots.size && selected.some(layer => layer.name === 'whole');
+  return selected.filter(layer => layer.name === 'ground' || (layer.name === 'whole') === whole)
+    .filter(layer => !layer.hiddenBy?.some(slot => slots.has(slot))).map(layer => {
     const parts = [layer.name];
     if (layer.slot) parts.push(kit[layer.slot]);
     if (layer.skills) {

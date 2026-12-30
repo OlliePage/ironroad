@@ -109,7 +109,10 @@ public struct BodyArtBook: Codable, Sendable, Equatable {
     public func files(for name: String, of body: OwnBody) -> [String]? {
         guard let layers = pictures[name] else { return nil }
         let drawn = Set(layers.compactMap { layer in layer.item(on: body) == nil ? nil : layer.slot })
+        // A whole painting replaces the anatomy, never the ground or an equipped piece.
+        let whole = drawn.isEmpty && layers.contains { $0.name == "whole" }
         return layers.compactMap { layer in
+            guard layer.name == "ground" || (layer.name == "whole") == whole else { return nil }
             guard drawn.isDisjoint(with: layer.hiddenBy ?? []) else { return nil }
             var parts = [layer.name]
             if layer.slot != nil {

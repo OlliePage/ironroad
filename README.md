@@ -11,10 +11,10 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/brochure/growth.jpg" alt="Six drawings of the same character at levels 1, 20, 40, 60, 80 and 99, from skin and bone to enormous">
+  <img src="docs/images/brochure/growth.jpg" alt="The same traveller at levels 1, 20, 40, 60, 80 and 99, with gradually broader shoulders and stronger legs">
 </p>
 
-You start at level 1, all ribs and a linen wrap. Lift for a year and you’ll see it in your shoulders.
+You start at level 1 in a linen wrap. Lift for a year and you’ll see it in your shoulders.
 Skip leg day for a year and you’ll see that too.
 
 You can't buy a bigger body or pick one from a menu. You have to go and lift something.
@@ -111,8 +111,10 @@ with Apple Health, those count too.
 </p>
 
 The pictures at the top of this page come from the same paintings as the portraits in this build.
-The moving traveller has separate drawings. Cycling has six sizes per muscle group. Running, walking,
-rowing and resting have two. During a lifting set you still see an illustration of the exercise.
+In plain linen, you’ll also see six builds when you pause a run or stretch between sets.
+Cycling has six sizes per muscle group. Running, walking, rowing and the fitted rest poses use
+two per group. Some seated outfits share one painting. During a lifting set you still see an
+illustration of the exercise.
 
 The other missing piece is behind the Map tab, where there's a locked gate and half the game behind it. The gate in the
 picture is the real app. The fight and the bestiary beside it are designs.

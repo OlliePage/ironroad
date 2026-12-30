@@ -25,13 +25,13 @@ function linen(g, hip, knee, mode, f, stage, turn) {
   const pitch = (ride ? 0.25 : 0.07) - 0.038 * lift;
   const tension = lift * (ride ? 8 : 12);
   const front = 19 + 10 * reach + tension * 0.32;
-  const drop = (ride || seated ? 19 : 29) - tension * 1.55;
+  const drop = (ride || seated ? 19 : 36) - tension * 1.55;
   const hem = (ride ? 17 : seated ? 20 : 35) - trail * 0.55 + 2 * reach;
   const rear = -26 - trail * 0.8;
   g.save();
   g.translate(...hip);
   g.rotate(turn);
-  g.scale(ride ? size * (0.92 + 0.074 * stage) : 1, size);
+  g.scale(ride ? size * (0.92 + 0.074 * stage) : seated ? 1 : 1.08, size);
   g.lineJoin = 'round';
   g.lineCap = 'round';
   function paint(d, colour, line = ink, width = 1.3) {

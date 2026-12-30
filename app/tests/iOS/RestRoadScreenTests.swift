@@ -92,8 +92,9 @@ struct RestRoadScreenTests {
             for (index, pair) in items.enumerated() where bits & (1 << index) != 0 { worn[pair.0] = pair.1 }
             let actor = OwnBody(levels: [.chest: 55], worn: worn)
             #expect(RestPortrait(actor, wide: false, standing: false, light: 0.36) != nil)
-            let stretch = RestPortrait(actor, wide: true, standing: true, light: 1)
-            #expect((stretch != nil) == (bits == 0))
+            for wide in [false, true] {
+                #expect(RestPortrait(actor, wide: wide, standing: true, light: 1) == nil)
+            }
             worn[.head] = "plate_helm"
             #expect(RestPortrait(OwnBody(levels: [:], worn: worn), wide: true, standing: false, light: 1) == nil)
         }

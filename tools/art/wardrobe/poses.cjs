@@ -22,6 +22,20 @@ const footRow = [0, 313, 625, 920];
 function add(p, r, a) {
   return [p[0] + r * cos(a), p[1] + r * sin(a)];
 }
+
+// Let the waistband cover the upper edge of the swinging thigh.
+function blendInto(g, centre, radius, opacity) {
+  g.save();
+  g.translate(...centre);
+  const mix = g.createRadialGradient(0, 0, 0, 0, 0, radius);
+  mix.addColorStop(0, 'rgba(0,0,0,' + opacity + ')');
+  mix.addColorStop(0.55, 'rgba(0,0,0,' + opacity * 0.88 + ')');
+  mix.addColorStop(1, 'transparent');
+  g.globalCompositeOperation = 'destination-out';
+  g.fillStyle = mix;
+  g.fillRect(-radius, -radius, 2 * radius, 2 * radius);
+  g.restore();
+}
 function joint(a, b, u, v, sign = -1) {
   const dx = b[0] - a[0],
     dy = b[1] - a[1],
@@ -184,7 +198,7 @@ function frame(mode, f, l, i, item, g, worn) {
       elbow = [hip[0] + (far ? 51 : 32), hip[1] - (far ? 33 : 27)];
       hand = [hip[0] + (far ? 110 : 88), hip[1] + (far ? -3 : -10)];
     } else if (stretch) {
-      elbow = [s[0] + 55, s[1] + (far ? -16 : 1)];
+      elbow = [s[0] + 55, s[1] + (far ? 0 : 1)];
       hand = [hip[0] + (far ? 122 : 110), hip[1] - 105];
     } else if (row) {
       hand = [grip[0] + (far ? 9 : -2), grip[1] - (far ? 5 : 0)];
@@ -226,6 +240,20 @@ function frame(mode, f, l, i, item, g, worn) {
     }
     let y = skin ? 562 : 0;
     segment(g, 'arms', [20, 166 + y, 570, 340], [162, 308 + y], [498, 365 + y], s, elbow, skin ? 1.18 : 1);
+    // The torso already carries the deltoid. Unify the two bands of
+    // shadow with reflected light, keeping the arm opaque over a cape.
+    if (!far) {
+      g.save();
+      g.translate(...s);
+      g.globalCompositeOperation = 'source-atop';
+      const light = g.createRadialGradient(-4, -6, 1, 0, 0, skin ? 29 : 22);
+      light.addColorStop(0, '#ffbd80b0');
+      light.addColorStop(0.58, '#cd7b478c');
+      light.addColorStop(1, '#a34f2500');
+      g.fillStyle = light;
+      g.fillRect(-30, -30, 60, 60);
+      g.restore();
+    }
     joinElbow(g, elbow, () => segment(
       g,
       'arms',
@@ -349,18 +377,20 @@ function frame(mode, f, l, i, item, g, worn) {
       far && type >= 2,
     );
     if (type < 2) {
+      // Keep the top of the thigh under the wrap as the leg swings.
+      blendInto(g, [h[0], h[1] - 24], 27, 0.98);
       // Only the centre of the shin is shared by both calf sizes. Blend
       // the underside of the kneecap into that strip, retaining its sides.
       g.save();
       g.translate(...knee);
       g.rotate(atan2(ankle[1] - knee[1], ankle[0] - knee[0]));
-      const shade = g.createRadialGradient(13, 0, 1, 13, 0, 13);
+      const shade = g.createRadialGradient(13, 0, 2, 13, 0, 16);
       shade.addColorStop(0, 'rgba(0,0,0,0.96)');
       shade.addColorStop(0.48, 'rgba(0,0,0,0.78)');
       shade.addColorStop(1, 'transparent');
       g.globalCompositeOperation = 'destination-out';
       g.fillStyle = shade;
-      g.fillRect(0, -13, 26, 26);
+      g.fillRect(-3, -16, 32, 32);
       g.restore();
     }
   }
@@ -397,31 +427,20 @@ function frame(mode, f, l, i, item, g, worn) {
   }
   if (l.endsWith('foot') || l.endsWith('shoe')) {
     const pivot = [[957, 191], [], [964, 824], [960, 1136]][foot];
-    if (!foot) {
-      // Round the square top of the foot painting into the ankle.
-      g.save();
-      g.beginPath();
-      g.arc(...ankle, 14, 0, tau);
-      g.translate(...ankle);
-      g.rotate(angle);
-      g.rect(-24, -3, 80, 36);
-      g.clip();
-      g.rotate(-angle);
-      g.translate(-ankle[0], -ankle[1]);
-    }
     tile(g, 'parts', [860, footRow[foot] + 85, 321, 220], pivot, ankle, 0.278, 0.252, angle, far && foot >= 2);
     if (!foot) {
-      g.restore();
-      // Let the shin show through at the top of the ankle painting.
+      // The cut across the top of the source foot is horizontal in the
+      // foot's own space. Roll its opacity off *before* that cut, even
+      // when the toe points down and the calf is almost horizontal.
       g.save();
       g.translate(...ankle);
-      g.rotate(atan2(ankle[1] - knee[1], ankle[0] - knee[0]) - PI / 2);
-      const seam = g.createRadialGradient(0, -15, 2, 0, -15, 10);
+      g.rotate(angle);
+      const seam = g.createLinearGradient(0, -5, 0, 7);
       seam.addColorStop(0, 'black');
       seam.addColorStop(1, 'transparent');
       g.globalCompositeOperation = 'destination-out';
       g.fillStyle = seam;
-      g.fillRect(-10, -25, 20, 20);
+      g.fillRect(-35, -35, 105, 42);
       g.restore();
     }
   }

@@ -42,6 +42,17 @@ function lightSkin(ctx, job, frame) {
       g = data[k + 1],
       b = data[k + 2];
     if (!data[k + 3] || r <= g || g < b) continue;
+    // Legs are enlarged more than the torso in the atlas. Keep a fine
+    // outer contour and turn the rest of the heavy ink into form shadow.
+    if ((part === 'shin' || part === 'thigh') && r < 105 && picture !== 'TrainRideTurn') {
+      const inner = Math.min(data[k - 1], data[k + 7], data[k + 3 - 4 * width], data[k + 3 + 4 * width]);
+      if (inner > 160) {
+        const fill = (105 - r) * (far ? 0.55 : 0.83);
+        data[k] += fill;
+        data[k + 1] += fill * 0.54;
+        data[k + 2] += fill * 0.31;
+      }
+    }
     const column = (k / 4) % width;
     let dx = 0,
       dy = 0;

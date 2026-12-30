@@ -84,8 +84,13 @@ Give each item a name a traveller could say across a counter. Write in UK Englis
 
 Use the [front portrait guide](own-body-brief.md#front-view-in-skills) for Skills, Watch, the large widget
 and the README. Hold the eyes and feet steady across all eight drawings. Follow the neck down into the
-collarbones and check how light falls across the chest. Draw each uneven build as one figure. The October
-sheet records the proportions. Its face stays in the archive.
+collarbones and check how light falls across the chest. Draw each uneven build as one figure.
+
+**Start with an ordinary adult (AD-083).** At levels 1 and 20 the waist is relaxed and almost flat
+in profile. Soften the chest and limbs. Leave ribs and abdominal divisions out. Show the first gains
+in the shoulders, arms and thighs before deepening the shadows between muscles. In front and side
+views, compare the jaw, shoulder, waist and heel at the same scale. Keep head size and limb length
+steady. The October start and the round-bellied draft stay in the archive.
 
 An inventory painting answers what the player owns. The [wardrobe](wardrobe.md) answers how that object fits the person. The link is the item ID. Across the two, keep the same collar cut, trim, buckle count, wear location and palette. Match what a player can point to.
 
