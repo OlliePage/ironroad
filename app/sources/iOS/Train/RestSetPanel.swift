@@ -33,7 +33,7 @@ struct RestSetPanel<Foot: View>: View {
                 IronroadStyle.phoneBronze.frame(height: 4)
                 heading(block)
                 CurrentSetPanel(store: store, place: place, page: page, block: block, row: row, sizes: Self.sizes,
-                                advice: workout.nextAdvice.map(WorkoutLogCopy.advice))
+                                advice: workout.nextAdvice.map(WorkoutLogCopy.advice), onRestRoad: true)
                     .padding(.horizontal, 6)
                 if isTyping { foot } else { paid }
             }

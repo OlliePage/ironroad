@@ -18,10 +18,12 @@ struct RestRoadScreen<Foot: View>: View {
     var body: some View {
         GeometryReader { proxy in
             let isNarrow = proxy.size.width > 450
+            // Keep the clock in one place as the bench gives way to the road.
+            let bench = RookRestTurn(workout: workout, rest: rest)
             TimelineView(.periodic(from: rest.startedAt, by: 1)) { timeline in
                 // A fifteen counts at once, not at the next second.
                 let now = still ?? max(timeline.date, .now)
-                let turn = RookRestTurn(workout: workout, rest: rest, now: now)
+                let turn = bench?.visible(during: rest, now: now)
                 VStack(spacing: 0) {
                     ZStack(alignment: .top) {
                         RestRoadScene(workout: workout, light: RestRoad.light(rest, now: now))
@@ -40,7 +42,7 @@ struct RestRoadScreen<Foot: View>: View {
                         }
                         LinearGradient(colors: [Color(hex: 0x0D0B08).opacity(0.6), Color(hex: 0x0D0B08).opacity(0)], startPoint: .top, endPoint: .bottom)
                             .frame(height: turn == nil ? 60 : 180)
-                        sky(now: now, margin: isNarrow ? 18 : 12)
+                        sky(now: now, margin: isNarrow ? 18 : 12, aboveBench: bench != nil)
                             .padding(.top, max(34, insets.top - 4))
                     }
                     .frame(maxHeight: .infinity)
@@ -60,8 +62,8 @@ struct RestRoadScreen<Foot: View>: View {
         .containerIdentifier("train.rest-road")
     }
 
-    private func sky(now: Date, margin: CGFloat) -> some View {
-        VStack(spacing: 6) {
+    private func sky(now: Date, margin: CGFloat, aboveBench: Bool) -> some View {
+        VStack(spacing: aboveBench ? 0 : 6) {
             HStack {
                 Button { place.leaveRoad(store) } label: {
                     TrainChevron().stroke(IronroadStyle.cream, lineWidth: 2.5)
@@ -80,12 +82,12 @@ struct RestRoadScreen<Foot: View>: View {
             .padding(.horizontal, margin == 12 ? 4 : 0)
             HStack(spacing: 4) {
                 fifteen("−15", id: "train.rest.less", by: -15)
-                RestClockFigure(rest: rest, now: now, size: 104, readySize: 84, edge: 3)
+                RestClockFigure(rest: rest, now: now, size: aboveBench ? 84 : 104, readySize: aboveBench ? 68 : 84, edge: 3)
                     .offset(y: -3)
                     .frame(maxWidth: .infinity)
                 fifteen("+15", id: "train.rest.more", by: 15)
             }
-            .frame(height: 92)
+            .frame(height: aboveBench ? 56 : 92)
         }
         .padding(.horizontal, margin)
     }
@@ -128,8 +130,19 @@ struct RookRestTurn {
     let isFinal: Bool
 
     init?(workout: LiveWorkout, rest: LiveWorkout.Rest, now: Date) {
-        guard workout.restLine?.kind != .note, RestRoad.showsLine(rest, now: now),
-              now.timeIntervalSince(rest.startedAt) < RestRoad.lineAfter + 12,
+        guard let turn = Self(workout: workout, rest: rest)?.visible(during: rest, now: now) else { return nil }
+        self = turn
+    }
+
+    func visible(during rest: LiveWorkout.Rest, now: Date) -> Self? {
+        guard RestRoad.showsLine(rest, now: now),
+              now.timeIntervalSince(rest.startedAt) < RestRoad.lineAfter + 12 else { return nil }
+        return self
+    }
+
+    init?(workout: LiveWorkout, rest: LiveWorkout.Rest) {
+        guard workout.restLine?.kind != .note,
+              rest.endsAt.timeIntervalSince(rest.startedAt) >= RestRoad.shortestRestWithLine,
               let reply = WorkoutLogCopy.rookReply(workout, after: rest.after),
               let current = workout.current, let lift = workout.rookLift(current),
               let block = workout.block(current.block) else { return nil }
