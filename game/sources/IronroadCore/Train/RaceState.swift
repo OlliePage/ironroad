@@ -48,6 +48,7 @@ public struct RaceInstant: Sendable, Equatable {
     public var you: Double
     public var isStanding = false
     public var ghosts: [JourneyGhost] = []
+    public var rival: RowRivalInstant?
     public var name: String?
     /// Beside the name: you minus the ghost, by the readings.
     public var gap = 0.0
@@ -129,10 +130,15 @@ public struct RaceState: Codable, Sendable, Equatable {
     private var turnedAt: Double?
     /// Missing in a run that an older app began.
     private var pacers: [Pacer]?
+    /// Only a caller that can present a second boat opts in. Older rows omit this key.
+    let allowsRowRival: Bool?
+    var rival: RowRival?
     /// The link to what measures you has gone, and it is still counting.
     private var isCut: Bool?
 
-    public init(activity: ActivityType, plannedMetres: Double?, ghost: Ghost?, medals: [MedalGhost] = [], levels: [Skill: Int] = [:]) {
+    public init(activity: ActivityType, plannedMetres: Double?, ghost: Ghost?, medals: [MedalGhost] = [], levels: [Skill: Int] = [:],
+                allowsRowRival: Bool = false) {
+        self.allowsRowRival = activity == .rowing && allowsRowRival ? true : nil
         self.activity = activity
         self.plannedMetres = plannedMetres
         race = GhostRace(ghost: ghost)
@@ -288,6 +294,7 @@ public struct RaceState: Codable, Sendable, Equatable {
         instant.dusk = isPaused ? turned : 1 - turned
         instant.isStanding = isPaused || !glide.isMoving(at: seconds)
         guard isMeasured else { return instant }
+        if !isCutOff { instant.rival = rival?.instant(at: seconds, pausedAt: isPaused ? metres : nil) }
         if let shown = isCutOff ? race.ghost.map({ _ in lead.gap }) : shownGap(at: seconds, you: you) {
             let isStill = race.isStanding(atRaceSeconds: seconds) || race.ghost?.kind == .justAhead && instant.isStanding
             instant.ghosts = [JourneyGhost(metres: you - shown, isMain: true, medal: medalWithYou, isStanding: isStill)]
