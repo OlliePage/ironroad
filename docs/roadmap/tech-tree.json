@@ -16,8 +16,8 @@
       "report": "docs/roadmap/2026-09-09-active-work-audit.md"
     },
     "release": {
-      "label": "Version 70, TestFlight build 3677",
-      "commit": "873aedeff / 5db18565d",
+      "label": "Version 70.1, TestFlight build 3678",
+      "commit": "e039e79c9 / 5db18565d",
       "date": "2026-12-30"
     }
   },
@@ -18169,7 +18169,7 @@
       "id": "sh-train-routine-search",
       "area": "shell",
       "title": "Give routines and past sessions room to browse",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "Give more space to the routine list in Train and open search full screen, with a way back to the same choices.",
       "releaseExemption": "An improvement to the existing routine chooser. The game can launch without it.",
