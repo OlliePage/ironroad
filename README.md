@@ -111,7 +111,8 @@ with Apple Health, those count too.
 </p>
 
 The pictures at the top of this page come from the same paintings as the portraits in this build.
-In plain linen, you’ll also see six builds when you pause a run or stretch between sets.
+In plain linen, you’ll also see six builds when you pause a run. Between sets, the
+[painted stretch](docs/art/2026-12-30-rest-paintings.md) has one build.
 Cycling has six sizes per muscle group. Running, walking, rowing and the fitted rest poses use
 two per group. Some seated outfits share one painting. During a lifting set you still see an
 illustration of the exercise.

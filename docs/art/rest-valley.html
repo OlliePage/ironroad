@@ -20,7 +20,7 @@ input{accent-color:#e4c277}
 #watch{border-radius:24% / 20%}
 #pad{border-radius:14px}
 .frame div,.frame img{position:absolute}
-.frame img{width:100%;height:100%;inset:0}
+.frame img,.frame canvas{width:100%;height:100%;inset:0;position:absolute}
 .label{font:normal 8cqw/1 Road,"Arial Black",system-ui;color:#ffea42;-webkit-text-stroke:.9cqw #170f09;paint-order:stroke fill;text-align:center;white-space:nowrap;transform:translate(-50%,-50%);text-shadow:0 .65cqw #180f07}
 .button{color:#faebcd;background:#171309df;border-radius:1.9cqw;border:.2cqw solid #a18958;padding:1.7cqw 4cqw;text-shadow:none;-webkit-text-stroke:0}
 p{color:#c7b99f;font-size:14px}
@@ -29,8 +29,8 @@ p{color:#c7b99f;font-size:14px}
 <main>
 <header><h1>Between sets</h1><a href="item-gallery.html">The quartermaster’s book →</a></header>
 <form>
-<label>Outfit <select id="kit"><option>Plain</option><option selected>Leather</option><option>Plate</option></select></label>
-<label>Build <select id="level"><option value="1">Level 1</option><option value="4">Level 20</option><option value="8">Level 40</option><option value="12">Level 60</option><option value="16">Level 80</option><option value="20" selected>Level 99</option></select></label>
+<label>Outfit <select id="kit"><option>Plain</option><option>Leather</option><option>Plate</option></select></label>
+<label>Build <span id="fixed" hidden>Fixed painting</span><select id="level"><option value="1">Level 1</option><option value="4">Level 20</option><option value="8">Level 40</option><option value="12">Level 60</option><option value="16">Level 80</option><option value="20" selected>Level 99</option></select></label>
 <label>Next set <select id="lift"><option>Barbell</option><option>Dumbbells</option><option>Stretch</option><option>Clear</option></select></label>
 <label>Night <input id="sun" type="range" min="0" max="120" value="82"> Sunrise</label>
 </form>
@@ -39,10 +39,12 @@ p{color:#c7b99f;font-size:14px}
 <article><small>iPhone</small><div class="frame" id="phone"></div></article>
 <article><small>iPad</small><div class="frame" id="pad"></div><p>Change the next set to compare the weighted bar, dumbbells and standing stretch.</p></article>
 </section>
-<p>Art preview using the app’s paintings, fitted layers and layout coordinates. The clock and controls show scale. The rest of the workout interface is omitted.</p>
+<p id="source"></p>
+<p>Art preview using the app’s paintings and layout coordinates. Lighting, clock and controls are approximate.</p>
 </main>
 <script src="item-gallery-data.js"></script>
 <script src="wardrobe.js"></script>
+<script src="rest-portrait.js"></script>
 <script>
 const by=id=>document.getElementById(id), base='../../app/sources/';
 const custom=readKit(wardrobeQuery);
@@ -58,10 +60,9 @@ function scene(id){
  const [width,height]=watch?[208,248]:wide?[398,278]:[201,300];
  const [scale,left,top]=watch?[1.5,-93,-104]:[1,0,0];
  frame.style.aspectRatio=width+'/'+height;frame.replaceChildren();
- function layer(src,x,y,w,h,row){
+ function layer(src,x,y,w,h){
   const box=document.createElement('div'),img=new Image();
   Object.assign(box.style,{left:(left+scale*x)/width*100+'%',top:(top+scale*y)/height*100+'%',width:scale*w/width*100+'%',height:scale*h/height*100+'%',overflow:'hidden'});
-  if(row!=null){img.style.height='900%';img.style.top=-row*100+'%'}
   if(src){img.src=src;box.append(img)}frame.append(box);return box;
  }
  const assets=base+'iOS/TrainAssets.xcassets/';
@@ -69,12 +70,25 @@ function scene(id){
  const land=layer(path(wide?assets:base+'Shared/TrainRoad.xcassets/',road+'Valley'),0,0,wide?398:201,wide?278:300);
  const stand=!watch&&by('lift').value==='Stretch', pose=road+(stand?'Standing':'Sitting');
  const [x,y,w,h]=wide?(stand?[262,136,62,113]:[300,156,50,86]):(stand?[94,151,46,84]:[145,158,49,65]);
- const body=layer('',x-12,y-12,w+24,h+12);
  const outfit=by('kit').value, stage=Number(by('level').value);
- const files=outfit==='custom'||outfit==='Plain'?wardrobeFiles(pose,outfit==='custom'?custom:{},stage)
-   :catalogue.rest[pose][outfit][stage>10?1:0];
- for(const file of files){
-  const img=new Image();img.src='../../design/assets/own-body/'+pose+'/'+file;body.append(img);
+ const kit=outfit==='custom'?custom:{};
+ const direct=outfit==='custom'||outfit==='Plain';
+ const portrait=direct&&restPicture.portrait(pose,kit);
+ const body=layer('',...(portrait?portrait.box:[x-12,y-12,w+24,h+12]));
+ frame.dataset.source=portrait?'painting':'layers';
+ if(portrait){
+  body.style.overflow='visible';
+  const shadow=document.createElement('div');
+  Object.assign(shadow.style,{left:stand?'2%':'21%',top:stand?'93.3%':'83.6%',width:'100%',height:stand?'6.4%':'14.8%',background:'radial-gradient(ellipse closest-side,#23110ac0,transparent)'});
+  body.append(shadow);
+  portrait.load().then(image=>{
+   if(body.isConnected)body.append(image instanceof HTMLImageElement?image.cloneNode():image);
+  }).catch(()=>body.textContent='Missing rest painting');
+ }else{
+  const files=direct?wardrobeFiles(pose,kit,stage):catalogue.rest[pose][outfit][stage>10?1:0];
+  for(const file of files){
+   const img=new Image();img.src='../../design/assets/own-body/'+pose+'/'+file;body.append(img);
+  }
  }
  const seconds=+by('sun').value, light=seconds/120;
  // A translucent multiply layer approximates the app's continuous dusk tint.
@@ -82,14 +96,14 @@ function scene(id){
  Object.assign(tint.style,{inset:'0',background:'#47567f',opacity:1-light,mixBlendMode:'multiply'});
  land.append(tint);
  body.style.filter='brightness('+(0.38+light*0.62)+')';
- function prop(name,box){return layer(path(assets,road+name),...box,Math.round(light*8))}
- if(!watch&&by('lift').value==='Barbell'){
-  const [bx,by0,bw,bh]=wide?[126,211,167,39]:[34,231,155,36];
-  prop('Barbell',[bx,by0,bw,bh]);
-  for(const [name,px,py,pw,ph] of wide?[['20',26,0,7,36],['10',20,4,6,28]]:[['20',22,0,6,31],['10',16,4,5,23]]){
-   prop('Plate'+name,[bx+px,by0+py,pw,ph]);prop('Plate'+name,[bx+bw-1-px-pw,by0+py,pw,ph]).style.transform='scaleX(-1)';
-  }
- }else if(!watch&&by('lift').value==='Dumbbells')prop('Dumbbells',wide?[145,212,126,40]:[53,228,115,37]);
+ const lift=by('lift').value;
+ if(!watch&&(lift==='Barbell'||lift==='Dumbbells')){
+  const iron=layer('',0,0,wide?398:201,wide?278:300);
+  iron.style.filter=body.style.filter;
+  restPicture.image('RestIron').then(sheet=>{
+   if(iron.isConnected)iron.append(drawWeights(sheet,wide,lift));
+  }).catch(()=>iron.textContent='Missing iron painting');
+ }
  function text(copy,x,y,size,button=false){
   const d=document.createElement('div');d.className='label'+(button?' button':'');d.textContent=copy;
   Object.assign(d.style,{left:x+'%',top:y+'%',fontSize:size+'cqw'});frame.append(d);
@@ -110,7 +124,16 @@ function scene(id){
  if(!watch){for(const s of [-1,1])text(s===1?'+15':'−15',50+s*38,19,wide?5:6,true)}
  else text(['80 kg × 8','16 kg × 8','0:30','× 8'][by('lift').selectedIndex],28,80,10);
 }
-function paint(){for(const id of ['watch','phone','pad'])scene(id)}
+function paint(){
+ const devices=['watch','phone','pad'];
+ for(const id of devices)scene(id);
+ const fixed=devices.filter(id=>by(id).dataset.source==='painting');
+ by('level').disabled=by('level').hidden=fixed.length===devices.length;
+ by('fixed').hidden=!by('level').disabled;
+ by('source').textContent=by('level').disabled?'This outfit uses a fixed painting at every level.':
+   fixed.length?'The Watch uses a fixed seated painting. The stretch uses fitted layers.':
+   'This outfit uses fitted layers. The build control changes the figure underneath.';
+}
 document.querySelector('form').oninput=paint;paint();
 </script>
 </html>

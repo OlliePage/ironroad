@@ -11,14 +11,6 @@ struct RestPortrait: View {
     private let chest, legs, feet, standing: Bool
 
     init?(_ actor: OwnBody?, wide: Bool, standing: Bool, light: Double) {
-        // Let RestRoadScene place the level-specific stretch at the same
-        // anchor as equipped figures. Keep RestStretch for older art books.
-        if standing {
-            let name = wide ? "RestRoadWideStanding" : "RestRoadTallStanding"
-            if OwnBodyArt.shipped.book?.pictures[name]?.contains(where: { $0.name == "whole" }) == true {
-                return nil
-            }
-        }
         let worn = actor?.worn ?? [:]
         let available: [WornSlot: ItemID] = standing ? [:] : [
             .body: "plate_cuirass", .legs: "leather_leggings", .feet: "wooden_heeled_boots"

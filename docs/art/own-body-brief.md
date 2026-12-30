@@ -25,23 +25,26 @@ It covers drawing guides, motion review, individual redraws and importing an app
 
 The two [valley paintings](../../design/concepts/train/rest-valley/) retain the landscape anchors. The Watch crops the phone painting. The app tints a single full-resolution picture continuously and blends the nine light levels on the traveller and weights. The seated pose owns the stone. Keep the foreground clear for the standing stretch. Verify equipment with `python3 tools/art/rest_bar.py --check` after installing the wardrobe dependencies.
 
-## The paused run and the standing stretch
+## The painted workout traveller
 
-![Level 99 paused on the road and stretching between sets](../images/brochure/profiles.jpg)
+Use the [painted rest scene](rest-valley.html) as the starting point for new workout drawings.
+[RestSeated](../../app/sources/Shared/TrainRoad.xcassets/RestSeated.imageset/RestSeated.png),
+[RestFitted](../../app/sources/Shared/TrainRoad.xcassets/RestFitted.imageset/RestFitted.png) and
+[RestStretch](../../app/sources/iOS/TrainAssets.xcassets/RestStretch.imageset/RestStretch.png)
+set the anatomy, light and fabric. The [painting notes](2026-12-30-rest-paintings.md) include
+the source details. Keep the weight on the seat or soles, wrists resting against the linen and
+the same warm light across skin, fabric, iron and road.
 
-These are crops rendered from the app’s artwork. Compare the [standing stretch in the valley](rest-valley.html?stage=20&pose=stretch)
-at all six sizes. Keep the jaw clear of the shoulder, the heel continuous with the calf and the waist
-covered as the thigh rises. The first stretch study made the head look too small at the strongest build.
-The revised paintings keep a consistent head size and lower the shoulders. Compare
-[the first stretch](rest-valley.html?stage=1&pose=stretch) with the second at stage 4.
-The first gains show up at the shoulder and upper arm. Keep the stomach relaxed in both.
+On phone and iPad, [the plain stretch](rest-valley.html?pose=stretch) uses one painting at
+every level. Watch stays seated. At the seat the cuirass, leather leggings and wooden-heeled
+boots can be worn in any combination. The paintings share a silhouette. Other visible kit
+falls back to the fitted layers. Check for a change in build when adding just one item.
 
-In these three views (pause, tall stretch and wide stretch), the plain linen traveller is a single
-painting at the nearest of six stages averaged across lifting skills. Visible kit still uses fitted parts.
-Those parts support different builds above and below the waist, with two sizes per group.
-The two techniques can still look different when equipping an item. Check both before approval.
-On iPhone and iPad the standing drawings in the book take precedence over the fixed
-`RestStretch` painting. Seated rest has its own paintings for linen and compatible kit.
+A paused run in linen has six whole drawings selected by average lifting stage. The layered
+book also holds six standing studies for each orientation. The app checks the painted rest
+portraits first. The [earlier pause and stretch comparison](../images/brochure/profiles.jpg)
+shows the book alone. Keep those studies and the early pixel rider as history. For new poses
+compare against the painted traveller in the valley at the size players see.
 
 ## Detail in motion, 30 December 2026
 

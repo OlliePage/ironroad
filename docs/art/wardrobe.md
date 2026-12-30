@@ -81,6 +81,13 @@ The import only adds new items. It saves fitted sources and corrections under `d
 
 ## Maintaining the renderer
 
+Check [the painted rest scene](rest-valley.html) first. The app and both review pages use
+the [rest paintings](2026-12-30-rest-paintings.md) for the plain stretch and for eight seated
+outfits. The Watch stays seated. The fitting room disables its build control when a painting
+has one fixed build. For the eight outfits try any combination of plate cuirass, leather leggings
+and wooden-heeled boots. Add a hood to inspect the fallback. Keep the painted figure as the
+reference when redrawing that fallback.
+
 The two [profile sheets](../../design/concepts/train/wardrobe/) are `pause.png` and `stretch.png`.
 Read across each row, from a relaxed, untrained build to a strong one. Follow AD-083 in the
 [field guide](field-guide.md) for the first two stages. The renderer registers each full figure at the waist
@@ -91,7 +98,7 @@ pose cannot select the fitted layers. The game, gallery and checker all follow t
 Check both [the plain stretch](rest-valley.html?stage=20&pose=stretch) and an outfit with a single
 item. Inspect the join under the heel, hem over the near thigh, overlap at the shoulder and the
 far elbow. A cape must stay behind the arm. The modular figure still uses two sizes per muscle
-group on foot. The new whole poses have six. Do not infer independent muscle growth from them.
+group on foot. The underlying book has six whole drawings per pose. These do not establish independent muscle growth or override the rest paintings.
 
 Use [Cape & wrap](wardrobe-gallery.html#cloth) and step through a turn, then a run. Keep the band against the waist and lift the front fold with the near knee. The short end should trail the stride and clear the saddle. The torso ends inside the binding so a second hem cannot peek through. The wrap is drawn in `linen.cjs` and yields to equipped legwear.
 

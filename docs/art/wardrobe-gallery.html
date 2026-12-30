@@ -53,6 +53,7 @@ footer{border-top:1px solid var(--rule);padding:15px 0;color:var(--quiet)}
 </main>
 <script src="item-gallery-data.js"></script>
 <script src="wardrobe.js"></script>
+<script src="rest-portrait.js"></script>
 <script>
 const el = id => document.getElementById(id);
 const slots = ['head','neck','cape','body','hands','legs','feet'];
@@ -66,6 +67,7 @@ const sets = {
   'Ironbelly':'ironbound_headguard - ironbelly_sash strongmans_harness twinbell_bracers heather_kilt wooden_heeled_boots',
   Leather:'leather_hood - tattered_cape leather_jerkin leather_palm_guards leather_leggings wooden_heeled_boots',
   Plate:'plate_helm - - plate_cuirass plate_gauntlets plate_greaves plate_sabatons',
+  'Painted rest':'- - - plate_cuirass - leather_leggings wooden_heeled_boots',
   Plain:''
 };
 const motions = {
@@ -114,14 +116,17 @@ async function refresh() {
   el('rest').href='rest-valley.html?'+new URLSearchParams({...kit,stage,...(pose.endsWith('Standing')?{pose:'stretch'}:{})});
   el('fail').textContent='';
   try {
-    const images=await Promise.all(wardrobeFiles(pose,kit,stage).map(async file=>{
+    const portrait=restPicture.portrait(pose,kit);
+    const images=portrait?[await portrait.load()]:await Promise.all(wardrobeFiles(pose,kit,stage).map(async file=>{
       const image=new Image();
       image.src='../../design/assets/own-body/'+pose+'/'+file;
       await image.decode();
       return image;
     }));
     if(ticket!==request) return;
-    const n=catalogue.frames[pose], w=images[0].naturalWidth/n, h=images[0].naturalHeight;
+    el('stage').disabled=!!portrait;
+    el('level').value=portrait?'Fixed painting':stage+'/20';
+    const n=catalogue.frames[pose], w=images[0].width/n, h=images[0].height;
     if(strip?.pose!==pose) frame=0;
     strip={pose,images,n,w,h};
     el('art').width=w; el('art').height=h;
@@ -155,6 +160,10 @@ el('zoom').onclick=()=>{
 };
 const chosen=wearable.find(row=>row.id===wardrobeQuery.get('item'));
 const motion=wardrobeQuery.get('motion');
+if(!location.search&&!location.hash){
+  el('motion').value='RestRoadTallSitting';
+  el('set').value='Painted rest';
+}
 if (Object.hasOwn(motions,motion)) el('motion').value=motion;
 if(location.hash==='#cloth'||wardrobeQuery.get('outfit')==='cloth') el('set').value='Cape & wrap';
 if(chosen) el('set').value='Leather';

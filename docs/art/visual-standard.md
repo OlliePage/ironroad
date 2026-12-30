@@ -54,6 +54,7 @@ art. Celebrations and welcomes retain their camp treatment. The dimensional trav
 3D world and fights. The `pixel-traveller-growth` entry in `design/style/approved-visuals.json` preserves
 the October decision. For portraits and workouts, AD-083 supersedes the thin starting build.
 Follow the [field guide](field-guide.md) for the relaxed waist and gradual definition.
+Take workout anatomy, garment contact and lighting from the [painted rest traveller](own-body-brief.md#the-painted-workout-traveller).
 The October face was rejected. The illustrated face is a study pending
 Ollie’s likeness references. Do not ask for them again.
 

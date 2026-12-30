@@ -80,6 +80,13 @@ Give each item a name a traveller could say across a counter. Write in UK Englis
 
 ## The same person on every screen
 
+**Workout reference.** Begin with the [painted traveller between sets](own-body-brief.md#the-painted-workout-traveller).
+Compare [linen in the valley](rest-valley.html) and [the seated cuirass](wardrobe-gallery.html).
+Keep the neck flowing into the shoulders, the forearm resting on the thigh and the cloth
+compressed under it. The soles and stone share a shadow. Carry that anatomy, weight and light
+into every new build and motion. The early pixel rider, the old thin figures and the six
+standing studies are history. The front portraits below show progression only.
+
 ![The same traveller from level 1 to 99](../images/brochure/growth.jpg)
 
 Use the [front portrait guide](own-body-brief.md#front-view-in-skills) for Skills, Watch, the large widget
