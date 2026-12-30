@@ -123,9 +123,7 @@ struct RestRoadLayout: Equatable {
 /// The painted road in the light of the moment, with the player's figure and
 /// what the next set is loaded with.
 struct RestRoadScene: View {
-    let kit: LiftKit
-    /// On each side of the bar, heaviest first.
-    let plates: [Double]
+    let workout: LiveWorkout
     /// 0 is night and 1 is day.
     let light: Double
     @Environment(\.displayScale) private var displayScale
@@ -134,6 +132,11 @@ struct RestRoadScene: View {
     var body: some View {
         GeometryReader { proxy in
             let layout = RestRoadLayout.make(size: proxy.size, displayScale: displayScale)
+            let kit = workout.nextKit ?? .clear
+            let plates = workout.nextPlates
+            let wide = layout.painting == .wide
+            let portrait = RestPortrait(ownBody, wide: wide, standing: kit == .stretching, light: light)
+            let hasIron = (kit == .barbell || kit == .dumbbells) && RestIron.paint != nil
             let blend = RestRoad.blend(light)
             ZStack(alignment: .topLeading) {
                 RestValley(road: layout.painting.name, light: light)
@@ -147,7 +150,17 @@ struct RestRoadScene: View {
                         .clipped()
                         .modifier(Placed(frame: copy.seen))
                 }
-                ForEach(Array(layout.painting.pieces(kit, plates: plates).enumerated()), id: \.offset) { _, piece in
+                if let portrait {
+                    portrait.modifier(Placed(frame: layout.frame(of: portrait.frame)))
+                }
+                if hasIron {
+                    let one = workout.current.flatMap { workout.block($0.block) }.map { LiftKit.isOneDumbbell(templateID: $0.templateID) } ?? false
+                    RestIron(wide: wide, plates: plates, bells: kit == .barbell ? 0 : (one ? 1 : 2), light: light)
+                        .modifier(Placed(frame: layout.frame(of: CGRect(origin: .zero, size: layout.painting.size))))
+                }
+                // Keep the original renderer for outfits without a painting or a missing weights sheet.
+                let pieces = layout.painting.pieces(hasIron ? .clear : kit, plates: plates).dropFirst(portrait == nil ? 0 : 1)
+                ForEach(Array(pieces.enumerated()), id: \.offset) { _, piece in
                     let name = "\(layout.painting.name)\(piece.name)"
                     let figure = BodyArtBook.drawings[name] == nil ? nil : OwnBodyArt.shipped.figure(name, of: ownBody)
                     let place = layout.frame(of: piece.frame), frame = (figure?.box(place) ?? place).onWholePixels(displayScale)
