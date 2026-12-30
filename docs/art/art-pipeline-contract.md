@@ -369,6 +369,7 @@ around it.
 | T-ART-06 | The approved-visual manifest pins all three scoped anchors, source-image hashes, exact prompts and current USER decisions; references cannot escape the repository. |
 | T-ART-07 | Required handovers, mesh/world contracts, art brief and app spec point to the current visual and intent-only standards. |
 | T-ART-08 | Every file under a `raw/` directory in `design/assets/` or `design/` has a `.provenance.txt` sidecar naming a `tool`, a `licence` and a `date`, and is declared by the `# in:` header of a script under `tools/*/blender/`; every `# in:` names a file that exists. |
+| T-ART-09 | The [field guide](field-guide.md) is required. The phone and Watch marks match the approved icon export. Every catalogue item except retired coins has artwork for both apps. Run the [inventory audit](inventory-review.md#repeat-the-audit) to check renditions, original cells and review pages. |
 
 What the validator cannot check is written in §1 and §6 so that a reader can.
 

@@ -1,0 +1,17 @@
+origin: generated
+status: proposed
+tool: OpenAI ImageGen
+date: 2026-12-30
+cells: whey_lump creatine_salts whey_shake creatine_shake fortified_whey_shake fortified_creatine_shake
+reference 1: app/sources/Shared/SkillAssets.xcassets/Items/Item_plate_cuirass.imageset/Item_plate_cuirass@2x.png
+reference 2: app/sources/Shared/SkillAssets.xcassets/Items/Item_leather_hood.imageset/Item_leather_hood@2x.png
+reference 3: app/sources/Shared/SkillAssets.xcassets/Items/Item_whey_shake.imageset/Item_whey_shake@2x.png
+reference 4: app/sources/Shared/SkillAssets.xcassets/Items/Item_creatine_shake.imageset/Item_creatine_shake@2x.png
+prompt: Create a 3:2 wide landscape transparent PNG inventory sprite atlas for Ironroad. EXACTLY SIX distinct separate illustrations arranged in a precise equal 3 columns by 2 rows invisible grid. Six equal square cells. Place their centres at x=16.67%,50%,83.33% and y=25%,75%. Keep a generous fully empty transparent gutter between each asset, including between the two rows. Each item entirely inside its own square, using about 77% of its cell. No cropping or crossing the boundaries. Background is transparent alpha. NO sheet graphics, NO lettering, NO text or numbers, NO borders, NO backdrop or floor, NO cast shadows, NO extra objects. Inventory cutouts, not a scene.
+Match the first TWO references closely for style: beautifully finished high resolution hand-painted 2.5D fantasy RPG small inventory art. Firm thin deep warm umber outlines with sharp edges, controlled generous painted planes of light, rich natural colour, softly brushed texture without noise. Forge-worn, restrained. Strong warm light from upper left, cool steel highlights, quiet dark seam occlusion, broad silhouettes readable on a watch. Three-quarter view. NOT pixelated, no flat vector symbols, no photorealism, no extreme grime. Use later references only where appropriate for item identity, harmonise with first two. Long handheld objects go diagonally from bottom left grip to top right tip WITHIN THEIR CELL. All clothing is empty, no human.
+Top left: one chalky irregular lump of off-white whey on a folded open sheet of beige parchment.
+Top middle: open tan waxed paper sachet containing small white salt crystals with a little wooden scoop resting on it.
+Top right: rounded grey stoneware flask with two brown straps and iron clasp, a cork and off-white tied neck cloth, milk dripping over the rim.
+Bottom left: broad grey stoneware flask with two brown straps and an iron clasp, open top with sparkling white gritty liquid, no cork.
+Bottom middle: larger round cream stoneware whey flask with a cream linen neck scarf and a BIG golden double chevron clasp on leather bands, a single upright spoon standing in very thick cream at the mouth.
+Bottom right: larger dark grey stoneware flask with a BIG golden double chevron clasp on leather bands, open wide mouth full of thick gritty white shake with a mound of crystals.

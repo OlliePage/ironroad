@@ -45,6 +45,23 @@ final class OwnBodyArtTests: XCTestCase {
         XCTAssertEqual(Array(dressed.suffix(4)), [255, 0, 0, 255])
     }
 
+    func testRestKeepsDetailBeforeAndAfterReadingSkills() throws {
+        let loaded = OwnBody(levels: [.chest: 99, .back: 99], worn: [.head: "plate_helm", .body: "plate_cuirass"])
+        for name in BodyArtBook.drawings.keys where name.hasPrefix("RestRoad") {
+            let day = try XCTUnwrap(UIImage(named: name)?.cgImage)
+            for actor: OwnBody? in [nil, loaded] {
+                let art = OwnBodyArt.shipped.figure(name, of: actor)
+                XCTAssertEqual(art.drawings.count, 9, name)
+                for frame in art.drawings {
+                    XCTAssertEqual(frame.scale, 6, name)
+                    let image = try XCTUnwrap(frame.cgImage)
+                    XCTAssertEqual(image.width, (day.width + 24) * 6, name)
+                    XCTAssertEqual(image.height, (day.height / 9 + 12) * 6, name)
+                }
+            }
+        }
+    }
+
     func testStandInIsShownForWhatIsNotThere() throws {
         let body = OwnBody(levels: [:]), name = "TrainRunStride"
         func margin(_ pictures: [String: [BodyArtBook.Layer]]) -> CGFloat { art(pictures).figure(name, of: body).margin }
@@ -57,6 +74,38 @@ final class OwnBodyArtTests: XCTestCase {
             XCTAssertNotNil(OwnBodyArt.shipped.figure(name, of: nil).drawings.last?.cgImage, name)
             XCTAssertEqual(OwnBodyArt.shipped.figure(name, of: nil).drawings.count, name.hasPrefix("RestRoad") ? 9 : count, name)
         }
+    }
+
+    func testRiderKeepsTheFullImageInsideTheSameRoadBox() throws {
+        let art = OwnBodyArt.shipped
+        for body in [OwnBody(levels: [:]), OwnBody(levels: [.calves: 99, .chest: 99], worn: [.head: "plate_helm", .legs: "leather_leggings"])] {
+            let ride = art.figure("TrainRideTurn", of: body)
+            XCTAssertEqual(ride.drawings.count, 8)
+            for frame in ride.drawings {
+                XCTAssertEqual(frame.size, CGSize(width: 100, height: 72))
+                let pixels = try XCTUnwrap(frame.cgImage)
+                XCTAssertEqual([pixels.width, pixels.height], [600, 432])
+            }
+            XCTAssertEqual(ride.box(CGRect(x: 24, y: 24, width: 152, height: 120)), CGRect(x: 0, y: 0, width: 200, height: 144))
+        }
+    }
+
+    func testPausedRunnerSplitsAtTheWaistWithoutLosingDetail() throws {
+        let source = sheet(CGSize(width: 576, height: 408)) {
+            UIColor.red.setFill()
+            UIRectFill(CGRect(x: 0, y: 0, width: 576, height: 234))
+            UIColor.blue.setFill()
+            UIRectFill(CGRect(x: 0, y: 234, width: 576, height: 174))
+        }
+        let frame = UIImage(cgImage: source, scale: 6, orientation: .up)
+        let parts = JourneyArt.splitAtWaist(FigureArt(drawings: [frame], margin: 12))
+        XCTAssertEqual(parts.margin, 12)
+        XCTAssertEqual([parts.body.scale, parts.legs.scale], [6, 6])
+        XCTAssertEqual(parts.body.size, CGSize(width: 96, height: 39))
+        XCTAssertEqual(parts.legs.size, CGSize(width: 96, height: 29))
+        let body = try pixels(XCTUnwrap(parts.body.cgImage)), legs = try pixels(XCTUnwrap(parts.legs.cgImage))
+        XCTAssertEqual(Array(body.suffix(4)), [255, 0, 0, 255])
+        XCTAssertEqual(Array(legs.prefix(4)), [0, 0, 255, 255])
     }
 
     func testFeetStandWhereTheStandInsDo() {

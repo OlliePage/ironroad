@@ -8,7 +8,7 @@ struct RestRoadLayout: Equatable {
     enum Painting: Equatable {
         case tall, wide
 
-        /// In its own pixels.
+        /// Logical coordinates shared by the scenery and each fitted pose.
         var size: CGSize { self == .tall ? CGSize(width: 201, height: 300) : CGSize(width: 398, height: 278) }
         var name: String { self == .tall ? "RestRoadTall" : "RestRoadWide" }
         fileprivate var sitting: CGRect {
@@ -136,18 +136,16 @@ struct RestRoadScene: View {
             let layout = RestRoadLayout.make(size: proxy.size, displayScale: displayScale)
             let blend = RestRoad.blend(light)
             ZStack(alignment: .topLeading) {
-                lit(blend) { index in Image("\(layout.painting.name)\(index)").resizable().interpolation(.none) }
+                RestValley(road: layout.painting.name, light: light)
                     .modifier(Placed(frame: layout.frame(of: CGRect(origin: .zero, size: layout.painting.size))))
                 ForEach(Array(layout.carriedOn(over: proxy.size).enumerated()), id: \.offset) { _, copy in
-                    lit(blend) { index in
-                        Image("\(layout.painting.name)\(index)").resizable().interpolation(.none)
-                            .frame(width: copy.frame.width, height: copy.frame.height)
-                            .scaleEffect(x: copy.isMirrored ? -1 : 1, y: copy.isUpsideDown ? -1 : 1)
-                            .offset(x: copy.frame.minX - copy.seen.minX, y: copy.frame.minY - copy.seen.minY)
-                            .frame(width: copy.seen.width, height: copy.seen.height, alignment: .topLeading)
-                            .clipped()
-                    }
-                    .modifier(Placed(frame: copy.seen))
+                    RestValley(road: layout.painting.name, light: light)
+                        .frame(width: copy.frame.width, height: copy.frame.height)
+                        .scaleEffect(x: copy.isMirrored ? -1 : 1, y: copy.isUpsideDown ? -1 : 1)
+                        .offset(x: copy.frame.minX - copy.seen.minX, y: copy.frame.minY - copy.seen.minY)
+                        .frame(width: copy.seen.width, height: copy.seen.height, alignment: .topLeading)
+                        .clipped()
+                        .modifier(Placed(frame: copy.seen))
                 }
                 ForEach(Array(layout.painting.pieces(kit, plates: plates).enumerated()), id: \.offset) { _, piece in
                     let name = "\(layout.painting.name)\(piece.name)"
@@ -155,10 +153,10 @@ struct RestRoadScene: View {
                     let place = layout.frame(of: piece.frame), frame = (figure?.box(place) ?? place).onWholePixels(displayScale)
                     lit(blend) { index in
                         if let figure {
-                            Image(uiImage: figure.drawings[index]).resizable().interpolation(.none)
+                            Image(uiImage: figure.drawings[index]).resizable().interpolation(.high)
                         } else {
                             // Nine frames stand one under another in the file, one for each light.
-                            Image(name).resizable().interpolation(.none)
+                            Image(name).resizable().interpolation(.high)
                                 .frame(width: frame.width, height: frame.height * 9)
                                 .offset(y: -frame.height * CGFloat(index))
                                 .frame(width: frame.width, height: frame.height, alignment: .top)

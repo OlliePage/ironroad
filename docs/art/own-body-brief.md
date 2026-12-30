@@ -1,5 +1,37 @@
 # Drawing the player's own body
 
+For new equipment, follow [Fitting a new item to the training animations](wardrobe.md).
+It covers drawing guides, motion review, individual redraws and importing an approved item.
+
+[Compare the rest clock on Watch, iPhone and iPad](rest-valley.html). Switch the next set, build and outfit as the light changes. The browser shows the source artwork and approximate clock positions. Check the on-device controls separately.
+
+The two [valley paintings](../../design/concepts/train/rest-valley/) retain the landscape anchors. The Watch crops the phone painting. The app tints a single full-resolution picture continuously and blends the nine light levels on the traveller and weights. The seated pose owns the stone. Keep the foreground clear for the standing stretch. Verify equipment with `python3 tools/art/rest_bar.py --check` after installing the wardrobe dependencies.
+
+## Detail in motion, 30 December 2026
+
+Ollie wants the face, anatomy, cloth folds and metalwork of the detailed rider study to survive the animation.
+For cycling, rowing, running, walking and resting, the study takes precedence over the old stand-in head and the
+small pixel treatment below. Paint the head, neck, collar and torso together for each chest piece. A hood
+or helmet covers the hair. Check the uncovered neck with a jerkin and amulet through every pedal position.
+The assembled motion still needs visual approval.
+
+The app uses the same mountain panorama, road, river and milestone on Watch, iPhone and iPad.
+The panorama is drawn at 4× and the three foreground assets at 6×. Preserve the logical scene rectangles
+and the different scrolling speeds. Check the join over a whole repeat. Regenerate the catalogue with
+`python3 tools/art/train_run_assets.py --scenery-only` and run `python3 tools/art/tests/test_train_run_assets.py`.
+
+The ride uses six growth drawings per group. The first walking, running and rowing sets have two, with
+leather and plate choices for head, body, legs and feet. The rider also has gloves, a cape and an amulet.
+Unsupported items leave the underlying drawing visible. The pause, cheer and defeat drawings follow the
+on-foot model. The landscape, bodies, kit, bicycle and skiff use OpenAI ImageGen illustrations made from
+Ironroad references. Jointed limbs and separate equipment layers form the frame strips in the book.
+
+The table gives the **logical** dimensions used to position a figure on the road. A picture can declare an
+integer scale from 1 to 6 in the book's top-level `scales` map. The default is 1. The rider uses
+`"scales": {"TrainRideTurn": 6}`. Every cycling layer is 4800 × 432 pixels, eight 600 × 432 frames. Each frame still
+occupies 100 × 72 logical units with the original margins. Draw the detail at the larger resolution.
+The checker measures ground contact in logical units and the preview keeps the full resolution.
+
 For whoever draws it, a person or a model. The app and the checker are ready. When the pictures are in
 `design/assets/own-body/` and the book there names them, they are in the app, with no code to change.
 
@@ -40,13 +72,18 @@ right and at the top of each drawing, for shoulders at 99, a cape or a helmet. S
 | `TrainGhostCheer` | 192 × 80 | 2 | Arms in the air |
 | `TrainGhostBeaten` | 192 × 68 | 2 | Standing, then hanging its head |
 | `TrainRideTurn` | 800 × 72 | 8 | One turn of the pedals, with the bicycle |
-| `TrainRowStroke` | 576 × 76 | 4 | One stroke, with the boat. The last is the boat at rest |
+| `TrainRowStroke` | 1728 × 76 | 12 | Three drawings per phase of the stroke. The last is the boat at rest |
 | `RestRoadTallSitting` | 73 × 77 | 1 | Resting on the boulder, on iPhone and Watch |
 | `RestRoadTallStanding` | 70 × 96 | 1 | Stretching, on iPhone |
 | `RestRoadWideSitting` | 74 × 98 | 1 | Resting on the boulder, on iPad |
 | `RestRoadWideStanding` | 86 × 125 | 1 | Stretching, on iPad |
 
-The four at rest are drawn by daylight. The app makes the other eight lights, from night to day.
+The four at rest are drawn by daylight at 6×. The app makes the other eight lights, from night to day.
+The seated traveller leans forward over the thighs. The seat and contact shadows are the first layer
+of that pose. Keep the boulder out of the background so the stretching traveller can stand on clear
+ground. Fit kit against both tall and wide postures. Before the first skills read, rest uses the
+lean drawing with no equipment. The original nine-light strip sets the logical size and serves as
+a fallback if the detailed layers are unavailable.
 
 These go in together, or a figure would change into today's half way through a screen: the first five; the two tall ones;
 the two wide ones. The ride and the row can each go in alone. **The ride is the best one to start with**: it is one picture,
@@ -66,7 +103,7 @@ first. Eleven muscles in twenty stages each cannot be drawn as whole bodies, so 
       { "name": "legs", "skills": ["quads", "hamstrings", "calves"], "stages": [1, 5, 10, 15, 20] },
       { "name": "loincloth", "skills": ["glutes"], "stages": [1, 10, 20], "hiddenBy": ["legs"] },
       { "name": "leggings", "slot": "legs", "items": ["leather_leggings"], "skills": ["quads", "calves"], "stages": [1, 10, 20] },
-      { "name": "head" }
+      { "name": "torso", "skills": ["chest", "core", "back"], "stages": [1, 20] }
     ]
   }
 }

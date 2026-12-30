@@ -9,7 +9,17 @@ struct FigureArt: Sendable {
     /// Art pixels that a body has round it and the stand-in has not.
     let margin: CGFloat
 
-    func image(_ drawing: Int) -> Image { Image(uiImage: drawings[drawing]).interpolation(.none) }
+    func image(_ drawing: Int) -> Image {
+        let frame = drawings[drawing]
+        return Image(uiImage: frame).interpolation(frame.scale > 1 ? .high : .none)
+    }
+
+    var pixelBytes: Int {
+        drawings.reduce(0) { total, frame in
+            guard let image = frame.cgImage else { return total }
+            return total + image.width * image.height * 4
+        }
+    }
 
     /// Where to draw it, for its feet to stand where the stand-in's do in `box`.
     func box(_ box: CGRect) -> CGRect {
@@ -41,21 +51,27 @@ final class OwnBodyArt: Sendable {
             .flatMap { try? JSONDecoder().decode(BodyArtBook.self, from: $0) }
     }
 
-    /// `name` is one of `BodyArtBook.drawings`. Nobody's body, before the first read, is the stand-in.
+    /// Before the first skills read, rest on the same stone with the lean, unequipped figure.
     func figure(_ name: String, of body: OwnBody?) -> FigureArt {
-        let isDrawn = body != nil && book?.pictures[name] != nil, key = Key(name: name, body: isDrawn ? body : nil)
+        let actor = body ?? (name.hasPrefix("RestRoad") ? OwnBody(levels: [:]) : nil)
+        let key = Key(name: name, body: book?.pictures[name] == nil ? nil : actor)
         if let known = made.withLock({ $0[key] }) { return known }
         let across = BodyArtBook.drawings[name] ?? 1, down = Self.lights(name)
-        let own = body.flatMap { sheet(name, of: $0) }, sheet = own ?? JourneyArt.picture(name).cgImage
+        let own = key.body.flatMap { sheet(name, of: $0) }, sheet = own ?? JourneyArt.picture(name).cgImage
+        let scale = CGFloat(own == nil ? 1 : (book?.pixelScale(for: name) ?? 1))
         let drawings = (0..<across * down).map { index in
             guard let sheet else { return UIImage() }
             let width = sheet.width / across, height = sheet.height / down
-            return sheet.cropping(to: CGRect(x: index % across * width, y: index / across * height, width: width, height: height)).map { UIImage(cgImage: $0) } ?? UIImage()
+            let rect = CGRect(x: index % across * width, y: index / across * height, width: width, height: height)
+            return sheet.cropping(to: rect).map { UIImage(cgImage: $0, scale: scale, orientation: .up) } ?? UIImage()
         }
         let figure = FigureArt(drawings: drawings, margin: own == nil ? 0 : CGFloat(BodyArtBook.margin))
         made.withLock {
-            // Another body, or a player who has tried on everything they own.
-            if $0.count >= 40 { $0.removeAll() }
+            // Two detailed rides fit alongside the small figures. Do not keep forty 8 MB riders.
+            let budget = 20 * 1024 * 1024
+            let cost = figure.pixelBytes
+            guard cost <= budget else { return }
+            if $0.count >= 40 || $0.values.reduce(cost, { $0 + $1.pixelBytes }) > budget { $0.removeAll() }
             $0[key] = figure
         }
         return figure
@@ -66,26 +82,41 @@ final class OwnBodyArt: Sendable {
 
     /// All its drawings in one. Of a body at rest only the day is drawn, and the other eight lights are made here.
     func sheet(_ name: String, of body: OwnBody) -> CGImage? {
-        guard let folder, let files = book?.files(for: name, of: body), let standIn = UIImage(named: name)?.cgImage else { return nil }
+        guard let folder, let book, let scale = book.pixelScale(for: name), let files = book.files(for: name, of: body),
+              let standIn = UIImage(named: name)?.cgImage else { return nil }
         let lights = Self.lights(name), margin = BodyArtBook.margin
-        let width = standIn.width + 2 * margin * (BodyArtBook.drawings[name] ?? 1), height = standIn.height / lights + margin, row = width * 4
+        let width = (standIn.width + 2 * margin * (BodyArtBook.drawings[name] ?? 1)) * scale
+        let height = (standIn.height / lights + margin) * scale, row = width * 4
         guard let context = CGContext(
             data: nil, width: width, height: height * lights, bitsPerComponent: 8, bytesPerRow: row,
             space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
         ), let pixels = context.data?.assumingMemoryBound(to: UInt8.self) else { return nil }
         context.interpolationQuality = .none
         for file in files {
-            guard let layer = UIImage(contentsOfFile: folder.appendingPathComponent(file).path)?.cgImage,
-                  layer.width == width, layer.height == height else { return nil }
-            // The day is the last of the nine, and Core Graphics counts up from the foot.
-            context.draw(layer, in: CGRect(x: 0, y: 0, width: width, height: height))
+            let drawn = autoreleasepool {
+                guard let layer = UIImage(contentsOfFile: folder.appendingPathComponent(file).path)?.cgImage,
+                      layer.width == width, layer.height == height else { return false }
+                // The day is the last of the nine, and Core Graphics counts up from the foot.
+                context.draw(layer, in: CGRect(x: 0, y: 0, width: width, height: height))
+                return true
+            }
+            guard drawn else { return nil }
         }
         let day = pixels + (lights - 1) * height * row
         for light in 0..<(lights - 1) {
             let share = Double(light) / Double(lights - 1), copy = pixels + light * height * row
-            let tint = Self.night.map { $0 + (1 - $0) * share }
-            for index in 0..<(height * row) {
-                copy[index] = index % 4 == 3 ? day[index] : UInt8((Double(day[index]) * tint[index % 4]).rounded())
+            // Compute each tint once per possible channel value. The largest rest
+            // drawing would otherwise need over nine million floating-point rounds.
+            let tint = Self.night.map { base in
+                let factor = base + (1 - base) * share
+                return (0...255).map { UInt8((Double($0) * factor).rounded()) }
+            }
+            let red = tint[0], green = tint[1], blue = tint[2]
+            for index in stride(from: 0, to: height * row, by: 4) {
+                copy[index] = red[Int(day[index])]
+                copy[index + 1] = green[Int(day[index + 1])]
+                copy[index + 2] = blue[Int(day[index + 2])]
+                copy[index + 3] = day[index + 3]
             }
         }
         return context.makeImage()
@@ -96,6 +127,6 @@ final class OwnBodyArt: Sendable {
 }
 
 extension EnvironmentValues {
-    /// The player as they are today. Nil before the first read, and the stand-in is shown.
+    /// The player as they are today. Nil before the first read.
     @Entry var ownBody: OwnBody?
 }

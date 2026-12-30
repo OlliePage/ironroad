@@ -55,7 +55,9 @@ for k,n in ((1,'gold'),(2,'silver'),(3,'bronze')):
     coin(k).save(f'{H}/coin-{n}.png'); medal(k).save(f'{H}/medal-{n}.png')
 # The three steps at the finish, cut from the wall in the run scene. 160 by 56, drawn at twice the size.
 # Three courses of bricks. The row under them has grass in it, so it is painted as mortar.
-wall=Image.open(f'{H}/ground.png').convert('RGBA').crop((0,2,268,17))
+# The road is drawn at six pixels per unit, the podium at one.
+with Image.open(f'{H}/ground.png') as road:
+    wall=road.convert('RGBA').resize((268,66), Image.Resampling.BOX).crop((0,2,268,17))
 ImageDraw.Draw(wall).line((0,14,267,14),fill=(48,40,36,255))
 steps=Image.new('RGBA',(160,56))
 for n,(x,w,h) in enumerate(((0,50,20),(50,50,38),(100,60,56))):

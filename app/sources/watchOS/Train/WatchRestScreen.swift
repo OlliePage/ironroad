@@ -150,8 +150,7 @@ struct WatchRestScreen: View {
     }
 }
 
-/// The iPhone's own painting of the road and its nine lights, with the
-/// player's figure at the lower right. Each of its pixels is three of the screen's.
+/// The portrait valley cropped around the seated traveller at lower right.
 struct WatchRestRoad: View {
     let light: Double
     let scale: WatchBoardScale
@@ -162,12 +161,11 @@ struct WatchRestRoad: View {
         let figure = OwnBodyArt.shipped.figure("RestRoadTallSitting", of: ownBody)
         let place = figure.box(CGRect(x: left + 217.5, y: top + 237, width: 73.5, height: 97.5))
         ZStack(alignment: .topLeading) {
+            RestValley(road: "RestRoadTall", light: light)
+                .frame(width: 301.5, height: 450)
+                .offset(x: left, y: top)
             lit(blend) { index in
-                Image("RestRoadTall\(index)").resizable().interpolation(.none).frame(width: 301.5, height: 450)
-            }
-            .offset(x: left, y: top)
-            lit(blend) { index in
-                Image(uiImage: figure.drawings[index]).resizable().interpolation(.none).frame(width: place.width, height: place.height)
+                Image(uiImage: figure.drawings[index]).resizable().interpolation(.high).frame(width: place.width, height: place.height)
             }
             .offset(x: place.minX, y: place.minY)
         }

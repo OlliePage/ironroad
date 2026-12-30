@@ -1,0 +1,16 @@
+origin: generated
+status: proposed
+tool: OpenAI ImageGen
+date: 2026-12-30
+cells: roast_hen_and_barley fell_haggis oxblood_draught stoneskin_draught wolf_chewed_boot drowned_hymnal
+reference 1: app/sources/Shared/SkillAssets.xcassets/Items/Item_wood_axe.imageset/Item_wood_axe@2x.png
+reference 2: app/sources/Shared/SkillAssets.xcassets/Items/Item_plate_cuirass.imageset/Item_plate_cuirass@2x.png
+reference 3: app/sources/Shared/SkillAssets.xcassets/Items/Item_leather_hood.imageset/Item_leather_hood@2x.png
+prompt: Create a 3:2 wide landscape transparent PNG inventory sprite atlas for Ironroad. EXACTLY SIX distinct separate illustrations arranged in a precise equal 3 columns by 2 rows invisible grid. Six equal square cells. Place their centres at x=16.67%,50%,83.33% and y=25%,75%. Keep a generous fully empty transparent gutter between each asset, including between the two rows. Each item entirely inside its own square, using about 77% of its cell. No cropping or crossing the boundaries. Background is transparent alpha. NO sheet graphics, NO lettering, NO text or numbers, NO borders, NO backdrop or floor, NO cast shadows, NO extra objects. Inventory cutouts, not a scene.
+Match the first TWO references closely for style: beautifully finished high resolution hand-painted 2.5D fantasy RPG small inventory art. Firm thin deep warm umber outlines with sharp edges, controlled generous painted planes of light, rich natural colour, softly brushed texture without noise. Forge-worn, restrained. Strong warm light from upper left, cool steel highlights, quiet dark seam occlusion, broad silhouettes readable on a watch. Three-quarter view. NOT pixelated, no flat vector symbols, no photorealism, no extreme grime. Use later references only where appropriate for item identity, harmonise with first two. Long handheld objects go diagonally from bottom left grip to top right tip WITHIN THEIR CELL. All clothing is empty, no human.
+Top left: one compact golden roast chicken with legs on a bed of barley in a battered tin dish.
+Top middle: tied oval brown haggis pudding with one slice cut off showing coarse oatmeal and pepper filling.
+Top right: squat dark red glass flask of oxblood draught sealed with a cork and blood red wax, narrow brass band.
+Bottom left: a round clear flask full of marbled slate-grey potion, stopper bound in a knot of twine and a thin leather strap.
+Bottom middle: one badly chewed brown leather boot with a chunk bitten out of the toe, torn upper, tooth marks and a broken lace.
+Bottom right: closed waterlogged old moss-green abbey prayer book, swollen yellow pages, damp warped leather cover, tiny embossed gold sun disk, no lettering.

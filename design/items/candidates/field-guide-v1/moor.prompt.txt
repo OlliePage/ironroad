@@ -1,0 +1,17 @@
+origin: generated
+status: proposed
+tool: OpenAI ImageGen
+date: 2026-12-30
+cells: heather_kilt belted_plaid gilded_laurel llama_wool_scarf lotus_band tidewater_amulet
+reference 1: app/sources/Shared/SkillAssets.xcassets/Items/Item_leather_hood.imageset/Item_leather_hood@2x.png
+reference 2: app/sources/Shared/SkillAssets.xcassets/Items/Item_fellrunners_vest.imageset/Item_fellrunners_vest@2x.png
+reference 3: app/sources/Shared/SkillAssets.xcassets/Items/Item_lotus_band.imageset/Item_lotus_band@2x.png
+reference 4: app/sources/Shared/SkillAssets.xcassets/Items/Item_tidewater_amulet.imageset/Item_tidewater_amulet@2x.png
+prompt: Create a 3:2 wide landscape transparent PNG inventory sprite atlas for Ironroad. EXACTLY SIX distinct separate illustrations arranged in a precise equal 3 columns by 2 rows invisible grid. Six equal square cells. Place their centres at x=16.67%,50%,83.33% and y=25%,75%. Keep a generous fully empty transparent gutter between each asset, including between the two rows. Each item entirely inside its own square, using about 77% of its cell. No cropping or crossing the boundaries. Background is transparent alpha. NO sheet graphics, NO lettering, NO text or numbers, NO borders, NO backdrop or floor, NO cast shadows, NO extra objects. Inventory cutouts, not a scene.
+Match the first TWO references closely for style: beautifully finished high resolution hand-painted 2.5D fantasy RPG small inventory art. Firm thin deep warm umber outlines with sharp edges, controlled generous painted planes of light, rich natural colour, softly brushed texture without noise. Forge-worn, restrained. Strong warm light from upper left, cool steel highlights, quiet dark seam occlusion, broad silhouettes readable on a watch. Three-quarter view. NOT pixelated, no flat vector symbols, no photorealism, no extreme grime. Use later references only where appropriate for item identity, harmonise with first two. Long handheld objects go diagonally from bottom left grip to top right tip WITHIN THEIR CELL. All clothing is empty, no human.
+Top left: short pleated Highland kilt in heather purple tartan with leather side buckles.
+Top middle: sweeping long forest green and ochre tartan cloak gathered at waist with a brown belt, fringed hem.
+Top right: open laurel wreath forged from hammered golden leaves, tied behind with a small oxblood cord.
+Bottom left: a burnt orange soft wool scarf loosely knotted in a loop with two ends, golden fringes and narrow woven cream borders.
+Bottom middle: substantial antique gold finger ring with a sculpted pink enamel lotus set in the gold, five delicate dimensional petals with burnished gold rims and pollen studs.
+Bottom right: short loop necklace of twisted flaxen hemp with a large asymmetrical smooth frosted turquoise sea glass pebble bound by a simple dark brass wire.

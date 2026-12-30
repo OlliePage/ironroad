@@ -43,12 +43,14 @@ struct JourneyArt: Sendable {
                               stride: OwnBodyArt.shipped.figure(kit.figure.strip, of: body),
                               fireworks: strip("TrainRunFireworks", of: JourneyFrame.bursts.drawings),
                               coins: Dictionary(uniqueKeysWithValues: Medal.allCases.map { ($0, picture($0.coin)) }),
-                              standing: paused.map {
-                                  let whole = $0.drawings[0], waist = waist + $0.margin
-                                  return (cut(whole, CGRect(x: 0, y: 0, width: whole.size.width, height: waist)),
-                                          cut(whole, CGRect(x: 0, y: waist, width: whole.size.width, height: whole.size.height - waist)), $0.margin)
-                              })
+                              standing: paused.map(splitAtWaist))
         }.value
+    }
+
+    static func splitAtWaist(_ paused: FigureArt) -> (body: UIImage, legs: UIImage, margin: CGFloat) {
+        let whole = paused.drawings[0], line = waist + paused.margin
+        return (cut(whole, CGRect(x: 0, y: 0, width: whole.size.width, height: line)),
+                cut(whole, CGRect(x: 0, y: line, width: whole.size.width, height: whole.size.height - line)), paused.margin)
     }
 
     static func picture(_ name: String) -> UIImage {
@@ -64,7 +66,10 @@ struct JourneyArt: Sendable {
         return (0..<count).map { cut(row, CGRect(x: CGFloat($0) * width, y: 0, width: width, height: row.size.height)) }
     }
 
-    private static func cut(_ image: UIImage, _ box: CGRect) -> UIImage { image.cgImage?.cropping(to: box).map { UIImage(cgImage: $0) } ?? UIImage() }
+    private static func cut(_ image: UIImage, _ box: CGRect) -> UIImage {
+        let pixels = box.applying(CGAffineTransform(scaleX: image.scale, y: image.scale))
+        return image.cgImage?.cropping(to: pixels).map { UIImage(cgImage: $0, scale: image.scale, orientation: .up) } ?? UIImage()
+    }
 }
 
 private struct JourneyArtLoader: ViewModifier {
@@ -153,10 +158,11 @@ struct JourneyScene: View {
         // A road taller than the hills has sky above them.
         context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(hex: 0x2B2B45)))
         func row(_ image: UIImage, _ length: Double, _ height: Double, top: Double, gone: Double, scale: Double) {
+            let picture = context.resolve(Image(uiImage: image).interpolation(.high))
             var left = -gone * scale + (size.width - length * scale) / 2
             while left > 0 { left -= length * scale }
             while left < size.width {
-                context.draw(pixels(image), in: whole(CGRect(x: left, y: size.height - top, width: length * scale, height: height * scale)))
+                context.draw(picture, in: whole(CGRect(x: left, y: size.height - top, width: length * scale, height: height * scale)))
                 left += length * scale
             }
         }
@@ -182,7 +188,7 @@ struct JourneyScene: View {
         // Its foot is at the ghost's feet, and its top clear of the switch. On the wrist it is in the grass, and beside a river on the far bank.
         let foot = (frame.isOnWrist || kit.ground == .river ? kit.ground.stoneFoot : 21.5) * frame.scale
         let box = whole(CGRect(x: stone.middle - width / 2, y: size.height - foot - height, width: width, height: height))
-        context.draw(pixels(art.stone), in: box)
+        context.draw(Image(uiImage: art.stone).interpolation(.high), in: box)
         let level = Text(verbatim: "\(stone.level)").font(IronroadStyle.gameFont(size: isSmall ? 16 : 21 * pixel))
         let place = CGPoint(x: box.midX, y: box.minY + (isSmall ? 16.5 : 23 * pixel)), shadow: CGFloat = isSmall ? 1 : 2
         context.draw(level.foregroundStyle(.black), at: CGPoint(x: place.x + shadow, y: place.y + shadow))
@@ -198,6 +204,15 @@ struct JourneyScene: View {
                       _ context: GraphicsContext) {
         let scale = frame.scale, figure = kit.figure.size
         let box = whole(CGRect(x: middle - figure.width * scale / 2, y: size.height - top * scale, width: figure.width * scale, height: figure.height * scale))
+        if kit.figure != .boat {
+            // Keep the shadow on the road through the airborne part of the stride.
+            // Tyres meet the road 3⅓ units above the frame edge, soles one (two at rest).
+            let riding = kit.figure == .bicycle
+            let inset: CGFloat = riding ? 10.0 / 3 : (pose == .standing ? 2 : 1)
+            let radius = (riding ? 24 : 14) * scale
+            let shadow = CGRect(x: box.midX - radius, y: box.maxY - (inset + 1.45) * scale, width: 2 * radius, height: 2.9 * scale)
+            context.fill(Path(ellipseIn: shadow), with: .color(Color(hex: 0x241C17).opacity(0.36)))
+        }
         switch pose {
         case .stride(let drawing): context.draw(art.stride.image(drawing), in: art.stride.box(box))
         case .standing:
@@ -358,7 +373,7 @@ struct JourneyScene: View {
         context.draw(gap, in: CGRect(origin: CGPoint(x: at(second), y: wordsTop + first.height), size: second))
     }
 
-    private func pixels(_ image: UIImage) -> Image { Image(uiImage: image).interpolation(.none) }
+    private func pixels(_ image: UIImage) -> Image { Image(uiImage: image).interpolation(image.scale > 1 ? .high : .none) }
 
     /// On the screen's own pixels, or the art would blur as it moves.
     private func whole(_ box: CGRect) -> CGRect {
@@ -409,3 +424,38 @@ struct TrainRunRoad: View {
     }
 }
 #endif
+
+/// One continuous sunrise for the rest clock on both platforms. Keeping a
+/// single landscape avoids decoding nine full-resolution copies on Watch.
+struct RestValley: View {
+    let road: String
+    let light: Double
+
+    var body: some View {
+        let daylight = min(1, max(0, light))
+        let tint = OwnBodyArt.night.map { $0 + (1 - $0) * daylight }
+        Image(road + "Valley").resizable().interpolation(.high)
+            .colorMultiply(Color(red: tint[0], green: tint[1], blue: tint[2]))
+            .overlay {
+                if daylight < 0.5 {
+                    ZStack {
+                        LinearGradient(colors: [Color(red: 0.045, green: 0.075, blue: 0.16), .clear],
+                                       startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.5))
+                        Canvas { context, size in
+                            // Fixed positions keep stars still when the clock ticks.
+                            for index in 1...86 {
+                                let x = CGFloat(index * 83 % 173) / 173
+                                let y = CGFloat(index * index * 47 % 199) / 199
+                                guard x < 0.7 || y < 0.5 else { continue }
+                                let diameter = size.height * (index.isMultiple(of: 9) ? 0.003 : 0.0016)
+                                let rect = CGRect(x: size.width * x, y: size.height * y * 0.17,
+                                                  width: diameter, height: diameter)
+                                context.fill(Path(ellipseIn: rect), with: .color(.white.opacity(0.65)))
+                            }
+                        }
+                    }
+                    .opacity(1 - 2 * daylight)
+                }
+            }
+    }
+}

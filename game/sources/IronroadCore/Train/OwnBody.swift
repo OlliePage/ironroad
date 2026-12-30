@@ -33,7 +33,7 @@ public struct BodyArtBook: Codable, Sendable, Equatable {
     /// Every picture that a body can take the place of, and how many drawings lie side by side in it.
     public static let drawings = [
         "TrainRunStride": 12, "TrainWalkStride": 12, "TrainRunPaused": 1, "TrainGhostCheer": 2, "TrainGhostBeaten": 2,
-        "TrainRideTurn": 8, "TrainRowStroke": 4,
+        "TrainRideTurn": 8, "TrainRowStroke": 12,
         "RestRoadTallSitting": 1, "RestRoadTallStanding": 1, "RestRoadWideSitting": 1, "RestRoadWideStanding": 1,
     ]
 
@@ -67,7 +67,18 @@ public struct BodyArtBook: Codable, Sendable, Equatable {
     /// The layers of each, the furthest back first.
     public let pictures: [String: [Layer]]
 
-    public init(pictures: [String: [Layer]]) { self.pictures = pictures }
+    /// Physical pixels per unit of the original frame. Older books are drawn at 1×.
+    public let scales: [String: Int]?
+
+    public init(pictures: [String: [Layer]], scales: [String: Int]? = nil) {
+        self.pictures = pictures
+        self.scales = scales
+    }
+
+    public func pixelScale(for name: String) -> Int? {
+        let scale = scales?[name] ?? 1
+        return (1...6).contains(scale) ? scale : nil
+    }
 
     /// The files that make up a picture, the furthest back first. Nil when it has not been drawn.
     public func files(for name: String, of body: OwnBody) -> [String]? {

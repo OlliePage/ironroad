@@ -1,0 +1,5 @@
+origin: generated
+tool: OpenAI ImageGen
+date: 2026-12-30
+licence: Generated for Ironroad
+prompt: One single isolated blocky rough-hewn boulder used as a roadside seat among heather-covered fells, no people. High fidelity hand-painted traditional Ironroad 2.5D RPG environment element. A chunky blue-grey and warm brown granite field stone, with a nearly flat horizontal top surface. Viewed in side profile from slightly above, broad weighty oblong form 1.35 times wider than tall. Soft cool blue shade on the front face, warm sunlight catching the upper left edge and the pale lichen on the top. Touches of warm little golden tussocks of grass and moss around the base. Painterly planes, finely observed irregular fissures, broken rock edges, delightfully detailed and crisp silhouette. No writing, no outline, no cast shadow outside the rock, no ground, no other objects. Centre on transparent alpha with clear margin all around.

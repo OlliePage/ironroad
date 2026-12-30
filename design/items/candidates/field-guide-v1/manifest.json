@@ -1,0 +1,344 @@
+{
+  "schema_version": 1,
+  "runtime_export": {
+    "base_points": 160,
+    "scales": [
+      1,
+      2,
+      3
+    ],
+    "visible_content_fraction": 0.76,
+    "bounds_alpha_threshold": 8
+  },
+  "assets": [
+    {
+      "asset_id": "chain_coif",
+      "asset_name": "Item_chain_coif",
+      "source": "mail.png",
+      "source_sha256": "c9ec31c441edcf56fa6aa32e61dbeb2666bd386f8c384b54b20aa2a1cd09008e",
+      "cell": 0
+    },
+    {
+      "asset_id": "chain_hauberk",
+      "asset_name": "Item_chain_hauberk",
+      "source": "mail.png",
+      "source_sha256": "c9ec31c441edcf56fa6aa32e61dbeb2666bd386f8c384b54b20aa2a1cd09008e",
+      "cell": 1
+    },
+    {
+      "asset_id": "chain_leggings",
+      "asset_name": "Item_chain_leggings",
+      "source": "mail.png",
+      "source_sha256": "c9ec31c441edcf56fa6aa32e61dbeb2666bd386f8c384b54b20aa2a1cd09008e",
+      "cell": 2
+    },
+    {
+      "asset_id": "linen_vest",
+      "asset_name": "Item_linen_vest",
+      "source": "mail.png",
+      "source_sha256": "c9ec31c441edcf56fa6aa32e61dbeb2666bd386f8c384b54b20aa2a1cd09008e",
+      "cell": 3
+    },
+    {
+      "asset_id": "linen_wrist_wraps",
+      "asset_name": "Item_linen_wrist_wraps",
+      "source": "mail.png",
+      "source_sha256": "c9ec31c441edcf56fa6aa32e61dbeb2666bd386f8c384b54b20aa2a1cd09008e",
+      "cell": 4
+    },
+    {
+      "asset_id": "hobnailed_boots",
+      "asset_name": "Item_hobnailed_boots",
+      "source": "mail.png",
+      "source_sha256": "c9ec31c441edcf56fa6aa32e61dbeb2666bd386f8c384b54b20aa2a1cd09008e",
+      "cell": 5
+    },
+    {
+      "asset_id": "moor_cudgel",
+      "asset_name": "Item_moor_cudgel",
+      "source": "road.png",
+      "source_sha256": "4bed077244e403eda5d0625ef2fc5e8be06bd8672343ac7d0c2c4e515abfdb7c",
+      "cell": 0
+    },
+    {
+      "asset_id": "rusted_dirk",
+      "asset_name": "Item_rusted_dirk",
+      "source": "road.png",
+      "source_sha256": "4bed077244e403eda5d0625ef2fc5e8be06bd8672343ac7d0c2c4e515abfdb7c",
+      "cell": 1
+    },
+    {
+      "asset_id": "pitch_torch",
+      "asset_name": "Item_pitch_torch",
+      "source": "road.png",
+      "source_sha256": "4bed077244e403eda5d0625ef2fc5e8be06bd8672343ac7d0c2c4e515abfdb7c",
+      "cell": 2
+    },
+    {
+      "asset_id": "iron_maul",
+      "asset_name": "Item_iron_maul",
+      "source": "road.png",
+      "source_sha256": "4bed077244e403eda5d0625ef2fc5e8be06bd8672343ac7d0c2c4e515abfdb7c",
+      "cell": 3
+    },
+    {
+      "asset_id": "ash_spear",
+      "asset_name": "Item_ash_spear",
+      "source": "road.png",
+      "source_sha256": "4bed077244e403eda5d0625ef2fc5e8be06bd8672343ac7d0c2c4e515abfdb7c",
+      "cell": 4
+    },
+    {
+      "asset_id": "quarry_blade",
+      "asset_name": "Item_quarry_blade",
+      "source": "road.png",
+      "source_sha256": "4bed077244e403eda5d0625ef2fc5e8be06bd8672343ac7d0c2c4e515abfdb7c",
+      "cell": 5
+    },
+    {
+      "asset_id": "ember_brand",
+      "asset_name": "Item_ember_brand",
+      "source": "abbey.png",
+      "source_sha256": "5bf9ecca5b934c003c49798de5d059e1e62feb86d2d292188905c5015beee3bb",
+      "cell": 0
+    },
+    {
+      "asset_id": "reeve_hammer",
+      "asset_name": "Item_reeve_hammer",
+      "source": "abbey.png",
+      "source_sha256": "5bf9ecca5b934c003c49798de5d059e1e62feb86d2d292188905c5015beee3bb",
+      "cell": 1
+    },
+    {
+      "asset_id": "hart_spear",
+      "asset_name": "Item_hart_spear",
+      "source": "abbey.png",
+      "source_sha256": "5bf9ecca5b934c003c49798de5d059e1e62feb86d2d292188905c5015beee3bb",
+      "cell": 2
+    },
+    {
+      "asset_id": "abbot_blade",
+      "asset_name": "Item_abbot_blade",
+      "source": "abbey.png",
+      "source_sha256": "5bf9ecca5b934c003c49798de5d059e1e62feb86d2d292188905c5015beee3bb",
+      "cell": 3
+    },
+    {
+      "asset_id": "ash_king_brand",
+      "asset_name": "Item_ash_king_brand",
+      "source": "abbey.png",
+      "source_sha256": "5bf9ecca5b934c003c49798de5d059e1e62feb86d2d292188905c5015beee3bb",
+      "cell": 4
+    },
+    {
+      "asset_id": "whetstone",
+      "asset_name": "Item_whetstone",
+      "source": "abbey.png",
+      "source_sha256": "5bf9ecca5b934c003c49798de5d059e1e62feb86d2d292188905c5015beee3bb",
+      "cell": 5
+    },
+    {
+      "asset_id": "sandbag_cosh",
+      "asset_name": "Item_sandbag_cosh",
+      "source": "games.png",
+      "source_sha256": "fbcc9c46ac8b3f1a9676ecde37c653fec56c2afd933aa436c4a7f649f6dce7bf",
+      "cell": 0
+    },
+    {
+      "asset_id": "chalked_hatchet",
+      "asset_name": "Item_chalked_hatchet",
+      "source": "games.png",
+      "source_sha256": "fbcc9c46ac8b3f1a9676ecde37c653fec56c2afd933aa436c4a7f649f6dce7bf",
+      "cell": 1
+    },
+    {
+      "asset_id": "skipping_rope_lash",
+      "asset_name": "Item_skipping_rope_lash",
+      "source": "games.png",
+      "source_sha256": "fbcc9c46ac8b3f1a9676ecde37c653fec56c2afd933aa436c4a7f649f6dce7bf",
+      "cell": 2
+    },
+    {
+      "asset_id": "hex_bar_halberd",
+      "asset_name": "Item_hex_bar_halberd",
+      "source": "games.png",
+      "source_sha256": "fbcc9c46ac8b3f1a9676ecde37c653fec56c2afd933aa436c4a7f649f6dce7bf",
+      "cell": 3
+    },
+    {
+      "asset_id": "larch_caber",
+      "asset_name": "Item_larch_caber",
+      "source": "games.png",
+      "source_sha256": "fbcc9c46ac8b3f1a9676ecde37c653fec56c2afd933aa436c4a7f649f6dce7bf",
+      "cell": 4
+    },
+    {
+      "asset_id": "wheelwrights_axle",
+      "asset_name": "Item_wheelwrights_axle",
+      "source": "games.png",
+      "source_sha256": "fbcc9c46ac8b3f1a9676ecde37c653fec56c2afd933aa436c4a7f649f6dce7bf",
+      "cell": 5
+    },
+    {
+      "asset_id": "star_iron_barbell",
+      "asset_name": "Item_star_iron_barbell",
+      "source": "foundry.png",
+      "source_sha256": "d95adb1e6e515e3c1efad66fc1401aea5f0966772519ea42672ea1c73ad2eed2",
+      "cell": 0
+    },
+    {
+      "asset_id": "lodestone_barbell",
+      "asset_name": "Item_lodestone_barbell",
+      "source": "foundry.png",
+      "source_sha256": "d95adb1e6e515e3c1efad66fc1401aea5f0966772519ea42672ea1c73ad2eed2",
+      "cell": 1
+    },
+    {
+      "asset_id": "bumper_plate_buckler",
+      "asset_name": "Item_bumper_plate_buckler",
+      "source": "foundry.png",
+      "source_sha256": "d95adb1e6e515e3c1efad66fc1401aea5f0966772519ea42672ea1c73ad2eed2",
+      "cell": 2
+    },
+    {
+      "asset_id": "iron_plate_targe",
+      "asset_name": "Item_iron_plate_targe",
+      "source": "foundry.png",
+      "source_sha256": "d95adb1e6e515e3c1efad66fc1401aea5f0966772519ea42672ea1c73ad2eed2",
+      "cell": 3
+    },
+    {
+      "asset_id": "basalt_tower_shield",
+      "asset_name": "Item_basalt_tower_shield",
+      "source": "foundry.png",
+      "source_sha256": "d95adb1e6e515e3c1efad66fc1401aea5f0966772519ea42672ea1c73ad2eed2",
+      "cell": 4
+    },
+    {
+      "asset_id": "cracked_iron_plate",
+      "asset_name": "Item_cracked_iron_plate",
+      "source": "foundry.png",
+      "source_sha256": "d95adb1e6e515e3c1efad66fc1401aea5f0966772519ea42672ea1c73ad2eed2",
+      "cell": 5
+    },
+    {
+      "asset_id": "heather_kilt",
+      "asset_name": "Item_heather_kilt",
+      "source": "moor.png",
+      "source_sha256": "69fbdc303c2cb8d0efd0a7822d5192a5f7cdcb691c3ae636f3734c35b4c36d74",
+      "cell": 0
+    },
+    {
+      "asset_id": "belted_plaid",
+      "asset_name": "Item_belted_plaid",
+      "source": "moor.png",
+      "source_sha256": "69fbdc303c2cb8d0efd0a7822d5192a5f7cdcb691c3ae636f3734c35b4c36d74",
+      "cell": 1
+    },
+    {
+      "asset_id": "gilded_laurel",
+      "asset_name": "Item_gilded_laurel",
+      "source": "moor.png",
+      "source_sha256": "69fbdc303c2cb8d0efd0a7822d5192a5f7cdcb691c3ae636f3734c35b4c36d74",
+      "cell": 2
+    },
+    {
+      "asset_id": "bent_collar_clip",
+      "asset_name": "Item_bent_collar_clip",
+      "source": "lost.png",
+      "source_sha256": "cbbe770bbc6982b6286e6b99c8391679ecbbf418e69c918f3cbbbb425fcebd2f",
+      "cell": 0
+    },
+    {
+      "asset_id": "frayed_skipping_rope",
+      "asset_name": "Item_frayed_skipping_rope",
+      "source": "lost.png",
+      "source_sha256": "cbbe770bbc6982b6286e6b99c8391679ecbbf418e69c918f3cbbbb425fcebd2f",
+      "cell": 1
+    },
+    {
+      "asset_id": "sweat_stained_towel",
+      "asset_name": "Item_sweat_stained_towel",
+      "source": "lost.png",
+      "source_sha256": "cbbe770bbc6982b6286e6b99c8391679ecbbf418e69c918f3cbbbb425fcebd2f",
+      "cell": 2
+    },
+    {
+      "asset_id": "odd_glove",
+      "asset_name": "Item_odd_glove",
+      "source": "lost.png",
+      "source_sha256": "cbbe770bbc6982b6286e6b99c8391679ecbbf418e69c918f3cbbbb425fcebd2f",
+      "cell": 3
+    },
+    {
+      "asset_id": "empty_shaker_flask",
+      "asset_name": "Item_empty_shaker_flask",
+      "source": "lost.png",
+      "source_sha256": "cbbe770bbc6982b6286e6b99c8391679ecbbf418e69c918f3cbbbb425fcebd2f",
+      "cell": 4
+    },
+    {
+      "asset_id": "bog_iron_lump",
+      "asset_name": "Item_bog_iron_lump",
+      "source": "lost.png",
+      "source_sha256": "cbbe770bbc6982b6286e6b99c8391679ecbbf418e69c918f3cbbbb425fcebd2f",
+      "cell": 5
+    },
+    {
+      "asset_id": "mug_of_raw_eggs",
+      "asset_name": "Item_mug_of_raw_eggs",
+      "source": "supper.png",
+      "source_sha256": "8db71bd31d66db4fe56eb97f724c176da98ec31cfa7e1066211c40bf3707b794",
+      "cell": 3
+    },
+    {
+      "asset_id": "bowl_of_porridge",
+      "asset_name": "Item_bowl_of_porridge",
+      "source": "supper.png",
+      "source_sha256": "8db71bd31d66db4fe56eb97f724c176da98ec31cfa7e1066211c40bf3707b794",
+      "cell": 4
+    },
+    {
+      "asset_id": "kipper",
+      "asset_name": "Item_kipper",
+      "source": "supper.png",
+      "source_sha256": "8db71bd31d66db4fe56eb97f724c176da98ec31cfa7e1066211c40bf3707b794",
+      "cell": 5
+    },
+    {
+      "asset_id": "roast_hen_and_barley",
+      "asset_name": "Item_roast_hen_and_barley",
+      "source": "tavern.png",
+      "source_sha256": "2400a0666be954f3020459eb54ee11f1ae27ed5e95ca10a70850524c01b2076c",
+      "cell": 0
+    },
+    {
+      "asset_id": "fell_haggis",
+      "asset_name": "Item_fell_haggis",
+      "source": "tavern.png",
+      "source_sha256": "2400a0666be954f3020459eb54ee11f1ae27ed5e95ca10a70850524c01b2076c",
+      "cell": 1
+    },
+    {
+      "asset_id": "oxblood_draught",
+      "asset_name": "Item_oxblood_draught",
+      "source": "tavern.png",
+      "source_sha256": "2400a0666be954f3020459eb54ee11f1ae27ed5e95ca10a70850524c01b2076c",
+      "cell": 2
+    },
+    {
+      "asset_id": "wolf_chewed_boot",
+      "asset_name": "Item_wolf_chewed_boot",
+      "source": "tavern.png",
+      "source_sha256": "2400a0666be954f3020459eb54ee11f1ae27ed5e95ca10a70850524c01b2076c",
+      "cell": 4
+    },
+    {
+      "asset_id": "drowned_hymnal",
+      "asset_name": "Item_drowned_hymnal",
+      "source": "tavern.png",
+      "source_sha256": "2400a0666be954f3020459eb54ee11f1ae27ed5e95ca10a70850524c01b2076c",
+      "cell": 5
+    }
+  ]
+}
