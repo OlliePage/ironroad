@@ -5350,7 +5350,7 @@
       "id": "pl-xp-delay-drill",
       "area": "quality",
       "title": "Rehearse delayed XP comparisons offline",
-      "status": "branch",
+      "status": "done",
       "size": "S",
       "summary": "Use sample players to detect a missing daily XP check, persistent disagreement and recovery, with no live alert or player information.",
       "depends": [
@@ -5359,11 +5359,11 @@
       ],
       "evidence": [
         "docs/operations/2026-12-30-xp-check-drill.md",
+        "teardown 2026-12-30: freed 0.0 GB; worktree removed",
         "tools/scripts/tests/test_xp_check_drill.py",
         "tools/scripts/xp_check_drill.py"
       ],
-      "updated": "2026-12-30",
-      "branch": "Codex/pl-xp-delay-drill"
+      "updated": "2026-12-30"
     },
     {
       "id": "qa-roadmap-pages",
