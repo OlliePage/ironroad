@@ -80,15 +80,34 @@ struct ForgeSynth: Sendable {
             }
         }
         for level in 0...4 {
-            let power = (Double(level) + 0.5) / 4.2, base = 532 * (1.12 - power * 0.16)
-            made[.clang(level)] = make(1.6) { sound in
-                for (ratio, loudness, length) in [(1, 0.30, 1.5), (2.32, 0.22, 1.15), (3.86, 0.17, 0.8), (5.41, 0.12, 0.5),
-                                                  (7.9, 0.07, 0.28), (10.3, 0.04, 0.18)] {
-                    sound.tone(base * ratio, length * (0.6 + power * 0.5), loudness * (0.35 + power * 0.5))
-                }
-                sound.tone(150, 0.28, 0.9 * power, to: 42)
-                sound.hiss(3_800, 0.07, 0.7 * power)
-                sound.hiss(240, 0.16, 0.9 * power)
+            let weight = Double(level) / 4
+            let gain = 0.56 + 0.44 * weight
+            made[.clang(level)] = make(1.45) { sound in
+                // The hammer stops against the hot iron in a few milliseconds.
+                // Vary the grain of the contact without changing the anvil.
+                sound.noise = 9 + UInt32(level)
+                sound.hiss(3_900, to: 1_800, 0.044, 0.94 * gain, attack: 0.0002)
+                sound.hiss(2_100, to: 900, 0.11, 1.95 * gain, attack: 0.0003)
+                sound.tone(756, 0.11, 0.42 * gain)
+                sound.tone(284, 0.16, (0.21 + 0.13 * weight) * gain)
+                sound.tone(164, 0.14, 0.19 * gain, at: 0.001)
+
+                // The main resonances measured in a blacksmith’s hammer blows.
+                // The first note fades into a rougher, higher ring.
+                sound.tone(1_454, 0.68, 0.30 * gain)
+                sound.tone(1_924, 0.31, 0.17 * gain)
+                sound.tone(2_334, 0.15, 0.21 * gain)
+                sound.tone(3_168, 0.65, 0.105 * gain)
+
+                // The higher ring builds 50–75 ms after contact. Stagger it
+                // between blows so it does not sound like a repeated bell.
+                let onset = [0.050, 0.068, 0.056, 0.074, 0.062][level]
+                sound.hiss(3_500, 0.48, 0.23 * gain, attack: 0.005)
+                sound.hiss(4_032, 1.31, 0.029 * gain, attack: onset, damping: 0.038)
+                sound.hiss(5_980, 1.20, 0.020 * gain, attack: onset, damping: 0.067)
+                sound.tone(4_032, 1.35, 0.081 * gain, at: onset)
+                sound.tone(4_000, 1.08, 0.055 * gain, at: 0.018)
+                sound.tone(6_049, 1.28, 0.050 * gain, at: onset + 0.018)
             }
         }
         for step in 0..<14 {
@@ -123,7 +142,8 @@ struct ForgeSynth: Sendable {
     }
 
     /// Noise through one narrow filter, which can slide.
-    mutating func hiss(_ pitch: Double, to end: Double? = nil, _ length: Double, _ loudness: Double, attack: Double = 0.002) {
+    mutating func hiss(_ pitch: Double, to end: Double? = nil, _ length: Double, _ loudness: Double,
+                       attack: Double = 0.002, damping: Double = 1.3) {
         let count = min(samples.count, Int(length * Self.rate)), rise = max(1, attack * Self.rate)
         let fade = pow(0.0001 / loudness, 1 / max(1, Double(count) - rise))
         var low = 0.0, band = 0.0, level = loudness
@@ -132,7 +152,7 @@ struct ForgeSynth: Sendable {
             noise = noise &* 1_664_525 &+ 1_013_904_223
             let input = Double(noise) / 2_147_483_648 - 1, tune = 2 * sin(.pi * min(centre, 7_000) / Self.rate)
             low += tune * band
-            band += tune * (input - low - 1.3 * band)
+            band += tune * (input - low - damping * band)
             let isRising = Double(index) < rise
             samples[index] += Float(band * (isRising ? loudness * Double(index) / rise : level))
             if !isRising { level *= fade }
