@@ -6671,12 +6671,17 @@
       "status": "active",
       "size": "M",
       "summary": "The cyclist grows with the player's lifting skills and wears the gear they put on. Eight pedal positions keep feet on the original pedals.",
-      "session": "Codex/ch-own-body-ride — Draw the first layered traveller for the ride and review it at six levels.",
       "depends": [
         "ch-train-own-body"
       ],
-      "evidence": [],
-      "updated": "2026-12-30"
+      "evidence": [
+        "design/assets/own-body/TrainRideTurn",
+        "design/assets/own-body/book.json",
+        "docs/art/own-body-brief.md"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/ch-own-body-ride",
+      "session": "Codex/ch-own-body-ride — Fit the rider's neck and shoulder together and review full race scenes against a differently equipped ghost."
     },
     {
       "id": "ch-pet-deer",
