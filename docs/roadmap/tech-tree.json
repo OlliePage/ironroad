@@ -5766,16 +5766,20 @@
       "id": "sh-welcome-apple",
       "area": "shell",
       "title": "Join with Apple from the welcome",
-      "status": "active",
+      "status": "branch",
       "size": "S",
-      "summary": "A new player signs in with Apple on iPhone and iPad. A refusal leads to the account page with the reason. Setup codes stay in Developer settings.",
-      "session": "Codex/sh-welcome-apple — Remove the retired setup-code path and verify the invitation checks from the appraisal",
+      "summary": "A new player signs in with Apple on iPhone and iPad. A refusal leads to the account page with the reason. Setup codes stay in Developer settings except for App Review, which takes a test server code through Help signing in.",
       "depends": [
         "sh-first-run-on",
         "pl-open-sign-up"
       ],
-      "evidence": [],
-      "updated": "2026-12-30"
+      "evidence": [
+        "app/tests/iOS/PadPlacesTests.swift",
+        "app/tests/iOSUITests/IronroadJourneyTests.swift",
+        "docs/operations/a-friend-comes-in.md"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/sh-welcome-apple"
     },
     {
       "id": "sh-watch-workout-dashboard",
@@ -9033,6 +9037,21 @@
         "teardown 2026-10-02: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
       "updated": "2026-10-02"
+    },
+    {
+      "id": "sh-appraisal-screens",
+      "releaseExemption": "A design review with practice data in debug builds only. No release depends on it.",
+      "area": "shell",
+      "title": "See the training appraisal in the app",
+      "status": "active",
+      "size": "M",
+      "summary": "Review example rest, workout receipt and return screens on iPhone, iPad and Watch in the app with practice data.",
+      "session": "Codex/sh-appraisal-screens — Build native review screens from the 30 December appraisal",
+      "depends": [
+        "sh-train-log-iphone"
+      ],
+      "evidence": [],
+      "updated": "2026-12-30"
     },
     {
       "id": "sh-atrophy-plan",
@@ -13482,6 +13501,22 @@
         "teardown 2026-10-14: freed 5.2 GB; worktree kept (no worktree at that path)"
       ],
       "updated": "2026-12-27"
+    },
+    {
+      "id": "qa-journeys-after-69",
+      "area": "quality",
+      "title": "The full check passes again after version 69",
+      "status": "branch",
+      "size": "S",
+      "summary": "Three tests of the full run held old words, a hidden name or a row still sliding in; the app was right.",
+      "depends": [
+        "qa-journeys-iphone"
+      ],
+      "evidence": [
+        "app/tests/iOSUITests/IronroadJourneyTests.swift"
+      ],
+      "updated": "2026-12-30",
+      "branch": "claude/journeys-after-69"
     },
     {
       "id": "qa-journeys-ipad-watch",
