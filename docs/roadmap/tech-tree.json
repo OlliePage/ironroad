@@ -12189,6 +12189,7 @@
         "sh-rook-match"
       ],
       "evidence": [
+        "app/sources/iOS/PhoneKineticsForgeView.swift",
         "docs/superpowers/plans/2026-12-30-rook-finish.md",
         "game/tests/IronroadCoreTests/RookVoiceTests.swift"
       ],
