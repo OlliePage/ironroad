@@ -12917,15 +12917,17 @@
       "releaseExemption": "Visual refinement to the wardrobe. Independent of the current release.",
       "area": "character",
       "title": "Full capes and natural light",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Carry the hem past the hip and light exposed limbs from one direction.",
-      "session": "Codex/ch-rest-study — Refine shading and the movement of full-length capes",
       "depends": [
         "ch-cloth-motion"
       ],
-      "evidence": [],
-      "updated": "2026-12-30"
+      "evidence": [
+        "docs/art/wardrobe.md"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/ch-rest-study"
     },
     {
       "id": "ch-cloth-motion",
