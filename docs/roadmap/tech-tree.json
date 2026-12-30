@@ -10708,6 +10708,21 @@
       "updated": "2026-10-14"
     },
     {
+      "id": "sh-phone-edge-to-edge",
+      "area": "shell",
+      "title": "Carry the iPhone frame to the edges of the screen",
+      "status": "active",
+      "size": "S",
+      "summary": "Let the stone bars fill the screen around the system controls, with full-width pages and search in the same shell.",
+      "releaseExemption": "An improvement to the existing iPhone layout. The game can launch without it.",
+      "session": "Codex/sh-phone-edge-to-edge — Extend the phone frame and keep controls clear of the camera and home indicator",
+      "depends": [
+        "sh-shell-floating-bar"
+      ],
+      "evidence": [],
+      "updated": "2026-12-30"
+    },
+    {
       "id": "sh-lift-row-tap",
       "area": "shell",
       "title": "Whole lift row opens the lift",
@@ -12148,15 +12163,18 @@
       "id": "sh-rook-evidence",
       "area": "shell",
       "title": "Find the two recorded rows behind a Rook challenge",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Resolve the player’s recorded machine row and the earlier effort, including duplicate Health records, before checking any surprise race reward. No inventory changes.",
-      "session": "Codex/sh-rook-evidence — Check ownership, source and canonical row identity before evaluating Rook",
       "depends": [
         "sh-rook-boat"
       ],
-      "evidence": [],
-      "updated": "2026-12-30"
+      "evidence": [
+        "game/sources/IronroadPersistence/SQLiteRowRivalEvidence.swift",
+        "game/tests/IronroadPersistenceTests/SQLiteRowRivalEvidenceTests.swift"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/sh-rook-evidence"
     },
     {
       "id": "sh-rook-finish",
@@ -12213,16 +12231,21 @@
       "id": "sh-rook-profile",
       "area": "shell",
       "title": "Choose a private training rival",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Save a rival name, challenge and weekly limit for one player across devices. Match the limit to recent training days.",
-      "session": "Codex/sh-rook-profile — Build the player’s rival profile and check training frequency",
       "depends": [
         "sh-rook-work-in",
         "sh-rook-boat"
       ],
-      "evidence": [],
-      "updated": "2026-12-30"
+      "evidence": [
+        "game/sources/IronroadCore/Train/RivalProfile.swift",
+        "game/sources/IronroadPersistence/SQLiteRivalProfileStore.swift",
+        "game/sources/IronroadServer/RivalRoutes.swift",
+        "game/tests/IronroadPersistenceTests/RivalProfileTests.swift"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/sh-rook-profile"
     },
     {
       "id": "sh-rook-river",
@@ -12259,12 +12282,13 @@
       ],
       "evidence": [
         "app/sources/Shared/Train/JourneyScene.swift",
+        "app/sources/iOS/Pad/PadTrainRow.swift",
         "app/sources/iOS/Train/TrainRunFinish.swift",
         "app/sources/watchOS/Train/WatchRunRoadPage.swift"
       ],
       "updated": "2026-12-30",
       "branch": "Codex/sh-rook-road",
-      "session": "Codex/sh-rook-road — Road pointers, wide title and swim alignment in the draft await a fresh native pass"
+      "session": "Codex/sh-rook-road — Space the three bikes on a phone and review real previous efforts beside the map"
     },
     {
       "id": "sh-rook-stakes",
@@ -18137,7 +18161,7 @@
       "id": "sh-train-routine-search",
       "area": "shell",
       "title": "Give routines and past sessions room to browse",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Give more space to the routine list in Train and open search full screen, with a way back to the same choices.",
       "releaseExemption": "An improvement to the existing routine chooser. The game can launch without it.",
@@ -18145,10 +18169,10 @@
         "sh-one-routine-screen"
       ],
       "evidence": [
-        "app/tests/iOSUITests/IronroadTrainRoutineTests.swift"
+        "app/tests/iOSUITests/IronroadTrainRoutineTests.swift",
+        "teardown 2026-12-30: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
-      "updated": "2026-12-30",
-      "branch": "Codex/sh-train-routine-search"
+      "updated": "2026-12-30"
     },
     {
       "id": "sh-train-treadmill",
