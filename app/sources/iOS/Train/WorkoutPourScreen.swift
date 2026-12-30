@@ -642,7 +642,7 @@ private struct RookMatchReceipt: View {
                     } else {
                         // Use the full painting when there is room. The five-set
                         // encore and a funded receipt need more space below it.
-                        let reserve: CGFloat = result.transfer != nil ? 450 : line?.benchKilograms != nil ? 430 : 365
+                        let reserve: CGFloat = result.transfer != nil ? 420 : line?.benchKilograms != nil ? 430 : 365
                         let height = min(proxy.size.width * 291 / 402, max(155, proxy.size.height - reserve))
                         conversation(height: isPad ? min(300, proxy.size.width * 0.54) : height)
                         score
@@ -691,7 +691,7 @@ private struct RookMatchReceipt: View {
     }
 
     private var score: some View {
-        VStack(spacing: isPad ? 22 : 16) {
+        VStack(spacing: isPad ? 22 : result.transfer != nil ? 11 : 16) {
             Text(verdict)
                 .font(IronroadStyle.gameFont(size: isPad ? 36 : 28))
                 .foregroundStyle(difference > 0 ? IronroadStyle.figure : IronroadStyle.cream)

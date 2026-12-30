@@ -20,7 +20,7 @@ struct RookWagerCard: View {
     }
 
     private var rule: String {
-        sets == 1 ? "Most XP on the planned set wins." : "Most XP over the \(sets) planned sets wins."
+        sets == 1 ? "Most XP on the planned set wins." : "Most XP over all \(sets) sets wins."
     }
 
     var body: some View {
@@ -34,8 +34,15 @@ struct RookWagerCard: View {
     /// Leave the decision in reach while a long plan or a speech scrolls.
     private func phone(_ page: LiveWorkoutPresentation) -> some View {
         VStack(spacing: 0) {
-            header(page.workout.title)
             if let line {
+                HStack {
+                    IronroadStyle.wordsText(page.workout.title, size: 27)
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                    Spacer(minLength: 8)
+                    Text(WorkoutLogCopy.sets(sets)).foregroundStyle(IronroadStyle.muted).fixedSize()
+                }
+                .frame(minHeight: 48)
+                .padding(.horizontal, 20)
                 ScrollView {
                     VStack(spacing: 20) {
                         RookConversation(line: line)
@@ -44,6 +51,7 @@ struct RookWagerCard: View {
                 }
                 .scrollBounceBehavior(.basedOnSize)
             } else {
+                header(page.workout.title)
                 quietOffer(page)
             }
             decision
@@ -163,7 +171,7 @@ struct RookWagerCard: View {
     private var odds: some View {
         VStack(spacing: 4) {
             Text(favourite).font(IronroadStyle.gameFont(size: 21))
-            IronroadStyle.wordsText("Your win chance is about \(chance)%, excluding draws.", size: 18)
+            IronroadStyle.wordsText("About \(chance)% to win, excluding draws.", size: 20)
                 .foregroundStyle(IronroadStyle.muted)
         }
         .multilineTextAlignment(.center)
@@ -207,7 +215,7 @@ struct RookWagerCard: View {
                     Text("\(RowRivalInstant.name) wants a wager")
                         .font(IronroadStyle.gameFont(size: 25))
                         .foregroundStyle(Color(hex: 0xF1CBFA))
-                    Text(rule).font(IronroadStyle.gameFont(size: 19))
+                    Text(rule).font(IronroadStyle.gameFont(size: 20))
                 }
                 Spacer(minLength: 0)
             }
@@ -220,7 +228,7 @@ struct RookWagerCard: View {
             }
         }
         .padding(.horizontal, 14)
-        .padding(.vertical, 18)
+        .padding(.vertical, 24)
         .background(Color(hex: 0x271B21), in: shape)
         .overlay(shape.strokeBorder(Color(hex: 0xA77866), lineWidth: 1.5))
     }
