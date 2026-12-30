@@ -2294,6 +2294,22 @@
       "pauseReason": "Sixteen models for the Lowlands road are in the app (batch 5). Next: bedroll, anvil, stall and chest, both spruces a second time, and the places that python3 tools/content/inventory.py lists without a picture."
     },
     {
+      "id": "ch-all-fits",
+      "releaseExemption": "Additional training art requested by Ollie on 30 December 2026. The current release can ship independently.",
+      "area": "character",
+      "title": "All 66 items fitted for training",
+      "status": "active",
+      "size": "L",
+      "summary": "Give every wearable a fitted drawing for every training and rest pose.",
+      "session": "Codex/ch-rest-study — Complete the 66-item wardrobe",
+      "depends": [
+        "ch-outfit-workshop",
+        "ch-own-body-ride"
+      ],
+      "evidence": [],
+      "updated": "2026-12-30"
+    },
+    {
       "id": "ch-contract",
       "area": "character",
       "title": "Character contract v1.0.0 (§13.22)",
@@ -2423,6 +2439,7 @@
     },
     {
       "id": "ch-rest-study",
+      "releaseExemption": "Local preview tool, outside the released app.",
       "area": "character",
       "title": "Rest artwork preview at every width",
       "status": "active",
