@@ -2702,7 +2702,8 @@
         "ch-own-body-ride",
         "ch-outfit-workshop",
         "ch-item-style",
-        "ch-rest-iron"
+        "ch-rest-iron",
+        "ch-wardrobe-cache"
       ],
       "evidence": [
         "docs/art/critique-rubric.md"
@@ -2864,6 +2865,20 @@
         "https://github.com/OlliePage/ironroad/pull/48"
       ],
       "updated": "2026-12-27"
+    },
+    {
+      "id": "ch-wardrobe-cache",
+      "area": "character",
+      "title": "Keep just the artwork needed for the current outfit",
+      "status": "active",
+      "size": "M",
+      "summary": "Verify and store the wearable drawings a player needs on this device, with a bounded offline cache.",
+      "session": "Codex/ch-wardrobe-cache — Prepare a tested Swift cache for complete outfits on the device",
+      "depends": [
+        "ch-own-body-ride"
+      ],
+      "evidence": [],
+      "updated": "2026-12-30"
     },
     {
       "id": "ch-visual-standard",
