@@ -621,7 +621,7 @@ private struct RookMatchReceipt: View {
                                 .font(IronroadStyle.gameFont(size: 26))
                                 .foregroundStyle(IronroadStyle.cream)
                             Spacer(minLength: 8)
-                            Text(title)
+                            Text(line.daysSincePayback.map { $0 == 1 ? "One day later" : "\($0) days later" } ?? title)
                                 .font(IronroadStyle.gameFont(size: 20))
                                 .foregroundStyle(IronroadStyle.muted)
                         }

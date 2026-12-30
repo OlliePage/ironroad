@@ -77,9 +77,9 @@ struct RookConversation: View {
     }
 
     private func dialogue(beside: Bool) -> some View {
-        VStack(alignment: .leading, spacing: compact ? 5 : 12) {
-            IronroadStyle.wordsText(line.headline, size: compact ? 22 : 27)
-            IronroadStyle.wordsText(line.detail, size: compact ? 20 : 23)
+        VStack(alignment: .leading, spacing: compact ? 5 : 14) {
+            IronroadStyle.wordsText(line.headline, size: compact ? 22 : 28)
+            IronroadStyle.wordsText(line.detail, size: compact ? 20 : 24)
         }
         .foregroundStyle(IronroadStyle.cream)
         .multilineTextAlignment(.leading)
@@ -87,7 +87,7 @@ struct RookConversation: View {
         .padding(.horizontal, compact ? 12 : 20)
         .padding(.top, beside ? 42 : compact ? 20 : 30)
         .padding(.bottom, compact ? 8 : 22)
-        .frame(maxWidth: .infinity, minHeight: beside ? pictureHeight : nil, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: beside ? pictureHeight : (compact ? nil : 168), alignment: .leading)
         .background(LinearGradient(colors: [Color(hex: 0x30202A), Color(hex: 0x21181C)],
                                    startPoint: .top, endPoint: .bottom))
         .overlay(alignment: .top) { Color(hex: 0xA78258).frame(height: 1.5) }

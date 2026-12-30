@@ -145,9 +145,23 @@ for the player.
   for Ironroad in the Settings app, stops it.
 - **With both,** the iPhone can be found at any time and the iPad looks during its workouts. Somebody near with a Bluetooth
   scanner can tell that such an iPhone is there. The number it gives out is the same for every player and names nobody.
-- **Kept:** no reading. It is held in memory and shown for ten seconds, and it is in no file, log or trial record. The seconds in
+- **Kept:** no reading, but for those of a gym bike, or of a run or a walk indoors, on the iPhone:
+  [heart rate kept to race by](#heart-rate-kept-to-race-by). Any other is held in memory and shown for ten seconds, and it is in no file, log or trial record. The seconds in
   each of five heart zones stay in the run's file on the device it was begun on, until the run is sent or discarded.
 - **Who else:** nobody. Apple carries the key in iCloud Keychain, which it says it cannot read.
+
+### Heart rate kept to race by
+
+Added 29 December 2026, with Ollie's yes to every reading (`docs/superpowers/plans/2026-12-29-train-race-by-heart-rate.md`). Read in the source.
+
+- **What:** each reading that a Watch or a strap gave the iPhone during a workout begun on it, on a gym bike or a run or walk indoors, with the
+  second it was measured (`LiveRun.swift`, `HeartTraceFiles.swift`). Beside them: what the workout was, when, how long, its pauses, the average, and the
+  id of its result. A heart rate that a machine sends is not kept.
+- **Leaves the phone:** no. It is in no request, no trial record, and no backup (`BackupListTests`), and the iPad and the Watch keep none.
+- **Kept:** the newest 100 for each player. One under five minutes, or heard for less than 80 per cent of it, goes at Save.
+- **Erased:** by Discard; by Delete in that iPhone's Log (`WorkoutDeletionStore.swift`); at the next START, if it was never saved; with the account, and
+  when another player signs in (`PlayerTraces.swift`). **Not** by a deletion on another device: that is still to be built.
+- **Who else:** nobody.
 
 ### 1. Recorded workouts
 

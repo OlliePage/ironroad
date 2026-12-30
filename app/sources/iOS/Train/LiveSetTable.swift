@@ -110,6 +110,7 @@ struct LiveSetTable: View {
                     if sizes.rookColumn > 0 {
                         VStack(spacing: 8) {
                             PadRookSet(lift: lift, size: sizes.headText, number: row.mark, current: current,
+                                       status: page.workout.rest == nil ? "Next" : "Resting",
                                        xp: store.rookScore?.rookByRow[row.id.row])
                                 .frame(width: sizes.rookColumn, height: sizes.row)
                             if current, let score = store.rookScore {
@@ -501,7 +502,7 @@ struct CurrentSetPanel: View {
                     Spacer(minLength: 0)
                     if let advice {
                         RestAdvice(words: advice).padding(.trailing, sizes.panelPadding.trailing)
-                    } else if sizes.rookColumn == 0, !isPutRight, let lift = page.workout.rookLift(row.id) {
+                    } else if !isPutRight, let lift = page.workout.rookLift(row.id) {
                         if let score = store.rookScore {
                             if let reps = score.leadAt {
                                 let target = WorkoutLogCopy.repsForLead(reps)
@@ -512,7 +513,7 @@ struct CurrentSetPanel: View {
                                     .multilineTextAlignment(.trailing)
                                     .padding(.trailing, sizes.panelPadding.trailing)
                                     .accessibilityIdentifier("train.rook.target")
-                            } else if lift.reps > store.strip.count {
+                            } else if sizes.rookColumn == 0, lift.reps > store.strip.count {
                                 // A count beyond the picker cannot carry the portrait.
                                 RookPill(lift: lift, size: sizes.headText, showLoad: true)
                                     .frame(maxWidth: sizes.headText * 4.5)

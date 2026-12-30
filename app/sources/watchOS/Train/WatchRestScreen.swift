@@ -89,7 +89,7 @@ struct WatchRestScreen: View {
                     let now = train.time(moment.date)
                     // The score belongs to the set just completed. Keep the next
                     // set on screen after the opening update, even after a resume.
-                    let showMargin = now < rest.startedAt.addingTimeInterval(12) && now < rest.endsAt
+                    let showMargin = now < rest.startedAt.addingTimeInterval(12) && now < rest.endsAt.addingTimeInterval(-12)
                     ZStack(alignment: .topLeading) {
                         benchClock(now, scale)
                         comparison(lift, score: showMargin ? train.store.rookScore : nil, scale)
@@ -148,7 +148,7 @@ struct WatchRestScreen: View {
 
     /// Keep the margin inside the same capsule, leaving the bench in view.
     private func comparison(_ lift: RookLift, score: RookScore?, _ scale: WatchBoardScale) -> some View {
-        let height: CGFloat = score == nil ? 40 : 48
+        let height: CGFloat = 40
         return HStack(spacing: scale(6)) {
             RookPortrait(size: scale(32))
             Text(RowRivalInstant.name)
@@ -156,16 +156,16 @@ struct WatchRestScreen: View {
                 .foregroundStyle(Color(hex: 0xEEC1FA))
                 .frame(width: scale(40), alignment: .leading)
             Color(hex: 0x926880).opacity(0.75).frame(width: scale(1), height: scale(22))
-            VStack(spacing: 0) {
-                Text(WorkoutLogCopy.rookSet(lift))
-                    .font(IronroadStyle.gameFont(size: scale(20)))
-                    .foregroundStyle(WatchTrainColour.figure)
+            Group {
                 if let score {
-                    IronroadStyle.numberText(WorkoutLogCopy.rookMargin(score, compact: true), size: scale(15))
-                        .font(IronroadStyle.gameFont(size: scale(15)))
-                        .foregroundStyle(WatchTrainColour.cream)
+                    IronroadStyle.numberText(WorkoutLogCopy.rookRestMargin(score), size: scale(18))
+                        .font(IronroadStyle.gameFont(size: scale(18)))
+                } else {
+                    Text(WorkoutLogCopy.rookSet(lift))
+                        .font(IronroadStyle.gameFont(size: scale(20)))
                 }
             }
+            .foregroundStyle(WatchTrainColour.figure)
             .lineLimit(1).minimumScaleFactor(0.72)
             .frame(maxWidth: .infinity)
         }

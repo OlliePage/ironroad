@@ -75,6 +75,10 @@ public struct RookLine: Codable, Equatable, Sendable {
         case tune, notebook, ink, duet, spared, hummed, applause, payback, encore, tie, narrow, beaten, won
     }
     fileprivate let beat: Beat
+
+    /// The gap belongs to this exchange, even after its first visit leaves the archive.
+    public fileprivate(set) var daysSincePayback: Int?
+    public var isStoryResult: Bool { beat == .payback || beat == .encore }
 }
 
 /// One small value per player. A session's independent UUID bytes choose
@@ -170,7 +174,8 @@ public struct RookVoice: Codable, Equatable, Sendable {
         if visit.finished {
             guard let line = visit.result, visit.reply != nil else { return visit.result }
             return RookLine(workoutID: id, scene: line.scene, headline: line.headline, detail: line.detail,
-                            replies: [], benchKilograms: line.benchKilograms, beat: line.beat)
+                            replies: [], benchKilograms: line.benchKilograms, beat: line.beat,
+                            daysSincePayback: line.daysSincePayback)
         }
         visit.finished = true
         func line(_ beat: RookLine.Beat, _ scene: RookLine.Scene, _ headline: String, _ detail: String,
@@ -197,6 +202,7 @@ public struct RookVoice: Codable, Equatable, Sendable {
             visit.result = line(.encore, .encore, first + "\nAll twenty-five at \(Self.kg(kg)).",
                                 "I was going to tell you first.\nBut the pub was on the way.",
                                 replies: [.wellPlayed, .sing], kg: kg)
+            visit.result?.daysSincePayback = Int(exactly: (story.started.timeIntervalSince(prior.started) / 86_400).rounded(.down))
         } else if story.draw < 180 {
             if score.you == score.rook, !recent(.tie) {
                 visit.result = line(.tie, .offer, "Exactly level.", "I’ve checked the sums twice. Your turn.")

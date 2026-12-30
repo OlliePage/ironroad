@@ -55,6 +55,9 @@ extension WorkoutRecordingKind {
     /// Whether an iPhone taken along can tell how far by the player's steps, where it has no satellites: on a treadmill.
     public var countsSteps: Bool { isIndoor && [.running, .walking].contains(activity) }
 
+    /// Whether every heart-rate reading of it is kept on the iPhone (`HeartTraceFiles`): where a machine may say nothing of how far it was.
+    public var keepsHeart: Bool { isIndoor && [.cycling, .running, .walking].contains(activity) }
+
     /// The sort of machine it is done on, which can be joined to say how far (`MachineSession`). Nil for any other.
     public var machine: MachineKind? {
         switch (activity, isIndoor) {

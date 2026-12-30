@@ -39,12 +39,15 @@ final class WorkoutDeletionStore: ObservableObject {
     @Published private(set) var hidden: HiddenWorkoutsPayload?
 
     private let clientProvider: ClientProvider
+    /// Its heart rate is on this iPhone alone, and goes with it.
+    private let forgetHeart: @MainActor (_ id: String) -> Void
     /// Counts every question and change of account, so an answer that has been
     /// overtaken is dropped.
     private var generation = 0
     private var configurationObservation: AnyCancellable?
 
-    init(settings: ConnectionSettings, clientProvider: ClientProvider? = nil) {
+    init(settings: ConnectionSettings, clientProvider: ClientProvider? = nil, hearts: HeartTraceFiles = HeartTraceFiles()) {
+        forgetHeart = { [weak settings] in if let settings { hearts.remove(activityID: $0, scope: settings.accountScope) } }
         self.clientProvider = clientProvider ?? {
             guard let connection = settings.configuration else { return nil }
             return SkillsAPIClient(baseURL: connection.url, readKey: connection.key, appWriteKey: settings.writeConfiguration?.key)
@@ -88,9 +91,9 @@ final class WorkoutDeletionStore: ObservableObject {
             case .hidden: _ = try await client.deleteHiddenWorkouts(stamp: asked.stamp)
             }
             guard owner == generation else { return }
-            stage = .done
+            isGone(subject)
         } catch PlayerDataRefusal.nothingThere {
-            if owner == generation { stage = .done }
+            if owner == generation { isGone(subject) }
         } catch PlayerDataRefusal.changedSinceAsked {
             guard owner == generation else { return }
             stage = .closed
@@ -100,6 +103,11 @@ final class WorkoutDeletionStore: ObservableObject {
             stage = .closed
             problem = DataDeletionStore.mayHaveGone(error) ? DataDeletionCopy.noAnswer : DataDeletionStore.words(for: error)
         }
+    }
+
+    private func isGone(_ subject: Subject) {
+        if case .one(let id) = subject { forgetHeart(id) }
+        stage = .done
     }
 
     private func ask(_ subject: Subject, because reason: String?) async {
@@ -115,7 +123,7 @@ final class WorkoutDeletionStore: ObservableObject {
             if case .hidden(let counted) = answer { hidden = counted }
             stage = .question(answer)
         } catch PlayerDataRefusal.nothingThere {
-            if owner == generation { stage = .done }
+            if owner == generation { isGone(subject) }
         } catch {
             guard owner == generation else { return }
             stage = .closed
