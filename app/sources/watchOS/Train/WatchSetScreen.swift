@@ -248,7 +248,7 @@ struct WatchDrum: View {
     let isLit: Bool
     let scale: WatchBoardScale
     var aligned = false
-    /// The figure that would be a record, which has the rosette beside it wherever it stands.
+    /// The record marker returns when there is no rival on this drum.
     var record: Double?
     var rook: Double? = nil
     let words: (_ value: Double, _ isChosen: Bool) -> String
@@ -259,12 +259,10 @@ struct WatchDrum: View {
             side(drum.above, faint: aligned ? 1 : 0.6).frame(height: scale(aligned ? 29 : 27))
             if !aligned { WatchTrainColour.line.frame(height: 1) }
             HStack(spacing: scale(3)) {
-                // On a shared count the rosette and portrait flank the number.
-                if drum.value == record, drum.value == rook { WatchRosette(side: scale(14)) }
                 IronroadStyle.numberText(words(drum.value, true), size: scale(aligned ? 28 : 33))
                     .foregroundStyle(isLit && !aligned ? WatchTrainColour.figure : WatchTrainColour.cream)
                     .lineLimit(1).minimumScaleFactor(0.55)
-                if drum.value == record, drum.value != rook { WatchRosette(side: scale(21)) }
+                if rook == nil, drum.value == record { WatchRosette(side: scale(21)) }
                 if drum.value == rook { RookPortrait(size: scale(23)) }
             }
             .padding(.horizontal, scale(4))
@@ -291,10 +289,9 @@ struct WatchDrum: View {
 
     private func side(_ value: Double?, faint: Double = 1) -> some View {
         HStack(spacing: scale(4)) {
-            if let value, value == record, value == rook { WatchRosette(side: scale(14)) }
             IronroadStyle.numberText(value.map { words($0, false) } ?? "", size: scale(18))
                 .foregroundStyle(WatchTrainColour.quiet).opacity(faint).lineLimit(1).minimumScaleFactor(0.6)
-            if let value, value == record, value != rook { WatchRosette(side: scale(16)) }
+            if rook == nil, let value, value == record { WatchRosette(side: scale(16)) }
             if let value, value == rook { RookPortrait(size: scale(19)) }
         }
     }

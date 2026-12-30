@@ -107,24 +107,22 @@ struct RepStrip: View {
             } action: { _, now in cut = now }
         }
 
-        /// Two markers may share a count, but never overlap the next tile.
+        /// One target above the picker. Record awards still appear on the logged set.
+        @ViewBuilder
         private func marks(_ count: Int) -> some View {
-            let both = count == rook && count == record
-            let size = both ? min(sizes.rosette.strip, (sizes.cell.width - 4) / 2) : sizes.rosette.strip
-            let portrait = both ? size : min(sizes.stripTop * 2, size + 2)
-            return HStack(spacing: 2) {
-                if count == rook {
-                    RookPortrait(size: portrait)
-                        .background(Circle().fill(Color(hex: 0x2D1F2B)).padding(-1))
-                        .accessibilityIdentifier("train.rep.\(count).rook")
-                }
-                if count == record {
-                    RecordRosette(size: size)
-                        .accessibilityIdentifier("train.rep.\(count * step).rosette")
-                }
+            if count == rook {
+                let size = min(sizes.stripTop * 2, sizes.rosette.strip + 2)
+                RookPortrait(size: size)
+                    .background(Circle().fill(Color(hex: 0x2D1F2B)).padding(-1))
+                    .accessibilityIdentifier("train.rep.\(count).rook")
+                    .offset(y: -size / 2)
+                    .allowsHitTesting(false)
+            } else if rook == nil, count == record {
+                RecordRosette(size: sizes.rosette.strip)
+                    .accessibilityIdentifier("train.rep.\(count * step).rosette")
+                    .offset(y: -sizes.rosette.over)
+                    .allowsHitTesting(false)
             }
-            .offset(y: count == rook ? -portrait / 2 : -sizes.rosette.over)
-            .allowsHitTesting(false)
         }
 
         private func cell(_ count: Int) -> some View {
