@@ -99,6 +99,7 @@ struct TrainRunRace: View {
     var body: some View {
         RunTimeline(read: read) { reading in
             let page = RunNumbers(reading)
+            let expandsRiver = !isPad && !showsMap && reading.rowOpponent != nil && !reading.body.chartIsPace
             VStack(spacing: 0) {
                 if let desk, showsMap {
                     TrainRunMap(run: reading.body, desk: desk)
@@ -109,7 +110,8 @@ struct TrainRunRace: View {
                         }
                 } else if let race = reading.body.race {
                     RiverRaceView(race: race, reading: reading)
-                        .frame(height: isPad ? 460 : 318)
+                        .frame(minHeight: expandsRiver ? 260 : nil, maxHeight: expandsRiver ? 430 : nil)
+                        .frame(height: expandsRiver ? nil : (isPad ? 460 : 318))
                         .overlay(alignment: .topTrailing) {
                             // Size the arrival against the actual switch, which can have two or three buttons.
                             HStack(alignment: .top, spacing: 8) {
@@ -137,7 +139,7 @@ struct TrainRunRace: View {
                     }
                 }
                 .padding(.horizontal, isPad ? 28 : 22)
-                Spacer(minLength: 0)
+                Spacer(minLength: expandsRiver ? 18 : 0)
             }
             // Never taller than its room. It is measured before it goes under the status bar, and
             // held it is taller than that, which pushed RESUME below where Pause had been.
@@ -157,7 +159,10 @@ struct TrainRunRace: View {
     @ViewBuilder
     private func measured(_ reading: RunReading, _ page: RunNumbers) -> some View {
         let body = reading.body, isLow = showsMap && !isRaised(reading)
+        // The ghost already shows the live gap. Keep the pace graph for a solo effort.
+        let ghostOnPhone = !isPad && !showsMap && !body.clock.isPaused && !body.chartIsPace
         if let strip = body.strip(at: reading.now) { TrainRunStrip(strip: strip).padding(.top, 8) }
+        if ghostOnPhone { Spacer(minLength: 0) }
         HStack(alignment: .bottom, spacing: 8) {
             RunLead(page: page)
             Spacer(minLength: 0)
@@ -165,6 +170,7 @@ struct TrainRunRace: View {
         }
         .frame(height: 78)
         .padding(.top, isLow ? 14 : 18)
+        if ghostOnPhone { Spacer(minLength: 0) }
         RaceFigures(page: page).padding(.top, isLow ? 16 : 18)
         if body.clock.isPaused {
             TrainGhostControls(ghost: body.race?.race.ghost, kit: .kit(for: body.activity), offers: offers, step: race.step,
@@ -180,7 +186,7 @@ struct TrainRunRace: View {
         } else {
             let skills = showsMap || reading.rowOpponent != nil ? [] : page.skills
             if !skills.isEmpty { RunSkillRows(rows: skills, scale: isPad ? 1.6 : 1).padding(.top, isPad ? 24 : 8) }
-            if let points = body.raceChart(at: reading.now) { chart(points, reading, isLow: !skills.isEmpty && !isPad) }
+            if !ghostOnPhone, let points = body.raceChart(at: reading.now) { chart(points, reading, isLow: !skills.isEmpty && !isPad) }
         }
     }
 
@@ -188,10 +194,9 @@ struct TrainRunRace: View {
     @ViewBuilder
     private func chart(_ points: [GapPoint], _ reading: RunReading, isLow: Bool) -> some View {
         let body = reading.body
-        let instant = body.race?.instant(atRaceSeconds: body.clock.raceSeconds(at: reading.now))
         TrainGapChart(points: points, caption: showsMap || isLow ? nil : RaceWords.caption(ghost: body.race?.race.ghost, average: Self.average(reading), unit: JourneyKit.kit(for: body.activity).pace),
                       reaches: body.reached(at: reading.now) ?? 1, medals: body.medalLines(at: reading.now),
-                      isPace: body.chartIsPace, isLow: isLow, personalGap: instant?.rival == nil ? nil : instant?.gap)
+                      isPace: body.chartIsPace, isLow: isLow)
             .frame(maxHeight: showsMap ? 104 : nil)
             .padding(.top, isLow ? 6 : showsMap ? 14 : 26)
     }
@@ -329,7 +334,7 @@ struct RiverRaceView: View {
                         if wide { RiverArrival(wide: true).padding(.leading, 28).padding(.top, 45) }
                     } else {
                         if let name = moment.name {
-                            chip(name + "  " + RaceWords.gap(moment.gap), wide ? 23 : 17, JourneyScene.ghostName)
+                            chip(name + "  " + gap(moment.gap), wide ? 23 : 17, JourneyScene.ghostName)
                                 .frame(width: width * 0.42).position(x: width * (wide ? 0.19 : 0.23), y: top + 10)
                         }
                         chip("Rook  " + gap(opponent.gap), wide ? 28 : 21,

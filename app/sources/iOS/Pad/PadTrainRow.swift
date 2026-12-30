@@ -118,7 +118,7 @@ struct PadTrainRow: View {
                           caption: RaceWords.caption(ghost: run.race?.race.ghost, average: TrainRunRace.average(reading),
                                                      unit: JourneyKit.kit(for: run.activity).pace),
                           reaches: run.reached(at: reading.now) ?? 1, medals: run.medalLines(at: reading.now),
-                          isPace: run.chartIsPace, text: 20, personalGap: reading.rowOpponent == nil ? nil : reading.rowMoment?.gap)
+                          isPace: run.chartIsPace, text: 20)
         }
     }
 
