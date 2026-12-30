@@ -12913,6 +12913,21 @@
       "updated": "2026-12-29"
     },
     {
+      "id": "ch-cloak-fall",
+      "releaseExemption": "Visual refinement to the wardrobe. Independent of the current release.",
+      "area": "character",
+      "title": "Full capes and natural light",
+      "status": "active",
+      "size": "M",
+      "summary": "Carry the hem past the hip and light exposed limbs from one direction.",
+      "session": "Codex/ch-rest-study — Refine shading and the movement of full-length capes",
+      "depends": [
+        "ch-cloth-motion"
+      ],
+      "evidence": [],
+      "updated": "2026-12-30"
+    },
+    {
       "id": "ch-cloth-motion",
       "releaseExemption": "Follow-up to wardrobe coverage. Independent of the current release.",
       "area": "character",
