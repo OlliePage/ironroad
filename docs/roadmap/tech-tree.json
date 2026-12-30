@@ -12060,7 +12060,7 @@
       "id": "sh-rook-boat",
       "area": "shell",
       "title": "Rook joins a machine row in a black boat",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Use the existing rowing stroke with a black boat. Show the same encounter, pass and result across phone, tablet and Watch.",
       "depends": [
@@ -12068,14 +12068,12 @@
       ],
       "evidence": [
         "app/sources/Shared/Train/JourneyScene.swift",
-        "app/tests/iOS/LiveRunTests.swift",
         "app/tests/iOS/MachineSessionTests.swift",
         "app/tests/watchOS/WatchBesideSessionTests.swift",
         "docs/operations/2026-12-30-rook-rollout.md"
       ],
       "updated": "2026-12-30",
-      "branch": "Codex/sh-rook-boat",
-      "session": "Codex/sh-rook-boat — Verify the black boat and race result alongside the lifting pilot"
+      "branch": "Codex/sh-rook-boat"
     },
     {
       "id": "sh-rook-match",
