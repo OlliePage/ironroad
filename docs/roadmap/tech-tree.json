@@ -12142,7 +12142,7 @@
       "id": "sh-rook-match",
       "area": "shell",
       "title": "A workout match with Rook",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Offer a match before lifting and show a lead over comparable working sets. Keep personal XP and the forge unchanged.",
       "depends": [
@@ -12150,12 +12150,12 @@
       ],
       "evidence": [
         "app/sources/watchOS/Train/WatchRestScreen.swift",
+        "docs/superpowers/plans/2026-12-30-rook-workout-match.md",
         "docs/superpowers/specs/2026-12-30-rook-workout-match.md",
         "game/tests/IronroadCoreTests/LiveWorkoutScorerTests.swift"
       ],
       "updated": "2026-12-30",
-      "branch": "Codex/sh-rook-match",
-      "session": "Codex/sh-rook-match — Restore Rook's portrait and simplify phone logging, align the iPad column and improve Watch rest and entry"
+      "branch": "Codex/sh-rook-match"
     },
     {
       "id": "sh-rook-road",
