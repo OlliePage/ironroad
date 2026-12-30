@@ -203,7 +203,10 @@ extension LiveWorkout {
         return blocks.flatMap { block in
             block.rows.compactMap { row -> Int? in
                 guard row.loggedAt != nil else { return nil }
-                guard row.set.kind == "normal", let offset = offsets[row.id],
+                // A corrected load can be zero or blank. Keep the set in the
+                // workout, but the wager only scores weighted repetitions.
+                guard row.set.kind == "normal", (row.set.weightKilograms ?? 0) > 0,
+                      (row.set.repetitions ?? 0) > 0, let offset = offsets[row.id],
                       schedule[offset].templateID == block.templateID else { return -1 }
                 return offset
             }

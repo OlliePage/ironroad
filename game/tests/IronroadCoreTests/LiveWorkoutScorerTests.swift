@@ -270,6 +270,33 @@ struct LiveWorkoutScorerTests {
         #expect(try LoggedWorkouts.validate(sent, now: sent.endedAt).rookSlots == sent.rookSlots)
     }
 
+    @Test("A cleared load stays in the workout without taking a wager slot or shifting the next lift")
+    func wagerClearedLoad() throws {
+        for load in [0.0, nil] as [Double?] {
+            var workout = Self.match()
+            var solo = workout
+            solo.trainSolo()
+            let wager = Self.wager(workout)
+            let bound = workout.bindRookWager(wager)
+            try #require(bound)
+            func finish(_ session: inout LiveWorkout) throws -> LoggedWorkoutSubmission {
+                try Self.log(&session, minute: 1)
+                let first = try #require(session.current)
+                try Self.log(&session, minute: 2)
+                try Self.log(&session, minute: 3)
+                session.setWeight(load, first)
+                return try #require(session.submission(finishedAt: Self.six.addingTimeInterval(240), keepBoth: false))
+            }
+            let sent = try finish(&workout)
+            let plain = try finish(&solo)
+            #expect(try LoggedWorkouts.validate(sent, now: sent.endedAt).rookSlots == [-1, -1, 1])
+            #expect(sent.exercises[0].sets[1] == Self.set(load, 5))
+            #expect(sent.exercises == plain.exercises && plain.rookSlots == nil)
+            let earned = try Self.read(workout, isFinishing: true)
+            #expect(try earned == Self.read(solo, isFinishing: true))
+        }
+    }
+
     @Test("Only the server can supply a paid verdict, for this exact workout and wager")
     func wagerReceipt() throws {
         var workout = Self.match()

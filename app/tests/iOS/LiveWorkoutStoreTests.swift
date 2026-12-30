@@ -127,11 +127,21 @@ struct LiveWorkoutStoreTests {
         let workoutID: String
         let wagerID = UUID().uuidString.lowercased()
         var calls: [String] = []
-        var accepted = false
+        var acceptedAt: Date?
+        var accepted: Bool { acceptedAt != nil }
 
         init(_ device: Device, workoutID: String) {
             self.device = device
             self.workoutID = workoutID
+        }
+
+        func open(local: Bool = true, enabled: Bool = true) -> LiveWorkoutStore {
+            let url = URL(string: local ? "http://127.0.0.1:8080" : "https://example.invalid")!
+            let client = SkillsAPIClient(baseURL: url, readKey: "read", appWriteKey: "write",
+                                         transport: { request in try await self.answer(request) })
+            let device = self.device
+            return LiveWorkoutStore(.init(client: { client }, scope: { device.scope }, energy: { nil }, now: { device.now },
+                                          defaults: device.defaults, files: device.files, enableRookWagers: enabled))
         }
 
         func answer(_ request: URLRequest) throws -> (Data, URLResponse) {
@@ -149,7 +159,7 @@ struct LiveWorkoutStoreTests {
                 try #require(key == "write" && decision == RookDecisionRequest(id: wagerID, accept: true))
                 let saved = try device.draft().body
                 try #require(saved.pendingRookDecision == wagerID && !accepted)
-                accepted = true
+                acceptedAt = device.now
                 throw URLError(.networkConnectionLost)
             case "GET /train/rook/\(workoutID)":
                 try #require(key == "read" && accepted)
@@ -162,13 +172,12 @@ struct LiveWorkoutStoreTests {
             }
             let answer = RookWager(id: wagerID, workoutID: workoutID, routineID: "push-a",
                                    state: accepted ? .accepted : .offered, winChance: 40, yourStake: 4, rookStake: 6,
-                                   expiresAt: device.now + 300, sets: slots, receipt: nil)
+                                   expiresAt: acceptedAt.map { $0 + 86_400 } ?? (device.now + 300), sets: slots, receipt: nil)
             return (try APIJSONCoding.encode(answer), HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
         }
     }
 
-    @Test("A lost Rook acceptance locks logging until the same account recovers it without a second stake")
-    func rookWagerRecovery() async throws {
+    private func rookDraft() throws -> (Device, UUID, LiveWorkout.RowReference, RookEndpoint) {
         let device = Device(), sample = Self.start("push-a")
         let press = sample.exercises[0], figures = sample.figures.exercises[0]
         let start = TrainStartPayload(schemaVersion: 1, routineID: "push-a", title: "Push A", exercises: [press],
@@ -182,19 +191,37 @@ struct LiveWorkoutStoreTests {
         let first = try #require(workout.current)
         try device.files.write(LiveWorkoutDraft(deviceID: "phone", revision: 1, updatedAt: device.now, body: workout), scope: device.scope)
         let server = RookEndpoint(device, workoutID: id.uuidString.lowercased())
-        @MainActor func open(local: Bool = true, enabled: Bool = true) -> LiveWorkoutStore {
-            let url = URL(string: local ? "http://127.0.0.1:8080" : "https://example.invalid")!
-            let client = SkillsAPIClient(baseURL: url, readKey: "read", appWriteKey: "write",
-                                         transport: { request in try await server.answer(request) })
-            return LiveWorkoutStore(.init(client: { client }, scope: { device.scope }, energy: { nil }, now: { device.now },
-                                          defaults: device.defaults, files: device.files, enableRookWagers: enabled))
-        }
+        return (device, id, first, server)
+    }
 
-        await open(local: false).requestRookQuote(for: id)
-        await open(enabled: false).requestRookQuote(for: id)
+    @Test("A late offer cannot strand a workout that started before the wager window")
+    func rookWagerWindow() async throws {
+        let (device, id, _, server) = try rookDraft()
+        let store = server.open()
+        device.now = Self.six + 240
+        await store.requestRookQuote(for: id)
+        let quote = try #require(store.rookQuote)
+        #expect(store.rookQuoteDeadline(quote) == Self.six + 300)
+        device.now = Self.six + 421
+        try #require(device.now < quote.expiresAt)
+        await store.answerRookQuote(accept: true)
+        #expect(store.rookQuote == nil && !store.rookUncertain)
+        let resumed = server.open()
+        await resumed.requestRookQuote(for: id)
+        #expect(server.calls == ["POST /train/rook/offer"])
+        resumed.log(.repetitions(8))
+        let sent = try #require(try device.draft().body.submission(finishedAt: device.now + 60, keepBoth: false))
+        #expect(sent.rookSlots == nil && sent.startedAt == Self.six)
+    }
+
+    @Test("A lost Rook acceptance locks logging until the same account recovers it without a second stake")
+    func rookWagerRecovery() async throws {
+        let (device, id, first, server) = try rookDraft()
+        await server.open(local: false).requestRookQuote(for: id)
+        await server.open(enabled: false).requestRookQuote(for: id)
         #expect(server.calls.isEmpty)
         do {
-            let store = open()
+            let store = server.open()
             await store.requestRookQuote(for: id)
             try #require(store.rookQuote?.id == server.wagerID)
             await store.answerRookQuote(accept: true)
@@ -204,10 +231,11 @@ struct LiveWorkoutStoreTests {
             #expect(kept.pendingRookDecision == server.wagerID && kept.rookWagerID == nil && !kept.hasLoggedSets)
             device.scope = "two"
             await store.retryRookDecision()
-            #expect(open().workout == nil)
+            #expect(server.open().workout == nil)
         }
         device.scope = "one"
-        let recovered = open(enabled: false)
+        device.now = Self.six + 421
+        let recovered = server.open(enabled: false)
         try #require(recovered.rookUncertain)
         await recovered.retryRookDecision()
         await recovered.retryRookDecision()
