@@ -737,7 +737,7 @@ struct PhoneWorkoutDetailScreen: View {
                             title: viewModel.detail?.title ?? summary.title,
                             metadata: workoutMetadata,
                             xp: displayTotalXP,
-                            logBadge: (viewModel.detail?.badge ?? summary.badge).flatMap(LogBadge.init(rawValue:)),
+                            logBadge: recordingApp == .ironroad ? nil : recordingApp,
                             icon: .journal,
                             seed: 3_400,
                             // The list has the counts until the page has been read.
@@ -960,6 +960,11 @@ struct PhoneWorkoutDetailScreen: View {
         PhoneWorkoutHeroTotal.xp(summary: summary, detail: viewModel.detail)
     }
 
+    // A newer, unknown badge supersedes the row just as a recognised one does.
+    private var recordingApp: LogBadge? {
+        (viewModel.detail?.badge ?? summary.badge).flatMap(LogBadge.init(rawValue:))
+    }
+
     private var workoutMetadata: String {
         let endedAt = viewModel.detail?.endedAt ?? summary.endedAt
         let startedAt = viewModel.detail?.startedAt ?? summary.startedAt
@@ -969,6 +974,10 @@ struct PhoneWorkoutDetailScreen: View {
             endedAt: endedAt
         ) {
             parts.append(duration.uppercased())
+        }
+        // Under the XP, our own app icon looks like part of the reward.
+        if recordingApp == .ironroad {
+            parts.append(ActivityReceiptCopy.recordedInIronroad.message.uppercased())
         }
         // The date fills an iPhone's line, and a dot would be left hanging.
         return parts.joined(separator: look.isPad ? "  ·  " : "\n")

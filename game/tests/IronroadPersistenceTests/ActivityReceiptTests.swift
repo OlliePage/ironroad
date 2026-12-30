@@ -80,6 +80,18 @@ struct ActivityReceiptTests {
         #expect(receipt.sourcesLine == ActivityReceiptCopy.recordedInHevy.message)
     }
 
+    @Test func aPendingIronroadRowDoesNotClaimAnAppleHealthImport() throws {
+        let database = try IronroadDatabase.inMemory()
+        try arrive(hevyRow(), database)
+        try arrive(healthRow(active: 250), database)
+        try database.writer.write { db in
+            try noteRecordedHere(true, recordID: "health-a", in: db, for: .owner)
+        }
+        let page = try #require(try receipt("activity-hevy-w-4", database))
+        #expect(page.sourcesLine == "Recorded in Hevy")
+        #expect(page.question?.detail == ActivityReceiptCopy.questionDetailTwoApps.message)
+    }
+
     @Test func aRowLoggedInIronroadNamesIronroad() throws {
         let database = try IronroadDatabase.inMemory()
         try arrive(hevyRow(workout: "ironroad-w"), database)

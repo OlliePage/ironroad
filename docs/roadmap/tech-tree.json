@@ -10553,16 +10553,21 @@
       "id": "sh-log-recorded-in",
       "area": "shell",
       "title": "Name the recording app on the workout page",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Explain where a workout came from on iPhone and iPad, keeping the XP figure separate.",
       "releaseExemption": "A clarification to the workout page already in use. The game can launch without this wording change.",
-      "session": "Codex/sh-log-recorded-in — Clarify the recording source on the workout page following TestFlight feedback",
       "depends": [
         "sh-train-log-badge"
       ],
-      "evidence": [],
-      "updated": "2026-12-30"
+      "evidence": [
+        "app/tests/iOS/LogBadgeTests.swift",
+        "game/tests/IronroadCoreTests/ActivityReceiptsTests.swift",
+        "game/tests/IronroadPersistenceTests/ActivityReceiptTests.swift",
+        "game/tests/IronroadPersistenceTests/SQLiteActivityTrackStoreTests.swift"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/sh-log-recorded-in"
     },
     {
       "id": "sh-challenges-tab",

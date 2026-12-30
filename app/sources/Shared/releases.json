@@ -5,6 +5,7 @@
       "date": "2026-12-30",
       "label": "Version 70",
       "notes": [
+        "The workout page now says when you recorded a workout in Ironroad instead of showing its logo.",
         "The Blacksmith may wager gold armour against your silver on a tougher workout within seven days.",
         "You can hear the anvil ring in the forge and feel each hammer blow grow heavier.",
         "Runners stand still at the finish, and Done closes your workout chest in one tap.",
