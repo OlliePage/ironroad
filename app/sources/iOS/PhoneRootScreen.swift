@@ -948,7 +948,7 @@ struct PhoneRootScreen: View {
         let skillRead = viewModel.acceptedRead
         guard let outfit = bagStore.wardrobeOutfit,
               skillRead?.payload.wornBySlot == nil ||
-                outfit.readAt >= (viewModel.lastSuccessfulReadStartedAt ?? skillRead?.updatedAt ?? .distantPast) else {
+                outfit.readAt >= (skillRead?.outfitObservedAt ?? .distantPast) else {
             return viewModel.ownBody()
         }
         return viewModel.ownBody(worn: outfit.worn)
