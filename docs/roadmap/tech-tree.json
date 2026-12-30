@@ -12259,7 +12259,7 @@
       "id": "sh-rook-river",
       "area": "shell",
       "title": "Race Rook from the first stroke to the saved row",
-      "status": "branch",
+      "status": "active",
       "size": "M",
       "summary": "Bring the river, distance, split and race result together on iPhone, iPad and Watch. Keep the personal ghost and the real recording controls.",
       "depends": [
@@ -12283,7 +12283,8 @@
         "game/tests/IronroadCoreTests/RowRivalTests.swift"
       ],
       "updated": "2026-12-30",
-      "branch": "Codex/sh-rook-river"
+      "branch": "Codex/sh-rook-river",
+      "session": "Codex/sh-rook-river — Give the iPhone river race a larger live heart zone chart with times"
     },
     {
       "id": "sh-rook-road",
