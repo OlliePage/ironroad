@@ -113,7 +113,8 @@ struct WatchRestScreen: View {
                     .padding(.horizontal, scale(8)).frame(height: scale(30))
                     .background(Color(hex: 0x2D1F2B), in: Capsule())
                     .overlay(Capsule().stroke(Color(hex: 0xAC7999), lineWidth: scale(1)))
-                    .placed(scale, 16, 125, 176, 30)
+                    // The seated traveller occupies the lower right of the road.
+                    .placed(scale, 16, 111, 120, 30, alignment: .leading)
             }
             if let next { nextSet(next, scale) }
         }
