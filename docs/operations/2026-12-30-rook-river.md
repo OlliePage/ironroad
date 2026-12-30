@@ -28,6 +28,7 @@ The invitation has an ID. A different target, a different ghost, leaving setup o
 - Both native journeys passed on an iPhone 17 Pro and an 11-inch iPad Pro in landscape. The iPhone win led to Save, View rewards and the XP total. The iPad loss kept the 4-second personal best on the left and showed the XP breakdown on the right after Save. Both used simulated results.
 - In the iPad simulator the three recorder checks and the rotation and live zone check passed. At 158 bpm, Zone 4 advanced from 0:24 to 0:35 while the other four times held. A scripted Watch start identified the iPad on both sizes. The Watch zone navigation check passed.
 - On 40 mm and 46 mm Watch simulators the result opened the figures after a win and after a loss. Back to finish restored Save workout. Cancelling Discard kept the row. Both test results include a launch warning about an invalid frame dimension. There is no source location in the warning. The reviewed captures show both boats and the controls. Check launch on a physical Watch.
+- After the wide iPad lane adjustment, the rotation and zone check passed again. The ghost sat under the 43 m label. Zone 4 advanced from 0:17 to 0:21. Xcode also reported a state change during a view update. Earlier simulator runs reported the same warning, without a source location.
 - A physical rower and Watch still need the handoff checks below. A simulated receipt can show the layout. Only the server can confirm what the player earned.
 
 ## Reviewing the native screens
