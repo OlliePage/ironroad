@@ -461,6 +461,7 @@ struct PadLogWorkoutCard: View {
                 if let badge = workout.logBadge { LogBadgeMark(badge: badge) }
                 PhoneLinkChevron().foregroundStyle(IronroadStyle.cream).padding(.leading, 3)
             }
+            WorkoutBestSetLine(workout: workout, showsRosette: false)
             ComparisonLines(lines: ComparisonLine.lines(workout.comparison), size: 16).padding(.leading, 49).padding(.top, -4)
             if words.isSummaryOnly {
                 PhoneLogRecordFlag(title: "SUMMARY ONLY", colour: IronroadStyle.lagging)

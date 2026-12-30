@@ -613,6 +613,7 @@ struct PhoneWorkoutRow: View {
                     .padding(.top, 15)
             }
 
+            WorkoutBestSetLine(workout: workout, showsRosette: false)
             // Under the name, and as wide as the row.
             ComparisonLines(lines: ComparisonLine.lines(workout.comparison), size: 16)
                 .padding(.leading, 52)

@@ -522,6 +522,7 @@ struct PadHomeWorkoutCard: View {
                 .fixedSize()
                 if let badge = workout.logBadge { LogBadgeMark(badge: badge) }
             }
+            WorkoutBestSetLine(workout: workout, showsRosette: true)
             if columns == 1 { cost(workout, isAcross: false) }
             if let note = workout.recoveryEnergyXP?.receiptCopy.explanation {
                 Text(note).font(IronroadStyle.gameFont(size: PadPanes.Size.caption)).foregroundStyle(IronroadStyle.muted)

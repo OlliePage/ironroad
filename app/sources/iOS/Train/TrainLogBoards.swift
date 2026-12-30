@@ -85,7 +85,8 @@ enum TrainLogBoards {
             exerciseCount: detail.exercises.count, attributions: detail.attributions, detailsAvailable: detail.detailsAvailable,
             recoveryEnergyDebit: detail.recoveryEnergyDebit, recoveryEnergyXP: detail.recoveryEnergyXP, badge: detail.badge,
             pictureTemplateID: detail.exercises.first?.templateID ?? pictures[detail.id])
-        row.hasNewBest = detail.newBests?.isEmpty == false
+        row.bestSet = detail.presentableNewBests.first?.best
+        row.hasNewBest = row.bestSet != nil
         row.medal = detail.medals?.first
         return row
     }
@@ -170,7 +171,7 @@ enum TrainLogBoards {
             ]), energy: (18, 11))
         detail.newBests = [.init(key: "movement:bench press", name: "Bench Press", skill: .chest, templateID: "79D0BB3A",
                                   exerciseIndex: 0, setIndex: 0, weightKilograms: 80, repetitions: 9,
-                                  previousEstimatedOneRepMaxKilograms: 101.3, estimatedOneRepMaxKilograms: 104),
+                                  previousEstimatedOneRepMaxKilograms: 101.3, estimatedOneRepMaxKilograms: 104, exerciseTitle: bench),
                             .init(key: "movement:rope pushdown", name: "Rope Pushdown", skill: .triceps, templateID: "94B7239B",
                                   exerciseIndex: 4, setIndex: 0, weightKilograms: 27.5, repetitions: 12,
                                   previousEstimatedOneRepMaxKilograms: 37, estimatedOneRepMaxKilograms: 38.5)].prefix(bests).map { $0 }
