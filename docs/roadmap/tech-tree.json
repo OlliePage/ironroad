@@ -5323,6 +5323,7 @@
         "sh-rook-finish",
         "sh-rook-offer",
         "sh-rook-profile",
+        "sh-rook-positive-ev",
         "sh-rook-unified"
       ],
       "evidence": [],
@@ -12253,6 +12254,20 @@
       ],
       "updated": "2026-12-31",
       "branch": "Codex/sh-rook-offer"
+    },
+    {
+      "id": "sh-rook-positive-ev",
+      "area": "shell",
+      "title": "Offer a funded workout wager with a positive expected return",
+      "status": "active",
+      "size": "M",
+      "summary": "Use frozen workout scores to price optional Kinetics and reward improvement.",
+      "session": "Codex/sh-rook-positive-ev — Build and verify the private workout wager and receipt",
+      "depends": [
+        "sh-rook-unified"
+      ],
+      "evidence": [],
+      "updated": "2026-12-31"
     },
     {
       "id": "sh-rook-profile",
