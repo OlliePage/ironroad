@@ -7,6 +7,14 @@ struct SkillGridAcceptedRead: Sendable {
     let identity: ReadRequestIdentity
     let updatedAt: Date
     let outfitObservedAt: Date
+
+    /// Compare when each request started (or a wear change was confirmed).
+    /// A missing list tells us nothing. An empty list takes every bag item off.
+    typealias Outfit = (worn: [WornSlot: ItemID], readAt: Date)
+    func outfitForDisplay(bag: Outfit?) -> Outfit? {
+        if let bag, payload.worn == nil || bag.readAt >= outfitObservedAt { return bag }
+        return payload.wornBySlot.map { ($0, outfitObservedAt) }
+    }
 }
 
 @MainActor
@@ -266,10 +274,13 @@ final class SkillGridViewModel: ObservableObject {
     }
 
     /// The player as the training screens draw them, or nil before the first read, when the levels here are nobody's.
-    /// `worn` is what this device knows better than that read, such as a bag just changed.
-    func ownBody(worn: [WornSlot: ItemID]? = nil) -> OwnBody? {
+    func ownBody(bag: SkillGridAcceptedRead.Outfit?) -> OwnBody? {
         guard hasLoadedOnce else { return nil }
-        return OwnBody(levels: Dictionary(uniqueKeysWithValues: snapshots.map { ($0.skill, $0.level) }), worn: worn ?? acceptedRead?.payload.wornBySlot ?? [:])
+        // A draft connection can change account scope before a saved
+        // configuration change clears the last accepted skills.
+        if let settings, acceptedRead?.identity.scope != settings.accountScope { return nil }
+        return OwnBody(levels: Dictionary(uniqueKeysWithValues: snapshots.map { ($0.skill, $0.level) }),
+                       worn: acceptedRead?.outfitForDisplay(bag: bag)?.worn ?? [:])
     }
 
     /// Its page is up, so this device never tells of these again.
