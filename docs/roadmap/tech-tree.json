@@ -5324,7 +5324,8 @@
         "sh-rook-offer",
         "sh-rook-profile",
         "sh-rook-positive-ev",
-        "sh-rook-unified"
+        "sh-rook-unified",
+        "sh-rook-visitors"
       ],
       "evidence": [],
       "updated": "2026-12-30"
@@ -12395,6 +12396,21 @@
       "depends": [
         "sh-rook-work-in",
         "sh-rook-boat"
+      ],
+      "evidence": [],
+      "updated": "2026-12-31"
+    },
+    {
+      "id": "sh-rook-visitors",
+      "area": "shell",
+      "title": "Rook visits the road, yard and inn",
+      "status": "active",
+      "size": "L",
+      "summary": "Free recurring visitor matches from measured efforts and real working sets, with fixed lamps and private rival settings.",
+      "session": "Codex/sh-rook-visitors — Build Rook visits behind a disabled switch",
+      "depends": [
+        "sh-rook-profile",
+        "it-random-events-ui"
       ],
       "evidence": [],
       "updated": "2026-12-31"
