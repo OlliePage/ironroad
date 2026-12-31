@@ -29,6 +29,13 @@ struct RookKeepsakeTests {
         try migrator.migrate(queue, upTo: "v128-rook-positive-ev")
         let now = Date(timeIntervalSince1970: 1_788_270_000)
         try queue.write { db in
+            // A legacy measured row without a matching award is not proof
+            // that the actual meeting token was supplied.
+            try db.execute(sql: """
+                INSERT INTO row_rival_outcome
+                  (user_id,run_id,ghost_id,ghost_run_id,line,factor,met_at,activity_id,outcome,meeting_id)
+                  VALUES (?, 'r', 'g', 'old', 2000, 1, 3, 'no-proof', 'won', 'server-id')
+                """, arguments: [UserID.owner.rawValue])
             for n in 1...3 {
                 var visit = RookVisit(name: "Pam", race: .init(kind: .running, metres: 3000, seconds: 900))
                 visit.record(.init(kind: .running, metres: 3000, seconds: 900 - n))
@@ -56,6 +63,39 @@ struct RookKeepsakeTests {
             #expect(try !plumEligible(workoutID: "record-2", in: db, for: .owner))
             #expect(try Int.fetchOne(db, sql: "SELECT count(*) FROM random_event_reward WHERE item_id = 'lamp_greater'") == 2)
             #expect(try Int.fetchOne(db, sql: "SELECT count(*) FROM xp_award") == 0)
+        }
+    }
+
+    @Test("Only consecutive wins pay. A draw breaks the streak and a loss transfers the Knot even before the Page.")
+    func passingTheKnot() throws {
+        let database = try IronroadDatabase.inMemory()
+        let time = Date(timeIntervalSince1970: 1_788_270_000)
+        try database.writer.write { db in
+            func play(_ id: String, _ player: Int, _ opponent: Int, _ mode: String = "practice") throws -> Bool {
+                try saveRookResult(workoutID: id, mode: mode, player: player, rival: opponent,
+                                   won: player > opponent, at: time, in: db, for: .owner)
+            }
+            #expect(try !play("first", 2, 1, "yard"))
+            try db.execute(sql: """
+                INSERT INTO random_event(user_id, source_ref, arrived_at, payload_json, completed_at)
+                VALUES (?, 'arrival', 0, '{}', 1)
+                """, arguments: [UserID.owner.rawValue])
+            try awardVisitKeepsake(eventID: db.lastInsertedRowID, proof: "first", at: time, in: db, for: .owner)
+            #expect(try play("second", 37, 35))
+            #expect(try !play("tie", 34, 34))
+            #expect(try readRookCollection(in: db, for: .owner).plumKnot == .resting)
+            #expect(try !play("restart", 5, 4))
+            #expect(try play("paid", 4, 3, "gear"))
+            #expect(try !play("loss", 1, 2, "kinetics"))
+            #expect(try play("paid", 4, 3, "gear"))
+            #expect(try !play("draw-again", 1, 1))
+            let held = try readRookCollection(in: db, for: .owner)
+            #expect(held.plumKnot == .rival && held.scores == nil && held.visitorWins == 1)
+            #expect(try plumKnotState(in: db, for: UserID("second")) == nil)
+            #expect(try !play("reclaim", 2, 1))
+            #expect(try plumKnotState(in: db, for: .owner) == .active)
+            #expect(try play("streak", 2, 1))
+            #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM random_event_reward") == 1)
         }
     }
 

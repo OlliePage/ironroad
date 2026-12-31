@@ -10,7 +10,7 @@ public enum RookKeepsake: String, CaseIterable, Codable, Sendable {
 
     public var benefit: String {
         switch self {
-        case .plumKnot: "Earn 5% extra workout XP when you beat your rival. Draws and losses earn no bonus."
+        case .plumKnot: "Win to take the Knot. Each consecutive win earns 5% extra workout XP. A draw breaks the streak."
         case .missingPage: "Open your scorebook in Friends under your rival’s Season."
         case .lastLaugh: "Each new rival visit has a 5% chance to offer a lamp one grade higher, up to Radiant."
         }
@@ -112,14 +112,29 @@ public struct RookScorebookEntry: Codable, Equatable, Sendable {
     }
 }
 
+/// The collection remembers discovery even when the rival has the ribbon.
+public enum PlumKnotState: String, Codable, Sendable {
+    case active, resting, rival
+
+    public func message(rival: String) -> String {
+        switch self {
+        case .active: "You wear the Plum Knot. Win again for 5% extra workout XP."
+        case .resting: "You kept the Knot in a draw. Win to restart your streak."
+        case .rival: "\(rival) wears the Plum Knot. Win it back to start a streak."
+        }
+    }
+}
+
 public struct RookCollection: Codable, Equatable, Sendable {
     public let owned: [RookKeepsake]
+    public let plumKnot: PlumKnotState?
     public let visitorWins: Int
     /// Newest first. Nil until the book is earned.
     public let scores: [RookScorebookEntry]?
 
-    public init(owned: [RookKeepsake], visitorWins: Int, scores: [RookScorebookEntry]?) {
+    public init(owned: [RookKeepsake], visitorWins: Int, scores: [RookScorebookEntry]?, plumKnot: PlumKnotState? = nil) {
         self.owned = owned
+        self.plumKnot = owned.contains(.plumKnot) ? plumKnot : nil
         self.visitorWins = visitorWins
         self.scores = owned.contains(.missingPage) ? scores : nil
     }

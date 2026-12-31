@@ -36,6 +36,10 @@ Each rendition comes directly from the original. The macOS sips Canvas export us
 | [Item_rook_last_laugh@2x.png](../../app/sources/Shared/SkillAssets.xcassets/Items/Item_rook_last_laugh.imageset/Item_rook_last_laugh@2x.png) | `6aa0e07a28fc678dcb5cc7dab478192395549a1020b13ff27465e405093f9a60` |
 | [Item_rook_last_laugh@3x.png](../../app/sources/Shared/SkillAssets.xcassets/Items/Item_rook_last_laugh.imageset/Item_rook_last_laugh@3x.png) | `5f09a89e906d23b23c77eb3a6ecc428040cf5431deacca885f9a3668ccbdfa3d` |
 
+## Showing who wears the Knot
+
+The first panel of RookAtPractice already shows the ribbon tied on the upper arm. RookWearingKnot shows a 422 px square from (365, 37) in the original 887 × 1774 painting. Season, Gear and Watch Challenges use this view only while the rival holds the Knot. The shelf dims the ribbon and preserves discovery. The portrait uses no extra equipment slot or new animation.
+
 ## Small sizes
 
 At 26 px the cloak has a flared 20 × 20 silhouette, the book is 14 × 20 and the knot is 20 × 16 with two hanging ends. The hole through the ribbon becomes very small, so the tails carry its identity. The three silhouettes stay inside the frame at 29, 48, 52 and 240 px. These are in-memory alpha checks, with native fit still to be checked on a device.

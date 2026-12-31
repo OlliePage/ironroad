@@ -11,13 +11,16 @@ struct WatchQuestsScreen: View {
             if let payload = visits.value {
                 let visitor = RandomEventGlance(payload, at: Date())
                 if let visitor { notice(visitor) }
+                if let state = payload.plumKnot {
+                    knotStatus(state, rival: payload.active?.rook?.name ?? "Your rival")
+                }
                 // Seen on another screen still means collected. Avoid repeating
                 // the item already shown on the current result.
                 let owned = Set(payload.completed.compactMap(\.earnedRookKeepsake))
                 let earlier = RookKeepsake.allCases.filter { owned.contains($0) && $0 != visitor?.keepsake }
                 if !earlier.isEmpty {
                     WatchMasterPanel {
-                        Text("Keepsakes").font(IronroadStyle.gameFont(size: 19)).foregroundStyle(WatchMasterStyle.gold)
+                        Text("Keepsakes found").font(IronroadStyle.gameFont(size: 19)).foregroundStyle(WatchMasterStyle.gold)
                         ForEach(earlier, id: \.self) { keepsake($0) }
                     }
                 }
@@ -81,9 +84,23 @@ struct WatchQuestsScreen: View {
             Text(visitor.status).foregroundStyle(WatchMasterStyle.muted).fixedSize(horizontal: false, vertical: true)
         }.accessibilityIdentifier("watch.visitor")
     }
+    private func knotStatus(_ state: PlumKnotState, rival: String) -> some View {
+        WatchMasterPanel {
+            if state == .rival {
+                RookWearingKnot()
+                    .frame(maxWidth: 132)
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .frame(maxWidth: .infinity)
+            }
+            Text(state.message(rival: rival))
+                .foregroundStyle(WatchMasterStyle.gold)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
     private func keepsake(_ item: RookKeepsake) -> some View {
         HStack(spacing: 5) {
             WatchBagItemArt(entry: WatchBagArt.entry(for: item.itemID)).frame(width: 32, height: 32)
+                .opacity(item == .plumKnot && visits.value?.plumKnot == .rival ? 0.45 : 1)
             Text(ItemCatalog.name(of: item.itemID))
                 .foregroundStyle(WatchMasterStyle.gold).fixedSize(horizontal: false, vertical: true)
         }

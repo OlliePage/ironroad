@@ -179,7 +179,8 @@ extension SQLiteRowRivalEvidence {
         let earliest = half.lowerBound + max(ghostHalf, fastestActive) / factor
         let latest = half.upperBound + max(ghostHalf, slowestActive) / factor
         if RowRivalResult(yourSeconds: finish.upperBound, rivalSeconds: earliest).youWon { return .won }
-        if !RowRivalResult(yourSeconds: finish.lowerBound, rivalSeconds: latest).youWon { return .notWon }
+        // Moving the Knot requires the same clear margin for either side.
+        if RowRivalResult(yourSeconds: latest, rivalSeconds: finish.lowerBound).youWon { return .notWon }
         return .uncertain
     }
 }

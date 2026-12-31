@@ -22,15 +22,19 @@ Name the private rival in Friends. Paused, deferred or absent rivals get no tick
 
 The Watch shows terms, result and farewell. The casket opens on the phone or iPad. The visitor grants one lamp from the ordinary 60/27/10/3 draw. No stake, pet roll, season XP or Kinetics transfer belongs to a visit. A late submission after expiry cannot win a rival prize. Other visitors keep their existing late proof rules.
 
-## Permanent keepsakes
+## Keepsakes and the winning streak
 
-A visitor victory can give a keepsake alongside the lamp. These belong to one player. They never take a bag or equipment slot and cannot be sold or staked. Their effects work automatically. Open Collections → Visitors to see the pictures and benefits. See the [paintings and source files](../art/2026-12-31-rook-keepsakes.md).
+A visitor victory can give a keepsake alongside the lamp. Discovery stays in that player’s collection, even while their rival wears the Knot. They never take a bag or equipment slot and cannot be sold or staked. Their effects work automatically. Open Collections → Visitors to see the pictures and benefits. See the [paintings and source files](../art/2026-12-31-rook-keepsakes.md).
 
 | Keepsake | When it arrives | What it does |
 | --- | --- | --- |
-| The Plum Knot | First visitor win | Adds 5% of the settled workout XP on subsequent verified wins against the rival. A draw or loss pays nothing. |
+| The Plum Knot | First visitor win | Take the Knot and start a streak. Each consecutive verified victory adds 5% of that workout’s settled XP. |
 | The Missing Page | Second visitor win | Opens the private scorebook under Friends → rival → Season. See the win rate, match history, best match XP, nearest defeats and targets. |
 | The Last Laugh | A 15% chance on wins three and four, guaranteed by the fifth | Each new rival visit has a separate 5% chance to offer a lamp one grade higher. Radiant is the limit. |
+
+When the rival wins, they take back the Plum Knot. A win against them reclaims it and starts a fresh streak. The next consecutive win pays the bonus. A draw ends the streak but leaves the Knot with its holder. A missed visitor, rest day, uncertain row or solo workout does nothing. Replaying a result leaves the current wearer unchanged.
+
+Friends → rival → Gear and Season show the holder portrait when the rival has it. Watch Challenges uses the same crop from the first practice painting. The knot is already tied around the upper arm in that illustration. The player’s animated wardrobe stays separate.
 
 The lamp is fixed on arrival. An inn stretch can raise it once more within the same limit. Accepting a stretch again, opening another device and resending a workout never roll again.
 
@@ -40,6 +44,6 @@ The Knot pays a separate grant once the match and workout have settled. It canno
 
 ## Release and older saves
 
-Apply the server first. Rehearse migration v129-rook-keepsakes on a protected copy after v128-rook-positive-ev. Verify an existing visitor lamp, a duplicate submission and a second account before release. Rehearse restoring the previous image with its matching snapshot before allowing new writes. Preserve the visit reader during recovery.
+Apply the server first. Rehearse migration v129-rook-keepsakes on a protected copy after v128-rook-positive-ev. Verify an existing visitor lamp, a duplicate submission and a second account before release. Rehearse restoring the previous image with its matching snapshot before allowing new writes. Preserve the visit reader during recovery. The earlier account export and erasure checks reject an unknown table, so keep the matching database snapshot with the earlier binary.
 
-The migration counts past victories with a completed visit and matching lamp receipt. It also imports saved Kinetics results and verified rowing outcomes. Past lamps and XP stay as awarded. Earlier local attempts and matches without surviving evidence stay absent. Older clients can omit practice slots. Older servers omit the optional collection in the rival profile.
+The migration counts past victories with a completed visit and matching lamp receipt. It also imports saved Kinetics results and rowing wins with a confirmed equipment return. Past lamps and XP stay as awarded. Earlier local attempts and matches without surviving evidence stay absent. Older clients can omit practice slots. Older servers omit the optional collection in the rival profile.

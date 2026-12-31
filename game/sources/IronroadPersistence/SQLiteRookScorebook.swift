@@ -8,6 +8,7 @@ import IronroadServer
 func migrateRookScorebook(in db: Database) throws {
     try db.execute(sql: """
         CREATE TABLE rook_result (
+            sequence INTEGER PRIMARY KEY,
             user_id TEXT NOT NULL,
             workout_id TEXT NOT NULL,
             mode TEXT NOT NULL,
@@ -18,9 +19,10 @@ func migrateRookScorebook(in db: Database) throws {
             plum_eligible INTEGER NOT NULL CHECK (plum_eligible IN (0,1)),
             metres INTEGER,
             target INTEGER,
-            PRIMARY KEY(user_id, workout_id),
+            UNIQUE(user_id, workout_id),
             CHECK (plum_eligible = 0 OR outcome = 'won')
         );
+        CREATE INDEX rook_results_recent ON rook_result(user_id, played_at DESC, sequence DESC);
         CREATE UNIQUE INDEX rook_keepsake_once ON random_event_reward(user_id, item_id)
             WHERE item_id IN ('rook_plum_knot','rook_missing_page','rook_last_laugh');
         """)
@@ -57,10 +59,12 @@ func migrateRookScorebook(in db: Database) throws {
                            won: wager.state == .won, at: Date(timeIntervalSince1970: row["received_at"]),
                            in: db, for: UserID(row["user_id"]), historical: true)
     }
+    // A historical row can have a measured outcome even when its upload
+    // omitted the meeting token. Only a recorded transfer proves it matched.
     try db.execute(sql: """
         INSERT OR IGNORE INTO rook_result(user_id, workout_id, mode, player, rival, outcome, played_at, plum_eligible)
-        SELECT user_id, activity_id, 'row', 0, 0, CASE outcome WHEN 'won' THEN 'won' ELSE 'lost' END, met_at, 0
-        FROM row_rival_outcome WHERE meeting_id IS NOT NULL AND activity_id IS NOT NULL AND outcome IN ('won','notWon')
+        SELECT user_id, activity_id, 'row', 0, 0, 'won', met_at, 0
+        FROM row_rival_outcome WHERE meeting_id IS NOT NULL AND activity_id IS NOT NULL AND outcome = 'won' AND drop_item IS NOT NULL
         """)
 }
 
@@ -100,6 +104,26 @@ func rookLamp(_ base: RandomEventLampGrade, source: String, in db: Database, for
     return try RookKeepsake.lamp(base, ownsCloak: ownsKeepsake(.lastLaugh, in: db, for: user), roll: stream.draw(0, 99))
 }
 
+/// Ownership starts on the first visitor victory. A draw breaks the
+/// streak but leaves the ribbon with the last winner. Looking only at sealed
+/// results keeps duplicate submissions and unfinished matches inert.
+func plumKnotState(in db: Database, for user: UserID) throws -> PlumKnotState? {
+    guard let since = try Double.fetchOne(db, sql: """
+        SELECT granted_at FROM random_event_reward WHERE user_id = ? AND item_id = 'rook_plum_knot'
+        """, arguments: [user.rawValue]) else { return nil }
+    let recent = try String.fetchOne(db, sql: """
+        SELECT outcome FROM rook_result WHERE user_id = ? AND played_at >= ?
+        ORDER BY played_at DESC, sequence DESC LIMIT 1
+        """, arguments: [user.rawValue, since])
+    if recent == "lost" { return .rival }
+    if recent != "draw" { return .active }
+    let lastWinner = try String.fetchOne(db, sql: """
+        SELECT outcome FROM rook_result WHERE user_id = ? AND played_at >= ? AND outcome <> 'draw'
+        ORDER BY played_at DESC, sequence DESC LIMIT 1
+        """, arguments: [user.rawValue, since])
+    return lastWinner == "lost" ? .rival : .resting
+}
+
 func plumEligible(workoutID: String, in db: Database, for user: UserID) throws -> Bool {
     guard try db.tableExists("rook_result") else { return false }
     return try Bool.fetchOne(db, sql: """
@@ -113,7 +137,7 @@ func saveRookResult(workoutID: String, mode: String, player: Int, rival: Int, wo
                     historical: Bool = false) throws -> Bool {
     guard try db.tableExists("rook_result"), let kind = RookScorebookEntry.Mode(rawValue: mode) else { return false }
     let draw = player == rival && kind != .row && (kind == .yard || target == nil || target == rival + 1)
-    let eligible = try won && !historical && ownsKeepsake(.plumKnot, in: db, for: user)
+    let eligible = try won && !historical && plumKnotState(in: db, for: user) == .active
     try db.execute(sql: """
         INSERT INTO rook_result(user_id, workout_id, mode, player, rival, outcome, played_at, plum_eligible, metres, target)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(user_id, workout_id) DO NOTHING
@@ -139,10 +163,11 @@ extension RookVisit {
 func readRookCollection(in db: Database, for user: UserID) throws -> RookCollection {
     let owned = try RookKeepsake.allCases.filter { try ownsKeepsake($0, in: db, for: user) }
     let wins = try visitorWins(in: db, for: user)
-    guard owned.contains(.missingPage) else { return RookCollection(owned: owned, visitorWins: wins, scores: nil) }
+    let knot = try plumKnotState(in: db, for: user)
+    guard owned.contains(.missingPage) else { return RookCollection(owned: owned, visitorWins: wins, scores: nil, plumKnot: knot) }
     let rows = try Row.fetchAll(db, sql: """
         SELECT mode, player, rival, outcome, played_at, metres, target FROM rook_result
-        WHERE user_id = ? ORDER BY played_at DESC, rowid DESC
+        WHERE user_id = ? ORDER BY played_at DESC, sequence DESC
         """, arguments: [user.rawValue])
     let scores = rows.compactMap { row -> RookScorebookEntry? in
         guard let mode = RookScorebookEntry.Mode(rawValue: row["mode"]),
@@ -151,5 +176,5 @@ func readRookCollection(in db: Database, for user: UserID) throws -> RookCollect
                      player: row["player"], rival: row["rival"], outcome: outcome,
                      metres: row["metres"], target: row["target"])
     }
-    return RookCollection(owned: owned, visitorWins: wins, scores: scores)
+    return RookCollection(owned: owned, visitorWins: wins, scores: scores, plumKnot: knot)
 }

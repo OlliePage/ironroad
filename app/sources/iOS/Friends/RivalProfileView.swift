@@ -74,6 +74,25 @@ private struct RivalWords: View {
     }
 }
 
+private struct PlumKnotStatus: View {
+    let state: PlumKnotState
+    let rival: String
+
+    var body: some View {
+        HStack(spacing: 12) {
+            if state == .rival {
+                RookWearingKnot()
+                    .frame(width: 116, height: 116)
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+            }
+            RivalWords(state.message(rival: rival), colour: Color(hex: 0xE3C6F5))
+                .frame(maxWidth: .infinity)
+        }
+        .padding(8)
+        .modifier(PhonePanelCell())
+    }
+}
+
 private struct FriendGear: View {
     let store: FriendsStore
     let player: FriendsPresentation.Row
@@ -84,7 +103,7 @@ private struct FriendGear: View {
                 FriendFigure(wearer: player.figure)
                     .frame(maxWidth: 150, minHeight: 190, maxHeight: 330)
                 VStack(spacing: 6) {
-                    if equipped.isEmpty { RivalWords("No gear worn") }
+                    if equipped.isEmpty { RivalWords("No gear equipped") }
                     ForEach(equipped, id: \.self) { raw in
                         let item = ItemID(rawValue: raw)
                         HStack(spacing: 6) {
@@ -103,6 +122,9 @@ private struct FriendGear: View {
             if player.isYou { OutfitChoice(store: store) }
             if player.isRival, let profile = store.rival {
                 let account = store.scope
+                if profile.keepsakes?.plumKnot == .rival {
+                    PlumKnotStatus(state: .rival, rival: profile.settings.name)
+                }
                 GearStakeForm(profile: profile, workoutID: nil) { request in
                     await store.wagerRival(request, account: account)
                 }
@@ -247,6 +269,9 @@ private struct RivalDiary: View {
         RivalWords("Usual training days per week   \(season.daysPerWeek)")
         RivalWords("Meetings this week   \(profile.meetingsThisWeek) of \(profile.effectiveLimit)")
         if let collection = profile.keepsakes {
+            if let state = collection.plumKnot {
+                PlumKnotStatus(state: state, rival: name)
+            }
             RivalKeepsakeShelf(collection: collection)
         }
         if profile.settings.state == .active {
@@ -541,16 +566,17 @@ private struct RivalKeepsakeShelf: View {
         let available = collection.owned
         let choice = selected ?? available.last ?? .plumKnot
         VStack(spacing: 10) {
-            FriendsHeading("Rival keepsakes · \(available.count) of 3", size: 20)
+            FriendsHeading("Keepsakes found · \(available.count) of 3", size: 20)
             HStack(spacing: 8) {
                 ForEach(RookKeepsake.allCases, id: \.self) { item in
+                    let heldByRival = item == .plumKnot && collection.plumKnot == .rival
                     Button {
                         selected = item
                         reading = false
                     } label: {
                         ItemArtwork(itemID: item.itemID, fit: .slot)
                             .frame(width: 58, height: 58)
-                            .opacity(available.contains(item) ? 1 : 0.45)
+                            .opacity(available.contains(item) && !heldByRival ? 1 : 0.45)
                             .padding(6)
                             .frame(maxWidth: .infinity)
                             .background(TrainPalette.quiet, in: RoundedRectangle(cornerRadius: 8))

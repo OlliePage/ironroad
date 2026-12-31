@@ -176,16 +176,18 @@ public struct RandomEventsPayload: Codable, Equatable, Sendable {
     public let smithEnabled: Bool?
     /// Omitted by earlier servers and for devices that cannot decode a rival.
     public let rookEnabled: Bool?
+    public let plumKnot: PlumKnotState?
     public init(
         enabled: Bool, active: RandomEventPayload?, completed: [RandomEventPayload],
         departed: [RandomEventPayload] = [], serverNow: Date? = nil, liftingEnabled: Bool = false,
         healthVisitors: [RandomEventVisitorID: Bool]? = nil, records: [RandomEventVisitorRecord]? = nil,
-        smithWager: SmithWager? = nil, smithEnabled: Bool? = nil, rookEnabled: Bool? = nil
+        smithWager: SmithWager? = nil, smithEnabled: Bool? = nil, rookEnabled: Bool? = nil, plumKnot: PlumKnotState? = nil
     ) {
         self.records = records
         self.smithWager = smithWager
         self.smithEnabled = smithEnabled
         self.rookEnabled = rookEnabled
+        self.plumKnot = plumKnot
         self.serverNow = serverNow
         self.healthVisitors = healthVisitors.map { Dictionary(uniqueKeysWithValues: $0.map { ($0.key.rawValue, $0.value) }) }
         self.enabled = enabled
@@ -196,7 +198,7 @@ public struct RandomEventsPayload: Codable, Equatable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case enabled, active, completed, departed, serverNow, liftingEnabled, healthVisitors, records, smithWager, smithEnabled, rookEnabled
+        case enabled, active, completed, departed, serverNow, liftingEnabled, healthVisitors, records, smithWager, smithEnabled, rookEnabled, plumKnot
     }
 
     public init(from decoder: Decoder) throws {
@@ -209,6 +211,7 @@ public struct RandomEventsPayload: Codable, Equatable, Sendable {
         serverNow = try c.decodeIfPresent(Date.self, forKey: .serverNow)
         healthVisitors = try c.decodeIfPresent([String: Bool].self, forKey: .healthVisitors)
         smithWager = try c.decodeIfPresent(SmithWager.self, forKey: .smithWager)
+        plumKnot = try c.decodeIfPresent(PlumKnotState.self, forKey: .plumKnot)
         rookEnabled = try c.decodeIfPresent(Bool.self, forKey: .rookEnabled)
         smithEnabled = try c.decodeIfPresent(Bool.self, forKey: .smithEnabled)
         records = try c.decodeIfPresent([RandomEventVisitorRecord].self, forKey: .records)

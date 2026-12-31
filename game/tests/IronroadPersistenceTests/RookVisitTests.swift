@@ -324,6 +324,10 @@ extension RookVisitTests {
             let profile = try await rival.profile(at: end, for: .owner)
             let collection = try #require(profile.keepsakes)
             #expect(collection.visitorWins == n)
+            let boardState = try await board.events(at: end, for: .owner)
+            #expect(boardState.plumKnot == .active)
+            #expect(boardState.forClient(rookVisits: false).plumKnot == nil)
+            #expect(try APIJSONCoding.decode(RandomEventsPayload.self, from: APIJSONCoding.encode(boardState)).plumKnot == .active)
             if n == 1 {
                 #expect(collection.owned == [.plumKnot] && collection.scores == nil)
             } else {
