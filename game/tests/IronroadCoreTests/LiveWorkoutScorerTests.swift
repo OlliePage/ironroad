@@ -297,6 +297,60 @@ struct LiveWorkoutScorerTests {
         #expect(bound && draft.soloAfterLostDecision() == nil)
     }
 
+    @Test func wagerConsentBindsTermsWithoutRevealingAnyRoll() throws {
+        var workout = Self.workout([Lift("bench", sets: [Self.set(), Self.set()], last: [Self.set(), Self.set()])])
+        let key = workout.id.uuidString.lowercased()
+        func reply(_ state: RookWager.State, baseline: Int = 100, transfer: Int? = nil) -> RookWager {
+            let receipt = transfer.map { coins in
+                RookWager.Receipt(you: 110, rook: 95, transfer: coins, yourBefore: 10_000, rookBefore: 9_000,
+                                  yourAfter: 10_000 + 1_000 * Int64(coins), rookAfter: 9_000 - 1_000 * Int64(coins))
+            }
+            return RookWager(id: "match", workoutID: key, routineID: "routine", state: state, winChance: 40,
+                yourStake: 4, rookStake: 9, expiresAt: Self.six + 300,
+                sets: [0, 1].map { .init(templateID: "bench", index: $0, lift: nil) },
+                receipt: receipt, terms: .init(baseline: baseline, chance: 40))
+        }
+        let offer = reply(.offered)
+        var late = workout
+        try Self.log(&late, minute: 1)
+        #expect(!late.canBindRookWager(offer))
+        workout.pendingRookDecision = offer.id
+        workout.rookAgreement = offer
+        var restored = try JSONDecoder().decode(LiveWorkout.self, from: JSONEncoder().encode(workout))
+        #expect(!restored.canBindRookWager(reply(.accepted, baseline: 99)))
+        let accepted = restored.bindRookWager(reply(.accepted))
+        #expect(accepted)
+        restored.pendingRookDecision = nil
+        try Self.log(&restored, minute: 1)
+        #expect(restored.rookScore() == nil && restored.rookResult() == nil)
+        #expect(restored.submission(finishedAt: Self.six + 180, keepBoth: false)?.rookSlots == [0])
+        let summary = WorkoutFinishSummary(restored, finishedAt: Self.six + 180)
+        #expect(summary.settled(with: reply(.won, transfer: 8)) == nil)
+        #expect(summary.settled(with: reply(.won, baseline: 99, transfer: 9)) == nil)
+        #expect(summary.settled(with: reply(.won, transfer: 9))?.rook?.transfer == 9)
+    }
+
+    @Test func wagerExactNormalLaw() throws {
+        let faces = [2, 5, 8, 9, 12]
+        var scores: [Int] = []
+        for i in faces.indices {
+            for j in faces.indices {
+                for selector in 0..<4 {
+                    scores.append(faces[RivalMatch.normalIndex(i, j, selector)])
+                }
+            }
+        }
+        let totals = scores.flatMap { first in scores.map { first + $0 } }
+        for target in 6...23 {
+            let wins = totals.filter { $0 < target }.count
+            let decisive = totals.filter { $0 != target }.count
+            let lower = try #require(RookDice.decisivePercent([faces, faces], baseline: target))
+            #expect(lower * decisive <= 100 * wins)
+            #expect((lower + 1) * decisive >= 100 * wins)
+        }
+        #expect(RookDice.decisivePercent([[1, 2]], baseline: 1) == nil)
+    }
+
     @Test("A paid match replaces the local draw only on a matching server acceptance")
     func wagerBinding() throws {
         var workout = Self.match()

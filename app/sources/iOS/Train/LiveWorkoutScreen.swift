@@ -98,7 +98,7 @@ struct LiveWorkoutScreen: View {
         guard let id = offerID, let quote = store.rookQuote, quote.state == .offered,
               quote.id != expiredOffer, store.rookQuoteDeadline(quote) > store.now,
               quote.workoutID == id.uuidString.lowercased(), workout.canBindRookWager(quote),
-              quote.yourStake > 0, quote.rookStake > 0, (1...99).contains(quote.winChance)
+              quote.validTerms != nil
         else { return nil }
         return quote
     }
@@ -649,7 +649,7 @@ struct LiveWorkoutScreen: View {
             }
             .scrollIndicators(.hidden)
             if isPad, let id = workout.rookWagerID {
-                PadRookWager(id: id, quote: store.rookQuote)
+                PadRookWager(id: id, quote: workout.rookAgreement ?? store.rookQuote)
             }
             if !isAllDone {
                 HStack(spacing: 12) {
@@ -956,9 +956,8 @@ private struct RookMatchStrip: View {
             Group {
                 if quote != nil, voiceWorkout != workout.id {
                     ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else if let quote {
-                    let card = RookWagerCard(chance: quote.winChance, risk: quote.yourStake,
-                                             reward: quote.rookStake, sets: quote.sets.count,
+                } else if let quote, let price = quote.validTerms {
+                    let card = RookWagerCard(price: price, sets: quote.sets.count,
                                              line: line, isPending: store.rookDeciding,
                                              accept: { answer(quote, accept: true) },
                                              decline: { answer(quote, accept: false) }, page: phonePage)
@@ -986,6 +985,8 @@ private struct RookMatchStrip: View {
                 line = store.rookInvitationLine(for: workout.id)
                 voiceWorkout = workout.id
             }
+        } else if let id = workout.rookWagerID, store.rookScore == nil, phonePage == nil {
+            RookStakes(id: id, quote: workout.rookAgreement ?? store.rookQuote)
         } else if let score = store.rookScore {
             // A warm-up or a different exercise has no comparison column.
             RookScoreButton(store: store, workout: workout, score: score, text: text) {
@@ -1106,7 +1107,7 @@ struct RookScoreButton<Label: View>: View {
                     }
                 }
                 if let id = workout.rookWagerID {
-                    RookStakes(id: id, quote: store.rookQuote)
+                    RookStakes(id: id, quote: workout.rookAgreement ?? store.rookQuote)
                 } else if workout.rookGearLocked {
                     Text("Gear wager accepted").foregroundStyle(plum)
                 } else {

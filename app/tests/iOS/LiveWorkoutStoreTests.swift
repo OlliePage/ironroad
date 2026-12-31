@@ -168,11 +168,12 @@ struct LiveWorkoutStoreTests {
                 throw URLError(.badURL)
             }
             let slots = (0..<3).map { index in
-                RookWager.Set(templateID: "press", index: index, lift: accepted ? RookLift(kilograms: 80, reps: 9 - index) : nil)
+                RookWager.Set(templateID: "press", index: index, lift: nil)
             }
             let answer = RookWager(id: wagerID, workoutID: workoutID, routineID: "push-a",
-                                   state: accepted ? .accepted : .offered, winChance: 40, yourStake: 4, rookStake: 6,
-                                   expiresAt: acceptedAt.map { $0 + 86_400 } ?? (device.now + 300), sets: slots, receipt: nil)
+                                   state: accepted ? .accepted : .offered, winChance: 40, yourStake: 4, rookStake: 9,
+                                   expiresAt: acceptedAt.map { $0 + 86_400 } ?? (device.now + 300), sets: slots, receipt: nil,
+                                   terms: .init(baseline: 201, chance: 40))
             return (try APIJSONCoding.encode(answer), HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
         }
     }
@@ -264,7 +265,7 @@ struct LiveWorkoutStoreTests {
         let bound = try device.draft().body
         #expect(!recovered.rookUncertain && bound.pendingRookDecision == nil)
         #expect(bound.rookWagerID == server.wagerID && bound.id == id && bound.current == first)
-        #expect(bound.rookLift(first) == RookLift(kilograms: 80, reps: 9))
+        #expect(bound.rookLift(first) == nil && bound.rookScore() == nil)
         recovered.log(.repetitions(8))
         let sent = try #require(try device.draft().body.submission(finishedAt: device.now + 60, keepBoth: false))
         #expect(sent.rookSlots == [0])

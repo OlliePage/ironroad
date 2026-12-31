@@ -173,6 +173,8 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
     var rookMatch: RookMatch?
     /// Keep an explicit acceptance request across a lost response or app restart.
     public var pendingRookDecision: String?
+    /// Retain the agreed schedule and payout across an ambiguous decision.
+    public var rookAgreement: RookWager?
     /// Every line this workout has shown, by its ID, so that none comes twice.
     /// One of the player's past is here by its words too.
     public internal(set) var linesShown: [String]?
@@ -261,6 +263,7 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
         var copy = self
         copy.id = UUID()
         copy.pendingRookDecision = nil
+        copy.rookAgreement = nil
         copy.trainSolo()
         return copy
     }

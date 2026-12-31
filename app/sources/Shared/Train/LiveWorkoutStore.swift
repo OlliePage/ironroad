@@ -990,7 +990,7 @@ final class LiveWorkoutStore {
         guard let current = workout, current.id == id, !rookDeciding,
               scope == services.scope(), !scope.isEmpty, let client = services.client() else { return }
         if rookUncertain { await retryRookDecision(); return }
-        guard current.rivalMatch == nil, rookWagersEnabled, now < rookWindowEnd, current.rookInvitation(at: current.current) != nil,
+        guard !current.hasLoggedSets, current.rivalMatch == nil, rookWagersEnabled, now < rookWindowEnd, current.rookInvitation(at: current.current) != nil,
               let routine = current.routineID, current.planID == nil, rookQuote == nil else { return }
         let account = scope
         let request = RookOfferRequest(workoutID: Self.sentID(current), routineID: routine)
@@ -998,7 +998,7 @@ final class LiveWorkoutStore {
               scope == account, services.scope() == account, let latest = workout, latest.id == id,
               latest.rookInvitation(at: latest.current) != nil, !blocksWagerEdits,
               quote.state == .offered, rookQuoteDeadline(quote) > now, latest.canBindRookWager(quote),
-              (1..<100).contains(quote.winChance), quote.yourStake > 0, quote.rookStake > 0
+              quote.validTerms != nil
         else { return }
         rookQuote = quote
     }
@@ -1007,7 +1007,7 @@ final class LiveWorkoutStore {
         guard rookWagersEnabled, scope == services.scope(), !scope.isEmpty, !blocksWagerEdits,
               let quote = rookQuote, quote.state == .offered, let client = services.client(),
               var current = workout, current.rookInvitation(at: current.current) != nil else { return }
-        guard rookQuoteDeadline(quote) > now, current.canBindRookWager(quote) else { rookQuote = nil; return }
+        guard quote.validTerms != nil, rookQuoteDeadline(quote) > now, current.canBindRookWager(quote) else { rookQuote = nil; return }
         let decision = RookDecisionRequest(id: quote.id, accept: accept)
         if !accept {
             rookQuote = nil
@@ -1018,6 +1018,7 @@ final class LiveWorkoutStore {
         // Store consent before transmitting. If the reply gets lost or the app
         // closes, no set can be saved against an unknown stake.
         current.pendingRookDecision = quote.id
+        current.rookAgreement = quote
         write(current)
         guard problem == nil else { return }
         workout = current
@@ -1066,7 +1067,7 @@ final class LiveWorkoutStore {
                    workout?.pendingRookDecision == id {
                     // If the original POST never arrived, close an out-of-window
                     // offer. An already accepted wager still binds at any age.
-                    answer = try await client.rookDecision(.init(id: id, accept: rookQuoteDeadline(answer) > now))
+                    answer = try await client.rookDecision(.init(id: id, accept: answer.validTerms != nil && original.canBindRookWager(answer) && rookQuoteDeadline(answer) > now))
                 }
             }
             guard scope == account, services.scope() == account,
@@ -1076,7 +1077,7 @@ final class LiveWorkoutStore {
             case .accepted:
                 guard draft.bindRookWager(answer) else { return }
             case .expired, .declined, .void:
-                break
+                draft.rookAgreement = nil
             default: return
             }
             draft.pendingRookDecision = nil

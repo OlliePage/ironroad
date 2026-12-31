@@ -750,6 +750,10 @@ private struct RookMatchReceipt: View {
                         Spacer(minLength: 0)
                     }
                 }
+                if let terms = result.terms, transfer > terms.baseWin {
+                    Text("Base +\(terms.baseWin) · Improvement +\(transfer - terms.baseWin) over \(terms.baseline) XP")
+                        .foregroundStyle(IronroadStyle.figure)
+                }
                 if let yours = result.yourBefore, let newYours = result.yourAfter,
                    let his = result.rookBefore, let newHis = result.rookAfter {
                     Grid(alignment: .trailing, horizontalSpacing: 12, verticalSpacing: isPad || receiptOnly ? 22 : 10) {

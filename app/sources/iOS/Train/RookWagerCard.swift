@@ -4,20 +4,16 @@ import SwiftUI
 /// One funded offer. The host owns expiry and the decision, including recovery
 /// after a lost response. Never derive either stake from the displayed odds.
 struct RookWagerCard: View {
-    let chance: Int
-    let risk: Int
-    let reward: Int
+    let price: RookWager.Terms
+    private var chance: Int { price.chance }
+    private var risk: Int { price.risk }
+    private var reward: Int { price.baseWin }
     let sets: Int
     let line: RookLine?
     let isPending: Bool
     let accept: () -> Void
     let decline: () -> Void
     var page: LiveWorkoutPresentation? = nil
-
-    private var favourite: String {
-        if chance == 50 { return "Even odds" }
-        return chance > 50 ? "You’re favoured to win" : "\(RowRivalInstant.name)’s favoured to win"
-    }
 
     private var rule: String {
         sets == 1 ? "Most XP on the planned set wins." : "Most XP over all \(sets) sets wins."
@@ -164,14 +160,22 @@ struct RookWagerCard: View {
     }
 
     private var draw: some View {
-        Text("A draw returns both stakes.")
-            .foregroundStyle(IronroadStyle.muted)
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Last time · \(price.baseline) match XP")
+            Text("Win with 5% more (\(price.fivePercent) XP) for +\(reward + 1).")
+            Text("Win with 10% more (\(price.tenPercent) XP) for +\(price.reserve).")
+            Text("Only the higher bonus counts. A draw returns both stakes.")
+            Text("We hold \(risk) from you and \(price.reserve) from Rook. Send within 24 hours or both stakes return. Rook’s score stays hidden until the result.")
+                .foregroundStyle(IronroadStyle.muted)
+        }
+        .font(IronroadStyle.gameFont(size: 18))
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private var odds: some View {
         VStack(spacing: 4) {
-            Text(favourite).font(IronroadStyle.gameFont(size: 21))
-            IronroadStyle.wordsText("About \(chance)% to win, excluding draws.", size: 20)
+            Text("Estimated \(chance)% to win, excluding draws.")
+            Text("We use the lowest score for each lift from your last three sessions against Rook’s dice. Your lifts today can change the odds.")
                 .foregroundStyle(IronroadStyle.muted)
         }
         .multilineTextAlignment(.center)
@@ -182,23 +186,18 @@ struct RookWagerCard: View {
         VStack(alignment: .leading, spacing: 7) {
             HStack(spacing: 10) {
                 Image("KineticCoin").resizable().scaledToFit().frame(width: 36, height: 36)
-                Text("\(RowRivalInstant.name) stakes \(RunCopy.kinetics(Int64(reward)))")
+                Text("Up to \(RunCopy.kinetics(Int64(price.reserve)))")
                     .font(IronroadStyle.gameFont(size: 25))
                     .foregroundStyle(IronroadStyle.figure)
             }
             Text(rule).font(IronroadStyle.gameFont(size: 21))
+            odds
             draw
             TrainPalette.quietEdge.frame(height: 1).padding(.vertical, 6)
             HStack(spacing: 8) {
                 Text("Win +\(reward)").foregroundStyle(TrainPalette.good)
                 Spacer(minLength: 0)
                 Text("Lose −\(risk)").foregroundStyle(TrainPalette.rest)
-                Spacer(minLength: 0)
-                VStack(alignment: .trailing, spacing: 2) {
-                    Text("Win chance \(chance)%").font(IronroadStyle.gameFont(size: 19))
-                    Text("Excluding draws").font(IronroadStyle.gameFont(size: 16))
-                        .foregroundStyle(IronroadStyle.muted)
-                }
             }
             .font(IronroadStyle.gameFont(size: 22))
             .lineLimit(1).minimumScaleFactor(0.75)
@@ -222,7 +221,7 @@ struct RookWagerCard: View {
             Color(hex: 0x694659).frame(height: 1)
             odds
             HStack(spacing: 8) {
-                outcome("If you win", "+\(RunCopy.kinetics(Int64(reward)))", TrainPalette.good)
+                outcome("Base win", "+\(RunCopy.kinetics(Int64(reward)))", TrainPalette.good)
                 TrainPalette.quietEdge.frame(width: 1, height: 56)
                 outcome("If you lose", "−\(RunCopy.kinetics(Int64(risk)))", TrainPalette.rest)
             }
@@ -246,7 +245,7 @@ struct RookWagerCard: View {
         let height: CGFloat = page == nil ? 58 : 60
         let size: CGFloat = page == nil ? 24 : 26
         return HStack(spacing: 10) {
-            Button(page != nil && line != nil ? "Just train" : "No wager", action: decline)
+            Button("No wager", action: decline)
                 .buttonStyle(TrainQuietButtonStyle(height: height, text: size))
                 .frame(maxWidth: page == nil ? 132 : 136)
                 .accessibilityIdentifier("train.rook.wager.decline")
@@ -289,7 +288,7 @@ struct PadRookWager: View {
             } else {
                 Text("Wager accepted").foregroundStyle(IronroadStyle.cream)
             }
-            Text("Highest total XP wins")
+            Text("Most planned match XP wins")
                 .font(IronroadStyle.gameFont(size: 17))
                 .foregroundStyle(IronroadStyle.muted)
         }
@@ -310,7 +309,11 @@ struct RookStakes: View {
         HStack(spacing: 8) {
             Image("KineticCoin").resizable().scaledToFit().frame(width: 24, height: 24)
             if let quote, quote.id == id, quote.state == .accepted {
-                Text("Win +\(quote.rookStake)").foregroundStyle(TrainPalette.good)
+                if let terms = quote.validTerms {
+                    Text("Win +\(terms.baseWin) to +\(terms.reserve)").foregroundStyle(TrainPalette.good)
+                } else {
+                    Text("Win +\(quote.rookStake)").foregroundStyle(TrainPalette.good)
+                }
                 Text("Lose −\(quote.yourStake)").foregroundStyle(TrainPalette.rest)
             } else {
                 Text("Wager accepted").foregroundStyle(IronroadStyle.cream)

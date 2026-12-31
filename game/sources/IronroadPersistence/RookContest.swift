@@ -1,4 +1,5 @@
 import Foundation
+import GRDB
 import IronroadCore
 import IronroadServer
 
@@ -7,6 +8,68 @@ import IronroadServer
 struct RookContest: Codable {
     let figures: TrainFiguresPayload
     let baseline: [RookWager.Set]
+
+    // Absent only for practice and historical 10-coin contracts.
+    var dice: RookDice?
+    var rolledXP: Int?
+
+    /// Require two other recent, separately logged sessions per lift.
+    /// Reject unstable histories and price the weakest repeat of each lift.
+    func corroborate(at date: Date, in db: Database, for user: UserID) throws -> Int {
+        guard (2...24).contains(baseline.count), let scorer = LiveWorkoutScorer(figures) else {
+            throw RookWagerError.unavailable
+        }
+        var floor = 0
+        for (id, slots) in Dictionary(grouping: baseline, by: { $0.templateID }) {
+            guard let last = figures.exercises.first(where: { $0.templateID == id })?.lastDoneAt else {
+                throw RookWagerError.unavailable
+            }
+            let latest = try slots.reduce(0) { sum, slot in
+                guard let lift = slot.lift else { throw RookWagerError.unavailable }
+                let set = LoggedSet(kind: "normal", weightKilograms: lift.kilograms, repetitions: lift.reps)
+                return sum + (try scorer.rivalXP([(id, set)]))
+            }
+            var minimum = latest
+            var before = last.timeIntervalSince1970
+            for _ in 0..<2 {
+                let rows = try Row.fetchAll(db, sql: """
+                    WITH prior AS (
+                        SELECT w.user_id, w.workout_id, w.ended_at, e.exercise_index
+                        FROM workout_log w JOIN workout_exercise e USING (user_id, workout_id)
+                        WHERE w.user_id = ? AND e.template_id = ? AND w.deleted_at IS NULL
+                          AND w.ended_at <= ? AND w.ended_at >= ?
+                        ORDER BY w.ended_at DESC, w.workout_id, e.exercise_index LIMIT 1
+                    )
+                    SELECT ended_at, set_type, weight_kg, repetitions, is_scored
+                    FROM prior JOIN workout_set USING (user_id, workout_id, exercise_index)
+                    WHERE set_type != 'warmup' ORDER BY set_index LIMIT ?
+                    """, arguments: [user.rawValue, id, before - 43_200, date.timeIntervalSince1970 - 42 * 86_400, slots.count])
+                guard rows.count == slots.count, let first = rows.first else { throw RookWagerError.unavailable }
+                before = first["ended_at"]
+                var points = 0
+                for row in rows {
+                    guard row["set_type"] as String == "normal", row["is_scored"] as Bool,
+                          let kg: Double = row["weight_kg"], kg >= 0.5, kg <= LoggedWorkoutLimits.kilograms,
+                          let count: Double = row["repetitions"], let reps = Int(exactly: count),
+                          (1...50).contains(reps) else { throw RookWagerError.unavailable }
+                    let set = LoggedSet(kind: "normal", weightKilograms: kg, repetitions: reps)
+                    points += try scorer.rivalXP([(id, set)])
+                }
+                guard abs(latest - points) * 100 <= 4 * latest else { throw RookWagerError.unavailable }
+                minimum = min(minimum, points)
+            }
+            floor += minimum
+        }
+        return floor
+    }
+
+    mutating func price(at date: Date, conservativeXP: Int? = nil) throws -> RookWager.Terms {
+        guard let dice = RookDice(baseline: baseline, figures: figures, at: date, conservativeXP: conservativeXP) else {
+            throw RookWagerError.unavailable
+        }
+        self.dice = dice
+        return dice.terms
+    }
 
     init(_ start: TrainStartPayload) throws {
         figures = start.figures
@@ -40,7 +103,7 @@ struct RookContest: Codable {
     }
 
     /// One good or bad day affects all the lifts, then form and fatigue vary by set.
-    /// The recent record shifts both the quoted stakes and the distribution of the draw.
+    /// For practice only. Paid workouts use the frozen Normal dice.
     func draw(chance: Int) -> [RookWager.Set] {
         let day = Int.random(in: 0..<100)
         let form = day < 5 ? -25 : day >= 95 ? 25 : Int.random(in: -12...12)
@@ -77,6 +140,10 @@ struct RookContest: Codable {
                 scheduled[index] = (exercise.templateID, set)
             }
         }
-        return try scorer.wagerXP(baseline.indices.compactMap { scheduled[$0] })
+        let sets = baseline.indices.compactMap { scheduled[$0] }
+        if dice != nil {
+            return try sets.reduce(0.0) { $0 + Double(try scorer.rivalXP([$1])) }
+        }
+        return try scorer.wagerXP(sets)
     }
 }

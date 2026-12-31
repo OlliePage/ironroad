@@ -30,6 +30,42 @@ func migrateRookWagers(in db: Database) throws {
         """)
 }
 
+/// Preserve committed amounts, existing holds and scrubbed replay keys.
+func migratePositiveRookWagers(in db: Database) throws {
+    try db.execute(sql: """
+        ALTER TABLE rook_wager RENAME TO rook_prior;
+        DROP INDEX rook_one_open;
+        CREATE TABLE rook_wager (
+            user_id TEXT NOT NULL,
+            id TEXT NOT NULL,
+            workout_id TEXT NOT NULL UNIQUE,
+            state TEXT NOT NULL CHECK (state IN ('offered','accepted','declined','expired','void','won','lost','draw')),
+            expires_at DOUBLE NOT NULL,
+            accepted_at DOUBLE,
+            submitted INTEGER NOT NULL DEFAULT 0 CHECK (submitted IN (0,1)),
+            stake INTEGER NOT NULL,
+            base_win INTEGER,
+            transfer INTEGER NOT NULL DEFAULT 0,
+            detail BLOB,
+            snapshot BLOB,
+            CHECK ((base_win IS NULL AND stake BETWEEN 4 AND 6)
+                OR (base_win IS NOT NULL AND stake BETWEEN 2 AND 4 AND base_win BETWEEN stake+1 AND 9)),
+            CHECK (CASE state WHEN 'won' THEN transfer BETWEEN COALESCE(base_win,10-stake)
+                    AND COALESCE(base_win+2,10-stake)
+                   WHEN 'lost' THEN transfer = -stake ELSE transfer = 0 END),
+            PRIMARY KEY (user_id, id)
+        );
+        CREATE UNIQUE INDEX rook_one_open ON rook_wager (user_id) WHERE state IN ('offered','accepted');
+        INSERT INTO rook_wager (user_id,id,workout_id,state,expires_at,accepted_at,submitted,stake,transfer,detail,snapshot)
+            SELECT user_id,id,workout_id,state,expires_at,accepted_at,submitted,stake,transfer,detail,snapshot FROM rook_prior;
+        DROP TABLE rook_prior;
+        """)
+    for row in try Row.fetchAll(db, sql: "SELECT user_id,detail FROM rook_wager WHERE state = 'offered'") {
+        let old = try APIJSONCoding.decode(RookWager.self, from: row["detail"])
+        _ = try change(old, to: .void, in: db, for: UserID(row["user_id"]))
+    }
+}
+
 /// One transfer is both ledger entries. Neither account gets a separately retryable credit.
 func rookTransfers(in db: Database, for user: UserID) throws -> Int64 {
     let coins = try Int64.fetchOne(db, sql: "SELECT COALESCE(SUM(transfer),0) FROM rook_wager WHERE user_id = ?",
@@ -66,19 +102,19 @@ private func trainRook(_ event: String, xp: Double, in db: Database, for user: U
                    arguments: [user.rawValue, event, forge.eligibleUnits])
 }
 
-private func change(_ wager: RookWager, to state: RookWager.State, sets: [RookWager.Set]? = nil,
+private func change(_ wager: RookWager, to state: RookWager.State, snapshot: RookContest? = nil,
                     acceptedAt: Date? = nil, receipt: RookWager.Receipt? = nil,
                     in db: Database, for user: UserID) throws -> RookWager {
     let updated = RookWager(id: wager.id, workoutID: wager.workoutID, routineID: wager.routineID,
                             state: state, winChance: wager.winChance, yourStake: wager.yourStake, rookStake: wager.rookStake,
                             expiresAt: acceptedAt?.addingTimeInterval(LoggedWorkoutLimits.length) ?? wager.expiresAt,
-                            sets: sets ?? wager.sets, receipt: receipt)
+                            sets: wager.sets, receipt: receipt, terms: wager.terms)
     try db.execute(sql: """
         UPDATE rook_wager SET state = ?, detail = ?, expires_at = ?, accepted_at = COALESCE(?,accepted_at),
-          transfer = ?, snapshot = CASE WHEN ? = 'accepted' THEN snapshot END
+          transfer = ?, snapshot = ?
         WHERE user_id = ? AND id = ? AND state = ? AND state IN ('accepted','offered')
         """, arguments: [state.rawValue, try APIJSONCoding.encode(updated), updated.expiresAt.timeIntervalSince1970,
-                           acceptedAt?.timeIntervalSince1970, receipt?.transfer ?? 0, state.rawValue,
+                           acceptedAt?.timeIntervalSince1970, receipt?.transfer ?? 0, try snapshot.map { try APIJSONCoding.encode($0) },
                            user.rawValue, wager.id, wager.state.rawValue])
     guard db.changesCount == 1 else { throw RookWagerError.conflict }
     return updated
@@ -149,24 +185,32 @@ public struct SQLiteRookWagerStore: RookWagerStore {
                 UNION ALL SELECT 1 FROM workout_log WHERE workout_id = ?
                 UNION ALL SELECT 1 FROM rival_meeting WHERE user_id = ? AND workout_id = ? AND staked = 1
                 """, arguments: [key, user.rawValue, key, key, user.rawValue, id.uuidString]) == nil else { throw RookWagerError.conflict }
-            let contest = try RookContest(start)
-            // Provisional 40/50/60 bands, based on recent decisive contests.
-            let history = try String.fetchAll(db, sql: """
-                SELECT state FROM rook_wager WHERE user_id = ? AND state IN ('won','lost') ORDER BY rowid DESC LIMIT 6
-                """, arguments: [user.rawValue])
-            let lead = history.reduce(0) { $0 + ($1 == "won" ? 1 : -1) }
-            let chance = 50 + lead.signum() * 10
+            // One acceptance per rolling day even after deletion, abandonment
+            // or a void. All scheduled lifts must have fresh evidence since it.
+            let prior = try Double.fetchOne(db, sql: "SELECT MAX(accepted_at) FROM rook_wager WHERE user_id = ?",
+                                            arguments: [user.rawValue])
+            if let prior {
+                guard date.timeIntervalSince1970 - prior >= 86_400,
+                      start.exercises.allSatisfy({ exercise in
+                          guard let last = start.figures.exercises.first(where: { $0.templateID == exercise.templateID })?.lastDoneAt
+                          else { return false }
+                          return last.timeIntervalSince1970 > prior
+                      }) else { throw RookWagerError.unavailable }
+            }
+            var contest = try RookContest(start)
+            let floor = try contest.corroborate(at: date, in: db, for: user)
+            let terms = try contest.price(at: date, conservativeXP: floor)
             let wager = RookWager(id: UUID().uuidString.lowercased(), workoutID: request.workoutID,
-                                  routineID: request.routineID, state: .offered, winChance: chance,
-                                  yourStake: chance / 10, rookStake: 10 - chance / 10,
+                                  routineID: request.routineID, state: .offered, winChance: terms.chance,
+                                  yourStake: terms.risk, rookStake: terms.reserve,
                                   expiresAt: date.addingTimeInterval(300),
                                   sets: contest.baseline.map { .init(templateID: $0.templateID, index: $0.index, lift: nil) },
-                                  receipt: nil)
+                                  receipt: nil, terms: terms)
             guard try funded(wager, in: db, for: user) else { throw RookWagerError.unavailable }
             try db.execute(sql: """
-                INSERT INTO rook_wager (user_id,id,workout_id,state,expires_at,stake,detail,snapshot)
-                VALUES (?,?,?,'offered',?,?,?,?)
-                """, arguments: [user.rawValue, wager.id, key, wager.expiresAt.timeIntervalSince1970, wager.yourStake,
+                INSERT INTO rook_wager (user_id,id,workout_id,state,expires_at,stake,base_win,detail,snapshot)
+                VALUES (?,?,?,'offered',?,?,?,?,?)
+                """, arguments: [user.rawValue, wager.id, key, wager.expiresAt.timeIntervalSince1970, wager.yourStake, terms.baseWin,
                                    try APIJSONCoding.encode(wager), try APIJSONCoding.encode(contest)])
             return wager
         }
@@ -186,10 +230,13 @@ public struct SQLiteRookWagerStore: RookWagerStore {
             }
             if !request.accept { return try change(wager, to: .declined, in: db, for: user) }
             guard try funded(wager, in: db, for: user) else { return try change(wager, to: .void, in: db, for: user) }
-            let contest = try APIJSONCoding.decode(RookContest.self, from: row["snapshot"])
-            let sets = contest.draw(chance: wager.winChance)
-            guard try contest.score(sets) > 0 else { throw RookWagerError.unavailable }
-            return try change(wager, to: .accepted, sets: sets, acceptedAt: date, in: db, for: user)
+            var contest = try APIJSONCoding.decode(RookContest.self, from: row["snapshot"])
+            guard let dice = contest.dice, dice.terms == wager.validTerms, contest.rolledXP == nil else {
+                throw RookWagerError.unavailable
+            }
+            var random = SystemRandomNumberGenerator()
+            contest.rolledXP = dice.draw(using: &random)
+            return try change(wager, to: .accepted, snapshot: contest, acceptedAt: date, in: db, for: user)
         }
     }
 }
@@ -255,12 +302,21 @@ func settleRookWager(_ workoutID: String, forged: KineticsForgeReceipt?, in db: 
     }
     let contest = try APIJSONCoding.decode(RookContest.self, from: row["snapshot"])
     let submission = try APIJSONCoding.decode(LoggedWorkoutSubmission.self, from: row["body"])
-    let opponent = try contest.score(wager.sets)
+    let opponent: Double
+    if wager.terms != nil {
+        guard let terms = wager.validTerms, contest.dice?.terms == terms, let xp = contest.rolledXP else {
+            throw RookWagerError.unavailable
+        }
+        opponent = Double(xp)
+    } else {
+        opponent = try contest.score(wager.sets)
+    }
     guard let you = try Int(exactly: contest.score(submission).rounded(.toNearestOrEven)),
           let rook = Int(exactly: opponent.rounded(.toNearestOrEven)) else { throw RookWagerError.unavailable }
     try trainRook("match-" + wager.id, xp: opponent, in: db, for: user)
     let state: RookWager.State = you == rook ? .draw : you > rook ? .won : .lost
-    let transfer = state == .draw ? 0 : state == .won ? wager.rookStake : -wager.yourStake
+    let transfer = wager.validTerms?.transfer(you: you, rook: rook)
+        ?? (state == .draw ? 0 : state == .won ? wager.rookStake : -wager.yourStake)
     let amount = Int64(transfer) * Kinetics.thousandthsPerCoin
     let yours = try kineticsBalanceThousandths(in: db, for: user)
     let his = try rookBalance(in: db, for: user)
