@@ -1,8 +1,8 @@
-# Two novices on the same road
+# Rivals on the same road
 
 31 December 2026 · Design for review · No changes to play or saved accounts
 
-**Rook chooses his training. Ironroad scores it.** You both start with nothing, get better through what you do and see where luck takes you. A month in, you might have the better squat and he might own the gloves you wanted. Open his Gear page, tap the gloves and see the workout where he found them.
+**Rook chooses his training. Ironroad scores it.** You meet at the same skill levels. From that moment your training and luck decide how your paths diverge. A month in, you might have the better squat and he might own the gloves you wanted. Open his Gear page, tap the gloves and see the workout where he found them.
 
 ## What needs attention
 
@@ -10,10 +10,10 @@ Eight screenshot reports, all attachments read, no crash reports. The four newes
 
 | Report | Decision | First check |
 | --- | --- | --- |
-| Gear and identity, 3687 · `81892f8e58bc` | Correct the starting state, progression and portrait together | Both novices at Power 1. Open Gear offline and after wardrobe loading |
+| Gear and identity, 3687 · `81892f8e58bc` | Correct the starting state, progression and portrait together | Check both first meetings and all 11 slots, offline and after loading |
 | Levels, 3687 · `239034a0c035` | Fix the shared Friends layout | Conditioning, Hamstrings and Flexibility at 1 and 99 |
 | Skills, 3687 · `7acc60ba4dcd` | Remove the figure from the Power line | The line still opens the guide |
-| Forecast, 3687 · `f1128b9fd16e` | Add rival training and possible meetings | Show a solo day, a shared opportunity and a spent allowance |
+| Forecast, 3687 · `f1128b9fd16e` | Add rival training and possible meetings | Show a solo day, a shared opportunity and a confirmed session |
 | Phone frame, 3677 · `c4dcac453d45` | Continue [#850](https://github.com/OlliePage/ironroad/pull/850) | Its head `8354c619b` is absent from 3689 |
 | Train space and search, 3675 · `e4b3cf0a41fb`, `83b44f8b5aef` | Covered by [#844](https://github.com/OlliePage/ironroad/pull/844) in 3689 | Check Cancel and selection from a long list |
 | Workout logo, 3674 · `065392764e11` | Covered by [#839](https://github.com/OlliePage/ironroad/pull/839) in 3689 | Check the recording source against the receipt |
@@ -22,15 +22,23 @@ References below use [the reviewed tree](https://github.com/OlliePage/ironroad/t
 
 ## 1. One rulebook for both careers
 
-### The head start
+### What to keep and what to change
 
 - [RivalCareer.swift, lines 14, 30–54 and 66–72](../../game/sources/IronroadCore/Train/RivalCareer.swift) selects the final outfit, converts supplied levels into starting XP and splits a daily amount across a muscle group. [RivalWardrobe.swift, lines 8–45 and 98–123](../../game/sources/IronroadPersistence/RivalWardrobe.swift) puts those items into real wagerable stock. Hiding the list would still let somebody win Blackiron.
-- [RivalCalendar.swift, lines 35–55 and 89–123](../../game/sources/IronroadPersistence/RivalCalendar.swift) supplies the player's levels and past weekly earnings. [RivalTraining.swift, lines 54–124](../../game/sources/IronroadCore/Train/RivalTraining.swift) turns a target into daily XP. Two people could do different work and still be pulled towards the same weekly score.
-- [RookWorkout.swift, lines 42–67](../../game/sources/IronroadCore/Train/RookWorkout.swift) builds practice turns from the human's previous sets. A new pair may have none. A veteran's last lift is a poor first lift for a novice.
+- [RivalCalendar.swift, lines 35–55 and 89–123](../../game/sources/IronroadPersistence/RivalCalendar.swift) already supplies the player's current skill levels. Keep that one-time match. It also supplies past weekly earnings. [RivalTraining.swift, lines 54–124](../../game/sources/IronroadCore/Train/RivalTraining.swift) turns a target into daily XP. Two people could do different work and still be pulled towards the same weekly score.
+- [RookWorkout.swift, lines 42–67](../../game/sources/IronroadCore/Train/RookWorkout.swift) builds practice turns from the human's previous sets. A new pair may have none. Matching the player's levels does not establish Rook's previous sets.
 
-### First day
+### The first meeting
 
-At a fresh start, show both travellers at level 1 in each of the 15 skills, total 15, Power 1, zero earned XP and no earned equipment. Ordinary clothes have no item ID, bonus or stake value. Offer the rivalry before the first workout. An introduction can be declined or deferred. A later introduction preserves the player's history and starts Rook as a novice. Never clone a level, personal best, wallet, item or backlog of drops. Neither a rename nor a new season restarts a career.
+| When the rivalry starts | Rook's opening skills | Rook's opening gear |
+| --- | --- | --- |
+| Both start together | Level 1 in all 15 skills, total 15, Power 1 | All 11 slots empty |
+| An existing player meets Rook | Match each of the player's 15 current skill levels once. The same levels give the same total and Power | All 11 slots empty, even if the player wears a full outfit |
+| They meet again | Use Rook's saved progress, including any fading | Use Rook's own saved equipment |
+
+Take the snapshot in the transaction that first activates the rivalry. A preview, a deferred invitation or an unopened profile must leave it unset. Use [SQLiteFriendStore.levels](../../game/sources/IronroadPersistence/SQLiteFriendStore.swift) lines 88–93 at that instant, including current decay. A player whose Power is 30 and best is 34 meets a rival at Power 30. Derive Power and total from the individual levels. Matching only a total could swap a strong runner for a strong lifter.
+
+Keep [the existing level conversion](../../game/sources/IronroadCore/Train/RivalCareer.swift) at lines 30–34. Each skill starts at the XP threshold of that level. This is an opening balance. No fractional progress, earlier bests, workout history, kit, wallet, drops, personal records or current season earnings transfer. Never pay a reward for setting the baseline. A retry on a second device, rename, resume, difficulty edit or new season cannot repeat it. From then on each earns progress independently. Ordinary clothes have no item ID, bonus or stake value.
 
 Give them something they can do together straight away. Offer **Train together** without a stake. A first lift establishes each participant's own baseline. Show their sets side by side. If a comparison requires missing history, show “First session together” and save the baselines. No invented previous set, prize, verdict or advance on future training. On later visits he can ask to beat his own last set.
 
@@ -43,7 +51,7 @@ Give them something they can do together straight away. Offer **Train together**
 | Progress | Which earned kit to wear and how to respond to fatigue | Equip requirements, modifiers, level thresholds, fading and rewards |
 | Compete | Whether to take an available meeting or offer an eligible stake | Weekly allowance, settlement, transfers and receipts |
 
-Use a computer-controlled training policy with its own history. Start from achievable beginner sessions. Increase a load after completing the planned reps, hold it after a struggle, shorten the next session or rest after a hard day. Let preferences and occasional missed sessions give him a recognisable pattern. Difficulty can change adherence and choice of challenge. It cannot change reward odds, multiply earned XP, copy a player's performance or force a close finish. There is no weekly XP target. Comparable frequency comes from comparable opportunities per qualifying session.
+Use a computer-controlled training policy with its own history. Choose a first session suited to the opening skills. Start gently when both are novices. Increase a load after completing the planned reps, hold it after a struggle, shorten the next session or rest after a hard day. Let preferences and occasional missed sessions give him a recognisable pattern. Difficulty can change adherence and choice of challenge. It cannot change reward odds, multiply earned XP, copy a player's performance or force a close finish. There is no weekly XP target. Comparable frequency comes from comparable opportunities per qualifying session.
 
 1. **Record the work.** Give each planned session a stable ID in the private rivalry. Record its real simulated outcome, including partial sets or an abandoned outing. Freeze Rook's own starting levels, worn items, body and recovery inputs, prior performances, time and rule versions. Keep fictional evidence out of Health, human activity tables, public leaderboards and human rewards.
 2. **Use the player's scoring code.** Pass lifting inputs through [WorkoutScoring](../../game/sources/IronroadCore/WorkoutScoring.swift) and [Projection.Accumulator](../../game/sources/IronroadCore/Projection.swift) (lines 39–152, 674–789). For cardio, pass typed evidence through [ActivityScoring.score](../../game/sources/IronroadCore/ActivityScoring.swift) (line 125) and the ordinary derived award. Use the same target, eligibility, effort, Energy, gear, comeback and bonus rules. A rest day can recover Energy and allow fading. It earns no workout. Use the same [level curve](../../game/sources/IronroadCore/LevelCurve.swift) and [headline calculations](../../game/sources/IronroadCore/HeadlineNumbers.swift). The [career rehearsal](../../game/sources/IronroadCalibration/Economy/CareerYears.swift) at lines 231–252 and 285–315 demonstrates feeding simulated training into these rules.
@@ -61,12 +69,13 @@ You choose Push. Rook decides to come along. You both bench, but his own last se
 
 Version the private career record. New careers have an empty kit in both the model and store. A saved career needs an explicit upgrade because the wardrobe lives in `career_json`. Rehearse on a copy before rollout.
 
-- For an untouched starter record with provable initial stock and no transfers, retire the seeded outfit and copied opening XP. For played careers, preserve legitimately earned progress, records, results, meetings, balances, keepsakes and ownership. Rebuild from evidence where available. Never fabricate historic workouts from aggregate XP.
+- For an untouched starter record with provable initial stock and no transfers, retire the seeded outfit alone. Preserve the original opening levels, even if the player has since improved. For played careers, preserve legitimately earned progress, records, results, meetings, balances, keepsakes and ownership. Rebuild from evidence where available. Never fabricate historic workouts from aggregate XP.
 - Stop offering legacy starter pieces for new bets. Honour existing locked terms once. Keep every copy traceable through a wager, a return or a revoked source. Never take a player's winnings back. An ID alone cannot prove origin. Preserve ambiguous copies separately, out of wear and new stakes pending reconciliation. Keep an audit of the original state. Never reset a human account.
 - Give a newly dropped rival barbell its own copy identity. The current `source` refers to a human equipment drop. Reusing it would risk revoking the new item or restoring the wrong copy. Keep wager returns, Stoker’s Gauntlets and the Plum Knot distinct. Test rollback with a reader that understands both records.
 
 ### Proof before release
 
+- Begin together and verify 15 ones, Power 1 and no equipment. Defer on another account, train, then activate with uneven levels and a faded skill. Check all 15 current values individually, zero season earnings and empty slots. Advance each side separately, retry the introduction on a second device and cross a season boundary. Neither side should track the other.
 - Feed a human fixture and Rook the same prior history, versions, dated workouts, Energy, worn gear and injected rolls. Require equal skill XP, fatigue, level crossings, Power, eligibility, odds and resulting items. Cover a first lift, a personal best, a short row with a target, a rest gap, a duplicate and a non-qualifying session.
 - Change only the draws. Skill XP stays equal for that workout and finds can diverge. Change only reps, pace or prior recovery. Each result must match the player's scorer for that input. Change only the difficulty with work fixed. Awards stay identical. Repeat across paired seasons to check frequencies per eligible opportunity and reveal accidental extra rolls.
 - Run interrupted saves, late sync, two devices, weeks away, pause, season rollover and two accounts. Verify one award per session, zero speculative rewards and no writes into the human's records. Include fresh and legacy versions of [RivalWagerTests](../../game/tests/IronroadPersistenceTests/RivalWagerTests.swift), which currently offers a Blackiron Cuirass on line 12.
@@ -77,18 +86,24 @@ Version the private career record. New careers have an empty kit in both the mod
 
 **Gear.** [RivalProfileView.swift, lines 96–179](../../app/sources/iOS/Friends/RivalProfileView.swift) loads a paused run over a traveller portrait. Give the computer rival his own front-facing full body, hair to boots, with the face and work clothes of [the yard painting](../art/2026-12-31-rook-keepsakes.md). Keep that pose on cold load, offline and after downloading kit. The proposed front portrait needs art approval. Fit earned layers to the same body. Until a layer exists keep the base pose and name the worn item beside it. Never swap in the player or a running frame. Only show the Knot when held. Leave friends' sharing choices intact.
 
+**Equipment slots.** Keep the full-body portrait beside the same linked board used on the player's [Equipment tab](../../app/sources/iOS/PhoneEquipmentScreen.swift) at lines 34–69, 489–570 and 733–805. Reuse the eleven `PhoneWornSlot` positions, `EquipmentRailLayer`, `PhoneWornSlotCard`, item art and the [stone surfaces](../../app/sources/iOS/EquipmentSurfacePrimitives.swift). Keep every socket visible even on the first day. The single head socket sits above cape, neck and ammunition. Weapon, body and shield run across the centre. Legs sit over hands, feet and ring.
+
+- The 402 pt study uses a 236 × 262 pt board with 46 pt slots beside Rook. On narrow phones stack the portrait and full board in the scroll view before shrinking the slots further. Use [the iPad Equipment layout](../../app/sources/iOS/Pad/PadKitFigure.swift) in wider panes.
+- Tap an empty socket for its name and “Nothing equipped”. Tap a worn piece for the item and its origin. A pair of gloves can open the workout that earned it. Show the blocked shield treatment for a two-handed weapon. Only worn gear fills sockets. Loose items, held stakes and visitor keepsakes stay separate.
+- Read Rook's own loadout. Inspecting it cannot equip, drag, remove, sell or stake an item. Keep wager controls separate. Test all 11 empty, partially filled, full and two-handed states. A delayed response cannot display the player's gear or the last profile viewed.
+
 **Levels.** [FriendsPieces.swift, lines 92–137](../../app/sources/iOS/Friends/FriendsPieces.swift) places two independent overlays in a name's area. Replace them with a dedicated 18 pt name row, 3 pt gap and a 30 pt row for the aspect-fitted icon and right-aligned number, with 5 pt padding. Use three columns, 6 pt gutters and at least 63 pt per tile including borders. Let the grid scroll before compressing it. If the longest name cannot fit, reduce columns and keep reading order. Pin the total above the resource bar. Check 320, 375, 402 and 430 pt phones and narrow iPad panes. Assert disjoint bounds for every name, icon and number, including level 99, on Rook and human profiles.
 
 ## 3. Let the player plan around Rook
 
-**Home → XP forecast.** Give a training day an 8 pt plum diamond in a reserved strip below the existing figure. Keep the gold selection, green achievement, Power corner, missed mark and plus button. The diamond means “Rook trains”. Use the chosen rival name. A small legend shows meetings left. A month cell uses the same mark, with detail on selection.
+**Home → XP forecast.** Give a training day an 8 pt plum diamond in a reserved strip below the existing figure. Keep the gold selection, green achievement, Power corner, missed mark and plus button. The diamond means “Rook trains”. Use the chosen rival name. Use “Rook trains” as the legend. Leave out the meeting counter. A month cell uses the same mark, with detail on selection.
 
 | Selected day | What appears |
 | --- | --- |
 | Rook trains, player has nothing booked | Diamond and “Rook trains today” above Add to day |
-| Player has two sessions and one is compatible | “Rook may join” on that session alone. Explain any weekly limit once |
+| Player has two sessions and one is compatible | “Rook may join” on that session alone. Leave the other session unmarked |
 | Rook has agreed to a joint session | “Training with Rook” against the confirmed session ID |
-| Limit reached | Keep independent training dates visible. Replace suggestions with “Weekly limit reached” |
+| Limit reached | Keep independent training dates visible. Omit suggestions for unavailable sessions |
 | Rest, pause, deferral, missing or stale data | No invented attendance. Hide all rivalry decoration for an inactive rivalry |
 | Past date | Use the completed session or confirmed meeting record. Remove predictions |
 
@@ -107,4 +122,4 @@ Today [RivalTraining.swift](../../game/sources/IronroadCore/Train/RivalTraining.
 
 ## Review order
 
-Take the two independent layout fixes first. Resolve the novice start, scoring and safe transition before offering new stakes. Review the front view in both empty and earned states. Build the forecast on the same schedule that produces Rook's workouts. Keep the earlier frame change separate. The checks above describe what an implementation must pass.
+Take the two independent layout fixes first. Resolve both first meetings, scoring and safe transition before offering new stakes. Review the front view in both empty and earned states. Build the forecast on the same schedule that produces Rook's workouts. Keep the earlier frame change separate. The checks above describe what an implementation must pass.
