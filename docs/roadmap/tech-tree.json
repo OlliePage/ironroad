@@ -4999,10 +4999,11 @@
         "sh-rook-road",
         "sh-rook-river",
         "sh-rook-return",
-        "sh-rook-evidence"
+        "sh-rook-evidence",
+        "sh-rook-river-live"
       ],
       "evidence": [],
-      "updated": "2026-12-30"
+      "updated": "2026-12-31"
     },
     {
       "id": "go-collections",
@@ -12408,6 +12409,21 @@
         "game/tests/IronroadCoreTests/RowRivalTests.swift",
         "teardown 2026-12-31: freed 0.0 GB; worktree removed"
       ],
+      "updated": "2026-12-31"
+    },
+    {
+      "id": "sh-rook-river-live",
+      "area": "shell",
+      "title": "Recover lost gauntlets from Rook on a verified row",
+      "status": "active",
+      "size": "S",
+      "summary": "One verified win returns a qualifying wager loss. Surprise races never take kit. QA uses the same path.",
+      "session": "Codex/sh-rook-river-live — Enable the return in the normal server and QA paths and test it through the default stores",
+      "depends": [
+        "sh-rook-return",
+        "sh-rook-evidence"
+      ],
+      "evidence": [],
       "updated": "2026-12-31"
     },
     {
