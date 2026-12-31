@@ -69,6 +69,79 @@ struct RookVoiceTests {
         #expect(try finish(bench(), counts: [4, 5, 5, 5, 5]).improvedLift == nil)
     }
 
+    @Test("A saved improvement earns a star, then the next visit pays it off without a reply")
+    func rememberedStar() throws {
+        var voice = RookVoice()
+        let first = bench(load: 82.5, draw: 112)
+        _ = voice.offer(for: first)
+        let saved = try finish(first)
+        let revealed = voice.afterForge(saved)
+        let result = try #require(revealed)
+        #expect(result.headline == "82.5 kg × 5." && result.detail.contains("star") && result.replies.isEmpty)
+        voice = try restored(voice)
+        let replay = voice.afterForge(saved)
+        #expect(replay == result)
+
+        let later = bench(day: 7, load: 82.5, history: Self.full)
+        let invited = voice.offer(for: later)
+        let offer = try #require(invited)
+        #expect(offer.headline.contains("82.5 kg × 5") && offer.detail.contains("spider") && offer.replies.isEmpty)
+        voice = try restored(voice)
+        let reopened = voice.offer(for: later)
+        let another = voice.offer(for: bench(day: 8, ago: 8, load: 82.5, history: Self.full))
+        #expect(reopened == offer && another?.detail.contains("spider") != true)
+    }
+
+    @Test("A wager preview before the warm-up recalls the first agreed working set without revealing a roll")
+    func starBeforeWarmUp() throws {
+        var voice = RookVoice()
+        _ = voice.afterForge(try finish(bench(draw: 112)))
+        var next = bench(day: 7, history: Self.full)
+        let warm = LoggedSet(kind: "warmup", weightKilograms: 20, repetitions: 5)
+        next.blocks[0].rows.insert(.init(id: UUID(), target: warm, set: warm), at: 0)
+        let payload = TrainStartPayload(schemaVersion: 1, routineID: "routine", title: next.title,
+            exercises: [.init(templateID: next.blocks[0].templateID, title: "Bench Press", notes: nil,
+                              supersetID: nil, restSeconds: nil, targets: next.blocks[0].rows.map(\.set))],
+            figures: next.figures, lastXP: nil)
+        let match = try #require(RivalMatch(payload, settings: RivalSettings(state: .active)))
+        next.join(match)
+        let ordinary = voice.offer(for: next)
+        #expect(ordinary == nil)
+        let offer = voice.offer(for: next, previewWager: true)
+        #expect(offer?.headline.contains("80 kg × 5") == true && offer?.detail.contains("spider") == true)
+        #expect(next.current?.row == next.blocks[0].rows.first?.id && next.rookScore() == nil)
+        next.trainSolo()
+        let withdrawn = voice.offer(for: next, previewWager: true)
+        #expect(withdrawn == nil)
+    }
+
+    @Test("No star carries across players, unverified results or mismatched lift history")
+    func withheldStar() throws {
+        let first = bench(draw: 112)
+        let saved = try finish(first)
+        let later = bench(day: 7, history: Self.full)
+        var voice = RookVoice()
+        _ = voice.offer(for: first)
+        let pending = WorkoutFinishSummary(workoutID: saved.workoutID, title: saved.title, minutes: saved.minutes,
+            sets: saved.sets, lastXP: nil, setsBeaten: 1, skills: saved.skills, hasDistance: false,
+            rook: saved.rook, rookStory: saved.rookStory, rookWagerID: "unsettled", improvedLift: saved.improvedLift)
+        let invalid = voice.afterForge(pending)
+        #expect(invalid == nil && voice.lastWorkoutID == nil)
+        var other = try restored(voice)
+        _ = voice.afterForge(saved)
+        let separate = other.offer(for: later)
+        #expect(separate?.detail.contains("spider") != true)
+        for changed in [bench(day: 7, load: 85, history: Self.full),
+                        bench(day: 7, history: Self.full, template: "another-lift"),
+                        bench(day: 7, ago: 8, history: Self.full),
+                        bench(day: 7, history: [4, 4, 4, 4, 4]),
+                        bench(day: 7, history: Self.full, draw: 255)] {
+            var copy = try restored(voice)
+            let offer = copy.offer(for: changed)
+            #expect(offer?.detail.contains("spider") != true)
+        }
+    }
+
     @Test("A real five-by-five turns his joke around, and only this player can answer it")
     func payback() throws {
         var a = RookVoice()

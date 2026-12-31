@@ -20,6 +20,7 @@ struct FinishWorkoutScreen: View {
 
     @Environment(\.smithRoute) private var smithRoute
     @State private var hasWaited = false
+    @State private var aside: (workout: UUID, scope: String, line: String)?
     /// The question put away with a tap beside it. SAVE WORKOUT brings it back.
     @State private var isPutAway = false
     @State private var questionHeight = AlreadyInLogQuestion.cardSize.height
@@ -27,6 +28,34 @@ struct FinishWorkoutScreen: View {
     @Environment(\.workoutMoment) private var moment
     @Environment(\.openBodyWeight) private var openBodyWeight
     @Environment(LiveRun.self) private var run: LiveRun?
+
+    /// The figure refresh already in progress can supply a forecast. The
+    /// review never waits for it or starts a second request for the wallet.
+    private var asideReview: LiveWorkoutStore.Finish? {
+        guard isInFront, !isAsking, !store.isSaved, store.problem == nil, page.foot == .ask,
+              finish.workout.current != nil, store.rivalClient != nil else { return nil }
+        return finish
+    }
+
+    private func prepareAside() async {
+        guard let review = asideReview else { aside = nil; return }
+        let scope = store.services.scope()
+        let workout = review.workout
+        guard !scope.isEmpty, aside?.workout != workout.id, let current = workout.current,
+              hasWager || workout.rookGearLocked || workout.rookLift(current) != nil else { return }
+        let figures = review.figures
+        let now = store.now
+        let readWallet = !hasWager && !workout.rookGearLocked && store.unreadable.isEmpty
+            && NotSentYetNotice.count(store, run) == 0
+        let candidate = await Task.detached(priority: .utility) {
+            let wallet = readWallet ? (try? ReadSnapshotCache<SkillsPayload>.skills().load(scope: scope)) : nil
+            return RookFinishAside.review(workout, figures: figures, now: now,
+                                          wallet: wallet?.value.kinetics, observedAt: wallet?.observedAt)
+        }.value
+        guard let candidate, !Task.isCancelled, asideReview == review, scope == store.services.scope(),
+              store.services.files.withVoice(scope: scope, { $0.claimFinishAside(for: workout.id) }) == true else { return }
+        aside = (workout.id, scope, candidate.line)
+    }
 
     private var sizes: FinishSizes { isPad ? .pad : .phone }
     private var hasWager: Bool { finish.workout.rookWagerID != nil }
@@ -59,6 +88,7 @@ struct FinishWorkoutScreen: View {
         }
         // Shrunk, it is still there to come back to, so it must not be found as open.
         .containerIdentifier(isInFront ? "train.finish.page" : "train.finish.shrunk")
+        .task(id: asideReview) { await prepareAside() }
         .task(id: result?.outcome.id) {
             guard result != nil, let route = smithRoute, route.wager.state == .accepted,
                   route.wager.routineID == finish.workout.routineID else { return }
@@ -96,6 +126,12 @@ struct FinishWorkoutScreen: View {
             } else {
                 ScrollView {
                     VStack(spacing: 0) {
+                        if let aside, aside.workout == finish.workout.id, aside.scope == store.services.scope(),
+                           asideReview != nil {
+                            RookSpeechBox(name: finish.workout.rookName, line: aside.line, mood: .amused)
+                                .padding(.vertical, 12)
+                                .allowsHitTesting(false)
+                        }
                         ForEach(page.skills) { row in
                             FinishSkillRow(skill: row.skill, level: row.level, progress: row.progress, gain: row.toPay, sizes: sizes, isSmall: isSmall)
                         }

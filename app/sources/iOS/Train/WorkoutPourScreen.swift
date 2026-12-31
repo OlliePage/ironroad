@@ -711,7 +711,7 @@ private struct RookMatchReceipt: View {
     }
 
     private var reaction: String {
-        if difference == 0 { return "A draw? I counted twice." }
+        if difference == 0 { return "A draw. Half the applause each, then." }
         if difference == 1 { return "One point. I should’ve kept my mouth shut." }
         if difference > 0 { return "All right, you got me. Same time next week?" }
         return "\(XPFormat.whole(difference)) XP. I’ll take it."
