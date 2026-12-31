@@ -434,6 +434,8 @@ def check_field_guide(root: Path) -> list[str]:
     }
     for mark in ("AppIcon", "WatchAppIcon"):
         pins[f"{assets}/{mark}.appiconset/{mark}.png"] = pins[icon]
+    # The Watch target excludes SkillAssets. WristBrand supplies its shipping icon.
+    pins["app/sources/watchOS/WristBrand.xcassets/WatchAppIcon.appiconset/WatchAppIcon.png"] = pins[icon]
     for name, digest in pins.items():
         path = root / name
         if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != digest:
