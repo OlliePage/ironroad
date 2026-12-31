@@ -3,8 +3,8 @@ import SwiftUI
 
 private let plum = Color(hex: 0xF1CBFA)
 
-/// Both sides count only the paired sets. Personal XP and the level road
-/// include warm-ups and extra sets, so they open separately from "You".
+/// Both scores count paired sets. Only draw personal milestones under the
+/// player's score when it also represents the entire workout so far.
 struct PadMatchTitle: View {
     let exercise: String
     let score: RookScore
@@ -14,13 +14,30 @@ struct PadMatchTitle: View {
 
     @State private var showsWorkout = false
 
+    private var previousTotal: Double? {
+        guard let road, road.end > 0,
+              workout.shownXP.rounded(.toNearestOrEven) == Double(score.you),
+              workout.blocks.reduce(0, { $0 + $1.loggedCount }) == score.count else { return nil }
+        return workout.lastXP
+    }
+
+    private var matchLabel: String {
+        let label = workout.rookWagerID == nil ? WorkoutLogCopy.matchXP : "Est. match XP"
+        return "\(label) · \(score.count)/\(score.total) sets"
+    }
+
     var body: some View {
+        let previous = previousTotal
         Button { showsWorkout = true } label: {
             VStack(spacing: 8) {
                 HStack(spacing: 8) {
                     Text("You").font(IronroadStyle.gameFont(size: 29))
                     TrainChevron().stroke(lineWidth: 2).frame(width: 10, height: 5)
                     Spacer(minLength: 0)
+                    if previous != nil, workout.rookWagerID != nil {
+                        Text("Est.").font(IronroadStyle.gameFont(size: 20))
+                            .foregroundStyle(IronroadStyle.muted)
+                    }
                     IronroadStyle.numberText("\(XPFormat.whole(score.you)) XP", size: 35)
                         .foregroundStyle(IronroadStyle.figure)
                         .anchorPreference(key: HitPlaceKey.self, value: .bounds) { [.total: $0] }
@@ -29,14 +46,19 @@ struct PadMatchTitle: View {
                 HStack(spacing: 8) {
                     Text(exercise)
                     Spacer(minLength: 0)
-                    let label = workout.rookWagerID == nil ? WorkoutLogCopy.matchXP : "Est. match XP"
-                    Text("\(label) · \(score.count)/\(score.total) sets")
+                    Text(previous.map { WorkoutLogCopy.lastTotal(XPFormat.whole($0)) } ?? matchLabel)
                         .foregroundStyle(IronroadStyle.muted)
                         .layoutPriority(1)
                 }
                 .font(IronroadStyle.gameFont(size: 20))
                 .frame(height: 24)
-                MatchProgress(score: score, colour: IronroadStyle.figure)
+                if let previous {
+                    // The split column has room for the smaller iPad rings.
+                    SessionRoad(total: workout.shownXP, last: previous, road: road, sizes: .upright)
+                        .padding(.horizontal, SetTableSizes.upright.ringPast)
+                } else {
+                    MatchProgress(score: score, colour: IronroadStyle.figure)
+                }
             }
             .foregroundStyle(IronroadStyle.cream)
             .lineLimit(1).minimumScaleFactor(0.75)
@@ -47,6 +69,9 @@ struct PadMatchTitle: View {
         .accessibilityIdentifier("train.rook.workout-total")
         .popover(isPresented: $showsWorkout) {
             VStack(alignment: .leading, spacing: 10) {
+                Text(matchLabel)
+                    .font(IronroadStyle.gameFont(size: 20))
+                    .foregroundStyle(IronroadStyle.muted)
                 Text("Workout XP")
                     .font(IronroadStyle.gameFont(size: 26))
                     .foregroundStyle(IronroadStyle.cream)
