@@ -140,7 +140,7 @@ enum DeletedSessions {
     /// Those that stay even then: its id, that it was counted, and what it cost.
     static let leftByOne: Set<String> = [
         "data_left_out", "diary_notice", "hevy_workout_left_out", "item_drink_source", "projection_run", "random_event", "random_event_reward",
-        "recovery_energy_debit_revision", "smith_wager", "workout_import_queue", "workout_import_state", "xp_award", "xp_event"
+        "recovery_energy_debit_revision", "rival_meeting", "row_rival_outcome", "smith_wager", "workout_import_queue", "workout_import_state", "xp_award", "xp_event"
     ]
 
     /// Every column that can hold a session's id.
