@@ -3997,7 +3997,7 @@
       "id": "pl-playtest-reliability",
       "area": "platform",
       "title": "Reliable workout results and consistent playtest screens",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Recover accepted lifts, settle Rook fairly across days and keep accounts, equipment and artwork consistent across devices.",
       "depends": [
@@ -4014,10 +4014,10 @@
         "game/tests/IronroadPersistenceTests/MigrationLedgerTests.swift",
         "game/tests/IronroadPersistenceTests/OthersLiftsTests.swift",
         "game/tests/IronroadPersistenceTests/RivalWagerTests.swift",
-        "game/tests/IronroadPersistenceTests/SQLiteIngestLedgerTests.swift"
+        "game/tests/IronroadPersistenceTests/SQLiteIngestLedgerTests.swift",
+        "teardown 2026-12-31: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2026-12-31",
-      "branch": "Codex/pl-playtest-reliability"
+      "updated": "2026-12-31"
     },
     {
       "id": "pl-backups",
