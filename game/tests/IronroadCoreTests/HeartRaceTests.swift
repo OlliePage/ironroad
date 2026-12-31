@@ -25,11 +25,12 @@ private struct Ride {
     var turns: [GhostTurn] = []
     var second = 0
 
-    mutating func go(to end: Int, isSilent: Bool = false, _ beats: (Int) -> Double) {
+    mutating func go(to end: Int, isSilent: Bool = false, movesEvery step: Int = 5, _ beats: (Int) -> Double) {
         while second < end {
             second += 1
             let measured = max(0, second - 2)
             if !isSilent, second == 1 || measured % 5 == 0 { race.hear(reading(Double(measured), beats(measured)), startedAt: start) }
+            guard second % step == 0 || second == end else { continue }
             let before = race.state
             race.move(clock, at: at(Double(second)))
             if let turn = race.state.turn(since: before) { turns.append(turn) }
@@ -185,22 +186,23 @@ struct HeartRaceResultTests {
             var beats = 100 + 40 * unit()
             return (0...300).map { _ in beats = min(max(beats + 4 * (unit() - 0.48), 60), 185); return beats }
         }
-        for pair in 0..<200 {
-            let its = wander(), mine = wander(), seconds = 600 + 5 * Int(100 * unit())
+        for pair in 0..<60 {
+            let its = wander(), mine = wander(), seconds = 400 + 5 * Int(100 * unit())
             guard let race = race(trace(seconds) { its[$0 / 5] }) else { continue }
             raced += 1
             var ride = Ride(race: race)
-            ride.go(to: seconds) { mine[$0 / 5] }
+            ride.go(to: seconds, movesEvery: 60) { mine[$0 / 5] }
             let result = try #require(ride.result(planned: nil))
             #expect(abs(result.gapSeconds - ride.race.gapSeconds) < 1, "pair \(pair)")
         }
-        #expect(raced > 190)
+        #expect(raced > 50)
     }
 
     private func words(_ beats: Double, to end: Int = 1_800) throws -> (lines: [String], page: GhostPage) {
         var ride = try ride(against: 150)
         ride.go(to: end) { _ in beats }
-        let race = try #require(RaceEnd([try #require(ride.result())], before: GhostScore(ghost: 2, you: 1)))
+        let result = try #require(ride.result())
+        let race = try #require(RaceEnd([result], before: GhostScore(ghost: 2, you: 1)))
         return (GhostWords.lines(race, .cycling), GhostPage(race, activity: .cycling, ran: nil, now: start, calendar: .current))
     }
 

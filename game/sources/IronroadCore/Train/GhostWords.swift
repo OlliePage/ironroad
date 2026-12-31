@@ -212,8 +212,27 @@ public enum GhostWords {
         return [told(end.result), end.isMain ? nil : also(end), score(end.score) + "."].compactMap { $0 }
     }
 
+    /// Won, lost, tied and stopped, by heart rate.
+    private static let byHeart: [String] = {
+        let ghost = Ghost.pace(330, kit: .cycling)
+        let stop = RaceResult.Stop(metres: 0, activeSeconds: 1_500, target: .seconds(1_800), share: 0.83)
+        var words: [String] = []
+        for gap in [95.0, -95, 38, -38, 0] {
+            for stop in [nil, stop] {
+                let result = RaceResult(ghost: ghost, gapSeconds: gap, gapMetres: gap, raceSeconds: 1_800, stop: stop,
+                                        heart: .init(needsSeconds: 54, yourBeats: 153, itsBeats: 150))
+                guard let end = RaceEnd([result], before: GhostScore(ghost: 1)) else { continue }
+                let page = GhostPage(end, activity: .cycling, ran: nil, now: Date(timeIntervalSince1970: 0), calendar: .current)
+                words += lines(end, .cycling) + page.words + page.brief
+            }
+        }
+        return words
+    }()
+
     /// Every kind of sentence there is, for the check on what the app says.
-    public static let all: [String] = {
+    public static let all: [String] = byHeart + byDistance
+
+    private static let byDistance: [String] = {
         let rows = JourneyKit.kit(for: .rowing), pace = Ghost.pace(330, kit: .running)
         let stop = RaceResult.Stop(metres: 3_200, activeSeconds: 1_000, target: .metres(5_000), share: 0.64)
         let lost = RaceResult(ghost: pace, gapSeconds: -41, gapMetres: -180, raceSeconds: 1_600)
@@ -229,14 +248,7 @@ public enum GhostWords {
                 }
             }
         }
-        let hearts = [(95.0, false), (-95, false), (38, false), (-38, false), (0, false), (20, true), (-20, true), (0, true)].compactMap { gap, stopped in
-            RaceEnd([RaceResult(ghost: pace, gapSeconds: gap, gapMetres: gap, raceSeconds: 1_800,
-                                stop: stopped ? .init(metres: 0, activeSeconds: 1_500, target: .seconds(1_800), share: 0.83) : nil,
-                                heart: .init(needsSeconds: 54, yourBeats: 153, itsBeats: 150))], before: GhostScore(ghost: 1))
-        }
-        let heartPages = hearts.map { GhostPage($0, activity: .cycling, ran: nil, now: Date(timeIntervalSince1970: 0), calendar: .current) }
-        let byHeart = hearts.flatMap { lines($0, .cycling) } + heartPages.flatMap { $0.words + $0.brief }
-        return byHeart + [raceAgain, raceItAgain, goOn, stayedAhead] + ends.flatMap { lines($0, .running) } + pages.flatMap { $0.words + $0.brief }
+        return [raceAgain, raceItAgain, goOn, stayedAhead] + ends.flatMap { lines($0, .running) } + pages.flatMap { $0.words + $0.brief }
             + titles.flatMap { [title($0, .running), title($0, .rowing), line($0, .rowing)] }
     }()
 }
