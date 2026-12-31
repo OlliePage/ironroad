@@ -106,6 +106,7 @@ struct LiveRunTests {
         let defaults = UserDefaults(suiteName: "run-\(UUID().uuidString)")!
         let server = Server()
         var scope = "one", now = start
+        var whilePreparing: (() -> Void)?
         /// Another sign-in of the same player.
         var newKey = ""
         var isMeasured = true, reference: CardioXP.HeartRateReference?
@@ -122,7 +123,7 @@ struct LiveRunTests {
         var hearts: HeartTraceFiles { HeartTraceFiles(folder: folder) }
 
         /// The app, opened.
-        func open(_ lines: [ScriptedRun.Distance] = [], heart: [ScriptedRun.Heart] = [], healthWait: Duration = .seconds(10)) -> LiveRun {
+        func open(_ lines: [ScriptedRun.Distance] = [], heart: [ScriptedRun.Heart] = [], healthWait: Duration = .seconds(10), machine: MachineSession? = nil) -> LiveRun {
             let server = server, script = ScriptedRun(distance: lines, heart: heart), isMeasured = isMeasured
             self.script = script
             return LiveRun(.init(
@@ -130,8 +131,11 @@ struct LiveRunTests {
                     SkillsAPIClient(baseURL: URL(string: "https://example.invalid")!, readKey: self.scope, appWriteKey: "key-\(self.scope)\(self.newKey)",
                                     transport: { try await server.respond($0) })
                 }, scope: { self.scope }, now: { self.now }, defaults: defaults, files: files, hearts: hearts, recorder: script.recorder,
-                distance: { _, _ in isMeasured ? script.distance : nil }, heart: { script.heart }, heartReference: { self.reference },
-                timeAlert: notice, timeIsUp: { self.rings += 1 },
+                distance: { kind, _ in
+                    if let machine, machine.isHeld(for: kind.machine) { return machine }
+                    return isMeasured ? script.distance : nil
+                }, heart: { script.heart }, heartReference: { self.reference },
+                prepare: { _ in self.whilePreparing?() }, timeAlert: notice, timeIsUp: { self.rings += 1 },
                 claim: { self.claims.append($0) }, release: { self.claims.append("-" + $0) }, recorded: recorded, trial: trial,
                 healthWait: healthWait,
                 followsTime: false))
@@ -431,6 +435,103 @@ struct LiveRunTests {
         #expect(run.body?.distance == 60 && run.body?.distanceSource == source && source != .typed)
         await run.finish()
         #expect(!run.asksHowFar)
+    }
+
+    @Test("Only the current Watch controls a joined row and a repeated Save leaves one measured row in the outbox")
+    func wristRowCommands() async throws {
+        let device = Device(), link = ScriptedMachineLink()
+        let machine = MachineSession(link: link, known: KnownMachines(in: BodyFigures(folder: device.folder)), followsTime: false, now: { device.now })
+        let run = device.open(machine: machine)
+        machine.open(for: .rowing)
+        link.onInput?(.ready)
+        link.hear(ScriptedMachineLink.machine, "PM5 430501610 Row", isConcept2: true, signal: -70)
+        machine.pick(ScriptedMachineLink.machine)
+        link.onInput?(.linked(ScriptedMachineLink.machine))
+        func invite() throws -> BesideState {
+            run.offerRow(metres: 5_000, ghost: nil, recorder: .pad) { id in
+                _ = await run.start(.init(activity: .rowing, isIndoor: true), target: .metres(5_000), watchOffer: id)
+            }
+            return try #require(run.offeredRow)
+        }
+        let cancelled = try invite()
+        run.cancelRowOffer()
+        let pending = try invite()
+        await run.takeRowCommand(.init(cancelled, action: .start, at: run.now))
+        #expect(run.body == nil && run.offeredRow == pending)
+        var withdrew = false
+        run.moved = { _ in withdrew = run.offeredRow == nil && run.body == nil }
+        device.whilePreparing = { run.cancelRowOffer() }
+        await run.takeRowCommand(.init(pending, action: .start, at: run.now))
+        #expect(withdrew && run.body == nil && run.offeredRow == nil)
+        run.moved = nil
+        device.whilePreparing = nil
+        let ready = try invite()
+        #expect(ready.row?.phase == .setup && ready.row?.rowerConnected == true)
+        let invitation = try #require(ready.data)
+        #expect(BesideState(invitation)?.row?.recorder == .pad)
+        device.now += 25
+        let start = BesideRowCommand(ready, action: .start, at: run.now)
+        await run.takeRowCommand(start)
+        await run.takeRowCommand(start)
+        #expect(run.offeredRow == nil && run.body?.clock.startedAt == device.now)
+        #expect(run.body?.runID.uuidString.lowercased() == ready.workoutID)
+        run.pause()
+
+        func state() throws -> BesideState {
+            let body = try #require(run.body)
+            return BesideState(body, row: run.wristRow)
+        }
+        func row(_ seconds: ClosedRange<Int>) async {
+            for second in seconds {
+                device.now += 1
+                link.say(metres: Double(second * 4), seconds: Double(second))
+                await device.settle()
+                machine.tick()
+                run.tick()
+            }
+        }
+
+        let pausedAtZero = try state()
+        #expect(pausedAtZero.row?.phase == .live && pausedAtZero.pausedAt != nil)
+        device.now += 1
+        await run.takeRowCommand(.init(pausedAtZero, action: .resume, at: run.now))
+        #expect(run.body?.clock.isPaused == false)
+        await row(1...30)
+        let live = try state()
+        #expect(live.row?.phase == .live && live.metres == 120)
+        let other = BesideState(workoutID: "another-row", kind: .row, startedAt: live.startedAt, countsFrom: live.countsFrom, row: live.row)
+        await run.takeRowCommand(.init(other, action: .finish, at: run.now))
+        await run.takeRowCommand(.init(live, action: .finish, at: run.now - 9))
+        #expect(!run.isFinishing && run.body?.clock.isPaused == false)
+
+        await run.takeRowCommand(.init(live, action: .pause, at: run.now))
+        let paused = try state()
+        #expect(paused.pausedAt == run.now)
+        device.now += 2
+        await run.takeRowCommand(.init(paused, action: .resume, at: run.now))
+        #expect(run.body?.clock.isPaused == false)
+        await row(31...31)
+        // A fresh press on the old clock must also be ignored.
+        await run.takeRowCommand(.init(live, action: .finish, at: run.now))
+        #expect(!run.isFinishing)
+        await row(32...60)
+        let current = try state()
+        await run.takeRowCommand(.init(current, action: .finish, at: run.now))
+        let finish = try state()
+        #expect(finish.row?.phase == .finish && finish.metres == 240)
+
+        device.server.answer = .noSignal
+        device.now += 1
+        let save = BesideRowCommand(finish, action: .save, at: run.now)
+        await run.takeRowCommand(save)
+        await run.takeRowCommand(save)
+        #expect(run.saved == .waitingForSignal && run.unsent.count == 1 && run.body == nil)
+        #expect(try device.files.readDraft(scope: device.scope) == nil)
+        device.server.answer = .ok
+        await run.sendUnsent()
+        let sent = try device.server.submissions()
+        #expect(run.unsent.isEmpty && sent.count == 1)
+        #expect(sent.first?.distanceMetres == 240 && sent.first?.activeSeconds == 60)
     }
 
     private static let bike = WorkoutRecordingKind(activity: .cycling, isIndoor: true)

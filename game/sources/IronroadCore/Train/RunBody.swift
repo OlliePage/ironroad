@@ -40,6 +40,11 @@ public struct RunBody: Codable, Sendable, Equatable {
     public var turnedAway: TurnedAway?
     /// The ghost, the gap and the milestones (`RunBody+Race`). Nil in a run kept by an older build.
     public var race: RaceState?
+    /// Live recordings need the player's permission and a place in this week's
+    /// meetings. Older drafts and local practice races have no profile.
+    public var requiresRivalMeeting: Bool?
+    /// A swimming target has no race scene in which to keep the name.
+    public var swimRivalName: String?
     /// Read at START and again at Finish. Nil while neither got through.
     public var figures: TrainPlayerFigures?
     /// The player has been told once that the time is up. Missing in a run kept by an older build.
@@ -209,7 +214,7 @@ public struct RunBody: Codable, Sendable, Equatable {
         if metres == nil || to > from { wentOnSeconds = active }
         metres = to
         signs?.reach(to, at: now)
-        rowRival(from: from, at: reachedSeconds, to: to, at: seconds, active: active)
+        advanceRival(from: from, at: reachedSeconds, to: to, at: seconds, active: active)
         reachedSeconds = max(reachedSeconds, seconds)
         pace.add(metres: to, activeSeconds: active)
     }

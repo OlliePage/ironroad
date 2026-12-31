@@ -44,9 +44,11 @@ struct ExercisePage: View {
     }
 
     struct Question {
-        let isOpen: Bool, start: () -> Void, putAway: () -> Void
+        let isOpen: Bool, start: () -> Void, startFromWatch: (UUID) async -> Void, putAway: () -> Void
     }
 
+    @Environment(LiveRun.self) private var live: LiveRun?
+    @Environment(\.watchBeside) private var beside
     @State private var showsHistory = false
     @State private var isFindingMachine = false
     @Environment(\.workoutInstant) private var still
@@ -117,6 +119,10 @@ struct ExercisePage: View {
         .overlay {
             if let ghosts, showsHistory { TrainRunHistoryPanel(runs: ghosts, order: history ?? .newest) { showsHistory = false } }
         }
+        .onChange(of: aim) { live?.cancelRowOffer() }
+        .onChange(of: runs?.ghost) { live?.cancelRowOffer() }
+        .onChange(of: machine?.isJoined) { live?.cancelRowOffer() }
+        .onDisappear { live?.cancelRowOffer() }
         .onAppear { if history != nil { showsHistory = true } }
         .onChange(of: machine != nil, initial: true) { if findsMachine, $1 { isFindingMachine = true } }
         .onChange(of: aim, initial: true) { if let runs { (runs.target, runs.isIndoor) = (aim.target, aim.kind.isIndoor) } }
@@ -133,6 +139,36 @@ struct ExercisePage: View {
         .containerIdentifier("train.run.setup")
     }
 
+    /// Pairing can finish after the rower connects, without an observable change.
+    /// If the link then goes away, leave the invitation here to be cancelled.
+    private func watchStart(_ live: LiveRun, _ beside: WatchBeside, _ metres: Double) -> some View {
+        TimelineView(.periodic(from: .now, by: 2)) { _ in
+            if live.offeredRow != nil || beside.canOfferRow {
+                Button {
+                    if live.offeredRow != nil { return live.cancelRowOffer() }
+                    guard beside.canOfferRow, machine?.isJoined == true else { return }
+                    let recorder: BesideRow.Recorder? = switch UIDevice.current.userInterfaceIdiom {
+                    case .pad: .pad
+                    case .phone: .phone
+                    default: nil
+                    }
+                    live.offerRow(metres: metres, ghost: runs?.ghost, recorder: recorder) { id in
+                        guard machine?.isJoined == true, let question else { live.cancelRowOffer(); return }
+                        await question.startFromWatch(id)
+                    }
+                } label: {
+                    Text(live.offeredRow == nil ? "Start on Watch" : "Cancel Watch start")
+                        .font(IronroadStyle.gameFont(size: 17)).foregroundStyle(IronroadStyle.figure)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityIdentifier("train.row.watch.start")
+            }
+        }
+        .onAppear { beside.setUp(true, forRow: true) }
+        .onDisappear { beside.setUp(false, forRow: true) }
+    }
+
     private var heading: some View {
         HStack(spacing: 6) {
             if !isBeside { RoutineBackButton(action: back, identifier: "train.run.close") }
@@ -146,7 +182,12 @@ struct ExercisePage: View {
             .lineLimit(1)
             .fixedSize()
             Spacer(minLength: 0)
-            if question != nil || button == WorkoutLogCopy.start { WatchReadyNotice() }
+            if question != nil || button == WorkoutLogCopy.start {
+                if let live, let beside, let metres = aim.target.metres, aim.kind.activity == .rowing,
+                   machine?.isJoined == true, question != nil {
+                    watchStart(live, beside, metres)
+                } else { WatchReadyNotice() }
+            }
             if let remove {
                 Button(action: remove) {
                     Text(ChooserCopy.remove).font(IronroadStyle.gameFont(size: 18)).foregroundStyle(IronroadStyle.decayText)
@@ -238,7 +279,7 @@ extension ExercisePage {
         self.init(aim: Binding(get: { desk.aim }, set: { desk.aim = $0 }), runs: desk.runs, hasGhosts: desk.hasGhosts, machine: desk.machine,
                   refusals: source.refusals(for: desk.aim.kind), measures: source.canMeasure(desk.aim.kind), isPad: isPad, isBeside: isBeside,
                   history: desk.history, findsMachine: desk.findsMachine, button: WorkoutLogCopy.start, press: desk.press,
-                  question: .init(isOpen: desk.asksMachine, start: desk.start, putAway: desk.putQuestionAway), back: desk.close)
+                  question: .init(isOpen: desk.asksMachine, start: desk.start, startFromWatch: desk.startFromWatch, putAway: desk.putQuestionAway), back: desk.close)
     }
 }
 

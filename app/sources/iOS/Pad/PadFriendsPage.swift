@@ -39,6 +39,7 @@ struct PadFriendsPage: View {
                 FriendsProblemLine(problem: store.problem)
                 ScrollView {
                     VStack(spacing: 8) {
+                        if store.rival?.season == nil { RivalEntry(store: store) { place.choose(FriendsPresentation.rival) } }
                         ForEach(friends.rows) { row in
                             Button { place.choose(row.id) } label: {
                                 FriendsRow(row: row, height: 60)
@@ -48,26 +49,20 @@ struct PadFriendsPage: View {
                             .padHover(cornerRadius: 6)
                             .accessibilityIdentifier("pad.friends.player.\(row.id)")
                         }
+                        if store.rival?.season != nil { RivalEntry(store: store) { place.choose(FriendsPresentation.rival) } }
                     }
                     .padding(.top, 10)
                     .padding(.horizontal, 1)
                 }
                 .scrollIndicators(.hidden)
-                .refreshable { await store.refresh() }
+                .refreshable { await store.refreshPage() }
             }
             .frame(width: min(400, (width * 0.4).rounded(.down)))
-            levels(of: chosen)
+            FriendProfileView(store: store, player: chosen, wide: true)
+                .id(chosen.id)
+                .padWorkPane()
+                .containerIdentifier("pad.friends.levels")
         }
-    }
-
-    private func levels(of player: FriendsPresentation.Row) -> some View {
-        VStack(spacing: 12) {
-            FriendsHeading(player.name, size: PadPanes.Size.pageTitle)
-            FriendLevelsGrid(levels: player.levels, columns: 3, name: PadPanes.Size.body, level: PadPanes.Size.pageTitle)
-            FriendsTotalLine(total: player.levels.totalLevel, size: PadPanes.Size.body, height: 32)
-        }
-        .padWorkPane()
-        .containerIdentifier("pad.friends.levels")
     }
 
     /// The pane always has somebody in it: the first of the others, or the player when they are alone.

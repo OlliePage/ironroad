@@ -44,9 +44,20 @@ struct FriendsRow: View {
             IronroadStyle.numberText("\(row.place)", size: 20)
                 .foregroundStyle(row.isYou ? IronroadStyle.figure : IronroadStyle.muted)
                 .frame(width: 44)
-            FriendsLine(text: row.name, sizes: [22, 18, 15, 13])
-                .foregroundStyle(row.isYou ? IronroadStyle.figure : IronroadStyle.cream)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: 7) {
+                FriendsLine(text: row.name, sizes: [22, 18, 15, 13])
+                    .foregroundStyle(row.isYou ? IronroadStyle.figure : IronroadStyle.cream)
+                if row.isRival {
+                    Text("Rival")
+                        .font(IronroadStyle.gameFont(size: 16))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 8).padding(.vertical, 3)
+                        .background(Color(hex: 0x6B477D), in: Capsule())
+                        .overlay { Capsule().strokeBorder(Color(hex: 0xC8A2D4)) }
+                        .fixedSize()
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
             IronroadStyle.numberText("\(row.levels.totalLevel)", size: 26)
                 .foregroundStyle(IronroadStyle.figure)
                 .shadow(color: .black, radius: 0, x: 1, y: 1)
@@ -60,7 +71,12 @@ struct FriendsRow: View {
         .frame(height: height)
         .modifier(PhonePanelCell())
         .overlay {
-            if row.isYou {
+            if row.isRival {
+                let shape = RoundedRectangle(cornerRadius: 6)
+                shape.fill(Color(hex: 0x631497).opacity(0.32)).blendMode(.plusLighter)
+                    .overlay { shape.stroke(Color(hex: 0xA675BF), lineWidth: 1) }
+                    .allowsHitTesting(false)
+            } else if row.isYou {
                 let shape = RoundedRectangle(cornerRadius: 6)
                 shape.fill(IronroadStyle.phoneBronze.opacity(0.28)).blendMode(.plusLighter)
                     .overlay { shape.stroke(PhoneShellOverlayLayout.outlineColour, lineWidth: 1) }
@@ -146,7 +162,9 @@ struct FriendsPassedLine: View {
             line(words, IronroadStyle.cream).accessibilityIdentifier("phone.friends.passed")
         }
         if let fall = store.fall {
-            line(FriendsCopy.fell(to: fall.place, from: fall.was), IronroadStyle.lagging).accessibilityIdentifier("phone.friends.fell")
+            let rank = FriendsCopy.fell(to: fall.place, from: fall.was)
+            let mixed = store.friends?.rows.contains(where: \.isRival) == true
+            line(mixed ? "\(rank) among players" : rank, IronroadStyle.lagging).accessibilityIdentifier("phone.friends.fell")
         }
     }
 
@@ -236,6 +254,11 @@ struct FriendNameForm: View {
                 Button(FriendsCopy.notNow, action: putOff)
                     .buttonStyle(TrainQuietButtonStyle(height: 44, text: 20))
                     .accessibilityIdentifier("friends.name.not-now")
+            } else {
+                OutfitChoice(store: store)
+                RivalSettingsPanel(store: store)
+                    .id(store.scope)
+                    .task { await store.refreshRival() }
             }
         }
         .task { if store.friends == nil { await store.refresh() } }

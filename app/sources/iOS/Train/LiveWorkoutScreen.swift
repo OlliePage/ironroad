@@ -48,6 +48,7 @@ struct SmithWorkoutProgress: View {
 /// hand, and what is still to come. One tap on a count logs a set, and the next
 /// one stands ready in its place.
 struct LiveWorkoutScreen: View {
+    @State private var showingRival = false
     let store: LiveWorkoutStore
     let place: TrainPlace
     let workout: LiveWorkout
@@ -90,6 +91,16 @@ struct LiveWorkoutScreen: View {
             } else {
             if !isPad { header }
             SmithWorkoutProgress(workout: workout, mode: .sets)
+            if let match = workout.rivalMatch {
+                Button { showingRival = true } label: {
+                    let text = workout.hasLoggedSets ? "Match XP" : "View stakes"
+                    IronroadStyle.wordsText("\(match.name)  ·  Rival     \(text)  ›", size: 20)
+                        .foregroundStyle(Color(hex: 0xE5C3FF))
+                        .padding(.horizontal, 14).padding(.vertical, 5)
+                        .background(Color(hex: 0x362442), in: Capsule())
+                }
+                .accessibilityIdentifier("train.rival.match")
+            }
             GeometryReader { proxy in
                 let layout = TrainPageLayout.make(size: proxy.size)
                 let sizes = SetTableSizes.make(isPad: isPad, columns: layout.columns, work: layout.work.width)
@@ -122,6 +133,12 @@ struct LiveWorkoutScreen: View {
         .overlay { road }
         .overlay { holdScreen }
         .overlay { setRoadScreen }
+        .inFrameDetail(item: Binding(
+            get: { showingRival ? workout.rivalMatch : nil },
+            set: { showingRival = $0 != nil }
+        ), identifier: "train.rival.details", title: { $0.name + "  ·  Rival" }) { match in
+            rivalDetails(match)
+        }
         .overlayPreferenceValue(PanelAnchorKey.self) { anchors in panels(anchors) }
         // Shrunk, it is still there to come back to, so it must not be found as open.
         .containerIdentifier(isInFront ? "train.workout" : "train.workout.shrunk")
@@ -136,6 +153,26 @@ struct LiveWorkoutScreen: View {
             if !isLooking, moment == nil { store.endAnnouncements() }
         }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+    }
+
+    private func rivalDetails(_ match: RivalMatch) -> some View {
+        ScrollView {
+            VStack(spacing: 14) {
+                Text("Each comparable set gets a roll. Higher rolls always earn more match XP. See the lift during rest.")
+                if let logged = workout.submission(finishedAt: store.now, keepBoth: false),
+                   let score = try? match.scores(logged.exercises, finished: false) {
+                    IronroadStyle.wordsText("You  \(score.player) XP    \(match.name)  \(score.rival) XP", size: 22)
+                }
+                Text("Most match XP wins. Only comparable working sets count. Skipped sets still count for your rival.")
+                if !workout.hasLoggedSets, let client = store.rivalClient, let profile = store.rivalProfile {
+                    RivalWagerView(client: client, profile: profile, workoutID: workout.id) { answer in
+                        store.acceptRival(answer, for: workout.id)
+                        if answer.wager?.locked?.workoutID == workout.id { showingRival = false }
+                    }
+                }
+            }.padding(20)
+            .font(IronroadStyle.gameFont(size: 22)).foregroundStyle(IronroadStyle.cream)
+        }
     }
 
     // MARK: - What happens by itself

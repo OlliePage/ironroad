@@ -69,7 +69,7 @@ struct LiveSetTable: View {
                         .transformAnchorPreference(key: PanelAnchorKey.self, value: .bounds) { $0?.openSet = $1 }
                         .id(Self.currentID)
                 } else {
-                    SetRowView(row: row, rook: page.workout.rookLift(row.id), hit: hit?.row == row.id ? hit : nil, sizes: sizes, place: place,
+                    SetRowView(row: row, rivalName: page.workout.rivalMatch?.name ?? RowRivalInstant.name, rook: page.workout.rookLift(row.id), hit: hit?.row == row.id ? hit : nil, sizes: sizes, place: place,
                                undo: !isOpenAgain && row.id == lastLogged ? { undo() } : nil,
                                correct: isOpenAgain && row.state == .logged ? { correct(row.id) } : nil)
                         .padding(.bottom, sizes.rowGap)
@@ -244,6 +244,7 @@ private extension LiveWorkoutPresentation.Row {
 /// A set that is logged, or still to do.
 private struct SetRowView: View {
     let row: LiveWorkoutPresentation.Row
+    let rivalName: String
     let rook: RookLift?
     /// Only when this is the set just logged.
     let hit: LiveWorkoutStore.Hit?
@@ -302,11 +303,11 @@ private struct SetRowView: View {
             if let rook, isLogged {
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 5) {
-                        RookPill(lift: rook, size: sizes.headText)
+                        RookPill(rivalName: rivalName, lift: rook, size: sizes.headText)
                         experience
                     }.fixedSize()
                     HStack(spacing: 3) {
-                        RookPill(lift: rook, size: sizes.headText, compact: true)
+                        RookPill(rivalName: rivalName, lift: rook, size: sizes.headText, compact: true)
                         experience
                     }.fixedSize()
                     experience
@@ -356,12 +357,13 @@ private struct SetRowView: View {
 }
 
 private struct RookPill: View {
+    let rivalName: String
     let lift: RookLift
     let size: CGFloat
     var compact = false
 
     var body: some View {
-        let name = compact ? "" : "\(RowRivalInstant.name)  "
+        let name = compact ? "" : "\(rivalName)  "
         Text(name + WorkoutLogCopy.rookSet(lift, compact: true))
             .font(IronroadStyle.gameFont(size: size))
             .foregroundStyle(Color(hex: 0xF1CBFA))
@@ -418,7 +420,7 @@ struct CurrentSetPanel: View {
                         Menu {
                             Button("Train solo") { store.change { $0.trainSolo() } }
                         } label: {
-                            RookPill(lift: lift, size: sizes.lastText)
+                            RookPill(rivalName: page.workout.rivalMatch?.name ?? RowRivalInstant.name, lift: lift, size: sizes.lastText)
                         }
                         .buttonStyle(.plain)
                         .padding(.trailing, sizes.panelPadding.trailing)

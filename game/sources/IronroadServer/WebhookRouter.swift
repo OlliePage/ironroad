@@ -74,6 +74,7 @@ public enum WebhookRouter {
         decayPause: (any DecayPauseStore)? = nil,
         // `GET /decay/speed` and `PUT /decay/speed`, optional like the pause.
         decaySpeed: (any DecaySpeedStore)? = nil,
+        rival: (any RivalProfileStore)? = nil,
         derivedAwards: (any DerivedAwardStore)? = nil,
         derivedAwardConstants: DerivedAwardConstants = .default,
         // `POST /activities/health` (stage 3). Optional for the same reason
@@ -260,6 +261,7 @@ public enum WebhookRouter {
         HevyConnectionRoutes(connections: hevyConnections, logger: logger).mount(on: players)
         registerPlayerDataRoutes(on: players, data: playerData, now: now, logger: logger)
         registerFriendRoutes(on: players, store: friends, now: now, logger: logger)
+        registerRivalRoutes(on: players, store: rival, train: train, now: now, logger: logger)
 
         // What `GET /sync` says, which the operator's summary repeats.
         @Sendable func syncStatus(for user: UserID) async throws -> WorkoutSyncPayload {
@@ -1203,7 +1205,7 @@ public enum WebhookRouter {
             healthActivities, activityAnswers, sessionDrops, workoutEnergyXP, energySnapshots,
             workoutOutcomes, notificationPreferences, devicePushRegistrations, fights, bag, mixing,
             drinking, lamps, whetstones, journey, shop, randomEvents, diaries, content, train, activityTracks,
-            workoutSources, playerData, train?.ownRoutines, train?.ownExercises, friends
+            workoutSources, playerData, train?.ownRoutines, train?.ownExercises, friends, rival
         ]
         let writeStoresReady = writeStores.allSatisfy { $0 != nil } && (xpForecast != nil || !xpForecastEnabled)
             && signIn.hasItsStores

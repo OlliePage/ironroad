@@ -28,6 +28,22 @@ struct FriendsPresentationTests {
         #expect(Self.ranked(you: 15) == ["1 You 15"])
     }
 
+    @Test("The private rival ranks alongside humans but cannot generate a human pass notification")
+    func privateRival() throws {
+        let levels = Self.levels(150)
+        let people = FriendsPayload(name: nil, you: Self.levels(100), friends: [
+            FriendPayload(name: "Rook", levels: levels),
+            FriendPayload(name: "Kit", levels: Self.levels(90), outfit: FriendOutfit(worn: ["body": "leather_jerkin"]))
+        ])
+        let mixed = FriendsPresentation(people, rival: ("Rook", levels, ["plate_cuirass"]))
+        #expect(mixed.rows.map(\.place) == [1, 1, 3, 4])
+        #expect(mixed.order == FriendsPresentation(people).order)
+        #expect(mixed.other(0)?.equipped == nil)
+        #expect(mixed.other(1)?.figure.worn[.body] == "leather_jerkin")
+        let rival = try #require(mixed.other(FriendsPresentation.rival))
+        #expect(rival.isRival && rival.figure.worn[.body] == "plate_cuirass")
+    }
+
     @Test("Equal totals share a place and the next one is left out. The player is first among equals, then A to Z")
     func ties() {
         #expect(Self.ranked(you: 200, ("Sam", 200), ("kit", 200), ("Ro", 300), ("Jo", 100), ("Al 10", 100), ("Al 9", 100))

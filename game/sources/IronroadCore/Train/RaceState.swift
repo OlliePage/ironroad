@@ -49,6 +49,8 @@ public struct RaceInstant: Sendable, Equatable {
     public var isStanding = false
     public var ghosts: [JourneyGhost] = []
     public var rival: RowRivalInstant?
+    public var rivalName: String?
+    public var pet: Skill?
     public var name: String?
     /// Beside the name: you minus the ghost, by the readings.
     public var gap = 0.0
@@ -131,8 +133,28 @@ public struct RaceState: Codable, Sendable, Equatable {
     /// Missing in a run that an older app began.
     private var pacers: [Pacer]?
     /// Only a caller that can present a second boat opts in. Older rows omit this key.
-    let allowsRowRival: Bool?
+    var allowsRowRival: Bool?
+    public private(set) var rivalName: String?
+    var rivalFactor: Double?
+    private(set) var rowMeeting: RivalRowMeeting?
+
+    mutating func bind(_ meeting: RivalRowMeeting, name: String) {
+        rowMeeting = meeting
+        rivalName = name
+        rivalFactor = meeting.factor
+        allowsRowRival = true
+    }
+
+    public mutating func meetRival(_ settings: RivalSettings, id: UUID) {
+        guard settings.state == .active, rowMeeting == nil, rivalFactor == nil, rival == nil else { return }
+        rivalName = settings.name
+        let centre = settings.difficulty == .easy ? 0.97 : settings.difficulty == .normal ? 1.03 : 1.09
+        rivalFactor = centre + (Double(id.uuid.14) / 255 - 0.5) * 0.16
+        if activity == .rowing { allowsRowRival = true }
+    }
     var rival: RowRival?
+    /// The active companion belongs to the player. It has no effect on a race or any stake.
+    public var pet: Skill?
     /// The link to what measures you has gone, and it is still counting.
     private var isCut: Bool?
 
@@ -290,11 +312,15 @@ public struct RaceState: Codable, Sendable, Equatable {
     public func instant(atRaceSeconds seconds: Double) -> RaceInstant {
         let you = glide.drawn(at: seconds)
         var instant = RaceInstant(you: you)
+        instant.pet = pet
         let turned = turnedAt.map { min(max((seconds - $0) / Self.duskSeconds, 0), 1) } ?? 1
         instant.dusk = isPaused ? turned : 1 - turned
         instant.isStanding = isPaused || !glide.isMoving(at: seconds)
         guard isMeasured else { return instant }
-        if !isCutOff { instant.rival = rival?.instant(at: seconds, pausedAt: isPaused ? metres : nil) }
+        instant.rivalName = rivalName
+        if !isCutOff {
+            instant.rival = rival?.instant(at: seconds, pausedAt: isPaused ? metres : nil)
+        }
         if let shown = isCutOff ? race.ghost.map({ _ in lead.gap }) : shownGap(at: seconds, you: you) {
             let isStill = race.isStanding(atRaceSeconds: seconds) || race.ghost?.kind == .justAhead && instant.isStanding
             instant.ghosts = [JourneyGhost(metres: you - shown, isMain: true, medal: medalWithYou, isStanding: isStill)]
@@ -321,7 +347,9 @@ public struct RaceState: Codable, Sendable, Equatable {
     /// The strip under the road, from the same metres as the picture. The flag
     /// stands where the run says (`RunBody.flagMetres`). With a time set, `done` is how much of it has gone.
     public func strip(_ instant: RaceInstant, flagMetres: Double?, done: Double? = nil) -> RunStrip {
-        RunStrip(you: instant.you, ghosts: instant.ghosts, plannedMetres: flagMetres, done: done, stones: stones, every: kit.splitMetres)
+        var strip = RunStrip(you: instant.you, ghosts: instant.ghosts, plannedMetres: flagMetres, done: done, stones: stones, every: kit.splitMetres)
+        if instant.rival != nil, kit.figure != .boat { strip.hasFlag = false }
+        return strip
     }
 }
 

@@ -26,6 +26,7 @@ extension SkillsAPIClient {
         if let target = ActivityTrackSubmission.header(track.target) {
             request.setValue(target, forHTTPHeaderField: ActivityTrackSubmission.targetHeader)
         }
+        request.setValue(track.rowMeetingID?.uuidString, forHTTPHeaderField: ActivityTrackSubmission.rowMeetingHeader)
         request.setValue(track.wonBy?.rawValue, forHTTPHeaderField: ActivityTrackSubmission.raceHeader)
         let response: URLResponse
         // The answer has no body.

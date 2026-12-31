@@ -5322,7 +5322,10 @@
         "pl-wager-coverage",
         "sh-rook-finish",
         "sh-rook-offer",
-        "sh-rook-profile"
+        "sh-rook-profile",
+        "sh-rook-positive-ev",
+        "sh-rook-unified",
+        "sh-rook-visitors"
       ],
       "evidence": [],
       "updated": "2026-12-30"
@@ -12255,6 +12258,23 @@
       "branch": "Codex/sh-rook-offer"
     },
     {
+      "id": "sh-rook-positive-ev",
+      "area": "shell",
+      "title": "Offer a funded workout wager with a positive expected return",
+      "status": "active",
+      "size": "M",
+      "summary": "Use frozen workout scores to price optional Kinetics and reward improvement.",
+      "depends": [
+        "sh-rook-unified"
+      ],
+      "evidence": [
+        "docs/operations/2026-12-31-rook-positive-ev.md"
+      ],
+      "updated": "2026-12-31",
+      "branch": "Codex/sh-rook-positive-ev",
+      "session": "Codex/sh-rook-positive-ev — Enable funded workout offers for release and wire Rook's training"
+    },
+    {
       "id": "sh-rook-profile",
       "area": "shell",
       "title": "Choose a private training rival",
@@ -12280,7 +12300,7 @@
       "id": "sh-rook-return",
       "area": "shell",
       "title": "Win back a cosmetic from Rook on the river",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Link a recorded race to a prior stake and show the confirmed return on the paired Watch. Off by default.",
       "depends": [
@@ -12289,15 +12309,16 @@
         "sh-rook-river"
       ],
       "evidence": [
+        "app/sources/Shared/releases.json",
         "app/tests/iOS/MachineSessionTests.swift",
         "app/tests/watchOS/WatchBesideSessionTests.swift",
         "docs/operations/2026-12-30-rook-river.md",
         "game/sources/IronroadPersistence/SQLiteRowRivalDrop.swift",
+        "game/tests/IronroadPersistenceTests/RivalWagerTests.swift",
         "game/tests/IronroadPersistenceTests/SQLiteRowRivalEvidenceTests.swift"
       ],
       "updated": "2026-12-31",
-      "branch": "Codex/sh-rook-return",
-      "session": "Codex/sh-rook-return — Integrate the rowing and rival drafts for version 71 and check the Linux migrations"
+      "branch": "Codex/sh-rook-return"
     },
     {
       "id": "sh-rook-river",
@@ -12368,6 +12389,38 @@
       ],
       "updated": "2026-12-30",
       "branch": "Codex/sh-rook-stakes"
+    },
+    {
+      "id": "sh-rook-unified",
+      "area": "shell",
+      "title": "One rival across the gym and cardio",
+      "status": "branch",
+      "size": "L",
+      "summary": "Combine the Rook profile, races, workout scoring and results in a single review build. Leave production transfers off.",
+      "depends": [
+        "sh-rook-work-in",
+        "sh-rook-boat"
+      ],
+      "evidence": [
+        "docs/operations/2026-12-31-rook-unified.md"
+      ],
+      "updated": "2026-12-31",
+      "branch": "Codex/sh-rook-unified"
+    },
+    {
+      "id": "sh-rook-visitors",
+      "area": "shell",
+      "title": "Rook visits the road, yard and inn",
+      "status": "active",
+      "size": "L",
+      "summary": "Free recurring visitor matches from measured efforts and real working sets, with fixed lamps and private rival settings.",
+      "session": "Codex/sh-rook-visitors — Build Rook visits behind a disabled switch",
+      "depends": [
+        "sh-rook-profile",
+        "it-random-events-ui"
+      ],
+      "evidence": [],
+      "updated": "2026-12-31"
     },
     {
       "id": "sh-row-report-fixes",

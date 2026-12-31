@@ -32,6 +32,7 @@ final class PadBesideLink: BesideLink {
     @ObservationIgnored private let trial: TrialRecordFile?
     /// The workout as it stands, from `ask` to `end`.
     @ObservationIgnored private var workout: BesideState?
+    @ObservationIgnored var rowCommand: ((BesideRowCommand) -> Void)?
     @ObservationIgnored private var peers: [UUID: Peer] = [:]
     /// The player's own iPhone, or their Watch: the one that has sent something this key opens.
     @ObservationIgnored private var iPhone: UUID?
@@ -185,6 +186,10 @@ final class PadBesideLink: BesideLink {
             guard let message = peers[peer]?.joiner.take(piece, now: now()) else { return }
             found(peer)
             guard peer == iPhone else { return }
+            if let command = BesideRowCommand(message), let workout, command.applies(to: workout, now: now()) {
+                rowCommand?(command)
+                return
+            }
             if let pulse = BesidePulse(message) { return take(pulse) }
             // It has nothing to go by yet, and says so again and again.
             if now().timeIntervalSince(sentAt) >= 2 { owes = true }

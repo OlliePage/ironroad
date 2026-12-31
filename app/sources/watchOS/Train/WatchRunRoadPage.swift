@@ -126,7 +126,13 @@ private struct WatchRunRoad: View {
             WatchRunBar(scale: scale)
             TimelineView(.periodic(from: run.live.body?.clock.startedAt ?? .now, by: 1)) { moment in
                 if let reading = run.reading(at: run.time(moment.date)) {
-                    WatchRunPanel(numbers: RunNumbers(reading), strip: reading.strip, isPauseUp: run.showsPause, scale: scale)
+                    let body = reading.body
+                    let numbers = RunNumbers(reading)
+                    let racing = reading.isMeasured && !run.showsPause && !body.clock.isPaused && !numbers.isTimed
+                        && (body.activity == .running || body.activity == .walking)
+                        && body.race?.instant(atRaceSeconds: body.clock.raceSeconds(at: reading.now)).rival != nil
+                    WatchRunPanel(numbers: numbers, strip: reading.strip, isPauseUp: run.showsPause,
+                                  racing: racing, scale: scale)
                 }
             }
         }
@@ -139,12 +145,23 @@ struct WatchRunPanel: View {
     let strip: RunStrip?
     /// It stands over all from the pace down.
     var isPauseUp = false
+    var racing = false
     let scale: WatchBoardScale
 
     var body: some View {
         ZStack(alignment: .topLeading) {
             Color.clear
             left
+            if racing {
+                Text(numbers.clock).font(IronroadStyle.gameFont(size: scale(18)))
+                    .foregroundStyle(WatchTrainColour.cream).lineLimit(1).minimumScaleFactor(0.7)
+                    .shadow(color: .black, radius: 1)
+                    .placed(scale, 22, 10, 96, 20, alignment: .leading)
+                let current = (numbers.splits.last?.kilometre ?? 0) + 1
+                Text(RaceWords.kilometre(current)).font(IronroadStyle.gameFont(size: scale(21)))
+                    .foregroundStyle(WatchTrainColour.cream).lineLimit(1).minimumScaleFactor(0.7)
+                    .placed(scale, 125, 178, 72, 28, alignment: .trailing)
+            }
             LinearGradient(colors: [.clear, WatchTrainColour.line, .clear], startPoint: .top, endPoint: .bottom)
                 .placed(scale, 118, 138, 1, 66)
             if let beats = numbers.beats {
@@ -161,7 +178,7 @@ struct WatchRunPanel: View {
                     Text(numbers.paceMark).font(IronroadStyle.gameFont(size: scale(15))).foregroundStyle(WatchTrainColour.quiet)
                 }
                 .lineLimit(1).minimumScaleFactor(0.7)
-                .placed(scale, 128, 178, 76, 28, alignment: .leading)
+                .placed(scale, racing ? 12 : 128, 178, racing ? 104 : 76, 28, alignment: .leading)
                 .accessibilityIdentifier("watch.run.pace")
             }
             if !isPauseUp { WatchRunStrip(strip: strip, scale: scale) }
@@ -174,7 +191,7 @@ struct WatchRunPanel: View {
         if let distance = numbers.distance, !numbers.isTimed {
             WatchRunDistance(distance: distance, head: numbers.distanceHead, size: numbers.sizes.panel, unit: 15, unitColour: WatchTrainColour.quiet, scale: scale)
                 .placed(scale, 12, 130, 104, 54, alignment: .leading)
-            if let line = numbers.next ?? numbers.xp, !isPauseUp {
+            if let line = numbers.next ?? numbers.xp, !isPauseUp, !racing {
                 WatchTrainLine(words: line, sizes: [18, 15, 12.6], scale: scale)
                     .foregroundStyle(numbers.next == nil ? WatchTrainColour.quiet : WatchTrainColour.done)
                     .placed(scale, 12, 185, 104, 20, alignment: .leading)
@@ -292,6 +309,7 @@ struct WatchRunScene: View {
         guard let held = body.clock.pausedFor(at: now) else { return true }
         guard held > 0.5, !run.isSliding(at: now), let race = body.race else { return true }
         let instant = race.instant(atRaceSeconds: body.clock.raceSeconds(at: now))
+        if let rival = instant.rival, !rival.isStanding { return true }
         return instant.ghosts.contains { !$0.isStanding && GhostScale.isOnScreen(gap: (instant.you - $0.metres) / race.kit.metresToOne) }
     }
 
@@ -301,7 +319,7 @@ struct WatchRunScene: View {
         // Nothing measures it, or no longer. The road goes by at an ordinary pace, with nobody on it.
         let blind = RaceInstant(you: instant.you + body.clock.activeSeconds(at: now) * race.kit.usualSpeed)
         (instant.you, instant.isStanding) = (blind.you, body.clock.isPaused)
-        (instant.ghosts, instant.stones, instant.name) = ([], [], nil)
+        (instant.ghosts, instant.stones, instant.name, instant.rival) = ([], [], nil, nil)
         return instant
     }
 }
@@ -340,7 +358,13 @@ struct WatchRunPicture: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             JourneyScene(instant: instant, kit: kit, art: art, turns: turns)
-            if let badge { WatchRunBadgeView(badge: badge, medal: instant.ghosts.first { $0.isMain }?.medal, middle: middle, top: top, scale: scale) }
+            if let rival = instant.rival, let words = RoadRook.forFigure(kit.figure) {
+                let line = words.speech(rival, onWrist: true) ?? RoadRook.gap(rival.gap)
+                WatchRoadSpeech(line: line, ahead: rival.gap <= 0, scale: scale, rivalName: instant.rivalName ?? RowRivalInstant.name)
+                    .frame(width: scale(158), height: scale(25))
+                    .anchorPreference(key: WatchRunBadgeBounds.self, value: .bounds) { $0 }
+                    .frame(width: scale.size.width - scale(12)).offset(x: scale(6), y: scale(33))
+            } else if let badge { WatchRunBadgeView(badge: badge, medal: instant.ghosts.first { $0.isMain }?.medal, middle: middle, top: top, scale: scale) }
         }
         .overlayPreferenceValue(WatchRunBadgeBounds.self) { badge in
             if instant.ghosts.contains(where: { !$0.isMain }) {
@@ -502,5 +526,39 @@ struct WatchRunWristDown: View {
             }
         }
         .containerIdentifier("watch.run.wrist-down")
+    }
+}
+
+/// A single line under the clock on foot, or under the heart zones on the paired bike.
+struct WatchRoadSpeech: View {
+    let line: String
+    let ahead: Bool
+    let scale: WatchBoardScale
+    var rivalName = RowRivalInstant.name
+
+    var body: some View {
+        let rim = Color(hex: 0xBD916E), plum = Color(hex: 0x231720)
+        HStack(spacing: scale(6)) {
+            Text(verbatim: rivalName).foregroundStyle(Color(hex: 0xEDC2F5))
+            Text(verbatim: line).foregroundStyle(IronroadStyle.cream).frame(maxWidth: .infinity)
+        }
+        .font(IronroadStyle.gameFont(size: scale(17)))
+        .lineLimit(1).minimumScaleFactor(0.65)
+        .padding(.horizontal, scale(8))
+        .frame(maxHeight: .infinity)
+        .background(plum, in: RoundedRectangle(cornerRadius: scale(7)))
+        .overlay(RoundedRectangle(cornerRadius: scale(7)).strokeBorder(rim, lineWidth: scale(1)))
+        .overlay {
+            GeometryReader { proxy in
+                let x = proxy.size.width * (ahead ? 0.76 : 0.24), y = proxy.size.height - scale(1)
+                let tip = Path { path in
+                    path.move(to: CGPoint(x: x - scale(11), y: y))
+                    path.addLine(to: CGPoint(x: x, y: y + scale(6)))
+                    path.addLine(to: CGPoint(x: x, y: y))
+                }
+                tip.fill(plum)
+                tip.stroke(rim, lineWidth: scale(1))
+            }
+        }
     }
 }

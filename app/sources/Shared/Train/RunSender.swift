@@ -261,6 +261,7 @@ final class RunSender {
             metres: body.typedMetres == nil && metres > 0 ? body.track : [])
         track.target = body.target
         track.wonBy = body.raceWinner(at: end)
+        track.rowMeetingID = body.winningRowMeetingID
         return track
     }
 
