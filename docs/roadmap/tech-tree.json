@@ -5329,10 +5329,11 @@
         "sh-rook-unified",
         "sh-rook-visitors",
         "sh-rook-project",
-        "sh-rook-privacy"
+        "sh-rook-privacy",
+        "sh-rook-keepsakes"
       ],
       "evidence": [],
-      "updated": "2026-12-30"
+      "updated": "2026-12-31"
     },
     {
       "id": "go-update-progress",
@@ -12254,6 +12255,21 @@
         "game/tests/IronroadCoreTests/RookVoiceTests.swift",
         "teardown 2026-12-31: freed 0.0 GB; worktree removed"
       ],
+      "updated": "2026-12-31"
+    },
+    {
+      "id": "sh-rook-keepsakes",
+      "area": "shell",
+      "title": "Rook’s three keepsakes",
+      "status": "active",
+      "size": "L",
+      "summary": "Win a plum ribbon, unlock your private scorebook and find a patched cloak when your rival visits.",
+      "session": "Codex/sh-rook-keepsakes — Implement the approved keepsakes, win-only XP, scorebook and lamp upgrade with encounter art",
+      "depends": [
+        "sh-rook-visitors",
+        "sh-rook-unified"
+      ],
+      "evidence": [],
       "updated": "2026-12-31"
     },
     {
