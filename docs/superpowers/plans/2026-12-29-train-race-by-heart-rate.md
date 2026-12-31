@@ -3,7 +3,8 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to
 > implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** approved by Ollie on 29 December 2026, with all three recommendations below. Being built, Task 1 first.
+**Status:** approved by Ollie on 29 December 2026, with all three recommendations below. Tasks 1 and 2 are in version 70.2. Tasks 3 and 4 and the
+proof of Task 5 are built, and nothing offers the race yet.
 
 **Goal:** a gym bike that shares nothing with an app still gives a race against your last ride, moved by how hard your heart is working.
 
@@ -121,7 +122,10 @@ Changed: `RunBody.swift`, `RunBody+Race.swift`, `BesideRace.swift`, `GhostWords.
 
 ### Task 0: Read this again against that day's code
 
-- [ ] Correct every name above. Read every reader of `body.race`, `race.isMeasured` and `raceWinner`, and list each one in Task 3 with what
+**Done 31 December 2026.** Every reader of `body.race` was read, and the design was changed for it: see "As built" in Task 3. Not one of them
+needs to know of a heart race.
+
+- [x] Correct every name above. Read every reader of `body.race`, `race.isMeasured` and `raceWinner`, and list each one in Task 3 with what
   it does for a heart race. On 29 December 2026 they were in `BesideRace`, `RaceResult`, `RunBody+Race`, `RaceFinish`, `RunSender`,
   `RunsToRace`, `RunPresentation`, `WatchRun`, `WatchRunPresentation`, `WatchRunRoadPage`, `InkedMapView`, `InkedMapCorner`,
   `TrainRunNumbers`, `TrainRunRace` and `PadTrainRow`.
@@ -195,6 +199,18 @@ could be raced on goes at Save. One that was never saved goes at the next START.
 
 ### Task 3: The race
 
+**As built, 31 December 2026.** The race is `HeartRace`, which stands beside `RunBody` and is no part of it. The plan was to keep it in
+`RunBody.race` and to stop its inside metres at every door: the finish, Health, the server, the backup, the Watch, the Lock Screen and Rook.
+Beside the run there is nothing to stop. `body.race` is the empty road that it is today, and the run keeps one new thing, `heartRider`: which ride
+is raced, with no heart rate in it. A closed app makes the race again from the readings on the iPhone. What follows was planned with `raceBy`; its
+rules hold.
+
+Three rules that the plan had left open:
+
+- **Too little heard is no race.** With a reading for less than 80 per cent of your own ride nobody wins, because nobody knows who worked harder.
+- **Under five minutes with no time set is no race.** With a time set, stopping early is the ghost's win, however early.
+- **"Your hardest" is the ride with the highest average heart rate,** whatever time is set. That can be said in one line and is read from no file.
+
 `RunBody` gains `raceBy: RaceMeasure?` (`.distance`, `.heart`; nil in a run from an older build is distance) and `reachHeartRace`, which gives
 `RaceState.read` the road's total and never touches `metres`, `track` or `typedMetres`. The ghost is an ordinary `Ghost` whose `track` is the old
 trace's road. No levels are given to it.
@@ -206,15 +222,16 @@ known; and a reading is heard within 60 seconds of START. Otherwise the ride is 
 The Watch that helps an iPhone keeps showing heart rate and time: `BesideState.Race` stays nil. The Lock Screen shows time and heart rate, and
 no gap. Both can come later.
 
-- [ ] Moved from Task 2: the backup's copy of an unsent run drops `race` when `raceBy` is `.heart`, with a test. And when the bike's page asks the server for
+- [x] Moved from Task 2: the backup's copy of an unsent run has no heart race in it. It has none anywhere, and drops `heartRider` too.
+- [ ] Moved to Task 6, with the bike's page: when the bike's page asks the server for
   anything, a ride that the server no longer has takes its readings with it; then the two privacy documents lose their sentence about another device.
-- [ ] Failing `HeartRaceTests`: 155 against a trace of 150 is 95 s in front after 1,800 s, within 1 s, and has passed once. The very same beats as
+- [x] Failing `HeartRaceTests`: 155 against a trace of 150 is 95 s in front after 1,800 s, within 1 s, and has passed once. The very same beats as
   last time tell no turn. After a gap of 120 s the race is within 1 s of where it would have been without one. A Wattbike, which sends watts
   and no distance, is raced by heart and still paid by watts.
-- [ ] `noMetresLeave`: after 1,800 s of a heart race `distance` is nil, `track` is empty, the submission, the figures for Health, `BesideState` and the
+- [x] `noMetresLeave`: after 1,800 s of a heart race `distance` is nil, `track` is empty, the submission, the figures for Health, `BesideState` and the
   panel's state have no distance, and the winner sent is `nobody`. With 14 km typed, only what is typed today is sent, and the result is the same.
-- [ ] `noHeartIsToday`: no maximum, no reading, or a first reading at 61 s gives the ride of today, and START has waited for nothing.
-- [ ] Implement, pass, commit.
+- [x] `noHeartIsToday`: no maximum, no reading, or a first reading at 61 s gives the ride of today, and START has waited for nothing.
+- [x] Implement, pass, commit.
 
 ### Task 4: The finish
 
@@ -225,10 +242,13 @@ front. Under 0:54 is a tie, and a tie is the ghost's." Below them, average heart
 ghost's party and the thrashing are those of every other race, with seconds where they have metres. RACE IT AGAIN stands there too.
 The result stays on the iPhone, beside the trace, with a score of its own for heart races.
 
-- [ ] Failing `HeartRaceResultTests`: 153 against 150 for 1,800 s is 57 s and your win; 152 is 38 s and the ghost's; 150
+**As built:** `RaceResult.heart` in place of a `HeartRaceResult`, so that the finish that every other race has can show it. The score is in
+`HeartTraceFiles.score`, beside the readings. The page that shows it is in Task 6.
+
+- [x] Failing `HeartRaceResultTests`: 153 against 150 for 1,800 s is 57 s and your win; 152 is 38 s and the ghost's; 150
   against 150 is the ghost's. Stopped at 1,500 of 1,800 s is the ghost's, however hard. `theFinishIsTheRoad`: over 200 made-up pairs the gap at the
-  finish is within 1 s of the last one on the road.
-- [ ] Implement, pass, commit.
+  finish is within 1 s of the last one on the road. (60 pairs, because 200 took minutes.)
+- [x] Implement, pass, commit.
 
 ### Task 5: A ghost for the first ride
 
@@ -238,7 +258,8 @@ Apple Health may hold heart rate for older indoor rides, though not for certain.
 
 - [ ] Failing tests on a scripted Health: a ride with a reading every 5 s is offered; one with 60% heard is not; refused gives Nobody. The scan
   test still names three files.
-- [ ] **The proof, before any screen is finished.** A DEBUG page races each of the player's last ten indoor rides against each other and lists
+- [ ] **The proof, before any screen is finished.** *Built 31 December 2026 and not yet looked at.* It is opened by the link `ironroad://heart-races`, as the
+  world's run is, because Ollie's iPhone has builds from TestFlight and a DEBUG page is in none of them. The page races each of the player's last ten indoor rides against each other and lists
   who wins and by how much. It is looked at on Ollie's iPhone and nothing from it is written down here, because this repository is public.
   If rides that Ollie calls equal often differ by more than the 3 per cent, change the constants in Task 1 first. If Health has none, the
   proof waits for two rides at the gym.
