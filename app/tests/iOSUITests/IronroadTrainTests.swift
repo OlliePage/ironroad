@@ -35,6 +35,23 @@ final class IronroadTrainTests: XCTestCase {
         button.tap()
     }
 
+    func testInspectRecordsThenOpenWorkoutChest() throws {
+        launch("--ironroad-train-state", "RushDoneRecords")
+        XCTAssertTrue(app.buttons["train.finish.details"].waitForExistence(timeout: 12))
+        XCTAssertFalse(element("train.finish.records").exists)
+        photograph("workout-highlights")
+        tap("train.finish.details")
+        XCTAssertTrue(element("train.finish.records").waitForExistence(timeout: 4))
+        photograph("workout-details")
+        tap("train.finish.details.done")
+        tap("train.finish.chest")
+        XCTAssertTrue(element("phone.outcome.sealed-reward.item.lamp_lesser").waitForExistence(timeout: 5))
+        XCTAssertTrue(element("phone.outcome.sealed-reward.item.preservation_potion").exists)
+        photograph("workout-loot")
+        tap("phone.outcome.reward-done")
+        XCTAssertTrue(app.buttons["phone.navigation.train"].waitForExistence(timeout: 5))
+    }
+
     private func startWorkout() {
         // A tap on the tab of the page in front closes it.
         if !element("train.page").exists { tap("phone.navigation.train") }
