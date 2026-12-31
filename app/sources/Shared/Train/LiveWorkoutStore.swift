@@ -1129,10 +1129,12 @@ final class LiveWorkoutStore {
             change(isNews: false) { $0.offerRookMatch() }
             return
         }
-        guard profile.settings.state == .active,
+        guard profile.settings.state == .active, profile.meetingsThisWeek < profile.effectiveLimit,
               let joined = try? await client.meetRival(.init(workoutID: draft.id, revision: profile.settings.revision,
                                                             weekStart: profile.weekStart, routineID: routine)),
-              services.scope() == asked, scope == asked else { return }
+              services.scope() == asked, scope == asked, joined.settings == profile.settings,
+              joined.weekStart == profile.weekStart, joined.meetingsThisWeek > 0,
+              joined.meetingsThisWeek <= joined.effectiveLimit else { return }
         acceptRival(joined, for: draft.id)
     }
 

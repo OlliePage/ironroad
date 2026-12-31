@@ -157,20 +157,8 @@ public struct SQLiteEquipmentStore: EquipmentStore {
                 ))
             }
 
-            let itemID: String = row["item_id"]
-            let sourceWorkoutID: String = row["source_workout_id"]
-            let wornBefore = try equipmentStateJSON(in: db, for: user)
-            try db.execute(
-                sql: """
-                    UPDATE equipment_drop
-                    SET equipped_at = NULL, discarded_at = ?
-                    WHERE user_id = ? AND source_workout_id = ? AND item_id = ?
-                    """,
-                arguments: [
-                    date.timeIntervalSince1970, user.rawValue, sourceWorkoutID, itemID
-                ]
-            )
-            try recordWornGear(changedFrom: wornBefore, at: date, in: db, for: user)
+            guard try discardEquipmentCopy(itemID: row["item_id"], sourceWorkoutID: row["source_workout_id"],
+                                           at: date, in: db, for: user) else { return .notFound }
             return .discarded(try readEquipmentState(
                 from: db,
                 includePending: false,
@@ -178,6 +166,30 @@ public struct SQLiteEquipmentStore: EquipmentStore {
             ))
         }
     }
+}
+
+/// A discard and a wager both take a specific owned copy out of use. The
+/// caller has checked that its award is settled in this same transaction.
+func discardEquipmentCopy(itemID: String, sourceWorkoutID: String, at date: Date, in db: Database, for user: UserID) throws -> Bool {
+    let wornBefore = try equipmentStateJSON(in: db, for: user)
+    try db.execute(sql: """
+        UPDATE equipment_drop SET equipped_at = NULL, discarded_at = ?
+        WHERE user_id = ? AND source_workout_id = ? AND item_id = ? AND discarded_at IS NULL
+        """, arguments: [date.timeIntervalSince1970, user.rawValue, sourceWorkoutID, itemID])
+    guard db.changesCount == 1 else { return false }
+    try recordWornGear(changedFrom: wornBefore, at: date, in: db, for: user)
+    return true
+}
+
+/// A wager returns its exact copy to the bag. It stays unworn, so the worn
+/// record is unchanged. A deleted source can never be re-created here.
+func restoreWageredCopy(itemID: String, sourceWorkoutID: String, in db: Database, for user: UserID) throws -> Bool {
+    try db.execute(sql: """
+        UPDATE equipment_drop SET discarded_at = NULL
+        WHERE user_id = ? AND source_workout_id = ? AND item_id = ?
+          AND discarded_at IS NOT NULL AND equipped_at IS NULL
+        """, arguments: [user.rawValue, sourceWorkoutID, itemID])
+    return db.changesCount == 1
 }
 
 /// Marks the oldest unworn copies discarded, as `discard` does one at a time.

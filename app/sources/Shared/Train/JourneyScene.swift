@@ -186,7 +186,7 @@ struct JourneyScene: View {
                 let cycles = rival.metres / kit.metresPerCycle + 0.35
                 let pose: JourneyFrame.Pose = rival.isStanding || instant.dusk > 0 ? .standing : .stride(kit.drawing(cycles))
                 skiff(art.rook, pose: pose, rect: lanes.rook, isRook: true, context)
-                skiff(stride, pose: frame.you, rect: lanes.player, context)
+                skiff(stride, pose: frame.you, rect: lanes.playerRect, context)
             } else {
                 if let rival = instant.rival, kit.figure != .boat {
                     drawRook(rival, frame, size, context, bikes: bikes)
@@ -196,7 +196,7 @@ struct JourneyScene: View {
             }
             #if os(iOS)
             if let companion, companion.skill == instant.pet, scope == art.scope {
-                companion.draw(in: context, frame: frame, kit: kit, instant: instant, boat: lanes?.player)
+                companion.draw(in: context, frame: frame, kit: kit, instant: instant, boat: lanes?.playerRect)
             }
             #endif
             // The wrist has a badge of its own size (`WatchRunBadge`).
@@ -728,7 +728,7 @@ enum RiverBoard {
 /// Presentation only. Positions follow the measured gap and compress near the
 /// screen edges. A paused or finished row stays where the two boats stopped.
 private struct RowingLanes {
-    let player: CGRect
+    let playerRect: CGRect
     let rook: CGRect
     let scale: CGFloat
     private let visibleWidth: CGFloat
@@ -758,7 +758,7 @@ private struct RowingLanes {
         let y = height - baseline * step
         let surge = frame.yourMiddle - frame.middle - (frame.fillsWrist ? 6 : 5.5 * frame.scale)
         scale = step
-        player = CGRect(x: middle + offset - 60 * step + surge, y: y, width: 120 * step, height: 64 * step)
+        playerRect = CGRect(x: middle + offset - 60 * step + surge, y: y, width: 120 * step, height: 64 * step)
         let arriving = max(0, 1 - rival.joinedFor / 1.5)
         // The full-screen Watch pass has no ghost lane. Leave clear water
         // between the closer rower's head and the other boat's wake.

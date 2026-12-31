@@ -520,7 +520,7 @@ struct CurrentSetPanel: View {
                                     .frame(maxWidth: sizes.headText * 4.5)
                                     .padding(.trailing, sizes.panelPadding.trailing)
                             }
-                        } else if page.workout.rookWagerID != nil {
+                        } else if page.workout.rookWagerID != nil || page.workout.rookGearLocked {
                             RookPill(lift: lift, size: sizes.headText, showLoad: true)
                                 .frame(maxWidth: sizes.headText * 4.5)
                                 .padding(.trailing, sizes.panelPadding.trailing)

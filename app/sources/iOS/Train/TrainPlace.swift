@@ -52,6 +52,8 @@ final class TrainPlace {
     /// What the player has ticked, or empty once they have unticked it. Nil until then, and TRAIN ticks for itself.
     var ticked: Set<ChooserPick>?
     var search = ""
+    var isFindingRoutine = false
+    var foundRoutine: ChooserPick?
     /// Which of its two lists is open.
     var list = ChooserList.routines
     /// The run planned for today that it opened on Exercises for, by its plan.
@@ -147,6 +149,8 @@ final class TrainPlace {
         typed = nil
         ticked = nil
         search = ""
+        isFindingRoutine = false
+        foundRoutine = nil
         list = .routines
         openedFor = nil
         (openedFolders, foldedFolders) = ([], [])
@@ -191,6 +195,7 @@ final class TrainPlace {
     /// Show the match on return without changing the folders saved for planning.
     func chooseFromSearch(_ pick: ChooserPick, folder: String) {
         ticked = [pick]
+        foundRoutine = pick
         foldedFolders.remove(folder)
         openedFolders.insert(folder)
     }

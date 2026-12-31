@@ -1205,7 +1205,7 @@ public enum WebhookRouter {
             healthActivities, activityAnswers, sessionDrops, workoutEnergyXP, energySnapshots,
             workoutOutcomes, notificationPreferences, devicePushRegistrations, fights, bag, mixing,
             drinking, lamps, whetstones, journey, shop, randomEvents, diaries, content, train, activityTracks,
-            workoutSources, playerData, train?.ownRoutines, train?.ownExercises, friends
+            workoutSources, playerData, train?.ownRoutines, train?.ownExercises, friends, rival
         ]
         let writeStoresReady = writeStores.allSatisfy { $0 != nil } && (xpForecast != nil || !xpForecastEnabled)
             && signIn.hasItsStores

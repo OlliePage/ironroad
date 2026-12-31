@@ -508,8 +508,12 @@ struct RiverRaceView: View {
     }
 
     private func label(_ words: String, _ size: CGFloat, _ colour: Color) -> some View {
-        Text(verbatim: words).font(IronroadStyle.gameFont(size: size))
-            .foregroundStyle(colour).lineLimit(1).minimumScaleFactor(0.68)
+        ViewThatFits(in: .horizontal) {
+            IronroadStyle.wordsText(words, size: size).fixedSize()
+            IronroadStyle.wordsText(words, size: size * 0.84).fixedSize()
+            IronroadStyle.wordsText(words, size: size * 0.68).lineLimit(1)
+        }
+        .foregroundStyle(colour)
     }
 
     private func chip(_ words: String, _ size: CGFloat, _ colour: Color) -> some View {
@@ -595,12 +599,12 @@ private struct RiverArrival: View {
         HStack(spacing: wide ? 9 : 6) {
             RiverPortrait(side: wide ? 65 : 46)
             VStack(alignment: .leading, spacing: 1) {
-                Text(verbatim: name + " joined the race").font(IronroadStyle.gameFont(size: wide ? 28 : 20))
+                IronroadStyle.wordsText(name + " joined the race", size: wide ? 28 : 20)
                     .foregroundStyle(IronroadStyle.figure)
                 Text("“Bet you can’t keep up.”").font(IronroadStyle.gameFont(size: wide ? 25 : 18))
                     .foregroundStyle(IronroadStyle.cream)
             }
-            .lineLimit(1).minimumScaleFactor(0.68)
+            .lineLimit(2)
         }
         .padding(.leading, 6).padding(.trailing, wide ? 14 : 8).padding(.vertical, wide ? 6 : 4)
         .background(.black.opacity(0.81), in: RoundedRectangle(cornerRadius: 10))

@@ -18,11 +18,24 @@ struct SQLiteAccountErasureTests {
         }
     }
 
-    /// Which of these texts the database file or its write-ahead log holds.
-    private func texts(_ texts: [String], in path: String) throws -> [String] {
+    /// The table name friend_outfit and its index contain the fixture's user ID.
+    /// Count every occurrence in the file and WAL. Only the exact number already
+    /// present in sqlite_master before the erase can remain after clean-up.
+    private func texts(_ texts: [String], in path: String, schema: String) throws -> [String] {
         let files = try [path, path + "-wal"].filter { FileManager.default.fileExists(atPath: $0) }
             .map { try Data(contentsOf: URL(fileURLWithPath: $0)) }
-        return texts.filter { text in files.contains { $0.range(of: Data(text.utf8)) != nil } }
+        return texts.filter { text in
+            let needle = Data(text.utf8)
+            var count = 0
+            for file in files {
+                var start = file.startIndex
+                while let match = file.range(of: needle, in: start..<file.endIndex) {
+                    count += 1
+                    start = match.upperBound
+                }
+            }
+            return count != schema.components(separatedBy: text).count - 1
+        }
     }
 
     private static func repositoryFile(_ path: String) throws -> String {
@@ -312,11 +325,12 @@ struct SQLiteAccountErasureTests {
     @Test("Nothing the account wrote is left in the database file or its log")
     func fileBytes() async throws {
         try await onCopy { database, path in
-            let all = ["friend", "Typed by nobody", "Workout latest-owner"]
-            let before = try texts(all, in: path)
+            let schema = try Fixture.schema(database).joined(separator: "\n")
+            let all = ["friend", "Typed by friend", "Workout latest-friend", "Typed by nobody", "Workout latest-owner"]
+            let before = try texts(all, in: path, schema: schema)
             #expect(before == all)
             #expect(try SQLiteAccountErasure(database: database).erase(Fixture.friend).cleanUp == .done)
-            let after = try texts(all, in: path)
+            let after = try texts(all, in: path, schema: schema)
             #expect(after == ["Workout latest-owner"])
         }
     }
@@ -335,19 +349,21 @@ struct SQLiteAccountErasureTests {
                     return try SQLiteAccountErasure(database: database).erase(Fixture.friend)
                 }
             }
+            let schema = try Fixture.schema(database).joined(separator: "\n")
+            let markers = ["friend", "Workout latest-friend"]
             let first = try eraseDuringARead()
             #expect(first.erased.rows > 0)
             #expect(first.cleanUp != .done)
             #expect(try Fixture.rows(of: Fixture.friend, in: database).allSatisfy { $0.value.isEmpty })
-            let stillThere = try texts(["friend"], in: path)
-            #expect(!stillThere.isEmpty, "The report should be true")
+            let stillThere = try texts(markers, in: path, schema: schema)
+            #expect(stillThere == markers, "The report should be true")
 
             let contents = try Fixture.contents(database)
             let second = try SQLiteAccountErasure(database: database).erase(Fixture.friend)
             #expect(second.erased.rows == 0)
             #expect(second.erased.customExercisesRemoved == 0)
             #expect(second.cleanUp == .done)
-            let left = try texts(["friend"], in: path)
+            let left = try texts(markers, in: path, schema: schema)
             #expect(left.isEmpty)
             #expect(try Fixture.differences(contents, Fixture.contents(database)).isEmpty)
         }

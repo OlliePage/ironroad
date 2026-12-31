@@ -166,12 +166,16 @@ struct MigrationLedgerTests {
         }
         try migrations.migrate(queue)
         try queue.read { db in
-            #expect(try migrations.appliedIdentifiers(db) == Set(Self.expectedIdentifiers))
-            #expect(try AccountTableManifest.problems(in: db).isEmpty)
+            let identifiers = try migrations.appliedIdentifiers(db)
+            #expect(identifiers == Set(Self.expectedIdentifiers))
+            let problems = try AccountTableManifest.problems(in: db)
+            #expect(problems.isEmpty)
             if profileFirst {
-                #expect(try String.fetchOne(db, sql: "SELECT meeting_id FROM row_rival_outcome") == "visit")
+                let meeting = try String.fetchOne(db, sql: "SELECT meeting_id FROM row_rival_outcome")
+                #expect(meeting == "visit")
             } else {
-                #expect(try Int.fetchOne(db, sql: "SELECT units FROM rook_training") == 500)
+                let units = try Int.fetchOne(db, sql: "SELECT units FROM rook_training")
+                #expect(units == 500)
             }
         }
     }

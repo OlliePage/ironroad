@@ -111,7 +111,7 @@ struct MachineSessionTests {
         let previous = "activity-health-8f2b41c0-7e9d-4a65-83ba-1e7c9d05f301", meeting = UUID()
         let client = SkillsAPIClient(baseURL: URL(string: "https://example.invalid")!, readKey: "reader", appWriteKey: "writer") { request in
             var profile = RivalProfile(settings: .init(state: .active, name: "Kellan"), weekStart: Self.start,
-                                       trainingDays: [1, 1, 1, 1], meetingsThisWeek: 0)
+                                       trainingDays: [1, 1, 1, 1], meetingsThisWeek: request.url?.path == "/rival/meet" ? 1 : 0)
             profile.rowReturnsEnabled = enabled ? true : nil
             switch request.url?.path {
             case "/rival":

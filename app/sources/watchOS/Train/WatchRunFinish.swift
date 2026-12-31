@@ -168,11 +168,19 @@ struct WatchRunFinish: View {
     @ViewBuilder
     private func saved(_ finish: RunFinish, _ scale: WatchBoardScale) -> some View {
         if let question = run.question {
-            VStack(spacing: scale(3)) {
-                Text(question.prompt).font(IronroadStyle.gameFont(size: scale(19))).foregroundStyle(WatchTrainColour.heading)
-                IronroadStyle.wordsText(question.detail, size: scale(15)).font(IronroadStyle.gameFont(size: scale(15))).foregroundStyle(WatchTrainColour.cream)
+            ViewThatFits(in: .vertical) {
+                ForEach([CGFloat(1), 0.9, 0.8, 0.7, 0.6], id: \.self) { factor in
+                    let prompt = scale(19 * factor), detail = scale(15 * factor)
+                    VStack(spacing: scale(3)) {
+                        IronroadStyle.wordsText(question.prompt, size: prompt).font(IronroadStyle.gameFont(size: prompt))
+                            .foregroundStyle(WatchTrainColour.heading)
+                        IronroadStyle.wordsText(question.detail, size: detail).font(IronroadStyle.gameFont(size: detail))
+                            .foregroundStyle(WatchTrainColour.cream)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                }
             }
-            .multilineTextAlignment(.center).minimumScaleFactor(0.6)
+            .multilineTextAlignment(.center)
             .placed(scale, 10, 32, 188, 96)
             Button(question.sameLabel) { answer(.same) }
                 .buttonStyle(WatchTrainButtonStyle(look: .gold, scale: scale, width: 184, height: 44))

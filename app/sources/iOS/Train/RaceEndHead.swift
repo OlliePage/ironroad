@@ -116,10 +116,14 @@ struct RowRivalFinishWords: View {
 
     var body: some View {
         let size: CGFloat = isPad ? 36 : 26
-        IronroadStyle.wordsText(title, size: size)
-            .font(IronroadStyle.gameFont(size: size))
+        ViewThatFits(in: .horizontal) {
+            IronroadStyle.wordsText(title, size: size)
+                .font(IronroadStyle.gameFont(size: size)).fixedSize()
+            IronroadStyle.wordsText(title, size: size * 0.75)
+                .font(IronroadStyle.gameFont(size: size * 0.75))
+                .multilineTextAlignment(.center).lineLimit(2)
+        }
             .foregroundStyle(result.youWon ? TrainPalette.good : IronroadStyle.cream)
-            .lineLimit(1).minimumScaleFactor(0.75)
             .padding(.horizontal, isPad ? 20 : 14).padding(.vertical, 6)
             .background(IronroadStyle.background.opacity(0.9), in: RoundedRectangle(cornerRadius: 9))
             .accessibilityIdentifier("train.run.rook.finish")

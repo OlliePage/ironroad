@@ -114,13 +114,8 @@ struct RivalWardrobe: Codable {
             try validateRivalWorkout(workoutID: workoutID, difficulty: settings.difficulty, in: db, at: now, for: user)
         }
         if let source = player.source {
-            let worn = try equipmentStateJSON(in: db, for: user)
-            try db.execute(sql: """
-                UPDATE equipment_drop SET equipped_at = NULL, discarded_at = ?
-                WHERE user_id = ? AND item_id = ? AND source_workout_id = ? AND discarded_at IS NULL
-                """, arguments: [now.timeIntervalSince1970, user.rawValue, player.id, source])
-            guard db.changesCount == 1 else { throw RivalError.stale }
-            try recordWornGear(changedFrom: worn, at: now, in: db, for: user)
+            guard try discardEquipmentCopy(itemID: player.id, sourceWorkoutID: source, at: now, in: db, for: user)
+            else { throw RivalError.stale }
         } else {
             try bagAdjust(db, item: ItemID(rawValue: player.id), by: -1, at: now, for: user)
         }
@@ -186,11 +181,8 @@ struct RivalWardrobe: Codable {
 
     private func restore(_ piece: Piece, in db: Database, at now: Date, for user: UserID) throws {
         if let source = piece.source {
-            try db.execute(sql: """
-                UPDATE equipment_drop SET discarded_at = NULL
-                WHERE user_id = ? AND item_id = ? AND source_workout_id = ? AND discarded_at IS NOT NULL
-                """, arguments: [user.rawValue, piece.id, source])
-            guard db.changesCount == 1 else { throw RivalError.stale }
+            guard try restoreWageredCopy(itemID: piece.id, sourceWorkoutID: source, in: db, for: user)
+            else { throw RivalError.stale }
         } else {
             try bagAdjust(db, item: ItemID(rawValue: piece.id), by: 1, at: now, for: user)
         }

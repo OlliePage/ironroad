@@ -134,7 +134,7 @@ struct WatchKeyRouteTests {
 
     // MARK: The list
 
-    @Test("A live Watch key opens these twenty-one routes, is told that every other player's route is not for it, and is no key at all anywhere else",
+    @Test("A live Watch key opens these twenty-two routes, is told that every other player's route is not for it, and is no key at all anywhere else",
           arguments: [true, false])
     func exactlyTheList(bySignIn: Bool) async throws {
         let home = try await Home()

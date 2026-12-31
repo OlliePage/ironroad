@@ -62,6 +62,7 @@ struct LiveWorkoutScreen: View {
     @State private var keyboardRoom: CGFloat = 0
     /// How high the place for the sets is.
     @State private var setsHeight: CGFloat = 0
+    @State private var showingGear = false
     @State private var checkedOffer: UUID?
     @State private var expiredOffer: String?
     @Environment(\.workoutMoment) private var moment
@@ -147,7 +148,7 @@ struct LiveWorkoutScreen: View {
     var body: some View {
         Group {
             if !isPad, let quote = wager {
-                RookMatchStrip(store: store, workout: workout, text: 20, quote: quote,
+                RookMatchStrip(showGear: { showingGear = true }, store: store, workout: workout, text: 20, quote: quote,
                                checking: false, phonePage: page)
             } else {
                 workoutLog
@@ -164,6 +165,21 @@ struct LiveWorkoutScreen: View {
         .overlay { road }
         .overlay { holdScreen }
         .overlay { setRoadScreen }
+        .inFrameDetail(item: Binding(
+            get: { showingGear ? workout.rivalMatch : nil },
+            set: { showingGear = $0 != nil }
+        ), identifier: "train.rival.details", title: { $0.name + "  ·  Gear wager" }) { _ in
+            if let client = store.rivalClient, let profile = store.rivalProfile {
+                ScrollView {
+                    RivalWagerView(client: client, profile: profile, workoutID: workout.id) { answer in
+                        store.acceptRival(answer, for: workout.id)
+                        if answer.wager?.locked?.workoutID == workout.id { showingGear = false }
+                    }
+                    .padding(20)
+                    .font(IronroadStyle.gameFont(size: 22)).foregroundStyle(IronroadStyle.cream)
+                }
+            }
+        }
         .overlayPreferenceValue(PanelAnchorKey.self) { anchors in panels(anchors) }
         .disabled(store.rookDeciding || store.rookUncertain)
         .overlay {
@@ -361,7 +377,7 @@ struct LiveWorkoutScreen: View {
                 if let block = inHand {
                     if showsHead { name(block, page: page, sizes: sizes).padding(.horizontal, inset) }
                     if place.panel == nil, sizes.rookColumn == 0, !sizes.inlineRook {
-                        RookMatchStrip(store: store, workout: workout, text: sizes.headText, quote: quote,
+                        RookMatchStrip(showGear: { showingGear = true }, store: store, workout: workout, text: sizes.headText, quote: quote,
                                        checking: offerID != nil && checkedOffer != workout.id)
                             .padding(.horizontal, isPad ? inset : 2)
                     }
@@ -926,7 +942,7 @@ struct LiveWorkoutScreen: View {
 private struct RookMatchStrip: View {
     @State private var line: RookLine?
     @State private var voiceWorkout: UUID?
-    @State private var showingGear = false
+    let showGear: () -> Void
     let store: LiveWorkoutStore
     let workout: LiveWorkout
     let text: CGFloat
@@ -964,20 +980,6 @@ private struct RookMatchStrip: View {
                     .frame(height: 48)
                 } else {
                     invitation(offer)
-                        .sheet(isPresented: $showingGear) {
-                            if let client = store.rivalClient, let profile = store.rivalProfile {
-                                ScrollView {
-                                    VStack(spacing: 14) {
-                                        Button("Back to the invitation") { showingGear = false }
-                                        RivalWagerView(client: client, profile: profile, workoutID: workout.id) { answer in
-                                            store.acceptRival(answer, for: workout.id)
-                                            if answer.wager?.locked?.workoutID == workout.id { showingGear = false }
-                                        }
-                                    }.padding(20)
-                                    .font(IronroadStyle.gameFont(size: 22)).foregroundStyle(IronroadStyle.cream)
-                                }.background(IronroadStyle.background)
-                            }
-                        }
                 }
             }
             .task(id: workout.id) {
@@ -1030,8 +1032,11 @@ private struct RookMatchStrip: View {
                     }
                 }
             }
-            if workout.rivalMatch != nil, !workout.hasLoggedSets, store.rivalProfile?.wager != nil, store.rivalClient != nil {
-                Button("View gear wager") { showingGear = true }
+            // A warm-up is not a turn. The server still checks the exact invitation deadline.
+            if workout.rivalMatch != nil, !workout.rookGearLocked, workout.rookWagerID == nil,
+               store.now.timeIntervalSince(workout.startedAt) < 300,
+               let wager = store.rivalProfile?.wager, wager.locked == nil, store.rivalClient != nil {
+                Button("View gear wager", action: showGear)
                     .foregroundStyle(plum)
                     .font(IronroadStyle.gameFont(size: text + 2))
                     .accessibilityIdentifier("train.rival.match")
