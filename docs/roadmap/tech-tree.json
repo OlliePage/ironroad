@@ -16,8 +16,8 @@
       "report": "docs/roadmap/2026-09-09-active-work-audit.md"
     },
     "release": {
-      "label": "Version 74, TestFlight build 3688",
-      "commit": "abd42e3c2",
+      "label": "Version 74.1, TestFlight build 3689",
+      "commit": "5cff0767a / abd42e3c2",
       "date": "2026-12-31"
     }
   },
@@ -12444,7 +12444,7 @@
       "id": "sh-rook-rivalry",
       "area": "shell",
       "title": "Rook remembers the season",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Let Rook recall settled encounters and keepsakes, vary his stories locally and keep authored dialogue ready.",
       "depends": [
