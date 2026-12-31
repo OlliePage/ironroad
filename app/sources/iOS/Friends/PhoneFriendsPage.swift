@@ -14,8 +14,10 @@ struct PhoneFriendsPage: View {
             if let friends = store.friends {
                 if place.asksName(friends) {
                     name
-                } else if let player = friends.other(place.player(in: opening)) {
-                    levels(of: player)
+                } else if let player = friends.rows.first(where: { $0.id == place.player(in: opening) }) {
+                    FriendProfileView(store: store, player: player)
+                        .id(player.id)
+                        .padding(.bottom, PhoneShellOverlayLayout.resourceOverlap + 6)
                 } else {
                     list(friends)
                 }
@@ -49,31 +51,20 @@ struct PhoneFriendsPage: View {
             FriendsProblemLine(problem: store.problem)
             ScrollView {
                 VStack(spacing: 6) {
+                    if store.rival?.season == nil { RivalEntry(store: store) { place.choose(FriendsPresentation.rival) } }
                     ForEach(friends.rows) { row in
-                        if row.isYou {
-                            FriendsRow(row: row)
-                        } else {
-                            Button { place.choose(row.id) } label: { FriendsRow(row: row, opens: true) }
-                                .buttonStyle(.plain)
-                                .accessibilityIdentifier("phone.friends.player.\(row.id)")
-                        }
+                        Button { place.choose(row.id) } label: { FriendsRow(row: row, opens: true) }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("phone.friends.player.\(row.id)")
                     }
+                    if store.rival?.season != nil { RivalEntry(store: store) { place.choose(FriendsPresentation.rival) } }
                 }
                 .padding(.top, 8)
                 .padding(.horizontal, 1)
             }
             .contentMargins(.bottom, PhoneShellOverlayLayout.resourceOverlap + 6, for: .scrollContent)
             .scrollIndicators(.hidden)
-            .refreshable { await store.refresh() }
+            .refreshable { await store.refreshPage() }
         }
-    }
-
-    private func levels(of player: FriendsPresentation.Row) -> some View {
-        VStack(spacing: 8) {
-            FriendsHeading(player.name)
-            FriendLevelsGrid(levels: player.levels, columns: 3)
-            FriendsTotalLine(total: player.levels.totalLevel)
-        }
-        .padding(.bottom, PhoneShellOverlayLayout.resourceOverlap + 6)
     }
 }

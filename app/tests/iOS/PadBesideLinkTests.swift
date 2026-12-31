@@ -165,6 +165,55 @@ struct PadBesideLinkTests {
         #expect(!pad.radio.isOn && told(watch, by: pad).last?.ended == true)
     }
 
+    @Test("A late iPhone can carry a row invitation without claiming the Watch is connected")
+    func rowOfferThroughPhone() async throws {
+        let watch = bench.pad(bench.key), phone = bench.pad(bench.key)
+        let both = PadBesideLinks(watch: watch.link, phone: phone.link)
+        var actions: [BesideRowAction] = []
+        both.onRowCommand { actions.append($0.action) }
+        both.prepare()
+        #expect(!phone.radio.isOn)
+        both.prepareRowRelay()
+        #expect(!both.canOfferRow)
+        phone.radio.meet(bench.iPhone)
+        #expect(both.canOfferRow && !both.isReady)
+
+        let offer = BesideState(workoutID: "row", kind: .row, startedAt: bench.now, pausedAt: bench.now,
+                                row: BesideRow(phase: .setup, plannedMetres: 2_000, rowerConnected: true, recorder: .pad))
+        await both.ask(offer)
+        await bench.until { !bench.watch.asked.isEmpty }
+        let shown = try #require(bench.watch.asked.first)
+        #expect(shown.row == offer.row && shown.workoutID == offer.workoutID)
+        let start = try #require(BesideRowCommand(shown, action: .start, at: bench.now).data)
+        try say(start, from: bench.iPhone, to: phone)
+        #expect(actions == [.start])
+        await both.end(offer)
+        try say(start, from: bench.iPhone, to: phone)
+        #expect(actions == [.start])
+        both.standDownRowRelay()
+        #expect(!both.canOfferRow && !phone.radio.isOn && watch.radio.isOn)
+        both.standDown()
+    }
+
+    @Test("A direct Watch takes the row invitation even when its iPhone is nearby")
+    func rowOfferPrefersWatch() async throws {
+        let watch = bench.pad(bench.key), phone = bench.pad(bench.key)
+        let both = PadBesideLinks(watch: watch.link, phone: phone.link)
+        both.prepare()
+        both.prepareRowRelay()
+        phone.radio.meet(bench.iPhone)
+        let wrist = try iPhone(near: watch)
+        #expect(both.canOfferRow && both.isReady)
+        let offer = BesideState(workoutID: "row", kind: .row, startedAt: bench.now, pausedAt: bench.now,
+                                row: BesideRow(phase: .setup, plannedMetres: 2_000, rowerConnected: true, recorder: .pad))
+        await both.ask(offer)
+        #expect(told(wrist, by: watch).first?.row == offer.row)
+        #expect(told(bench.iPhone, by: phone).isEmpty)
+        both.standDown()
+        await both.end(offer)
+        #expect(!watch.radio.isOn && !phone.radio.isOn)
+    }
+
     @Test("The Watch alone is enough, and one that has not joined is not called a Watch that is gone")
     func twoWays() async throws {
         let watch = bench.pad(bench.key), phone = bench.pad(nil), both = PadBesideLinks(watch: watch.link, phone: phone.link)

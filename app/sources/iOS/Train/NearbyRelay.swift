@@ -58,6 +58,11 @@ final class NearbyRelay {
         self.key = key
         self.radio = radio
         self.now = now
+        (watch as? PhoneBesideLink)?.relayRowCommand = { [weak self] command in
+            guard let self, let guest = self.guest, !self.hasOwnWorkout(), self.isAllowed(), command.applies(to: guest.state, now: self.now()),
+                  let message = command.data else { return }
+            self.say(message, to: guest.peer)
+        }
     }
 
     func start() {

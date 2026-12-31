@@ -1157,6 +1157,7 @@
 		B24D21CAD677746FA45B41D3 /* SetupCodeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FBB8F06048821041C92C947 /* SetupCodeTests.swift */; };
 		B2515CD39F2E69EB8463C8A7 /* SleepRecoverySettingPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53BA9B7C6F6BAE94A83065EF /* SleepRecoverySettingPolicy.swift */; };
 		B28CC0B0161B0F5F532E4B15 /* FriendsPieces.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57EC81ACE48B2A254AA1663A /* FriendsPieces.swift */; };
+		ED9964071802C01826D7F813 /* RivalProfileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58A4F286D1CF4978753D387A /* RivalProfileView.swift */; };
 		B2F1F729D14A156482895FDC /* SkillIcons.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 2C276C2769F1F500DCBD660E /* SkillIcons.xcassets */; };
 		B32DBBE43B59D3DDF7CEA7A3 /* WatchBesidePractice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C2868A6C50B6C69C73C1DDD /* WatchBesidePractice.swift */; };
 		B346D75EE47484E444F0FA6B /* AvatarDirectorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E687EEE86588113D71BA827D /* AvatarDirectorTests.swift */; };
@@ -2170,6 +2171,7 @@
 		57BD044EA751D52F03E6777A /* WorldMusicConductor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorldMusicConductor.swift; sourceTree = "<group>"; };
 		57DECD76DFCFC4204E7D3E3A /* WorldMusicSpeaker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorldMusicSpeaker.swift; sourceTree = "<group>"; };
 		57EC81ACE48B2A254AA1663A /* FriendsPieces.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FriendsPieces.swift; sourceTree = "<group>"; };
+		58A4F286D1CF4978753D387A /* RivalProfileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RivalProfileView.swift; sourceTree = "<group>"; };
 		582E9E0B322CADEACED75EF6 /* SkillsPageLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillsPageLayout.swift; sourceTree = "<group>"; };
 		592007849DA4E00A2649954F /* PetRig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PetRig.swift; sourceTree = "<group>"; };
 		595CE42A15BC937E5374CA28 /* PadBesideLinks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PadBesideLinks.swift; sourceTree = "<group>"; };
@@ -3002,6 +3004,7 @@
 			isa = PBXGroup;
 			children = (
 				57EC81ACE48B2A254AA1663A /* FriendsPieces.swift */,
+				58A4F286D1CF4978753D387A /* RivalProfileView.swift */,
 				51B3FAEB31626A8355DE1CE2 /* FriendsPlace.swift */,
 				0FC3FD0347D88E195938BA76 /* FriendsSamples.swift */,
 				0E69C8FFB4A6EDB2884BCC2B /* FriendsStore.swift */,
@@ -6233,6 +6236,7 @@
 				3F0FCF8D810EC3EBBFFA5BB2 /* FormerSelfFigure.swift in Sources */,
 				A8F4B63515E41B98BA902501 /* FriendsCopy.swift in Sources */,
 				B28CC0B0161B0F5F532E4B15 /* FriendsPieces.swift in Sources */,
+				ED9964071802C01826D7F813 /* RivalProfileView.swift in Sources */,
 				83B0CD05AEEF3D552A945ADC /* FriendsPlace.swift in Sources */,
 				9C8005810295BF8A47233DD1 /* FriendsPresentation.swift in Sources */,
 				3826F210B14948098FAFC60B /* FriendsSamples.swift in Sources */,

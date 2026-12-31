@@ -10,7 +10,7 @@ enum FriendsCopy {
 
     static let yourName = "Your name"
     /// All that anybody else sees, said wherever the name is asked for.
-    static let whoSees = "Everybody who plays sees this name with your total level and skill levels. Nothing else."
+    static let whoSees = "Everybody who plays sees this name with your total level and skill levels. Sharing your worn gear is optional."
     static let save = "SAVE", notNow = "Not now", saved = "Saved"
 
     /// Over the list, of those who went past the player since they last opened it.

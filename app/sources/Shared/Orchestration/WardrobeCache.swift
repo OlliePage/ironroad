@@ -93,6 +93,26 @@ actor WardrobeCache {
         }
     }
 
+    /// Viewing a friend never changes the player's saved outfit or its pins.
+    /// Missing pieces live only as long as the visible preview.
+    func preview(_ pose: String, of body: OwnBody, fetch: Fetch) async throws -> [Data] {
+        var layers = [Data]()
+        for (path, entry) in try selection(pose, of: body) {
+            try Task.checkCancellation()
+            if entry.item == nil {
+                layers.append(try Self.read(bundled.appendingPathComponent(path), entry))
+            } else if let local = try? Self.read(objects.appendingPathComponent(entry.name), entry) {
+                layers.append(local)
+            } else {
+                let data = try await fetch(Request(path: "objects/" + entry.name, bytes: entry.bytes))
+                try Task.checkCancellation()
+                try lifetime.whileOpen { try entry.verify(data) }
+                layers.append(data)
+            }
+        }
+        return layers
+    }
+
     /// Pass the complete set of poses to retain on this device, in priority order.
     /// Until every layer is ready, keep the previous outfit available offline.
     func prepare(_ poses: [String], of body: OwnBody, fetch: Fetch? = nil) async throws {

@@ -425,6 +425,25 @@ final class TrainRunTests: XCTestCase {
         XCTAssertTrue(app.buttons["chooser.press"].firstMatch.isEnabled)
     }
 
+    /// A scripted finish goes through the ordinary Save action. The phone opens rewards
+    /// from the saved result, while the landscape iPad shows them alongside the race.
+    func testSavingARivalRowReachesWorkoutRewards() {
+        let pad = UIDevice.current.userInterfaceIdiom == .pad
+        app = XCUIApplication()
+        app.launchArguments = ["--ironroad-train-state", pad ? "PadRow" : "Row",
+                               pad ? "--ironroad-rival-loss" : "--ironroad-rival-win", "--ironroad-race-plays"]
+        app.launch()
+        if pad { XCUIDevice.shared.orientation = .landscapeLeft }
+        see("train.run.rook.finish")
+        let save = app.buttons["train.finish.save"].firstMatch
+        XCTAssertTrue(save.waitForExistence(timeout: 10))
+        XCTAssertTrue(save.wait(for: \.isEnabled, toEqual: true, timeout: 10))
+        save.tap()
+        XCTAssertTrue(save.waitForNonExistence(timeout: 15))
+        if !pad { tap("train.run.rook.rewards") }
+        see("train.finish.total")
+    }
+
     /// On a machine that is not there (`ScriptedMachineLink`), rowed by itself at 4 m/s. Its link goes a minute after
     /// it is joined and is back half a minute later, and the app is closed and opened in between.
     /// `tools/qa/check_train.py phone --routine r-legs-a --test TrainRunTests/testARowOnAMachineIsKeptAndPaid`.

@@ -1,0 +1,271 @@
+import Foundation
+import GRDB
+import IronroadCore
+import IronroadServer
+import Testing
+
+@testable import IronroadPersistence
+
+@Suite("Private rival equipment wagers")
+struct RivalWagerTests {
+    private static let start = Date(timeIntervalSince1970: 1_743_375_600)
+    private static let terms = RivalWagerRequest(revision: 1, season: 1, yourItem: "leather_jerkin", rivalItem: "blackiron_cuirass")
+
+    private static func seedTraining(in db: Database, for user: UserID) throws {
+        // Two days per week makes it certain the opponent will train.
+        for offset in [1, 2, 8, 9, 15, 16, 22, 23] {
+            let end = Self.start.timeIntervalSince1970 - Double(offset) * 86400 + 7200
+            let id = "before-\(user.rawValue)-\(offset)"
+            try db.execute(sql: "INSERT INTO xp_award (user_id, workout_id, kind, occurred_at) VALUES (?, ?, 'earned', ?)",
+                           arguments: [user.rawValue, id, end])
+            try db.execute(sql: "INSERT INTO workout_log (user_id, workout_id, title, ended_at) VALUES (?, ?, 'Lift', ?)",
+                           arguments: [user.rawValue, id, end])
+            try db.execute(sql: "INSERT INTO workout_exercise (user_id, workout_id, exercise_index, title) VALUES (?, ?, 0, 'Press')",
+                           arguments: [user.rawValue, id])
+        }
+    }
+
+    private static let gloves = "stoker_gauntlets"
+    private static let nextSeason = start.addingTimeInterval(85 * 86_400)
+
+    /// Use a real wager and the normal season rollover. Both the race ledger
+    /// and the wardrobe tests start with the same lost piece.
+    static func loseGauntlets(in database: IronroadDatabase, for user: UserID = .owner) async throws -> String {
+        try await database.writer.write { db in
+            try seedTraining(in: db, for: user)
+            try bagAdjust(db, item: ItemID(rawValue: gloves), by: 1, at: start, for: user)
+        }
+        let store = SQLiteRivalProfileStore(database: database)
+        _ = try await store.save(.init(state: .active), at: start, for: user)
+        let terms = RivalWagerRequest(revision: 1, season: 1, yourItem: gloves, rivalItem: Self.terms.rivalItem)
+        _ = try await store.wager(terms, at: start, for: user)
+        #expect(try await database.writer.read { try SQLiteRowRivalDrop.candidate(in: $0, for: user) } == nil)
+        let settled = try await store.profile(at: nextSeason, for: user)
+        #expect(settled.wager?.last?.status == "lost")
+        #expect(settled.season?.equipped.contains(gloves) == true)
+        return try #require(try await database.writer.read { try SQLiteRowRivalDrop.candidate(in: $0, for: user) })
+    }
+
+    private func setup() async throws -> IronroadDatabase {
+        let database = try IronroadDatabase.inMemory()
+        try await database.writer.write { db in
+            try bagAdjust(db, item: "leather_jerkin", by: 1, at: Self.start, for: .owner)
+            try bagAdjust(db, item: "coins", by: 12, at: Self.start, for: .owner)
+            try db.execute(sql: "UPDATE bag_item SET worn_slot = 'body' WHERE user_id = 'owner' AND item_id = 'leather_jerkin'")
+            try Self.seedTraining(in: db, for: .owner)
+        }
+        let store = SQLiteRivalProfileStore(database: database)
+        let initial = try await store.save(.init(state: .active), at: Self.start, for: .owner)
+        #expect(initial.wager?.available == ["leather_jerkin"])
+        #expect(initial.season?.daysPerWeek == 2)
+        return database
+    }
+
+    @Test("Only the exact lost gloves can return, once, to the same player")
+    func riverReturn() async throws {
+        let world = try SQLiteActivityTrackStoreTests.World()
+        let database = world.database, friend = SQLiteActivityTrackStoreTests.friend
+        let token = try await Self.loseGauntlets(in: database)
+        let other = try await Self.loseGauntlets(in: database, for: friend)
+        let now = Self.nextSeason
+        #expect(token != other)
+        try await database.writer.write { db in
+            #expect(try SQLiteRowRivalDrop.transfer(in: db, for: friend, candidate: token, at: now) == nil)
+            #expect(try SQLiteRowRivalDrop.candidate(in: db, for: friend) == other)
+            // A failure in the surrounding race transaction must roll back both owners.
+            try db.inSavepoint {
+                let returned = try SQLiteRowRivalDrop.transfer(in: db, for: .owner, candidate: token, at: now)
+                #expect(returned == Self.gloves)
+                return .rollback
+            }
+            #expect(try SQLiteRowRivalDrop.candidate(in: db, for: .owner) == token)
+            #expect(try SQLiteRowRivalDrop.transfer(in: db, for: .owner, candidate: token, at: now) == Self.gloves)
+            #expect(try SQLiteRowRivalDrop.transfer(in: db, for: .owner, candidate: token, at: now) == nil)
+            let stacks = try bagReadStacks(db, for: .owner)
+            #expect(stacks == [BagStackRow(itemID: ItemID(rawValue: Self.gloves), quantity: 1, wornSlot: nil)])
+        }
+        let store = SQLiteRivalProfileStore(database: database)
+        let profile = try await store.profile(at: now, for: .owner)
+        #expect(profile.season?.equipped.contains(Self.gloves) == false)
+        #expect(profile.wager?.last?.status == "lost")
+        // A win that used the first loss can never redeem a later loss.
+        let terms = RivalWagerRequest(revision: 1, season: 2, yourItem: Self.gloves, rivalItem: Self.terms.rivalItem)
+        _ = try await store.wager(terms, at: now, for: .owner)
+        let later = now.addingTimeInterval(85 * 86_400)
+        _ = try await store.profile(at: later, for: .owner)
+        try await database.writer.write { db in
+            let second = try #require(try SQLiteRowRivalDrop.candidate(in: db, for: .owner))
+            #expect(second != token)
+            #expect(try SQLiteRowRivalDrop.transfer(in: db, for: .owner, candidate: token, at: later) == nil)
+            #expect(try SQLiteRowRivalDrop.candidate(in: db, for: .owner) == second)
+        }
+    }
+
+    @Test("A new copy, paused profile or open wager blocks both the offer and the return")
+    func riverRecheck() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let token = try await Self.loseGauntlets(in: database)
+        let store = SQLiteRivalProfileStore(database: database)
+        let now = Self.nextSeason
+        func refused() async throws {
+            try await database.writer.write { db in
+                let candidate = try SQLiteRowRivalDrop.candidate(in: db, for: .owner)
+                let returned = try SQLiteRowRivalDrop.transfer(in: db, for: .owner, candidate: token, at: now)
+                #expect(candidate == nil)
+                #expect(returned == nil)
+            }
+        }
+        let id = ItemID(rawValue: Self.gloves)
+        try await database.writer.write { try bagAdjust($0, item: id, by: 1, at: now, for: .owner) }
+        try await refused()
+        try await database.writer.write { try bagAdjust($0, item: id, by: -1, at: now, for: .owner) }
+        _ = try await store.save(.init(revision: 1, state: .paused), at: now, for: .owner)
+        try await refused()
+        _ = try await store.save(.init(revision: 2, state: .active), at: now, for: .owner)
+        #expect(try await database.writer.read { try SQLiteRowRivalDrop.candidate(in: $0, for: .owner) } == token)
+        try await database.writer.write { try bagAdjust($0, item: "leather_jerkin", by: 1, at: now, for: .owner) }
+        let terms = RivalWagerRequest(revision: 3, season: 2, yourItem: Self.terms.yourItem, rivalItem: Self.terms.rivalItem)
+        _ = try await store.wager(terms, at: now, for: .owner)
+        try await refused()
+        #expect(try await store.profile(at: now, for: .owner).season?.equipped.contains(Self.gloves) == true)
+    }
+
+    @Test("Only owned kit may be accepted, simultaneous devices cannot take it twice, the winner wears it next season",
+          arguments: [true, false])
+    func settlement(win: Bool) async throws {
+        let database = try await setup()
+        let store = SQLiteRivalProfileStore(database: database)
+        for refused in ["coins", "pet", "blackiron_helm"] {
+            let request = RivalWagerRequest(revision: 1, season: 1, yourItem: refused, rivalItem: Self.terms.rivalItem)
+            await #expect(throws: RivalError.unavailable) { try await store.wager(request, at: Self.start, for: .owner) }
+        }
+        async let one = store.wager(Self.terms, at: Self.start, for: .owner)
+        async let two = store.wager(Self.terms, at: Self.start, for: .owner)
+        let (locked, retry) = try await (one, two)
+        #expect(locked == retry)
+        #expect(locked.wager?.locked?.status == "locked")
+        #expect(locked.season?.equipped.contains(Self.terms.rivalItem) == false)
+        #expect(try await database.writer.read { try bagReadWorn($0, for: .owner).isEmpty })
+        let change = RivalSettings(revision: 1, state: .active, difficulty: .easy)
+        await #expect(throws: RivalError.unavailable) { try await store.save(change, at: Self.start, for: .owner) }
+        if win {
+            try await SQLiteSkillXPStore(database: database).append(workoutID: "big", xpBySkill: [.back: 500_000], kind: .earned,
+                                                                  occurredAt: Self.start.addingTimeInterval(3600), for: .owner)
+        }
+        let after = Self.start.addingTimeInterval(170 * 86400)
+        let settled = try await store.profile(at: after, for: .owner)
+        #expect(settled.season?.number == 3)
+        #expect(settled.wager?.locked == nil && settled.wager?.last?.season == 1)
+        #expect(settled.wager?.last?.status == (win ? "won" : "lost"))
+        #expect(settled.season?.equipped.contains(Self.terms.yourItem) == !win)
+        #expect(try await store.wager(Self.terms, at: after, for: .owner) == settled)
+        let stacks = try await database.writer.read { try bagReadStacks($0, for: .owner) }
+        for item in [Self.terms.yourItem, Self.terms.rivalItem] {
+            let quantity = stacks.first { $0.itemID.rawValue == item }?.quantity ?? 0
+            #expect(quantity == (win ? 1 : 0))
+        }
+    }
+
+    @Test("The staked workout has one plan across devices and settles from its recorded sets or returns both pieces on timeout",
+          arguments: [true, false])
+    func workout(finish: Bool) async throws {
+        let database = try await setup()
+        let store = SQLiteRivalProfileStore(database: database)
+        let now = Self.start, id = UUID()
+        let lift = LoggedSet(kind: "normal", weightKilograms: 80, repetitions: 8)
+        let start = TrainStartPayload(
+            schemaVersion: 1, routineID: "push", title: "Push",
+            exercises: [.init(templateID: "press", title: "Press", notes: nil, supersetID: nil, restSeconds: 90, targets: [lift])],
+            figures: .init(
+                player: .init(schemaVersion: 1, scoringVersion: 9, instant: now, bodyMassKilograms: 80, energyMultiplier: 1,
+                              trainingMultiplier: nil, comebackMultiplier: nil, drinkMultiplier: nil, totalsBefore: []),
+                exercises: [.init(templateID: "press", title: "Press", entryKind: .weighted, needsWeight: true,
+                                  shares: [.init(skill: "chest", share: 1)],
+                                  rollingBest: .init(exerciseID: "press", peak: 100, referenceValue: 100, lastObservation: now),
+                                  lastSets: [lift])]),
+            lastXP: 900)
+        let invite = RivalMeetingRequest(workoutID: id, revision: 1, weekStart: now, routineID: start.routineID)
+        _ = try await store.meet(invite, start: start, at: now, for: .owner)
+        let terms = RivalWagerRequest(revision: 1, season: 1, yourItem: Self.terms.yourItem,
+                                      rivalItem: Self.terms.rivalItem, workoutID: id)
+        let locked = try await store.wager(terms, at: now, for: .owner)
+        let match = try #require(locked.match)
+        #expect(try await store.wager(terms, at: now, for: .owner).match == match)
+        #expect(try await store.meet(invite, start: start, at: now, for: .owner).match == match)
+        if finish {
+            // Match the rival's set exactly so a valid finish is a draw too.
+            let rival = try #require(match.turns.first?.lift)
+            let set = LoggedSet(kind: "normal", weightKilograms: rival.kilograms, repetitions: rival.reps)
+            let sent = LoggedWorkoutSubmission(schemaVersion: 1, id: id.uuidString.lowercased(), routineID: "push",
+                                               title: "Push", startedAt: now, endedAt: now.addingTimeInterval(600),
+                                               keepBoth: false, exercises: [.init(templateID: "press", title: "Press",
+                                                                                 supersetID: nil, sets: [set])])
+            try await database.writer.write { db in
+                let key = LoggedWorkouts.workoutID(for: sent.id)
+                let end = sent.endedAt.timeIntervalSince1970
+                try db.execute(sql: "INSERT INTO account(user_id,local_tag,joined_at) VALUES ('owner',?,1)",
+                               arguments: [String(repeating: "a", count: 64)])
+                try db.execute(sql: "INSERT INTO xp_award(user_id, workout_id, kind, occurred_at) VALUES ('owner',?,'earned',?)",
+                               arguments: [key, end])
+                try db.execute(sql: "INSERT INTO workout_log(user_id, workout_id, title, ended_at) VALUES ('owner',?,'Push',?)",
+                               arguments: [key, end])
+                try db.execute(sql: """
+                    INSERT INTO logged_workout(user_id,workout_id,routine_id,body,started_at,ended_at,received_at)
+                    VALUES ('owner',?,'push',?,?,?,?)
+                    """, arguments: [key, try APIJSONCoding.encode(sent), now.timeIntervalSince1970, end, end])
+            }
+        }
+        let later = now.addingTimeInterval(finish ? 601 : 86401)
+        let settled = try await store.profile(at: later, for: .owner)
+        #expect(settled.wager?.last?.status == "draw")
+        #expect(((settled.wager?.last?.playerXP ?? 0) > 0) == finish)
+        #expect(settled.wager?.available == [Self.terms.yourItem])
+        #expect(settled.season?.equipped.contains(Self.terms.rivalItem) == true)
+        #expect(try await store.wager(terms, at: later, for: .owner) == settled)
+        let snapshots = try await database.writer.read {
+            try Int.fetchOne($0, sql: "SELECT count(match_json) FROM rival_meeting")
+        }
+        #expect(snapshots == 0)
+        let next = now.addingTimeInterval(21 * 86400)
+        let fresh = RivalMeetingRequest(workoutID: UUID(), revision: 1, weekStart: next, routineID: start.routineID)
+        #expect(try await store.meet(fresh, start: start, at: next, for: .owner).match != nil)
+        #expect(try await database.writer.read { try Int.fetchOne($0, sql: "SELECT count(*) FROM rival_meeting") } == 1)
+    }
+
+    @Test("Deleting a workout revokes its held barbell, refunds the other side and leaves the equipped spare intact")
+    func barbell() async throws {
+        let database = try await setup()
+        let store = SQLiteRivalProfileStore(database: database)
+        try await database.writer.write { db in
+            try db.execute(sql: """
+                INSERT INTO equipment_drop(user_id, item_id, slot, source_workout_id, base_workout_xp,
+                                           roll, chance, acquired_at, equipped_at)
+                VALUES ('owner', 'ironbound_barbell', 'weapon', 'before-owner-1', 100, 0.01, 0.1, 10, 12),
+                       ('owner', 'ironbound_barbell', 'weapon', 'before-owner-2', 100, 0.01, 0.1, 11, NULL)
+                """)
+        }
+        let terms = RivalWagerRequest(revision: 1, season: 1, yourItem: "ironbound_barbell", rivalItem: Self.terms.rivalItem)
+        let locked = try await store.wager(terms, at: Self.start, for: .owner)
+        #expect(locked.wager?.locked?.yourItem == "ironbound_barbell")
+        let remaining = try await SQLiteEquipmentStore(database: database).state(for: .owner)
+        #expect(remaining.items.map(\.sourceWorkoutID) == ["before-owner-1"] && remaining.items.first?.isEquipped == true)
+        try await database.writer.write { db in
+            try db.execute(sql: "DELETE FROM equipment_drop WHERE user_id = 'owner' AND source_workout_id = 'before-owner-2'")
+        }
+        let cleared = try await store.profile(at: Self.start, for: .owner)
+        #expect(cleared.wager?.locked == nil && cleared.wager?.last?.status == "draw")
+        #expect(cleared.season?.equipped.contains(Self.terms.rivalItem) == true)
+        #expect(try await SQLiteEquipmentStore(database: database).state(for: .owner) == remaining)
+    }
+
+    @Test("No late season wagers or wagers against an unreserved workout")
+    func stale() async throws {
+        let store = SQLiteRivalProfileStore(database: try await setup())
+        let tooLate = Self.start.addingTimeInterval(7 * 86400)
+        await #expect(throws: RivalError.unavailable) { try await store.wager(Self.terms, at: tooLate, for: .owner) }
+        let workout = RivalWagerRequest(revision: 1, season: 1, yourItem: Self.terms.yourItem,
+                                        rivalItem: Self.terms.rivalItem, workoutID: UUID())
+        await #expect(throws: RivalError.stale) { try await store.wager(workout, at: tooLate, for: .owner) }
+        #expect(try await store.profile(at: tooLate, for: .owner).wager?.available == [Self.terms.yourItem])
+    }
+}

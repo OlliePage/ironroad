@@ -124,6 +124,22 @@ public struct SQLiteXPForecastStore: XPForecastStore {
         try await database.writer.read { try readUsualSpeed(of: kind, in: $0, for: user) }
     }
 
+    static let recordedWorkout = """
+        w.deleted_at IS NULL
+        AND w.workout_id NOT LIKE 'activity-%' AND w.workout_id NOT LIKE 'derived-%'
+        AND EXISTS (SELECT 1 FROM workout_exercise e WHERE e.user_id = w.user_id AND e.workout_id = w.workout_id)
+        """
+
+    static let separateHealthActivity = """
+        r.source = 'health' AND r.link_state <> 'pending'
+        AND NOT EXISTS (SELECT 1 FROM activity_record hevy
+            JOIN workout_log parent ON parent.user_id = hevy.user_id AND parent.workout_id = hevy.source_workout_id
+            WHERE hevy.user_id = a.user_id AND hevy.activity_id = a.activity_id AND hevy.source = 'hevy'
+              AND parent.deleted_at IS NULL)
+        AND NOT EXISTS (SELECT 1 FROM workout_log removed
+            WHERE removed.user_id = a.user_id AND removed.workout_id = a.activity_id AND removed.deleted_at IS NOT NULL)
+        """
+
     public func pastSessions(from: Date, to: Date, for user: UserID) async throws -> [XPForecastPastSession] {
         try await database.writer.read { db in
             var sessions: [XPForecastPastSession] = []
@@ -133,9 +149,8 @@ public struct SQLiteXPForecastStore: XPForecastStore {
                 SELECT w.workout_id, w.title, w.ended_at, l.routine_id, json_extract(CAST(l.body AS TEXT), '$.planID') AS plan_id
                 FROM workout_log w
                 LEFT JOIN logged_workout l ON l.workout_id = w.workout_id AND l.user_id = w.user_id
-                WHERE w.user_id = ? AND w.deleted_at IS NULL AND w.ended_at >= ? AND w.ended_at <= ?
-                  AND w.workout_id NOT LIKE 'activity-%' AND w.workout_id NOT LIKE 'derived-%'
-                  AND EXISTS (SELECT 1 FROM workout_exercise e WHERE e.user_id = w.user_id AND e.workout_id = w.workout_id)
+                WHERE w.user_id = ? AND w.ended_at >= ? AND w.ended_at <= ?
+                  AND \(Self.recordedWorkout)
                 ORDER BY w.ended_at DESC, w.workout_id
                 """, arguments: [user.rawValue, from.timeIntervalSince1970, to.timeIntervalSince1970])
             for row in workouts {
@@ -180,13 +195,7 @@ public struct SQLiteXPForecastStore: XPForecastStore {
                 FROM activity a
                 JOIN activity_record r ON r.user_id = a.user_id AND r.record_id = a.scored_record_id
                 WHERE a.user_id = ? AND a.occurred_at >= ? AND a.occurred_at <= ?
-                  AND r.source = 'health' AND r.link_state <> 'pending'
-                  AND NOT EXISTS (SELECT 1 FROM activity_record hevy
-                      JOIN workout_log parent ON parent.user_id = hevy.user_id AND parent.workout_id = hevy.source_workout_id
-                      WHERE hevy.user_id = a.user_id AND hevy.activity_id = a.activity_id AND hevy.source = 'hevy'
-                        AND parent.deleted_at IS NULL)
-                  AND NOT EXISTS (SELECT 1 FROM workout_log removed
-                      WHERE removed.user_id = a.user_id AND removed.workout_id = a.activity_id AND removed.deleted_at IS NOT NULL)
+                  AND \(Self.separateHealthActivity)
                 ORDER BY a.occurred_at DESC, a.activity_id
                 """, arguments: [user.rawValue, from.timeIntervalSince1970, to.timeIntervalSince1970])
             for row in activities {

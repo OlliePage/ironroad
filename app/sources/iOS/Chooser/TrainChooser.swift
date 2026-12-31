@@ -26,9 +26,6 @@ struct TrainChooser: View {
 
     @Environment(\.shellLayout) private var shellLayout
 
-    @State private var isFinding = false
-    @State private var found: ChooserPick?
-
     /// There is one workout at a time, so none of the others is offered while one is going.
     private var hasExercises: Bool { store.workout == nil && (records || stretches || !store.exerciseList.exercises.isEmpty) }
 
@@ -51,7 +48,7 @@ struct TrainChooser: View {
             } else {
                 ChooserScreen(model: model, look: look, search: $place.search, list: hasExercises ? $place.list : nil,
                               actions: actions(for: model)) { exercises }
-                    .fullScreenCover(isPresented: $isFinding) { searchPage }
+                    .opacity(place.isFindingRoutine && shellLayout.style == .phone ? 0 : 1)
             }
         } else if hasExercises {
             exercises.contentMargins(.bottom, 0, for: .scrollContent).containerIdentifier("chooser")
@@ -69,18 +66,11 @@ struct TrainChooser: View {
             make: make, back: nil, folders: ChooserFolders(store))
         if shellLayout.style == .phone {
             actions.find = {
-                found = nil
-                isFinding = true
+                place.foundRoutine = nil
+                place.isFindingRoutine = true
             }
         }
         return actions
-    }
-
-    private var searchPage: some View {
-        TrainRoutineSearch(store: store, place: place, forecast: forecast, look: look) { pick, folder in
-            place.chooseFromSearch(pick, folder: folder)
-            found = pick
-        }
     }
 
     private var exercises: some View {
@@ -108,26 +98,26 @@ struct TrainChooser: View {
 
     private var look: ChooserLook {
         ChooserLook(hasHeader: hasHeader, hasPast: forecast?.pastSessions != nil, readAt: forecast?.library?.fetchedAt,
-                    isRefreshing: store.isRefreshingRoutines, updateWords: store.updateWords, isBeside: isBeside, isTight: isTight, found: found)
+                    isRefreshing: store.isRefreshingRoutines, updateWords: store.updateWords, isBeside: isBeside, isTight: isTight, found: place.foundRoutine)
     }
 }
 
 /// Keep the query here so cancelling leaves the original list, selection and scroll position alone.
-private struct TrainRoutineSearch: View {
+struct TrainRoutineSearch: View {
     let store: LiveWorkoutStore
     let place: TrainPlace
     let forecast: XPForecastPhoneStore?
-    let look: ChooserLook
-    let choose: (ChooserPick, String) -> Void
+    private var look: ChooserLook { ChooserLook(hasPast: forecast?.pastSessions != nil) }
 
-    @Environment(\.dismiss) private var dismiss
+    private func close() { place.isFindingRoutine = false }
+
     @Environment(\.smithRoute) private var smithRoute
     @State private var query = ""
     @FocusState private var isSearching: Bool
 
     var body: some View {
         VStack(spacing: 8) {
-            TrainListHeading(title: "All routines", identifier: "chooser.cancel") { dismiss() }
+            TrainListHeading(title: "All routines", identifier: "chooser.cancel") { close() }
             TrainListField(search: $query, focus: $isSearching, prompt: ChooserCopy.search(withPast: look.hasPast), identifier: "chooser.search")
                 .textInputAutocapitalization(.never)
             if let home = store.home {
@@ -151,13 +141,13 @@ private struct TrainRoutineSearch: View {
                     if let empty = group.empty { XPForecastNoPastSessions(message: empty) }
                     ForEach(group.rows) { row in
                         ChooserRow(row: row, isTight: true, tick: {
-                            choose(row.id, group.id)
-                            dismiss()
+                            place.chooseFromSearch(row.id, folder: group.id)
+                            close()
                         }, open: {
-                            dismiss()
+                            close()
                             place.open(row, store)
                         }, openSmith: {
-                            dismiss()
+                            close()
                             smithRoute?.open()
                         })
                     }

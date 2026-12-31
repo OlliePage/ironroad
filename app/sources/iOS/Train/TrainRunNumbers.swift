@@ -21,6 +21,7 @@ struct RunActions {
     /// Of a guided stretch: on to the next hold, and 15 seconds more of this one.
     var skipHold: () -> Void = {}
     var holdLonger: () -> Void = {}
+    var inviteSwimRival: (UUID) async -> Void = { _ in }
 }
 
 /// Draws a run once a second, on the second of its own clock.

@@ -76,6 +76,52 @@ struct FriendsStoreTests {
         #expect(store.friends?.name == "Alex")
     }
 
+    @Test("A rival is private, namesakes stay separate, and a late read cannot replace a saved setting")
+    func rival() async throws {
+        let device = Device(), store = device.store()
+        let levels = FriendLevels(levelsBySkill: [.chest: 42])
+        let career = RivalCareer(seed: 3, daysPerWeek: 1, weeklyXP: 1200, levels: levels.skills, difficulty: .normal)
+        let start = RivalProfile(settings: RivalSettings(), weekStart: .now, trainingDays: [1, 1, 1, 1], meetingsThisWeek: 0)
+        let request = RivalSettings(state: .active, name: "Kit", difficulty: .normal, weeklyLimit: 1)
+        let saved = RivalProfile(settings: RivalSettings(revision: 1, state: .active, name: "Kit", difficulty: .normal, weeklyLimit: 1),
+                                 weekStart: start.weekStart, trainingDays: start.trainingDays, meetingsThisWeek: 0, season: career.season)
+        try device.says(Self.payload("Kit"))
+        await store.refresh()
+        try device.says(start)
+        await store.refreshRival()
+        #expect(store.friends?.rows.count == 2)
+        try device.says(start)
+        try device.says(saved)
+        device.meanwhile = { #expect(await store.saveRival(request, account: "one")) }
+        await store.refreshRival()
+        #expect(store.friends?.rows.map(\.name) == ["Kit", "You", "Kit"])
+        #expect(store.friends?.rows.first?.isRival == true)
+        #expect(store.friends?.order.ahead == [])
+        #expect(device.asked == ["GET /friends read", "GET /rival read", "GET /rival read", "PUT /rival write"])
+        device.scope = "two"
+        #expect(store.rival == nil)
+        #expect(await store.saveRival(request, account: "one") == false)
+        #expect(device.asked.count == 4)
+    }
+
+    @Test("Outfit sharing requires a confirmed write and a later name change preserves it")
+    func outfitSharing() async throws {
+        let device = Device(), store = device.store(), players = Self.payload("Kit")
+        let outfit = FriendOutfit(worn: ["body": "leather_jerkin"])
+        try device.says(FriendsPayload(name: nil, you: players.you, friends: players.friends, yourOutfit: outfit, sharingOutfit: false))
+        await store.refresh()
+        device.says(503, "service_unavailable")
+        #expect(await store.shareOutfit(true, account: "one") == false)
+        #expect(store.sharingOutfit == false)
+        try device.says(FriendOutfitSharing(shared: true))
+        #expect(await store.shareOutfit(true, account: "one"))
+        #expect(device.asked.last == "PUT /friends/outfit write")
+        try device.says(FriendNamePayload(name: "Sam"))
+        #expect(await store.setName("Sam") == nil)
+        #expect(store.sharingOutfit == true)
+        #expect(store.friends?.rows.first?.equipped == ["leather_jerkin"])
+    }
+
     @Test("What cannot be a name is not sent, and what the server refuses says why and changes nothing", arguments: [
         (400, "name_invalid", .badName), (503, "service_unavailable", .serverBusy), (401, "unauthorised", .serverBusy), (404, "", .serverBusy)
     ] as [(Int, String, FriendsProblem)])

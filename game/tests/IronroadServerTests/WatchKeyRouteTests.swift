@@ -36,6 +36,7 @@ struct WatchKeyRouteTests {
         "POST /equipment-discoveries/{id}/action", "POST /bag/drink", "POST /activities/questions/{recordID}/answer",
         "POST /activities/health", "POST /events/{eventID}/complete", "POST /diaries/outings", "POST /diaries/seen",
         "POST /diaries/{diary}/{tier}/claim", "POST /body-mass", "PUT /notification-preferences",
+        "PUT /rival", "POST /rival/meet", "POST /rival/wager",
         "POST /forecast/routines/refresh", "POST /train/workouts", "POST /activities/track", "POST /activities/races"
     ]
 
@@ -133,7 +134,7 @@ struct WatchKeyRouteTests {
 
     // MARK: The list
 
-    @Test("A live Watch key opens these nineteen routes, is told that every other player's route is not for it, and is no key at all anywhere else",
+    @Test("A live Watch key opens these twenty-two routes, is told that every other player's route is not for it, and is no key at all anywhere else",
           arguments: [true, false])
     func exactlyTheList(bySignIn: Bool) async throws {
         let home = try await Home()
@@ -154,7 +155,7 @@ struct WatchKeyRouteTests {
                 }
             }
             #expect(opened == Self.openToAWatch)
-            #expect(opened.count == 19)
+            #expect(opened.count == 22)
 
             #expect(Set(server.routes.map(\.description)).isSuperset(of: Self.otherRoutes))
             for route in server.routes where Self.otherRoutes.contains(route.description) {
@@ -168,7 +169,7 @@ struct WatchKeyRouteTests {
         }
     }
 
-    @Test("The shared app-write key still opens the nineteen, and on a server without one they say 503 to it, not 401")
+    @Test("The shared app-write key still opens the same routes, and on a server without one they say 503 to it, not 401")
     func theIPhonesKeyIsAsItWas() async throws {
         let home = try await Home()
         try await withServer(home) { server in
@@ -296,7 +297,7 @@ struct WatchKeyRouteTests {
                 #expect(answer.status == .notFound)
                 #expect(!answer.isStored)
             }
-            #expect(server.playerRoutes.count == 132)
+            #expect(server.playerRoutes.count == 138)
         }
         try await withServer(home) { server in
             let works = try await server.opens(await given.key)

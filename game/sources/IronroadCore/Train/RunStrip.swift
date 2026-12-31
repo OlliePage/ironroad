@@ -26,8 +26,8 @@ public struct RunStrip: Sendable, Equatable {
     /// Every whole kilometre, or every fifth of a ride.
     public let kilometres: [Double]
     public let levels: [Level]
-    /// The run has an end that was chosen.
-    public let hasFlag: Bool
+    /// A road encounter keeps the chosen distance but ends the strip with a plain line.
+    public internal(set) var hasFlag: Bool
 
     /// `done`: how much of the time that was set has gone. You stand there, whatever the pace, so that the line fills as the
     /// clock does. What is behind you is spread over the part that is done, and what is ahead over the rest.
