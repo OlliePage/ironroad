@@ -3997,13 +3997,16 @@
       "id": "pl-playtest-reliability",
       "area": "platform",
       "title": "Reliable workout results and consistent playtest screens",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Recover accepted lifts, settle Rook fairly across days and keep accounts, equipment and artwork consistent across devices.",
       "depends": [
         "in-train-log"
       ],
       "evidence": [
+        "app/tests/iOS/OwnBodyArtTests.swift",
+        "app/tests/iOS/PhoneBagStoreTests.swift",
+        "app/tests/iOS/PhoneSkillsWidgetTests.swift",
         "app/tests/watchOS/WatchEquipmentReadTests.swift",
         "game/tests/IronroadAppOrchestrationTests/WardrobeCacheTests.swift",
         "game/tests/IronroadPersistenceTests/MigrationLedgerTests.swift",
@@ -4012,8 +4015,7 @@
         "game/tests/IronroadPersistenceTests/SQLiteIngestLedgerTests.swift"
       ],
       "updated": "2026-12-31",
-      "branch": "Codex/pl-playtest-reliability",
-      "session": "Codex/pl-playtest-reliability — Complete iPhone verification and retain the last known outfit through partial reads."
+      "branch": "Codex/pl-playtest-reliability"
     },
     {
       "id": "pl-backups",
