@@ -8964,15 +8964,19 @@
       "id": "pr-chest-spotlight",
       "area": "progression",
       "title": "Centre the workout chest",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Group workout highlights in one strip and let light spill from the chest when it opens.",
-      "session": "Codex/pr-chest-spotlight — Simplify the lift result and connect the chest to its rewards.",
       "depends": [
         "pr-chest-finish"
       ],
-      "evidence": [],
-      "updated": "2026-12-31"
+      "evidence": [
+        "app/sources/iOS/Train/WorkoutPourPieces.swift",
+        "app/sources/iOS/Train/WorkoutPourScreen.swift",
+        "app/tests/iOSUITests/IronroadTrainTests.swift"
+      ],
+      "updated": "2026-12-31",
+      "branch": "Codex/pr-chest-spotlight"
     },
     {
       "id": "pr-activity-calibration",
