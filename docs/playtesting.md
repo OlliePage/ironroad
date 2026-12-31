@@ -2,7 +2,11 @@
 
 [Ironroad](../README.md) · [What to report](#what-to-report) · [Running your own copy](setup.md)
 
-**Private TestFlight playtest · version 74 · 31 December 2026**
+**Private TestFlight playtest** · [Release record](roadmap/tech-tree.json)
+
+TestFlight shows the build available to you. Check the bottom of Settings for
+the version and build installed on your device. The screenshots below show
+[sample workouts in version 74](handover.md#playtesting-31-december-2026).
 
 Try one workout you were going to do anyway. By the end you should be able to
 find every set you saved, see which skills changed and tell what you earned.
@@ -13,13 +17,15 @@ You can do all of this on an iPhone without a Watch, a Hevy subscription or a wa
 1. Open the build from your TestFlight invitation. Tap **BEGIN** and tap the bar
    three times. The lift, loot and rest in the welcome are a demonstration.
 2. Choose **Sign in with Apple** to save progress. Use the same account on your
-   other devices. A setup code is for a separate server.
+   other devices. To sign in again on iPhone or iPad, go to **Settings →
+   Connectors → Apple account**. On Watch, open **Settings → Connection details**.
 3. Pick a name you're happy for everyone in the game to see. Players also see
    your total level and individual skill levels. Sharing worn gear is optional.
    If Ironroad asks for your weight, it uses it to score lifts.
-4. To log your own sets, choose **I don't have Hevy Pro**. You can skip Apple
-   Health and come back to **Settings → Connectors**. If you already log in
-   Hevy Pro, connect it and try importing a completed lift instead.
+4. If **Connect Hevy** appears, choose **Log lifts in Ironroad**, then
+   **CONTINUE**. If you already log lifts in Hevy Pro, you can connect it
+   instead. To skip Apple Health, tap **NOT NOW**. You can connect either
+   service later in **Settings → Connectors**.
 
 ## At the rack
 

@@ -44,8 +44,8 @@ public enum PrivacyCopy {
             case .distances: "Of a run, a ride or a row recorded here: how far you had gone at every ten seconds, so that you can race it."
             case .weight: "Your weight, typed in or from Apple Health, and when you were weighed."
             case .game: "Your game includes XP, levels, loot, pets and your private rival’s settings, training, meetings and wagers."
-            case .account: "Your account: the name Ollie typed when letting you in, a number from Apple that stands for you, and when you signed in, last played and signed out. \(FirstRunCopy.signInLine)"
-            case .joining: "Until Ollie lets you in: that number, your words and the day you asked, for 14 days at most."
+            case .account: "When joining is open, your first sign-in with Apple creates your account. Ironroad keeps your chosen name, an identifier from Apple and when you signed in, last played and signed out. \(FirstRunCopy.signInLine)"
+            case .joining: "If Ironroad gives you two words to send to Ollie, it keeps your request for up to 14 days. This includes the words, your Apple identifier and the date you asked. If Ollie gave your account a name, Ironroad keeps that too."
             case .devices: "Your devices: where Apple sends your notifications, which went out and which you opened, your time zone, the app's version, and how much work you gave the server each day."
 
             case .healthSwitches: "Only what you switch on. There are four switches, and all of them start off."

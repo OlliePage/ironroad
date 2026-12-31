@@ -22,7 +22,7 @@ You can't buy a bigger body or pick one from a menu. You have to go and lift som
 **Tap Power level in Skills** to see your traveller. The six figures above show what happens when
 all eleven lifting skills reach the same level. The number below each figure is that skill level.
 
-**Private playtest · version 74** &nbsp; [Your first workout](docs/playtesting.md) · [Meet Rook](#meet-rook) · [On each device](#on-each-device) · [Quick start](#quick-start)
+**Private playtest** &nbsp; [Your first workout](docs/playtesting.md) · [Release record](docs/roadmap/tech-tree.json) · [Meet Rook](#meet-rook) · [On each device](#on-each-device) · [Quick start](#quick-start)
 
 ## Lifting
 
@@ -263,4 +263,4 @@ You can use it, change it and share it, but you can't sell it. That's the
 [PolyForm Noncommercial License](LICENSE.md). It doesn't cover the name, the icon, the font or some of the
 pictures: see [what the licence covers](docs/notice.md).
 
-<sub>Simulator screenshots use sample workouts. The portraits and kit illustrations are game artwork.</sub>
+<sub>The playtest screenshots show sample workouts in version 74 on simulators. The portraits and kit illustrations are game artwork.</sub>

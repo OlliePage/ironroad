@@ -28,7 +28,7 @@ public enum ServerReadFailure: Sendable, Equatable, CaseIterable {
         case .unreachable:
             "Couldn't reach the server, so training history wasn't updated. Check your connection and try again."
         case .unauthorised:
-            "You're not signed in, so training history wasn't updated. Sign in with Apple in Settings → Connection."
+            "You're not signed in, so training history wasn't updated. \(ConnectionCopy.signInDirections)"
         case .serverError:
             "The server had a problem loading training history. Try again shortly."
         case .unreadable:

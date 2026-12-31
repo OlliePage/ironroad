@@ -132,13 +132,13 @@ struct EnergyForecastTests {
         EnergyExplainer.registerDisplayCopy()
         let copy = DisplayCopyRegistry.allDisplayStrings().filter { $0.context == "energyForecast" }.map(\.text)
         #expect(copy.contains("FULL XP FOR NOW"))
-        #expect(copy.contains("Connect fully in Settings → Connection to use Energy."))
+        #expect(copy.contains("To use Energy, sign in with Apple in Settings → Connectors → Apple account."))
     }
 
     @Test func noWriteKeyUnderEvidenceSaysFullXPForNow() {
         #expect(EnergyExplainer.forecastHeadline(balance: 0, published: nil, fallback: .energyEvidence, canWrite: false)
             == "FULL XP FOR NOW")
-        #expect(EnergyExplainer.howItWorks(policy: .energyEvidence, canWrite: false).contains("Connect fully in Settings → Connection to use Energy."))
+        #expect(EnergyExplainer.howItWorks(policy: .energyEvidence, canWrite: false).contains(EnergyExplainer.connectionRequired))
         #expect(EnergyExplainer.forecastHeadline(balance: 0, published: nil, fallback: .immediateNeutral, canWrite: false)
             == "NEXT WORKOUT · FULL XP")
     }
