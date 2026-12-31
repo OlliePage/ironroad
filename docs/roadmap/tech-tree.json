@@ -5270,6 +5270,7 @@
         "go-friends",
         "qa-release-rehearsal",
         "sh-power-forge-feedback",
+        "sh-rook-asides",
         "sh-rook-work-in",
         "sh-rook-match",
         "sh-rook-stakes",
@@ -12166,6 +12167,20 @@
         "teardown 2026-10-04: kept resources — TestFlight build 3573 carries it; teardown held because Xcode's shared DTService still has the old worktree open; retry later"
       ],
       "updated": "2026-10-04"
+    },
+    {
+      "id": "sh-rook-asides",
+      "area": "shell",
+      "title": "Rook remembers the lift",
+      "status": "active",
+      "size": "M",
+      "summary": "Give Rook a face and a voice between sets, with local Apple dialogue and prepared lines.",
+      "session": "Codex/sh-rook-asides — Carry a story from a comparable lift to the next set and visit without controlling the workout.",
+      "depends": [
+        "sh-rook-work-in"
+      ],
+      "evidence": [],
+      "updated": "2026-12-31"
     },
     {
       "id": "sh-rook-work-in",
