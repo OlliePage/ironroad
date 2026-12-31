@@ -2,6 +2,12 @@
   "version": 1,
   "releases": [
     {
+      "date": "2026-12-31",
+      "notes": [
+        "On iPad you can see all five sets beside Rook’s as you move to the next lift."
+      ]
+    },
+    {
       "date": "2026-12-30",
       "label": "Version 70",
       "notes": [

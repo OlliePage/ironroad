@@ -284,7 +284,7 @@ struct LiveWorkoutScreen: View {
     private func work(_ sizes: SetTableSizes, showsHead: Bool) -> some View {
         let page = page, inset = isPad ? sizes.inset : 10
         // Beside the list there is nothing over the sets to scroll away.
-        let fitted = showsHead ? sizes : sizes.fitting(finished: finishedAbove, in: setsHeight)
+        let fitted = showsHead ? sizes : logSizes(sizes)
         return VStack(spacing: 0) {
             HStack(spacing: 10) {
                 if sizes.rookColumn > 0, let score = store.rookScore, let block = inHand {
@@ -387,10 +387,15 @@ struct LiveWorkoutScreen: View {
         })
     }
 
-    /// The finished sets over the one in hand.
-    private var finishedAbove: Int {
-        guard let block = inHand else { return 0 }
-        return page.rows(block).firstIndex { $0.state == .current } ?? 0
+    private func logSizes(_ sizes: SetTableSizes) -> SetTableSizes {
+        guard let block = inHand else { return sizes }
+        let rows = page.rows(block)
+        if let index = rows.firstIndex(where: { $0.state == .current }) {
+            return sizes.fitting(finished: index, in: setsHeight)
+        }
+        // Between lifts the active row belongs to the next block.
+        guard sizes.rookColumn > 0, workout.next != nil else { return sizes }
+        return sizes.fitting(finished: rows.count, in: setsHeight, showingNext: true)
     }
 
     private static let topID = "train.top", afterNextID = "train.after-next"
