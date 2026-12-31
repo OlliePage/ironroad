@@ -255,8 +255,11 @@ struct LiveRunTests {
         #expect(run.heartResult?.wonBy == .you)
         await run.save()
         #expect(run.heartResult?.wonBy == .you && run.ending?.raceWinner(at: device.now) == .nobody)
-        #expect(try device.server.submissions().allSatisfy { ($0.distanceMetres ?? 0) == 0 } && device.server.tracks.isEmpty)
-        for sent in device.server.runs + device.server.outings {
+        #expect(try device.server.submissions().map(\.distanceMetres) == [nil])
+        // Every ride sends this one, to say that it was indoors.
+        let track = try APIJSONCoding.decode(ActivityTrackSubmission.self, from: #require(device.server.tracks.first))
+        #expect(track.distanceMetres == 0 && track.metres.isEmpty && device.server.winners == ["nobody"])
+        for sent in device.server.runs + device.server.tracks + device.server.outings {
             #expect(!String(decoding: sent, as: UTF8.self).lowercased().contains("beats"))
         }
         #expect(device.hearts.rides(scope: "one").first?.wonBy == .you)
