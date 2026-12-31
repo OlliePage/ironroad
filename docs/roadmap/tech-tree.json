@@ -6565,13 +6565,15 @@
       "id": "qa-feedback-design-20261231",
       "area": "quality",
       "title": "TestFlight design review, 31 December",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Separate visual fixes from new features and check older reports against released builds.",
-      "session": "Codex/qa-feedback-design-20261231 — Design and check the proposed changes for Skills, Rook and the forecast.",
       "depends": [],
-      "evidence": [],
-      "updated": "2026-12-31"
+      "evidence": [
+        "docs/product/2026-12-31-testflight-design.md"
+      ],
+      "updated": "2026-12-31",
+      "branch": "Codex/qa-feedback-design-20261231"
     },
     {
       "id": "qa-content-complete",
