@@ -274,16 +274,24 @@ struct TrainRunFinish: View {
         return SwimChallenge(reading.body, previous: reading.before)
     }
 
+    private func finishWords(_ words: String, size: CGFloat) -> some View {
+        ViewThatFits(in: .horizontal) {
+            IronroadStyle.wordsText(words, size: size).fixedSize()
+            IronroadStyle.wordsText(words, size: size * 0.85).fixedSize()
+            IronroadStyle.wordsText(words, size: size * 0.7).lineLimit(1)
+        }
+    }
+
     private func swimHeader(_ swim: SwimChallenge) -> some View {
         let name = reading.body.swimRivalName ?? RowRivalInstant.name
         return VStack(spacing: 0) {
             HStack(spacing: 4) {
-                Text(verbatim: page.name)
-                    .font(IronroadStyle.gameFont(size: 31)).foregroundStyle(IronroadStyle.figure)
+                finishWords(page.name, size: 31)
+                    .foregroundStyle(IronroadStyle.figure)
                     .accessibilityIdentifier("train.run.name")
                 Spacer(minLength: 0)
-                Text(verbatim: RunCopy.metres(swim.metres)).foregroundStyle(IronroadStyle.cream)
-                    .font(IronroadStyle.gameFont(size: 25))
+                IronroadStyle.numberText(RunCopy.metres(swim.metres), size: 25)
+                    .foregroundStyle(IronroadStyle.cream).fixedSize()
             }
             .frame(height: 32)
             .padding(.horizontal, 4)
@@ -297,18 +305,17 @@ struct TrainRunFinish: View {
             .padding(.top, 26)
             IronroadStyle.phoneBronze.frame(height: 1).padding(.horizontal, 6).padding(.top, 12)
         }
-        .lineLimit(1).minimumScaleFactor(0.7)
+        .lineLimit(1)
         .padding(.horizontal, 16)
         .padding(.top, 74).padding(.bottom, 14)
     }
 
     private func time(_ label: String, _ seconds: Double, leading: Bool) -> some View {
         VStack(alignment: leading ? .leading : .trailing, spacing: 4) {
-            Text(verbatim: label).font(IronroadStyle.gameFont(size: 20))
+            finishWords(label, size: 20)
                 .foregroundStyle(leading ? IronroadStyle.muted : Color(hex: 0xEDC2F5))
                 .frame(height: 22)
-            IronroadStyle.numberText(RaceWords.time(seconds), size: 44)
-                .font(IronroadStyle.gameFont(size: 44))
+            finishWords(RaceWords.time(seconds), size: 44)
                 .frame(height: 43)
                 .foregroundStyle(leading ? IronroadStyle.figure : IronroadStyle.cream)
         }
@@ -454,9 +461,8 @@ struct TrainRunFinish: View {
             }
             .overlay(alignment: .top) {
                 if let rival, reading.body.activity != .rowing {
-                    IronroadStyle.wordsText(rival.roadFinish(name: reading.body.race?.rivalName ?? RowRivalInstant.name), size: isPad ? 32 : 22)
-                        .font(IronroadStyle.gameFont(size: isPad ? 32 : 22))
-                        .foregroundStyle(IronroadStyle.cream).lineLimit(1).minimumScaleFactor(0.75)
+                    finishWords(rival.roadFinish(name: reading.body.race?.rivalName ?? RowRivalInstant.name), size: isPad ? 32 : 22)
+                        .foregroundStyle(IronroadStyle.cream)
                         .padding(.horizontal, 12).padding(.vertical, 6)
                         .background(Color(hex: 0x251A26), in: RoundedRectangle(cornerRadius: 8))
                         .padding(.top, isPad ? 36 : 60)
@@ -479,7 +485,7 @@ struct TrainRunFinish: View {
     }
 
     private func name(_ sizes: RunFinishSizes) -> some View {
-        Text(page.name).font(IronroadStyle.gameFont(size: sizes.name)).foregroundStyle(IronroadStyle.figure)
+        IronroadStyle.wordsText(page.name, size: sizes.name).foregroundStyle(IronroadStyle.figure)
             .shadow(color: .black, radius: 0, x: 2, y: 2)
             .accessibilityIdentifier("train.run.name")
     }

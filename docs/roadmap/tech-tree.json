@@ -11629,15 +11629,17 @@
       "id": "sh-widget-gear",
       "area": "shell",
       "title": "Fit equipment to the large Skills widget",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Show equipped gear at the scale of each front portrait, with the Ironbound weapon held in the hand.",
-      "session": "Codex/sh-widget-gear — Fit equipped gear to the traveller in the large Skills widget.",
       "depends": [
         "sh-widget-avatar-persistence"
       ],
-      "evidence": [],
-      "updated": "2026-12-31"
+      "evidence": [
+        "design/reviews/2026-12-31-widget-gear/README.md"
+      ],
+      "updated": "2026-12-31",
+      "branch": "Codex/sh-widget-gear"
     },
     {
       "id": "sh-ephemeral-visitors",
@@ -11684,7 +11686,6 @@
       "summary": "Pin the skills widget's extension identity and kind, and make the direct installer verify the widget is embedded, so a placed Home Screen widget is never silently orphaned again.",
       "depends": [
         "sh-widget",
-        "sh-widget-gear",
         "pl-testflight-validation"
       ],
       "evidence": [
@@ -12263,12 +12264,15 @@
       "status": "active",
       "size": "M",
       "summary": "Use frozen workout scores to price optional Kinetics and reward improvement.",
-      "session": "Codex/sh-rook-positive-ev — Build and verify the private workout wager and receipt",
       "depends": [
         "sh-rook-unified"
       ],
-      "evidence": [],
-      "updated": "2026-12-31"
+      "evidence": [
+        "docs/operations/2026-12-31-rook-positive-ev.md"
+      ],
+      "updated": "2026-12-31",
+      "branch": "Codex/sh-rook-positive-ev",
+      "session": "Codex/sh-rook-positive-ev — Enable funded workout offers for release and wire Rook's training"
     },
     {
       "id": "sh-rook-profile",
@@ -12296,7 +12300,7 @@
       "id": "sh-rook-return",
       "area": "shell",
       "title": "Win back a cosmetic from Rook on the river",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Link a recorded race to a prior stake and show the confirmed return on the paired Watch. Off by default.",
       "depends": [
@@ -12305,15 +12309,16 @@
         "sh-rook-river"
       ],
       "evidence": [
+        "app/sources/Shared/releases.json",
         "app/tests/iOS/MachineSessionTests.swift",
         "app/tests/watchOS/WatchBesideSessionTests.swift",
         "docs/operations/2026-12-30-rook-river.md",
         "game/sources/IronroadPersistence/SQLiteRowRivalDrop.swift",
+        "game/tests/IronroadPersistenceTests/RivalWagerTests.swift",
         "game/tests/IronroadPersistenceTests/SQLiteRowRivalEvidenceTests.swift"
       ],
       "updated": "2026-12-31",
-      "branch": "Codex/sh-rook-return",
-      "session": "Codex/sh-rook-return — Integrate the rowing and rival drafts for version 71 and check the Linux migrations"
+      "branch": "Codex/sh-rook-return"
     },
     {
       "id": "sh-rook-river",
