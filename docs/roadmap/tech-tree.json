@@ -5326,7 +5326,8 @@
         "sh-rook-positive-ev",
         "sh-rook-unified",
         "sh-rook-visitors",
-        "sh-rook-project"
+        "sh-rook-project",
+        "sh-rook-privacy"
       ],
       "evidence": [],
       "updated": "2026-12-30"
@@ -12293,6 +12294,20 @@
       ],
       "updated": "2026-12-31",
       "branch": "Codex/sh-rook-positive-ev"
+    },
+    {
+      "id": "sh-rook-privacy",
+      "area": "shell",
+      "title": "Check the privacy line for river race results",
+      "status": "active",
+      "size": "S",
+      "summary": "Keep rival race outcomes under the existing privacy notice for game meetings and loot.",
+      "session": "Codex/sh-rook-privacy — Check privacy coverage for the row result",
+      "depends": [
+        "sh-rook-evidence"
+      ],
+      "evidence": [],
+      "updated": "2026-12-31"
     },
     {
       "id": "sh-rook-profile",
