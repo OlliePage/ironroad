@@ -369,7 +369,7 @@ enum TrainFixture {
         store.asDrawn = TrainBoards.drawn
         store.skillsAsDrawn = board.isFinish ? TrainBoards.finishGains : nil
         store.adopt(home: shelf.withLock { $0.shown }, routine: routine, workout: scene?.workout,
-                    problem: isOffline ? .noSignal : nil)
+                    problem: isOffline ? .noSignal : nil, rivalProfile: scene?.rivalProfile)
         if [Board.update, .padUpdate].contains(board) { Task { await store.refreshRoutines() } }
         // By the app's own way, so its XP is on its way as it would be.
         if let tap = scene?.tap { store.log(tap) }
