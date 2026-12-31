@@ -3,6 +3,7 @@ import Foundation
 /// Durable visitor state shared by the phone and the authenticated event API.
 public struct RandomEventPayload: Codable, Equatable, Sendable, Identifiable {
     public let id: Int64
+    public let rook: RookVisit?
     public let visitorID: RandomEventVisitorID
     public let templateID: RandomEventTemplateID
     public let params: RandomEventParameters
@@ -28,7 +29,8 @@ public struct RandomEventPayload: Codable, Equatable, Sendable, Identifiable {
                 targetLevel: Int, lampGrade: RandomEventLampGrade, cosmeticAlreadyOwned: Bool,
                 arrivedAt: Date, departsAt: Date?, completedAt: Date?,
                 reward: [SessionDropItemPayload], rewardWorkoutID: String?, progress: Int? = nil,
-                seenAt: Date? = nil) {
+                seenAt: Date? = nil, rook: RookVisit? = nil) {
+        self.rook = rook
         self.id = id
         self.visitorID = visitorID
         self.templateID = templateID
@@ -62,7 +64,7 @@ public struct RandomEventPayload: Codable, Equatable, Sendable, Identifiable {
         RandomEventPayload(id: id, visitorID: visitorID, templateID: templateID, params: params, conditionText: conditionText,
             pitch: pitch, targetLevel: targetLevel, lampGrade: lampGrade, cosmeticAlreadyOwned: cosmeticAlreadyOwned,
             arrivedAt: arrivedAt, departsAt: departsAt, completedAt: completedAt, reward: reward,
-            rewardWorkoutID: rewardWorkoutID, progress: progress, seenAt: seenAt)
+            rewardWorkoutID: rewardWorkoutID, progress: progress, seenAt: seenAt, rook: rook)
     }
 }
 
@@ -71,6 +73,7 @@ public struct RandomEventPayload: Codable, Equatable, Sendable, Identifiable {
 /// (29 December 2026).
 public struct RandomEventPastVisit: Codable, Equatable, Sendable, Identifiable {
     public let id: Int64
+    public let rook: RookVisit?
     public let visitorID: RandomEventVisitorID
     public let isMet: Bool
     public let templateID: RandomEventTemplateID
@@ -92,6 +95,7 @@ public struct RandomEventPastVisit: Codable, Equatable, Sendable, Identifiable {
     /// Nil while the visitor is still here.
     public init?(_ visit: RandomEventPayload, reachedMinutes: Int? = nil, at now: Date) {
         guard let endedAt = visit.completedAt ?? (visit.hasDeparted(at: now) ? visit.departsAt : nil) else { return nil }
+        rook = visit.rook
         id = visit.id
         visitorID = visit.visitorID
         isMet = visit.completedAt != nil
@@ -214,6 +218,7 @@ public struct RandomEventsPayload: Codable, Equatable, Sendable {
     /// and, for one judged on the phone, by a phone that said it can.
     public func shows(_ visitorID: RandomEventVisitorID) -> Bool {
         switch visitorID {
+        case .rook: active?.rook != nil || completed.contains { $0.rook != nil } || departed.contains { $0.rook != nil }
         case .quarryman, .ironbelly: liftingEnabled
         case .roadwarden: enabled
         case .floatingLlama, .stoker, .willow: healthVisitors?[visitorID.rawValue] ?? false

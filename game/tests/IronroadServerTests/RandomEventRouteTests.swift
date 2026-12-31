@@ -24,6 +24,9 @@ struct RandomEventRouteTests {
         }
     }
     private actor EventStub: RandomEventStore {
+        func replyToRook(_ request: RookVisitReply, at date: Date, for user: UserID) throws -> RandomEventPayload {
+            throw RandomEventStoreError.conflict
+        }
         func markSmithFarewell(_ request: SmithFarewellRequest, at date: Date, for user: UserID) -> SmithFarewellRequest {
             request
         }
@@ -57,6 +60,23 @@ struct RandomEventRouteTests {
         return Application(router: WebhookRouter.build(
             ingest: ingest, webhookPath: "/webhook", xpStore: InMemorySkillXPStore(), readAPIKey: "read-key",
             appWriteAPIKey: "write-key", randomEvents: store))
+    }
+
+    @Test("A reply cannot set its own marks or lamp")
+    func rookReply() async throws {
+        let valid = #"{"id":1,"stretch":true}"#
+        let cases: [(String, String, HTTPResponse.Status)] = [
+            ("read-key", valid, .unauthorized), ("write-key", valid, .conflict),
+            ("write-key", #"{"id":1,"stretch":true,"lampGrade":3}"#, .badRequest)
+        ]
+        try await application(store: EventStub()).test(.router) { client in
+            for (key, body, expected) in cases {
+                try await client.execute(uri: "/events/rook/reply", method: .post, headers: [.authorization: key],
+                                         body: ByteBuffer(string: body)) { response in
+                    #expect(response.status == expected)
+                }
+            }
+        }
     }
 
     @Test("Only a signed-in writer can decide, and the player cannot set the wager's terms")

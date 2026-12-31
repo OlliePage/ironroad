@@ -141,7 +141,7 @@ public struct SQLiteRivalProfileStore: RivalProfileStore {
 
     private enum StoreError: Error { case invalidProfile, invalidWeek }
 
-    private static func settings(_ db: Database, _ user: UserID) throws -> RivalSettings {
+    static func settings(_ db: Database, _ user: UserID) throws -> RivalSettings {
         guard let row = try Row.fetchOne(db, sql: "SELECT * FROM rival_profile WHERE user_id = ?", arguments: [user.rawValue])
         else { return RivalSettings() }
         guard let state = RivalSettings.State(rawValue: row["state"]),
@@ -150,8 +150,7 @@ public struct SQLiteRivalProfileStore: RivalProfileStore {
                              difficulty: difficulty, weeklyLimit: row["weekly_limit"])
     }
 
-    private func read(_ db: Database, _ now: Date, _ user: UserID, previous: RivalSettings? = nil,
-                      wager: RivalWagerRequest? = nil) throws -> RivalProfile {
+    static func allowance(_ db: Database, _ now: Date, _ user: UserID) throws -> RivalProfile {
         let calendar = SkillWeeklyXP.calendar
         let weeks = SkillWeeklyXP.weekStarts(containing: now).suffix(5)
         guard weeks.count == 5, let first = weeks.first, let week = weeks.last else { throw StoreError.invalidWeek }
@@ -173,8 +172,17 @@ public struct SQLiteRivalProfileStore: RivalProfileStore {
         let count = try Int.fetchOne(db, sql: "SELECT count(*) FROM rival_meeting WHERE user_id = ? AND week_start = ?",
                                      arguments: [user.rawValue, week.timeIntervalSince1970]) ?? 0
         let settings = try Self.settings(db, user)
+        return RivalProfile(settings: settings, weekStart: week, trainingDays: trainingDays, meetingsThisWeek: count)
+    }
+
+    private func read(_ db: Database, _ now: Date, _ user: UserID, previous: RivalSettings? = nil,
+                      wager: RivalWagerRequest? = nil) throws -> RivalProfile {
+        let allowance = try Self.allowance(db, now, user)
+        let week = allowance.weekStart, settings = allowance.settings
+        let trainingDays = allowance.trainingDays, count = allowance.meetingsThisWeek
+        guard let first = SkillWeeklyXP.weekStarts(containing: now).suffix(5).first else { throw StoreError.invalidWeek }
         let result = try RivalCalendar.season(in: db, for: user, at: now, settings: settings, previous: previous,
-                                              baseline: first..<week, days: days.count, friends: friends, wager: wager)
+                                              baseline: first..<week, days: trainingDays.reduce(0, +), friends: friends, wager: wager)
         var profile = RivalProfile(settings: settings, weekStart: week, trainingDays: trainingDays,
                                    meetingsThisWeek: count, season: result?.season, wager: result?.wager)
         profile.rowReturnsEnabled = rowReturnsEnabled ? true : nil

@@ -847,6 +847,19 @@ public enum WebhookRouter {
                 return apiError(.badRequest, code: "invalid_request", message: "The request does not match the visitor contract.")
             } catch { return eventFailure(error) }
         }
+        players.post("/events/rook/reply", .appWrite) { request, _, caller -> Response in
+            guard let randomEvents else { return eventFailure(RandomEventStoreError.unavailable) }
+            do {
+                let data = try await collectDerivedAwardBody(request, constants: .default)
+                let reply = try decodeExactJSON(RookVisitReply.self, from: data, keys: ["id", "stretch"])
+                guard reply.id > 0 else { throw StrictJSONError.invalid }
+                return try apiJSONResponse(.ok, try await randomEvents.replyToRook(reply, at: now(), for: caller.user))
+            } catch StrictJSONError.tooLarge {
+                return apiError(.contentTooLarge, code: "payload_too_large", message: "The visitor request is too large.")
+            } catch is DecodingError, StrictJSONError.invalid {
+                return apiError(.badRequest, code: "invalid_request", message: "Choose a rematch or a stretch.")
+            } catch { return eventFailure(error) }
+        }
         players.post("/events/wager", .appWrite) { request, _, caller -> Response in
             guard let randomEvents else { return eventFailure(RandomEventStoreError.unavailable) }
             do {

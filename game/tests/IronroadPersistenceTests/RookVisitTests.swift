@@ -1,0 +1,203 @@
+import Foundation
+import GRDB
+import IronroadCore
+import IronroadServer
+import Testing
+@testable import IronroadPersistence
+
+@Suite("A free visit from the private rival")
+struct RookVisitTests {
+    private static let now = Date(timeIntervalSince1970: 1_788_270_000)
+    private static let day = 86_400.0
+    private static let rules: RandomEventRules = {
+        var rules = RandomEventRules(arrivalChancePercent: 100, cosmeticChancePercent: 100)
+        rules.rookVisitsEnabled = true
+        return rules
+    }()
+
+    private func events(_ db: IronroadDatabase) -> SQLiteRandomEventStore {
+        .init(database: db, enabled: true, liftingVisitorsEnabled: true, rookVisitsEnabled: true)
+    }
+
+    @Test("Every ordinary visitor gets one ticket, a rival gets two regardless of scene count")
+    func tickets() {
+        for count in 0...4 {
+            let visitors = Array(RandomEventVisitors.all.prefix(count))
+            let tickets = RandomEventGenerator.visitorTickets(ordinary: visitors, rookEligible: true, consecutiveRookVisits: 1)
+            #expect(tickets.count == count + 2)
+            #expect(tickets.filter { $0.id == .rook }.count == 2)
+            for visitor in visitors { #expect(tickets.filter { $0.id == visitor.id }.count == 1) }
+            let rested = RandomEventGenerator.visitorTickets(ordinary: visitors, rookEligible: true, consecutiveRookVisits: 2)
+            #expect(rested == (count == 0 ? tickets : visitors))
+            #expect(RandomEventGenerator.visitorTickets(ordinary: visitors, rookEligible: false, consecutiveRookVisits: 0) == visitors)
+        }
+    }
+
+    private func chosen(_ id: String) -> Bool {
+        var stream = RandomEventGenerator.stream(seed: FNV1a64.hash(UserID.owner.rawValue.utf8), sourceRef: id)
+        _ = stream.passes(percent: 100)
+        return stream.draw(0, 2) > 0
+    }
+
+    private func health(_ n: Int, kind: ActivityType, duration: Double, metres: Double, end: Date,
+                        in db: IronroadDatabase, for user: UserID = .owner) async throws {
+        let uuid = String(format: "00000000-0000-4000-8000-%012d", n)
+        let input = HealthActivitySubmission(submissionID: "health-" + uuid, workoutUUID: uuid, sourceRevision: 1,
+            activity: kind, startedAt: end.addingTimeInterval(-duration), endedAt: end, activeSeconds: duration,
+            distanceMetres: metres, averageWatts: nil, method: .performanceDistance, heartRateBaseXP: nil, formulaVersion: 6)
+        let store = SQLiteHealthActivityStore(database: db, randomEventsEnabled: true, randomEventRules: Self.rules,
+            healthVisitorsEnabled: true, dropRoll: { 0.999 }, pilotDropRoll: { 0.999 })
+        _ = try await store.record(input, record: HealthActivities.validate(input, now: end), receivedAt: end, for: user)
+    }
+
+    @Test("A walk needs a real, faster walk on this account. Pausing hides it and blocks payment.")
+    func measuredRace() async throws {
+        let db = try IronroadDatabase.inMemory(), now = Self.now, day = Self.day
+        let rival = SQLiteRivalProfileStore(database: db), board = events(db)
+        _ = try await rival.save(.init(state: .active, name: "Pip"), at: now, for: .owner)
+        try await board.setCapability(.init(roadwardenHealth: true), at: now.addingTimeInterval(-day), for: .owner)
+        let n = try #require((1...50).first { chosen(String(format: "derived-00000000-0000-4000-8000-%012d", $0)) })
+        try await health(n, kind: .walking, duration: 1800, metres: 2000, end: now, in: db)
+        let visit = try #require(try await board.events(at: now, for: .owner).active)
+        #expect(visit.rook?.name == "Pip" && visit.rook?.race?.metres == 2000)
+        #expect(visit.reward.count == 1 && visit.departsAt == now.addingTimeInterval(14 * day))
+        #expect(try await rival.profile(at: now, for: .owner).meetingsThisWeek == 1)
+        #expect(try await db.writer.read { try RookVisitPool.available(at: now, in: $0, for: .owner) } == nil)
+        try await health(51, kind: .running, duration: 1000, metres: 2000, end: now.addingTimeInterval(day), in: db)
+        let other = try UserID("different")
+        try await health(52, kind: .walking, duration: 1500, metres: 2000, end: now.addingTimeInterval(day), in: db, for: other)
+        #expect(try await board.events(at: now.addingTimeInterval(day), for: .owner).active == visit)
+        #expect(try await board.events(at: now.addingTimeInterval(day), for: other).active == nil)
+        _ = try await rival.save(.init(revision: 1, state: .paused, name: "Pip"), at: now.addingTimeInterval(day), for: .owner)
+        try await health(53, kind: .walking, duration: 1600, metres: 2000, end: now.addingTimeInterval(2 * day), in: db)
+        #expect(try await board.events(at: now.addingTimeInterval(2 * day), for: .owner).active == nil)
+        _ = try await rival.save(.init(revision: 2, state: .active, name: "Pip"), at: now.addingTimeInterval(2 * day), for: .owner)
+        try await health(54, kind: .walking, duration: 1800, metres: 2100, end: now.addingTimeInterval(3 * day), in: db)
+        let tied = try #require(try await board.events(at: now.addingTimeInterval(3 * day), for: .owner).active)
+        #expect(tied.rook?.attempt?.seconds == 1800 && tied.lampGrade == visit.lampGrade)
+        for _ in 0...1 {
+            try await health(55, kind: .walking, duration: 1780, metres: 2000, end: now.addingTimeInterval(7 * day), in: db)
+        }
+        let win = try #require(try await board.events(at: now.addingTimeInterval(7 * day), for: .owner).completed.first)
+        #expect(win.id == visit.id && win.reward == visit.reward && win.rook?.won == true)
+        #expect(try await db.writer.read { try Int.fetchOne($0, sql: "SELECT COUNT(*) FROM random_event_reward") } == 1)
+    }
+
+    private func lift(_ id: String, at end: Date, loads: [Double], in db: IronroadDatabase, template: String = "bench",
+                      enabled: Bool = true) async throws {
+        let start = end.addingTimeInterval(-900)
+        let sets = loads.enumerated().map { i, kg in
+            WorkoutSetPayload(index: i, type: "normal", weightKilograms: kg, repetitions: 5, distanceMetres: nil,
+                durationSeconds: nil, rpe: nil, attributions: [.init(skill: .chest, xp: 50)], isScored: true, message: nil)
+        }
+        let xp = Double(sets.count * 50)
+        let debit = RecoveryEnergyWorkoutDebit(workoutID: id, startedAt: start, occurredAt: end, title: "Session", cost: 20, formulaVersion: 1)
+        let workout = WorkoutDetailPayload(id: id, title: "Session", startedAt: start, endedAt: end,
+            attributions: [.init(skill: .chest, xp: xp)], exercises: [
+                .init(index: 0, title: "Bench press", templateID: template, sets: sets, primarySkill: .chest, isWeightAndReps: true)
+            ], detailsAvailable: true, detailMessage: nil, recoveryEnergyDebit: debit)
+        let store = SQLiteWorkoutScoreStore(database: db, bodyMassResolver: { _, _, _ in 80 }, now: { end }, user: .owner,
+            liftingVisitorsEnabled: enabled, randomEventRules: Self.rules, pilotDropRoll: { 0.999 })
+        _ = try await store.commit(workoutID: id, xpBySkill: [.chest: xp], kind: .earned, occurredAt: end,
+            rollingBests: [template: .init(peak: 115, referenceValue: 115, lastObservation: end)],
+            workout: workout, recoveryEnergyDebit: debit, equipmentDrops: [], petRolls: [:], sessionDrops: [],
+            clueScrollRoll: nil, clueScrollChance: nil, scoringVersion: ScoringVersion.current.id,
+            attribution: [0: [.chest: 1]], unitRolls: [])
+    }
+
+    @Test("A real score commit fixes three marks. No extra set, attempt or reply can reroll them.")
+    func yardAndInn() async throws {
+        let db = try IronroadDatabase.inMemory(), now = Self.now, day = Self.day
+        let board = events(db)
+        _ = try await SQLiteRivalProfileStore(database: db).save(.init(state: .active, name: "Finn"), at: now, for: .owner)
+        let ids = (1...80).map { "lift-\($0)" }.filter(chosen)
+        try await lift("baseline", at: now.addingTimeInterval(-day), loads: [100,100,100], in: db, enabled: false)
+        try await lift(ids[0], at: now, loads: [100,100,100], in: db)
+        let event = try #require(try await board.events(at: now, for: .owner).active)
+        let yard = try #require(event.rook)
+        #expect(yard.scene == .yard && yard.rounds.count == 3 && yard.rematch(name: "Finn") == nil)
+        try await lift("other", at: now.addingTimeInterval(day), loads: [150,150,150], in: db, template: "row")
+        try await lift("weak", at: now.addingTimeInterval(2 * day), loads: [20,20,20,150], in: db)
+        let retry = try #require(try await board.events(at: now.addingTimeInterval(2 * day), for: .owner).active)
+        #expect(retry.rook?.scores.count == 3 && retry.rook?.progress == 0 && retry.rook?.rounds == yard.rounds)
+        try await lift("pin", at: now.addingTimeInterval(3 * day), loads: [140,140,140], in: db)
+        let won = try #require(try await board.events(at: now.addingTimeInterval(3 * day), for: .owner).completed.first)
+        #expect(won.rook?.won == true && won.reward == event.reward)
+        let next = now.addingTimeInterval(7 * day)
+        try await lift(ids[1], at: next, loads: [100,100,100], in: db)
+        let offer = try #require(try await board.events(at: next, for: .owner).active)
+        #expect(offer.rook?.needsReply == true && offer.rook?.rounds == yard.rounds)
+        let choice = RookVisitReply(id: offer.id, stretch: true)
+        let other = try UserID("another")
+        await #expect(throws: RandomEventStoreError.notFound) { try await board.replyToRook(choice, at: next, for: other) }
+        let accepted = try await board.replyToRook(choice, at: next, for: .owner)
+        #expect(accepted.lampGrade == offer.lampGrade.next && accepted.pitch == .stretch)
+        #expect(try await board.replyToRook(choice, at: next, for: .owner) == accepted)
+        await #expect(throws: RandomEventStoreError.conflict) {
+            try await board.replyToRook(.init(id: offer.id, stretch: false), at: next, for: .owner)
+        }
+        let expiry = try #require(accepted.departsAt)
+        try await lift("late", at: expiry, loads: [140,140,140], in: db)
+        let final = try await board.events(at: expiry, for: .owner)
+        #expect(final.departed.first?.lampGrade == accepted.lampGrade && final.completed.count == 1)
+        #expect(try await db.writer.read { try Int.fetchOne($0, sql: "SELECT COUNT(*) FROM random_event_reward") } == 1)
+    }
+}
+
+extension RookVisitTests {
+    @Test("No history, deferred profile and paid workouts cannot produce a free challenge")
+    func ineligible() async throws {
+        let db = try IronroadDatabase.inMemory(), now = Self.now
+        let profiles = SQLiteRivalProfileStore(database: db)
+        #expect(try await db.writer.read { try RookVisitPool.available(at: now, in: $0, for: .owner) } == nil)
+        _ = try await profiles.save(.init(state: .deferred), at: now, for: .owner)
+        #expect(try await db.writer.read { try RookVisitPool.available(at: now, in: $0, for: .owner) } == nil)
+        _ = try await profiles.save(.init(revision: 1, state: .active, name: "Pip"), at: now, for: .owner)
+        try await db.writer.write { db in
+            let empty = try RookVisitPool.road(proof: "derived-missing", at: now, since: .distantPast, in: db, for: .owner)
+            #expect(empty == nil)
+            let id = UUID().uuidString.lowercased()
+            let key = LoggedWorkouts.workoutID(for: id)
+            try db.execute(sql: """
+                INSERT INTO rook_wager(user_id, id, workout_id, state, expires_at, accepted_at, stake)
+                VALUES (?, 'wager', ?, 'accepted', ?, ?, 4)
+                """, arguments: [UserID.owner.rawValue, id, now.timeIntervalSince1970 + 600, now.timeIntervalSince1970])
+            #expect(try !RookVisitPool.unpaid(key, in: db, for: .owner))
+            #expect(try RookVisitPool.unpaid(key, in: db, for: UserID("someone-else")))
+        }
+        try await lift("no-three-sets", at: now, loads: [100], in: db)
+        let first = try #require(try await events(db).events(at: now, for: .owner).active)
+        #expect(first.visitorID == .quarryman && first.rook == nil)
+    }
+
+    @Test("A tie earns no mark, a rematch must beat the sum, and a stretch rounds up")
+    func marks() throws {
+        let now = Self.now
+        let figures = TrainFiguresPayload(player: .init(schemaVersion: 1, scoringVersion: ScoringVersion.current.id,
+            instant: now, bodyMassKilograms: 80, energyMultiplier: 1, trainingMultiplier: nil,
+            comebackMultiplier: nil, drinkMultiplier: nil, totalsBefore: []), exercises: [
+                .init(templateID: "press", title: "Press", entryKind: .weighted,
+                      shares: [.init(skill: "chest", share: 1)],
+                      rollingBest: .init(exerciseID: "press", peak: 115, referenceValue: 115, lastObservation: now))
+            ])
+        let equal = RookLift(kilograms: 100, reps: 5)
+        let scorer = try #require(LiveWorkoutScorer(figures))
+        let mark = Int(try scorer.wagerXP([("press", .init(kind: "normal", weightKilograms: 100, repetitions: 5))]).rounded())
+        let round = RookVisit.Round(kilograms: 100, reps: 5, roll: 7, sides: 20, xp: mark)
+        var yard = RookVisit(name: "Pip", templateID: "press", lift: "Press",
+                             rounds: Array(repeating: round, count: 3), usual: mark * 3 + 1, callback: nil)
+        yard.record([equal, equal, equal], using: figures)
+        #expect(yard.progress == 0 && !yard.won && yard.resultLine == "You 0 · Pip 0")
+        var inn = try #require(yard.rematch(name: "Pip"))
+        #expect(!inn.quote.contains("clear"))
+        var stretch = inn
+        stretch.reply(stretch: true, at: now)
+        #expect(stretch.target == Int(ceil(Double(mark * 3 + 1) * 1.05)))
+        inn.reply(stretch: false, at: now)
+        #expect(inn.target == mark * 3 + 1)
+        inn.record([equal, equal, equal], using: figures)
+        #expect(!inn.won)
+        inn.record([equal, equal, .init(kilograms: 110, reps: 5)], using: figures)
+        #expect(inn.won)
+    }
+}

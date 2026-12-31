@@ -73,9 +73,11 @@ public struct SQLiteRandomEventStore: RandomEventStore {
     private let liftingVisitorsEnabled: Bool
     /// The Floating Llama, the Stoker and the Willow.
     private let healthVisitorsEnabled: Bool
+    private let rookVisitsEnabled: Bool
 
     public init(database: IronroadDatabase, enabled: Bool = false, liftingVisitorsEnabled: Bool = false,
-                healthVisitorsEnabled: Bool = false) {
+                healthVisitorsEnabled: Bool = false, rookVisitsEnabled: Bool = false) {
+        self.rookVisitsEnabled = rookVisitsEnabled
         self.database = database
         self.enabled = enabled
         self.liftingVisitorsEnabled = liftingVisitorsEnabled
@@ -95,8 +97,13 @@ public struct SQLiteRandomEventStore: RandomEventStore {
             // capability or flag was off, or still is) must not surface
             // later either as active or as a farewell — the same gate
             // `active` already applies.
+            let rivalActive = try rookVisitsEnabled && SQLiteRivalProfileStore.settings(db, user).state == .active
             func visible(_ event: RandomEventPayload) -> Bool {
-                RandomEventVisitors.visitor(for: event.visitorID).path == .serverTrace
+                if event.visitorID == .rook {
+                    guard rivalActive, let visit = event.rook else { return false }
+                    return visit.scene == .road ? judged[.roadwarden] != nil : liftingVisitorsEnabled
+                }
+                return RandomEventVisitors.visitor(for: event.visitorID).path == .serverTrace
                     ? liftingVisitorsEnabled : judged[event.visitorID] != nil
             }
             let active = payloads.first { event in
@@ -114,7 +121,7 @@ public struct SQLiteRandomEventStore: RandomEventStore {
             }
             let smithEnabled: Bool? = liftingVisitorsEnabled ? try smithEnabledSince(in: db, for: user) != nil : nil
             return RandomEventsPayload(enabled: judged[.roadwarden] != nil, active: active,
-                completed: payloads.filter { $0.completedAt != nil }, departed: departed, serverNow: date,
+                completed: payloads.filter { $0.completedAt != nil && ($0.visitorID != .rook || visible($0)) }, departed: departed, serverNow: date,
                 liftingEnabled: liftingVisitorsEnabled, healthVisitors: healthVisitorsEnabled
                     ? Dictionary(uniqueKeysWithValues: RandomEventVisitors.healthMinutes.map { ($0, judged[$0] != nil) }) : nil,
                 records: RandomEventVisitorRecord.all(in: past),
@@ -156,6 +163,27 @@ public struct SQLiteRandomEventStore: RandomEventStore {
         }
     }
 
+    public func replyToRook(_ request: RookVisitReply, at date: Date, for user: UserID) async throws -> RandomEventPayload {
+        try validateEventDate(date)
+        guard rookVisitsEnabled, liftingVisitorsEnabled else { throw RandomEventStoreError.unavailable }
+        return try await database.writer.write { db in
+            guard try SQLiteRivalProfileStore.settings(db, user).state == .active,
+                  let row = try Row.fetchOne(db, sql: "SELECT * FROM random_event WHERE id = ? AND user_id = ?",
+                                             arguments: [request.id, user.rawValue]) else { throw RandomEventStoreError.notFound }
+            let event = try readRandomEvent(row, in: db, for: user)
+            guard var visit = event.rook, visit.scene == .inn else { throw RandomEventStoreError.notFound }
+            if !visit.needsReply {
+                guard visit.stretch == request.stretch else { throw RandomEventStoreError.conflict }
+                return event
+            }
+            guard event.arrivedAt <= date, !event.hasDeparted(at: date), event.completedAt == nil else {
+                throw RandomEventStoreError.conflict
+            }
+            visit.reply(stretch: request.stretch, at: date)
+            return try visit.save(event, grade: request.stretch ? event.lampGrade.next : event.lampGrade, in: db, for: user)
+        }
+    }
+
     public func decideSmithWager(_ request: SmithWagerDecision, at date: Date, for user: UserID) async throws -> SmithWager {
         try validateEventDate(date)
         guard liftingVisitorsEnabled else { throw RandomEventStoreError.unavailable }
@@ -180,6 +208,7 @@ public struct SQLiteRandomEventStore: RandomEventStore {
             guard let row = try Row.fetchOne(db, sql: "SELECT * FROM random_event WHERE id = ? AND user_id = ?",
                 arguments: [eventID, user.rawValue]) else { throw RandomEventStoreError.notFound }
             let event = try readRandomEvent(row, in: db, for: user)
+            guard event.visitorID != .rook else { throw RandomEventStoreError.invalidEvidence }
             // Each visitor's own switch decides, the Roadwarden's for the rest.
             let isMinutes = RandomEventVisitors.healthMinutes.contains(event.visitorID)
             guard isMinutes ? healthVisitorsEnabled : enabled else { throw RandomEventStoreError.unavailable }
@@ -202,7 +231,7 @@ public struct SQLiteRandomEventStore: RandomEventStore {
             switch event.visitorID {
             case .roadwarden: isProven = try provesDistance(request, for: event, in: db, for: user)
             case .floatingLlama, .stoker, .willow: isProven = try provesMinutes(request, for: event, in: db, for: user)
-            case .quarryman, .ironbelly: isProven = false
+            case .rook, .quarryman, .ironbelly: isProven = false
             }
             guard isProven else { throw RandomEventStoreError.invalidEvidence }
             // The judgement happened within the visit. A delayed, unchanged offline
@@ -530,7 +559,7 @@ private func randomEventCosmeticOwned(in db: Database, for user: UserID,
         arguments: [user.rawValue, RandomEventVisitors.visitor(for: visitor).cosmeticItemID.rawValue]) ?? false
 }
 
-private func readRandomEvent(_ row: Row, in db: Database, for user: UserID) throws -> RandomEventPayload {
+func readRandomEvent(_ row: Row, in db: Database, for user: UserID) throws -> RandomEventPayload {
     let frozen = try APIJSONCoding.decode(RandomEventPayload.self, from: Data((row["payload_json"] as String).utf8))
     let completed = (row["completed_at"] as Double?).map(Date.init(timeIntervalSince1970:))
     let rewards: [SessionDropItemPayload]
@@ -544,12 +573,12 @@ private func readRandomEvent(_ row: Row, in db: Database, for user: UserID) thro
     return RandomEventPayload(id: row["id"], visitorID: frozen.visitorID, templateID: frozen.templateID,
         params: frozen.params, conditionText: frozen.conditionText, pitch: frozen.pitch, targetLevel: frozen.targetLevel,
         lampGrade: frozen.lampGrade,
-        cosmeticAlreadyOwned: try randomEventCosmeticOwned(in: db, for: user, visitor: frozen.visitorID),
+        cosmeticAlreadyOwned: frozen.rook != nil ? false : try randomEventCosmeticOwned(in: db, for: user, visitor: frozen.visitorID),
         arrivedAt: frozen.arrivedAt, departsAt: frozen.departsAt, completedAt: completed,
         reward: rewards, rewardWorkoutID: row["completed_ref"],
-        progress: try Int.fetchOne(db, sql: "SELECT progress FROM random_event_progress WHERE event_id = ? AND user_id = ?",
+        progress: try frozen.rook?.progress ?? Int.fetchOne(db, sql: "SELECT progress FROM random_event_progress WHERE event_id = ? AND user_id = ?",
             arguments: [row["id"] as Int64, user.rawValue]),
-        seenAt: (row["seen_at"] as Double?).map(Date.init(timeIntervalSince1970:)))
+        seenAt: (row["seen_at"] as Double?).map(Date.init(timeIntervalSince1970:)), rook: frozen.rook)
 }
 
 /// Runs only inside the successful derived-award transaction, after
@@ -579,7 +608,7 @@ func issueRoadwardenAfterHealthSession(proofID: String, enduranceBaseXP: Double,
           occurredAt.timeIntervalSince1970 >= enabledAt,
           occurredAt >= receivedAt.addingTimeInterval(-rules.historyDays * RandomEventRules.secondsPerDay)
     else { return }
-    try drawHealthVisitor(proofID: proofID, at: receivedAt, rules: rules, in: db, for: user) { [.endurance] }
+    try drawHealthVisitor(proofID: proofID, at: receivedAt, rules: rules, roadEnabled: true, in: db, for: user) { [.endurance] }
 }
 
 /// A Health session with the other Health visitors switched on: one draw among
@@ -602,7 +631,7 @@ func issueHealthVisitorAfterHealthSession(proofID: String, skills: Set<Skill>, o
         .reduce(into: Set<Skill>()) { $0.formUnion(RandomEventVisitors.visitor(for: $1.key).skills) }
     let ownSkills = offered.intersection(skills)
     guard !ownSkills.isEmpty, occurredAt >= windowStart else { return }
-    try drawHealthVisitor(proofID: proofID, at: receivedAt, rules: eventRules, in: db, for: user) {
+    try drawHealthVisitor(proofID: proofID, at: receivedAt, rules: eventRules, roadEnabled: offered.contains(.endurance), in: db, for: user) {
         let trained = try String.fetchAll(db, sql: """
             SELECT award.skill FROM derived_award award
             WHERE award.user_id = ? AND award.xp > 0 AND award.occurred_at BETWEEN ? AND ?
@@ -621,7 +650,10 @@ func issueHealthVisitorAfterHealthSession(proofID: String, skills: Set<Skill>, o
 /// The one draw both of the above make. `offering` is asked only when somebody
 /// is coming, for the skills whose visitor it may be.
 private func drawHealthVisitor(proofID: String, at receivedAt: Date, rules: RandomEventRules,
-                               in db: Database, for user: UserID, offering skills: () throws -> Set<Skill>) throws {
+                               roadEnabled: Bool, in db: Database, for user: UserID, offering skills: () throws -> Set<Skill>) throws {
+    if rules.rookVisitsEnabled && roadEnabled {
+        try judgeRookVisit(proof: proofID, now: receivedAt, in: db, for: user)
+    }
     let rows = try Row.fetchAll(db, sql: "SELECT * FROM random_event WHERE user_id = ? ORDER BY arrived_at DESC",
         arguments: [user.rawValue])
     let events = try rows.map { try readRandomEvent($0, in: db, for: user) }
@@ -634,7 +666,10 @@ private func drawHealthVisitor(proofID: String, at receivedAt: Date, rules: Rand
     let owned = try ownedVisitorCosmetics(in: db, for: user)
     let context = RandomEventContext(levelsBySkill: Dictionary(uniqueKeysWithValues: totals.map { ($0.skill, $0.level) }),
         trainedSkills: try skills(), ownedCosmetics: owned, availablePaths: [.deviceHealth])
-    guard let generated = RandomEventGenerator.generate(stream: &stream, context: context, rules: rules) else { return }
+    let pool = try rules.rookVisitsEnabled && roadEnabled ? RookVisitPool.road(proof: proofID, at: receivedAt,
+        since: receivedAt.addingTimeInterval(-rules.historyDays * RandomEventRules.secondsPerDay), in: db, for: user) : nil
+    guard let generated = try drawOrdinaryOrOfferRook(pool, events: events, stream: &stream, context: context,
+        rules: rules, proof: proofID, now: receivedAt, in: db, for: user) else { return }
     let isOwned = owned.contains(RandomEventVisitors.visitor(for: generated.visitorID).cosmeticItemID)
     _ = try insertRandomEvent(generated, sourceRef: proofID, at: receivedAt, cosmeticOwned: isOwned,
                               rules: rules, in: db, for: user)
@@ -736,8 +771,11 @@ func runLiftingVisitors(workout: WorkoutDetailPayload, occurredAt: Date, now: Da
                         in db: Database, for user: UserID) throws {
     try rules.validate()
     if try judgeSmithWager(workoutID: workout.id, now: now, in: db, for: user) { return }
+    if rules.rookVisitsEnabled {
+        try judgeRookVisit(proof: workout.id, workout: workout, now: now, in: db, for: user)
+    }
     try judgeLiftingVisitors(workout: workout, occurredAt: occurredAt, now: now, in: db, for: user)
-    try drawLiftingVisitor(workoutID: workout.id, occurredAt: occurredAt, now: now, rules: rules,
+    try drawLiftingVisitor(workout: workout, occurredAt: occurredAt, now: now, rules: rules,
                            bodyMassResolver: bodyMassResolver, deliveryCreationEnabled: deliveryCreationEnabled,
                            in: db, for: user)
 }
@@ -756,7 +794,7 @@ private func judgeLiftingVisitors(workout: WorkoutDetailPayload, occurredAt: Dat
         """, arguments: [user.rawValue, workout.id])
     for row in rows {
         let event = try readRandomEvent(row, in: db, for: user)
-        guard RandomEventVisitors.visitor(for: event.visitorID).path == .serverTrace,
+        guard event.visitorID != .rook, RandomEventVisitors.visitor(for: event.visitorID).path == .serverTrace,
               startedAt >= event.arrivedAt, event.departsAt.map({ occurredAt < $0 }) ?? true
         else { continue }
         let judgement = RandomEventJudge.evaluate(templateID: event.templateID, params: event.params, session: session)
@@ -789,9 +827,10 @@ private func judgeLiftingVisitors(workout: WorkoutDetailPayload, occurredAt: Dat
 /// one-live and five-day rules count every visitor, the Roadwarden included.
 /// An imported workout older than the history window summons nobody, the
 /// Roadwarden's own guard.
-private func drawLiftingVisitor(workoutID: String, occurredAt: Date, now: Date, rules: RandomEventRules,
+private func drawLiftingVisitor(workout: WorkoutDetailPayload, occurredAt: Date, now: Date, rules: RandomEventRules,
                                 bodyMassResolver: ProjectionBodyMassResolver, deliveryCreationEnabled: Bool,
                                 in db: Database, for user: UserID) throws {
+    let workoutID = workout.id
     let windowStart = now.addingTimeInterval(-rules.historyDays * RandomEventRules.secondsPerDay)
     guard occurredAt >= windowStart else { return }
     let rows = try Row.fetchAll(db, sql: "SELECT * FROM random_event WHERE user_id = ? ORDER BY arrived_at DESC, id DESC",
@@ -830,8 +869,10 @@ private func drawLiftingVisitor(workoutID: String, occurredAt: Date, now: Date, 
         bodyMassKilograms: try bodyMassResolver(db, now, user),
         ownedCosmetics: owned, availablePaths: [.serverTrace]
     )
-    guard let generated = RandomEventGenerator.generate(stream: &stream, context: context, rules: rules),
-          generated.path == .serverTrace else { return }
+    let pool = try rules.rookVisitsEnabled ? RookVisitPool.lifting(workout, at: now, since: windowStart,
+        mass: context.bodyMassKilograms, events: events, in: db, for: user) : nil
+    guard let generated = try drawOrdinaryOrOfferRook(pool, events: events, stream: &stream, context: context,
+        rules: rules, proof: workoutID, now: now, in: db, for: user), generated.path == .serverTrace else { return }
     let cosmeticOwned = owned.contains(RandomEventVisitors.visitor(for: generated.visitorID).cosmeticItemID)
     let visit = try insertRandomEvent(generated, sourceRef: workoutID, at: now, cosmeticOwned: cosmeticOwned,
                                       rules: rules, in: db, for: user)
@@ -888,4 +929,20 @@ func readStoredVisitorArrival(eventID: String, for user: UserID, from db: Databa
     do {
         return try JSONDecoder().decode(WorkoutOutcomePresentationPayload.self, from: Data(json.utf8))
     } catch { throw WorkoutOutcomeStoreError.corruption }
+}
+
+private func drawOrdinaryOrOfferRook(_ pool: RookVisitPool?, events: [RandomEventPayload], stream: inout SeededStream,
+                                    context: RandomEventContext, rules: RandomEventRules, proof: String,
+                                    now: Date, in db: Database, for user: UserID) throws -> GeneratedRandomEvent? {
+    let streak = events.prefix(2).prefix { $0.visitorID == .rook }.count
+    let ordinary = RandomEventGenerator.eligibleVisitors(context: context, rules: rules)
+    let tickets = RandomEventGenerator.visitorTickets(ordinary: ordinary, rookEligible: pool != nil, consecutiveRookVisits: streak)
+    guard !tickets.isEmpty else { return nil }
+    let visitor = tickets[stream.draw(0, tickets.count - 1)]
+    guard visitor.id == .rook, let pool else {
+        return RandomEventGenerator.ordinaryVisit(visitor, stream: &stream, context: context, rules: rules)
+    }
+    let grade = RandomEventGenerator.drawLampGrade(stream: &stream, rules: rules)
+    try pool.offer(grade: grade, stream: &stream, proof: proof, now: now, rules: rules, in: db, for: user)
+    return nil
 }

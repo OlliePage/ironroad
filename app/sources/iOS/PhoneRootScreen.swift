@@ -629,6 +629,7 @@ struct PhoneRootScreen: View {
         .modifier(PlanExerciseHost(store: xpForecast, live: liveWorkout, place: place, isPhone: shellLayout.style == .phone))
         .modifier(LiveWorkoutHost(store: liveWorkout, place: place.train, layout: shellLayout, isInFront: workoutIsInFront,
                                   inbox: outcomeInbox, services: pourServices, openTrain: openTrain, finishClosed: finishClosed))
+        .environment(\.freeVisitor, liveWorkout.rivalClient == nil ? nil : randomEvents.trainingVisit)
         .modifier(TrainRunHost(desk: place.train.run, isPad: shellLayout.style == .pad, inbox: outcomeInbox, services: pourServices,
                                client: { [settings] in
                                    settings.configuration.map { SkillsAPIClient(baseURL: $0.url, readKey: $0.key, appWriteKey: settings.appWriteKey) }
@@ -731,7 +732,7 @@ struct PhoneRootScreen: View {
             if let notice = randomEventNotice {
                 PhoneRandomEventEncounter(notice: notice,
                     stage: RandomEventPresentationStage(rawValue: randomEvents.presentationStage) ?? .board,
-                    artwork: RandomEventArtwork(visitorID: notice.visitorID),
+                    artwork: notice.artwork,
                     advance: advanceRandomEvent, skip: skipRandomEvent)
                     .environment(\.shellLayout, shellLayout)
             }
@@ -1244,10 +1245,15 @@ struct PhoneRootScreen: View {
 
     private var randomEventNotice: RandomEventNotice? {
         guard let event = randomEvents.currentEvent else { return nil }
+        let scope = settings.accountScope
         return RandomEventNotice(event: event, bestMetres: randomEvents.bestMetres,
             checking: randomEvents.checking, isDeparture: randomEvents.isDepartureFarewell,
             measuredHere: event.visitorID == .floatingLlama ? prayerStore.isEnabled : cardioStore.enabled,
-            quickestMinutes: randomEvents.payload?.quickestMinutes(ofVisit: event.id))
+            quickestMinutes: randomEvents.payload?.quickestMinutes(ofVisit: event.id),
+            answer: { [weak randomEvents, weak settings] stretch in
+                guard settings?.accountScope == scope else { return false }
+                return await randomEvents?.answerRook(event.id, stretch: stretch) ?? false
+            })
     }
 
     private var canPresentRandomEvent: Bool {
@@ -1990,7 +1996,7 @@ struct PhoneRootScreen: View {
                                        openDiaryID: $pendingDiaryPushRoute) {
                     if let notice = randomEventNotice {
                         PhoneRandomEventBoard(notice: notice, stage: stage,
-                            artwork: RandomEventArtwork(visitorID: notice.visitorID), continueAction: continueVisit,
+                            artwork: notice.artwork, continueAction: continueVisit,
                             record: randomEvents.record)
                     } else {
                         PhoneRandomEventBoard(notice: nil, continueAction: {}, record: randomEvents.record)

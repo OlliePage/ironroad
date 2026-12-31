@@ -74,6 +74,11 @@ public enum RandomEventPresentationCopy {
     public static let possibleKeepsake = "Possible keepsake"
     public static let keepsakeCollected = "Keepsake collected"
     public static let complete = "COMPLETE"
+    public static let freeMatch = "Free match · No stakes"
+    public static let replyOnPhone = "Choose a rematch or a stretch on iPhone before you start."
+    public static func missedLamp(_ grade: RandomEventLampGrade) -> String {
+        "Missed reward · " + ItemCatalog.name(of: grade.itemID)
+    }
     public static let casketOnPhone = "Open your casket in Ironroad on iPhone."
     // A visitor who left with their challenge unmet (Ollie, 28 December 2026:
     // no soft landings). Facts only: failed, how far it got, what it cost.
@@ -91,7 +96,7 @@ public enum RandomEventPresentationCopy {
         let days = max(0, Int(ceil(departsAt.timeIntervalSince(now) / 86_400)))
         return days < 1 ? leavesToday : leaves(days: days)
     }
-    public static let all = [failed, lost(["Greater lamp", "Roadwarden's Boots"]), recordHeading, metMark, failedMark,
+    public static let all = [freeMatch, replyOnPhone, missedLamp(.standard), failed, lost(["Greater lamp", "Roadwarden's Boots"]), recordHeading, metMark, failedMark,
         tally(met: 2, failed: 3), record(met: 2, failed: 3), casketOnPhone, progressUnknown, visitorsTab, leavesToday, leaves(days: 1), leaves(days: 3), visitor, arrival, greeting, checking, verified, recorded, bag,
         quiet, quietDetail, "Continue", "Skip", "Return", "Open casket", bestOuting,
         guaranteedReward, possibleKeepsake, keepsakeCollected, complete,
@@ -103,6 +108,20 @@ public enum RandomEventPresentationCopy {
         "Endurance", "No visit time limit", "Less than a day remaining", "Challenge in progress"]
 }
 
+extension RookVisit {
+    /// The choice, once made, is identical on the board and the wrist.
+    public var visitTerms: String {
+        guard scene == .inn, !needsReply else { return RandomEventPresentationCopy.freeMatch }
+        return RandomEventPresentationCopy.freeMatch + (stretch ? " · Stretch" : " · Rematch")
+    }
+
+    public var retryLine: String? {
+        guard !won else { return nil }
+        if attempt != nil { return "Try again in one new outing." }
+        return scores.isEmpty ? nil : "Try again with three fresh efforts."
+    }
+}
+
 /// The visitor who is here, as one plain notice for a screen too small for
 /// the board: who it is, what they ask, how it stands and how long they stay.
 /// Meeting them and opening the reward stay on the iPhone.
@@ -112,6 +131,7 @@ public struct RandomEventGlance: Sendable {
 
     public let name: String
     public let words: String
+    public let rook: RookVisit?
     /// Only where the server keeps the count. The iPhone keeps the others.
     public let progress: RandomEventChallengeProgress?
     public let lamp: ItemID?
@@ -123,32 +143,51 @@ public struct RandomEventGlance: Sendable {
             $0.seenAt == nil && !$0.reward.isEmpty
                 && $0.completedAt.map { now.timeIntervalSince($0) < Self.freshRewardWindow } == true
         }) {
-            name = RandomEventVisitors.visitor(for: kept.visitorID).name
-            words = "Your reward awaits."
+            rook = kept.rook
+            name = kept.rook?.name ?? RandomEventVisitors.visitor(for: kept.visitorID).name
+            words = kept.rook.map { "You won · " + $0.winLine } ?? "Your reward awaits."
             progress = nil
-            lamp = nil
+            lamp = kept.rook == nil ? nil : kept.lampGrade.itemID
             status = RandomEventPresentationCopy.casketOnPhone
             return
         }
         guard let visit = visits.active, visits.shows(visit.visitorID), visit.completedAt == nil,
               now >= visit.arrivedAt, !visit.hasDeparted(at: now) else {
             guard let failed = Self.justFailed(in: visits, at: now) else { return nil }
-            name = RandomEventVisitors.visitor(for: failed.visitorID).name
-            words = RandomEventPresentationCopy.failed
+            rook = failed.rook
+            name = failed.rook?.name ?? RandomEventVisitors.visitor(for: failed.visitorID).name
+            words = failed.rook == nil ? RandomEventPresentationCopy.failed : RandomEventPresentationCopy.failed + "\n" + failed.conditionText
             progress = Self.count(of: failed, quickestMinutes: visits.quickestMinutes(ofVisit: failed.id))
             lamp = nil
-            status = RandomEventPresentationCopy.lost(failed.reward.map { ItemCatalog.name(of: ItemID(rawValue: $0.itemID)) })
+            if let rival = failed.rook {
+                status = RandomEventPresentationCopy.missedLamp(failed.lampGrade) + "\n" + rival.farewellLine
+            } else {
+                status = RandomEventPresentationCopy.lost(failed.reward.map { ItemCatalog.name(of: ItemID(rawValue: $0.itemID)) })
+            }
             return
         }
-        name = RandomEventVisitors.visitor(for: visit.visitorID).name
-        words = visit.conditionText
+        rook = visit.rook
+        name = visit.rook?.name ?? RandomEventVisitors.visitor(for: visit.visitorID).name
+        words = visit.rook.map { $0.quote + "\n" + visit.conditionText } ?? visit.conditionText
         progress = Self.count(of: visit)
         lamp = visit.lampGrade.itemID
-        status = RandomEventPresentationCopy.stay(until: visit.departsAt, at: now)
+        let time = RandomEventPresentationCopy.stay(until: visit.departsAt, at: now)
+        if let rival = visit.rook, rival.needsReply {
+            let stretchLamp = ItemCatalog.name(of: visit.lampGrade.next.itemID)
+            status = [rival.stretchText, "Stretch · " + stretchLamp,
+                      RandomEventPresentationCopy.replyOnPhone, time].joined(separator: "\n")
+        } else if let retry = visit.rook?.retryLine {
+            status = retry + "\n" + time
+        } else {
+            status = time
+        }
     }
 
     private static func count(of visit: RandomEventPayload, quickestMinutes: Int? = nil) -> RandomEventChallengeProgress? {
-        visit.progress.map {
+        // Rook keeps actual times or round scores. A generic bar could claim
+        // the race was won merely because the distance was covered.
+        guard visit.rook == nil else { return nil }
+        return visit.progress.map {
             .init(templateID: visit.templateID, progress: $0, target: visit.params.target, repetitions: visit.params.reps,
                   quickestMinutes: quickestMinutes, limitMinutes: visit.params.limitMinutes)
         }
@@ -176,7 +215,9 @@ public struct RandomEventRecordPage: Equatable, Sendable {
         /// How far it got against what was asked, or nil where nobody knows.
         public let howFar: String?
         public let endedAt: Date
-        public init(id: Int64, visitorID: RandomEventVisitorID, isMet: Bool, howFar: String?, endedAt: Date) {
+        public let name: String
+        public init(id: Int64, visitorID: RandomEventVisitorID, isMet: Bool, howFar: String?, endedAt: Date, name: String? = nil) {
+            self.name = name ?? RandomEventVisitors.visitor(for: visitorID).name
             self.id = id
             self.visitorID = visitorID
             self.isMet = isMet
@@ -188,22 +229,24 @@ public struct RandomEventRecordPage: Equatable, Sendable {
                 .init(templateID: visit.templateID, progress: $0, target: visit.params.target, repetitions: visit.params.reps,
                       quickestMinutes: visit.reachedMinutes, limitMinutes: visit.params.limitMinutes)
             }
-            self.init(id: visit.id, visitorID: visit.visitorID, isMet: visit.isMet, howFar: reached?.label, endedAt: visit.endedAt)
+            self.init(id: visit.id, visitorID: visit.visitorID, isMet: visit.isMet,
+                      howFar: visit.rook.map { $0.title + " · " + $0.resultLine } ?? reached?.label,
+                      endedAt: visit.endedAt, name: visit.rook?.name)
         }
-        public var name: String { RandomEventVisitors.visitor(for: visitorID).name }
         public var mark: String { isMet ? RandomEventPresentationCopy.metMark : RandomEventPresentationCopy.failedMark }
     }
     public struct Tally: Equatable, Sendable, Identifiable {
         public let visitorID: RandomEventVisitorID
         public let met: Int
         public let failed: Int
-        public init(visitorID: RandomEventVisitorID, met: Int, failed: Int) {
+        public let name: String
+        public init(visitorID: RandomEventVisitorID, met: Int, failed: Int, name: String? = nil) {
+            self.name = name ?? RandomEventVisitors.visitor(for: visitorID).name
             self.visitorID = visitorID
             self.met = met
             self.failed = failed
         }
         public var id: RandomEventVisitorID { visitorID }
-        public var name: String { RandomEventVisitors.visitor(for: visitorID).name }
         public var words: String { RandomEventPresentationCopy.tally(met: met, failed: failed) }
         /// The same on one line, for the notice of a visitor who has come before.
         public var line: String { RandomEventPresentationCopy.record(met: met, failed: failed) }
@@ -220,7 +263,7 @@ public struct RandomEventRecordPage: Equatable, Sendable {
     /// The server's own record, one entry for each visitor who has come and gone, put in one list for the board.
     public init(_ records: [RandomEventVisitorRecord]) {
         visits = records.flatMap(\.visits).map(Visit.init).sorted { ($0.endedAt, $0.id) > ($1.endedAt, $1.id) }
-        tallies = records.map { Tally(visitorID: $0.visitorID, met: $0.met, failed: $0.failed) }
+        tallies = records.map { Tally(visitorID: $0.visitorID, met: $0.met, failed: $0.failed, name: $0.visits.first?.rook?.name) }
     }
 }
 
@@ -290,6 +333,8 @@ public struct RandomEventChallengeProgress: Sendable {
             return "\(progress) / \(target) minutes"
         case .effortsOnSkill, .effortsAcrossGroup:
             return "\(progress) / \(target) efforts"
+        case .rookMatch:
+            return "\(progress) / \(target)"
         case .coreHold:
             return "\(progress) / \(target) seconds"
         case .strengthGoal:
@@ -311,5 +356,21 @@ public enum RandomEventFarewellPolicy {
         let recent = seen.filter { (Int64($0.key) ?? 0) > 0 && $0.value <= now && now.timeIntervalSince($0.value) <= grace }
             .sorted { $0.value == $1.value ? $0.key > $1.key : $0.value > $1.value }
         return Dictionary(uniqueKeysWithValues: recent.prefix(64).map { ($0.key, $0.value) })
+    }
+}
+
+extension RandomEventPayload {
+    /// Reveal only the frozen opponent's mark for this rest. The server
+    /// counts the player's sets after the workout is scored, including edits.
+    public func freeRound(in workout: LiveWorkout, after row: LiveWorkout.RowReference,
+                          now: Date) -> (heading: String, mark: String)? {
+        guard let rook, !rook.needsReply, let id = rook.templateID, completedAt == nil,
+              !hasDeparted(at: now), workout.startedAt >= (rook.repliedAt ?? arrivedAt),
+              workout.rivalMatch == nil, !workout.rookGearLocked, workout.rookWagerID == nil,
+              workout.pendingRookDecision == nil, workout.restLine?.kind != .note,
+              let block = workout.blocks.first(where: { $0.templateID == id }), block.id == row.block else { return nil }
+        let done = block.rows.filter { $0.loggedAt != nil && $0.set.kind == "normal" }
+        guard let index = done.firstIndex(where: { $0.id == row.row }), rook.rounds.indices.contains(index) else { return nil }
+        return ("\(rook.name) · Free match · Set \(index + 1) of 3", rook.roundLines[index])
     }
 }
