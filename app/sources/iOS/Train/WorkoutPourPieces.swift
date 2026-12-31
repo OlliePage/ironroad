@@ -405,11 +405,89 @@ struct FinishPrizes: View {
     let tiles: [FinishTile]
     let sizes: Sizes
 
+    var aboveChest = false
+    private var iconSide: CGFloat { sizes.art * 0.82 }
+    var details: [FinishRecordGroup] = []
+    @State private var showingDetails = false
+
+    // A single record normally has its full description in the tile.
+    // When the tile shows only a count, keep the lift and its measure here.
+    private var breakdown: [FinishRecordGroup] {
+        guard case let .record(name, kind, figure, weight, load) = tiles.first else { return details }
+        let record = FinishRecordGroup.Record(kind: kind, figure: figure, weightKilograms: weight, load: load)
+        return [FinishRecordGroup(id: -1, name: name, records: [record])] + details
+    }
+
     var body: some View {
-        HStack(alignment: .top, spacing: 4) {
-            ForEach(tiles.indices, id: \.self) { prize(tiles[$0]).frame(maxWidth: .infinity) }
+        if !tiles.isEmpty || !details.isEmpty {
+            HStack(alignment: .top, spacing: 0) {
+                ForEach(tiles.indices, id: \.self) { index in
+                    slot(tiles[index])
+                        .padding(.horizontal, 3)
+                        .frame(maxWidth: .infinity)
+                        .overlay(alignment: .leading) {
+                            if index > 0 { TrainPalette.edge.frame(width: 1) }
+                        }
+                }
+                // A lift left out entirely may have no compared sets and no records.
+                if !details.isEmpty && !tiles.contains(where: { offersDetails($0) }) {
+                    detailButton { Text("Set details").foregroundStyle(IronroadStyle.cream) }
+                }
+            }
+            .font(IronroadStyle.gameFont(size: sizes.figure))
+            .multilineTextAlignment(.center)
+            .padding(.vertical, 8)
+            .modifier(FinishCardGround())
+            .sheet(isPresented: $showingDetails) {
+                VStack(spacing: 16) {
+                    ScrollView {
+                        FinishRecordList(groups: breakdown, sizes: .pad)
+                    }
+                    .scrollBounceBehavior(.basedOnSize)
+                    Button(WorkoutLogCopy.done) { showingDetails = false }
+                        .buttonStyle(TrainStartButtonStyle(height: 54, text: 24))
+                        .accessibilityIdentifier("train.finish.details.done")
+                }
+                .padding(20)
+                .padding(.top, 10)
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+                .presentationBackground(IronroadStyle.background)
+            }
         }
-        .multilineTextAlignment(.center)
+    }
+
+    private func detailButton<Label: View>(@ViewBuilder label: () -> Label) -> some View {
+        Button { showingDetails = true } label: {
+            label().frame(maxWidth: .infinity).contentShape(Rectangle())
+                .overlay(alignment: .topTrailing) {
+                    Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold))
+                        .foregroundStyle(IronroadStyle.muted).padding(5)
+                }
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("train.finish.details")
+    }
+
+    private func offersDetails(_ tile: FinishTile) -> Bool {
+        switch tile {
+        case .record: aboveChest
+        case .records: !details.isEmpty
+        case .setsBeaten: details.contains { !$0.worse.isEmpty || $0.leftOut != nil }
+        default: false
+        }
+    }
+
+    @ViewBuilder
+    private func slot(_ tile: FinishTile) -> some View {
+        if offersDetails(tile) {
+            detailButton {
+                if case .record = tile { prize(.records(count: 1)) }
+                else { prize(tile) }
+            }
+        } else {
+            prize(tile)
+        }
     }
 
     @ViewBuilder
@@ -418,17 +496,17 @@ struct FinishPrizes: View {
         case .record(let name, let kind, let figure, let weight, let load):
             column(WorkoutLogCopy.finishRecordFigure(kind, figure, load: load),
                    WorkoutLogCopy.finishRecordNote(kind, weightKilograms: weight, load: load), name: name) {
-                PhoneNewBestRosette(size: sizes.art)
+                PhoneNewBestRosette(size: iconSide)
             }
         case .records(let count):
-            column(WorkoutLogCopy.records(count), nil) { PhoneNewBestRosette(size: sizes.art) }
+            column(WorkoutLogCopy.records(count), nil) { PhoneNewBestRosette(size: iconSide) }
         case .bests(let count):
-            column(WorkoutLogCopy.newBests(count), nil) { PhoneNewBestRosette(size: sizes.art) }
+            column(WorkoutLogCopy.newBests(count), nil) { PhoneNewBestRosette(size: iconSide) }
         case .kinetics(let count):
-            column(WorkoutLogCopy.kinetics(count), WorkoutLogCopy.struck) { Image("KineticsThreeCoins").resizable().interpolation(.none).scaledToFit() }
+            column(WorkoutLogCopy.kinetics(count), nil) { Image("KineticsThreeCoins").resizable().interpolation(.none).scaledToFit() }
         // The nought stays where none beat last time (Ollie's ruling: hard and true).
         case .setsBeaten(let count, short: let short):
-            column(WorkoutLogCopy.sets(count), WorkoutLogCopy.beatLastTime, name: short > 0 ? WorkoutLogCopy.setsShort(short) : nil,
+            column(count == 1 ? "1 better set" : "\(count) better sets", nil, name: short > 0 ? WorkoutLogCopy.setsShort(short) : nil,
                    nameColour: IronroadStyle.lagging) {
                 PhoneLogIcon.journal
             }
@@ -438,10 +516,12 @@ struct FinishPrizes: View {
     private func column<Art: View>(_ figure: String, _ note: String?, name: String? = nil, nameColour: Color = IronroadStyle.cream,
                                    @ViewBuilder art: () -> Art) -> some View {
         VStack(spacing: sizes.gap) {
-            art().frame(width: sizes.art, height: sizes.art)
+            art().frame(width: iconSide, height: iconSide)
             IronroadStyle.numberText(figure, size: sizes.figure)
                 .font(IronroadStyle.gameFont(size: sizes.figure))
                 .foregroundStyle(IronroadStyle.figure)
+                .lineLimit(1)
+                .minimumScaleFactor(0.74)
                 .frame(minHeight: sizes.figure)
                 .accessibilityIdentifier("train.finish.prize")
             if let note {
@@ -457,5 +537,69 @@ struct FinishPrizes: View {
             }
         }
         .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// The closed painting has clear space above the dome. Centre the wood
+/// (28% to 96% down the canvas), keeping the light behind the straps.
+private struct ChestSeam: Shape {
+    func path(in rect: CGRect) -> Path {
+        // Trace the three exposed joins, stopping at the lock and iron bands.
+        var path = Path()
+        for (from, to) in [(CGPoint(x: 100, y: 284), CGPoint(x: 177, y: 299)),
+                           (CGPoint(x: 216, y: 307), CGPoint(x: 307, y: 325)),
+                           (CGPoint(x: 381, y: 322), CGPoint(x: 439, y: 289))] {
+            path.move(to: from)
+            path.addLine(to: to)
+        }
+        return path.applying(CGAffineTransform(scaleX: rect.width / 500, y: rect.height / 500))
+    }
+}
+
+struct WaitingWorkoutChest: View {
+    let side: CGFloat
+    let still: Bool
+    @State private var bright = false
+
+    var body: some View {
+        let amber = Color(hex: 0xFFA31D)
+        let gold = Color(hex: 0xFFDD57)
+        ZStack {
+            Ellipse()
+                .fill(RadialGradient(colors: [gold, amber.opacity(0.55), amber.opacity(0)], center: .center,
+                                     startRadius: side * 0.18, endRadius: side * 0.68))
+                .frame(width: side * 1.45, height: side * 1.45)
+                .scaleEffect(y: 0.56)
+                .offset(y: side * 0.1)
+                .opacity(bright ? 1 : 0.62)
+            // A few sparks escape around the sides, behind the closed lid.
+            ForEach(0..<14, id: \.self) { i in
+                let scale = CGFloat((i * 7) % 5 + 2) / 400
+                let x = CGFloat(i % 2 == 0 ? -1 : 1) * (0.30 + CGFloat((i * 3) % 7) * 0.04)
+                let y = CGFloat((i * 5) % 13) * 0.035 - 0.20
+                Circle().fill(i.isMultiple(of: 3) ? Color.white : gold)
+                    .frame(width: side * scale, height: side * scale)
+                    .shadow(color: amber, radius: 2)
+                    .offset(x: side * x, y: side * (y - (bright ? 0.07 : 0)))
+                    .opacity(bright ? 1 : 0.3)
+            }
+            Image(RoadwardenCasketRig.closedImageName).resizable().scaledToFit()
+                .frame(width: side, height: side)
+                .shadow(color: amber.opacity(bright ? 0.95 : 0.65), radius: side * 0.045)
+            ChestSeam()
+                .stroke(Color(hex: 0xFFFDE2), lineWidth: side * 0.009)
+                .frame(width: side, height: side)
+                .shadow(color: gold, radius: 2)
+                .shadow(color: amber, radius: 6)
+                .shadow(color: gold, radius: 10)
+                .opacity(bright ? 1 : 0.72)
+                .blendMode(.plusLighter)
+        }
+        .frame(width: side, height: side)
+        .offset(y: -side * 0.12)
+        .onAppear {
+            if still { bright = true }
+            else { withAnimation(.easeInOut(duration: 1.55).repeatForever()) { bright = true } }
+        }
     }
 }
