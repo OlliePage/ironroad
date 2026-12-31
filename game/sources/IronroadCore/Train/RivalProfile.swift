@@ -40,6 +40,12 @@ public struct RivalProfile: Codable, Equatable, Sendable {
     public var rowReturnsEnabled: Bool?
     public var rowMeeting: RivalRowMeeting?
     public var keepsakes: RookCollection?
+    /// Distinct unworn item IDs. Held stakes are not in either collection.
+    public var reserveGear: [String]?
+    /// Private session links only. No player workout or equipment source IDs.
+    public var gearSources: [String: String]?
+    /// A completed shared lift waiting for the London day to close.
+    public var confirmedTrainingDay: Date?
 
     public init(settings: RivalSettings, weekStart: Date, trainingDays: [Int], meetingsThisWeek: Int, season: RivalSeason? = nil, wager: RivalWager? = nil) {
         self.wager = wager
@@ -64,9 +70,11 @@ public struct RivalMeetingRequest: Codable, Sendable {
     public let routineID: String?
     public let rowGhostID: String?
     public let rowMetres: Double?
+    public let scheduled: Bool?
 
     public init(workoutID: UUID, revision: Int, weekStart: Date, routineID: String? = nil,
-                rowGhostID: String? = nil, rowMetres: Double? = nil) {
+                rowGhostID: String? = nil, rowMetres: Double? = nil, scheduled: Bool? = nil) {
+        self.scheduled = scheduled
         self.rowGhostID = rowGhostID
         self.rowMetres = rowMetres
         self.routineID = routineID

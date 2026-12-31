@@ -67,6 +67,19 @@ public struct SQLiteRivalProfileStore: RivalProfileStore {
         return try await database.writer.write { db in try read(db, now, user) }
     }
 
+    public func preview(at now: Date, for user: UserID) async throws -> RivalProfile {
+        try validate(occurredAt: now)
+        return try await database.writer.read { db in
+            let allowance = try Self.allowance(db, now, user)
+            let result = try RivalCalendar.preview(in: db, for: user, at: now, settings: allowance.settings)
+            var profile = RivalProfile(settings: allowance.settings, weekStart: allowance.weekStart,
+                                       trainingDays: allowance.trainingDays, meetingsThisWeek: allowance.meetingsThisWeek,
+                                       season: result?.season)
+            profile.confirmedTrainingDay = result?.confirmed
+            return profile
+        }
+    }
+
     public func save(_ settings: RivalSettings, at now: Date, for user: UserID) async throws -> RivalProfile {
         try validate(occurredAt: now)
         guard let name = RivalSettings.keptName(settings.name), (0...7).contains(settings.weeklyLimit),
@@ -153,22 +166,29 @@ public struct SQLiteRivalProfileStore: RivalProfileStore {
                     }
                 }
             }
+            let today = SkillWeeklyXP.calendar.startOfDay(for: now)
+            let plan = profile.season?.plan?.first { SkillWeeklyXP.calendar.isDate($0.date, inSameDayAs: today) }
             var data: Data?
             if let id = request.routineID {
                 guard let start, start.routineID == id, start.planID == nil,
-                      let match = RivalMatch(start, settings: profile.settings) else { throw RivalError.unavailable }
-                // Count the first scored practice once per account. Subsequent
-                // funding comes from completed career days and settled matches.
-                let practice = match.turns.reduce(0) { $0 + $1.xp }
-                try trainRook("first-lifting-practice", xp: Double(practice), in: db, for: user)
+                      let match = RivalMatch(start, settings: profile.settings, sessions: profile.season?.sessions ?? [],
+                                             levels: profile.season?.levels) else { throw RivalError.unavailable }
+                if request.scheduled == true, match.isFirstSession != true {
+                    guard let plan, plan.activity == nil else { throw RivalError.unavailable }
+                }
                 data = try JSONEncoder().encode(match)
                 profile.match = match
+            } else if request.scheduled == true {
+                guard let activity, plan?.activity == activity else { throw RivalError.unavailable }
             }
             try db.execute(sql: """
                 INSERT INTO rival_meeting (user_id, week_start, workout_id, match_json, joined_at) VALUES (?, ?, ?, ?, ?)
                 """, arguments: [user.rawValue, week, request.workoutID.uuidString, data, now.timeIntervalSince1970])
             var answer = RivalProfile(settings: profile.settings, weekStart: profile.weekStart, trainingDays: profile.trainingDays,
                                       meetingsThisWeek: profile.meetingsThisWeek + 1, season: profile.season, wager: profile.wager)
+            answer.confirmedTrainingDay = profile.confirmedTrainingDay
+            answer.gearSources = profile.gearSources
+            answer.reserveGear = profile.reserveGear
             answer.keepsakes = profile.keepsakes
             answer.match = profile.match
             answer.rowReturnsEnabled = profile.rowReturnsEnabled
@@ -226,6 +246,9 @@ public struct SQLiteRivalProfileStore: RivalProfileStore {
                                               baseline: first..<week, days: trainingDays.reduce(0, +), friends: friends, wager: wager)
         var profile = RivalProfile(settings: settings, weekStart: week, trainingDays: trainingDays,
                                    meetingsThisWeek: count, season: result?.season, wager: result?.wager)
+        profile.confirmedTrainingDay = result?.confirmed
+        profile.gearSources = result?.sources
+        profile.reserveGear = result?.reserve
         if profile.season != nil {
             profile.keepsakes = try readRookCollection(in: db, for: user)
         }
@@ -253,7 +276,7 @@ public struct SQLiteRivalProfileStore: RivalProfileStore {
     }
 }
 
-private func lockedMatch(_ workoutID: UUID, in db: Database, for user: UserID) throws -> RivalMatch {
+func lockedMatch(_ workoutID: UUID, in db: Database, for user: UserID) throws -> RivalMatch {
     guard let data = try Data.fetchOne(db, sql: """
         SELECT match_json FROM rival_meeting WHERE user_id = ? AND workout_id = ? AND staked = 1
         """, arguments: [user.rawValue, workoutID.uuidString]) else { throw RivalError.stale }
@@ -276,7 +299,9 @@ func validateRivalWorkout(workoutID: UUID, difficulty: RivalDifficulty, in db: D
     guard db.changesCount == 1 else { throw RivalError.stale }
     // The practice preview is never the draw that decides ownership. Redraw
     // exactly once on acceptance, preserving the original comparable lifts.
-    let locked = try lockedMatch(workoutID, in: db, for: user).redrawn(difficulty: difficulty)
+    let match = try lockedMatch(workoutID, in: db, for: user)
+    guard match.isFirstSession != true else { throw RivalError.unavailable }
+    let locked = match.redrawn(difficulty: difficulty)
     try db.execute(sql: """
         UPDATE rival_meeting SET match_json = ? WHERE user_id = ? AND workout_id = ? AND staked = 1
         """, arguments: [try JSONEncoder().encode(locked), user.rawValue, workoutID.uuidString])

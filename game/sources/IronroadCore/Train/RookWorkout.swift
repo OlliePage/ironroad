@@ -9,6 +9,8 @@ public struct RivalMatch: Codable, Sendable, Equatable {
         public let roll, sides, xp: Int
         public let lift: RookLift
     }
+    /// A missing value identifies an older saved match.
+    public let isFirstSession: Bool?
     public let name: String
     public let routineID: String
     public let figures: TrainFiguresPayload
@@ -39,14 +41,35 @@ public struct RivalMatch: Codable, Sendable, Equatable {
                     xp: faces[index].xp, lift: faces[index].lift)
     }
 
-    public init?(_ start: TrainStartPayload, settings: RivalSettings) {
+    public init?(_ start: TrainStartPayload, settings: RivalSettings, sessions: [RivalSession]? = nil, levels: FriendLevels? = nil) {
         guard let scorer = LiveWorkoutScorer(start.figures) else { return nil }
         var drawn: [Turn] = []
+        var practice: [Turn] = []
+        let history = sessions?.sorted { $0.date > $1.date }
         var seen = Set<String>()
         for exercise in start.exercises where seen.insert(exercise.templateID).inserted {
             let id = exercise.templateID
             guard let known = start.figures.exercises.first(where: { $0.templateID == id }),
-                  known.entryKind == .weighted, known.rollingBest != nil else { continue }
+                  known.entryKind == .weighted else { continue }
+            if let history {
+                let previous = history.lazy.compactMap { $0.lifts?[id] }.first ?? []
+                let roles = ExerciseAttributionTable.builtIn.roles(for: id) ?? [:]
+                let level = levels?.skills.filter { entry in
+                    Skill(rawValue: entry.skill).map { roles[$0] == .main } ?? false
+                }.map(\.level).max() ?? 1
+                let opening = RookLift(kilograms: RivalWork.openingLoad(for: id, level: level), reps: 8)
+                for (i, _) in exercise.targets.filter({ $0.kind == "normal" }).enumerated() {
+                    if previous.indices.contains(i), known.rollingBest != nil,
+                       let turn = Self.draw(id: id, last: previous[i], difficulty: settings.difficulty, scorer: scorer) {
+                        drawn.append(turn)
+                    } else {
+                        let lift = previous.indices.contains(i) ? previous[i] : previous.last ?? opening
+                        practice.append(Turn(templateID: id, baseline: lift, roll: 0, sides: 0, xp: 0, lift: lift))
+                    }
+                }
+                continue
+            }
+            guard known.rollingBest != nil else { continue }
             for (i, target) in exercise.targets.enumerated() where target.kind == "normal" {
                 guard let last = LastTime.set(i, of: exercise.targets, in: known.lastSets), last.kind == "normal",
                       let kg = last.weightKilograms, kg >= 0.5, kg <= LoggedWorkoutLimits.kilograms,
@@ -60,6 +83,8 @@ public struct RivalMatch: Codable, Sendable, Equatable {
                 }
             }
         }
+        isFirstSession = drawn.isEmpty && !practice.isEmpty
+        if drawn.isEmpty { drawn = practice }
         guard !drawn.isEmpty else { return nil }
         self.name = settings.name
         self.routineID = start.routineID
@@ -68,6 +93,7 @@ public struct RivalMatch: Codable, Sendable, Equatable {
     }
 
     public func redrawn(difficulty: RivalDifficulty) -> RivalMatch {
+        guard isFirstSession != true else { return self }
         var fresh = self
         guard let scorer = LiveWorkoutScorer(figures) else { return self }
         fresh.turns = turns.map { turn in
@@ -97,13 +123,14 @@ public struct RivalMatch: Codable, Sendable, Equatable {
                           set.kind == "normal", (set.weightKilograms ?? 0) > 0, (set.repetitions ?? 0) > 0 else {
                         throw LoggedWorkoutError.invalid("rookSlots")
                     }
-                    yours += try scorer.rivalXP([(exercise.templateID, set)])
+                    if isFirstSession != true { yours += try scorer.rivalXP([(exercise.templateID, set)]) }
                     theirs += turns[slot].xp
                 }
             }
             if finished { theirs = turns.reduce(0) { $0 + $1.xp } }
             return (yours, theirs)
         }
+        guard isFirstSession != true else { return (0, 0) }
         // Existing profile drafts predate row identities in the submission.
         var byID: [String: [LoggedSet]] = [:]
         for exercise in exercises {
@@ -253,7 +280,7 @@ extension LiveWorkout {
     /// A paid match needs consent before even a warm-up. Preview the first
     /// working set without advancing the routine or accepting the free match.
     public var rookWagerInvitation: RookInvitation? {
-        guard rivalMatch != nil, pendingGearDecision == nil, !hasLoggedSets, finishedAt == nil, current != nil, correcting == nil,
+        guard rivalMatch != nil, rivalMatch?.isFirstSession != true, pendingGearDecision == nil, !hasLoggedSets, finishedAt == nil, current != nil, correcting == nil,
               declinedRook != true, !rookGearLocked, let match = rookMatch, !match.accepted,
               let first = match.scheduled?.first, let last = match.previous[first.row.uuidString] else { return nil }
         return RookInvitation(last: last, count: match.previous.count)
@@ -411,7 +438,7 @@ extension LiveWorkout {
     /// A live lead counts only completed pairs. Even on rest, when Rook's
     /// next set is visible, that set is only used for the prediction.
     public func rookScore(includingRows: Bool = true) -> RookScore? {
-        guard let match = rookMatch, match.accepted, let lifts = rookLifts, !lifts.isEmpty,
+        guard rivalMatch?.isFirstSession != true, let match = rookMatch, match.accepted, let lifts = rookLifts, !lifts.isEmpty,
               let scorer = LiveWorkoutScorer(match.figures) else { return nil }
         // A profile die carries its own rounded score. Use that score both
         // during the turn and at settlement. Local visits and Kinetic wagers
@@ -543,7 +570,7 @@ extension LiveWorkout {
     /// The live comparison stops at pairs. At the finish Rook gets all his
     /// scheduled lifts, even when the player skipped or replaced a set.
     public func rookResult() -> RookResult? {
-        guard rookWagerID == nil, let match = rookMatch, match.accepted, let lifts = rookLifts,
+        guard rivalMatch?.isFirstSession != true, rookWagerID == nil, let match = rookMatch, match.accepted, let lifts = rookLifts,
               let scorer = LiveWorkoutScorer(match.figures) else { return nil }
         if let rivalMatch {
             guard let schedule = match.scheduled, schedule.count == rivalMatch.turns.count else { return nil }

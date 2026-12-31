@@ -7,6 +7,7 @@ public enum RivalDifficulty: String, Codable, Sendable {
 public struct RivalDay: Codable, Equatable, Sendable {
     public let day, xp, minutes, sleepHours, energy: Int
     public let kind: String
+    public var workout: RivalSession?
 }
 
 /// Fictional training only. The planner has no input for the player's workouts or the score.
@@ -121,5 +122,71 @@ struct RivalTraining: Codable, Sendable {
         case .normal: return load
         case .hardcore: return load * 1.095
         }
+    }
+}
+
+public struct RivalPlan: Codable, Equatable, Sendable {
+    public let date: Date
+    public let title: String
+    public let activity: ActivityType?
+}
+
+/// A single dated intention. Separate streams keep changing the reward
+/// catalogue from also changing the next set, sleep or attendance.
+struct RivalSlot {
+    let plan: RivalPlan?
+    let day, sleep, challenge: Int
+    let performance, rewards: RivalStream
+}
+
+struct RivalStream {
+    private var state: UInt64
+
+    init(_ seed: UInt64, _ key: String) {
+        state = key.utf8.reduce(seed) { ($0 ^ UInt64($1)) &* 1_099_511_628_211 }
+    }
+
+    func keyed(_ key: String) -> Self { .init(state, key) }
+
+    mutating func draw() -> Double {
+        state &+= 0x9E3779B97F4A7C15
+        var z = state
+        z = (z ^ (z >> 30)) &* 0xBF58476D1CE4E5B9
+        z = (z ^ (z >> 27)) &* 0x94D049BB133111EB
+        return Double((z ^ (z >> 31)) >> 11) / 9_007_199_254_740_992
+    }
+}
+
+extension RivalTraining {
+    /// A stable weekly shuffle gives him the same number of opportunities
+    /// even if he misses one. Neither a weekly XP target nor an opponent's
+    /// training affects the sessions he chooses.
+    mutating func nextPlan(at date: Date) -> RivalSlot {
+        let index = elapsedDays
+        elapsedDays += 1
+        var week = RivalStream(seed, "week-\(index / 7)")
+        var daily = RivalStream(seed, "day-\(index)")
+        var remaining = daysPerWeek
+        var chosen = false
+        for i in 0...(index % 7) {
+            chosen = week.draw() < Double(remaining) / Double(7 - i)
+            if chosen { remaining -= 1 }
+        }
+        let challenge = difficulty == .easy ? -1 : difficulty == .normal ? 0 : 1
+        let sleep = daily.draw() < 0.16 ? 4 + Int(daily.draw() * 2) : 6 + Int(daily.draw() * 4)
+        let misses = daily.draw() < 0.055 - 0.035 * Double(challenge)
+        var plan: RivalPlan?
+        if chosen && !misses {
+            let choice = Int(daily.draw() * 9)
+            if choice < 6 {
+                plan = RivalPlan(date: date, title: StarterRoutines.all[choice % 3].title, activity: nil)
+            } else {
+                let cardio: [(String, ActivityType)] = [("Run", .running), ("Ride", .cycling), ("Row", .rowing)]
+                let (title, activity) = cardio[choice - 6]
+                plan = RivalPlan(date: date, title: title, activity: activity)
+            }
+        }
+        return RivalSlot(plan: plan, day: index % 84 + 1, sleep: sleep, challenge: challenge,
+                         performance: RivalStream(seed, "work-\(index)"), rewards: RivalStream(seed, "reward-\(index)"))
     }
 }

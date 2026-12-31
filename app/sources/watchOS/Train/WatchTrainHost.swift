@@ -63,16 +63,17 @@ struct WatchTrainHost: View {
                 .foregroundStyle(WatchTrainColour.cream)
                 .lineLimit(1).minimumScaleFactor(0.7)
                 .placed(scale, 14, 37, 180, 24)
-            Text(WorkoutLogCopy.rookChallenge(offer))
+            let first = train.workout?.rivalMatch?.isFirstSession == true
+            Text(first ? "First session together" : WorkoutLogCopy.rookChallenge(offer))
                 .font(IronroadStyle.gameFont(size: scale(17)))
                 .foregroundStyle(WatchTrainColour.cream)
                 .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8)
                 .placed(scale, 14, 61, 180, 42)
-            Text("\(WorkoutLogCopy.matchXP) · \(WorkoutLogCopy.sets(offer.count))")
+            Text(first ? "No stakes or scores" : "\(WorkoutLogCopy.matchXP) · \(WorkoutLogCopy.sets(offer.count))")
                 .font(IronroadStyle.gameFont(size: scale(17)))
                 .foregroundStyle(WatchTrainColour.heading)
                 .placed(scale, 14, 103, 180, 21)
-            Button("Match \(train.workout?.rookName ?? RowRivalInstant.name)") { train.store.change(isNews: false) { $0.acceptRookMatch() } }
+            Button(first ? "Train together" : "Match \(train.workout?.rookName ?? RowRivalInstant.name)") { train.store.change(isNews: false) { $0.acceptRookMatch() } }
                 .buttonStyle(WatchTrainButtonStyle(look: .gold, scale: scale, width: 164, height: 44))
                 .placed(scale, 22, 130, 164, 44)
                 .accessibilityIdentifier("watch.train.rook.accept")

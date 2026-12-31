@@ -23,6 +23,7 @@ struct PadPlanPage: View {
     var body: some View {
         GeometryReader { proxy in
             let still = PlanPageLayout.make(size: proxy.size)
+            let marks = PadRivalMarks(store: store, dates: store.week == nil ? [] : store.weekModel.tiles.map(\.day.start))
             let layout = isSearching ? still.searching(covered: keyboardRoom) : still
             ZStack(alignment: .topLeading) {
                 ScrollView {
@@ -43,8 +44,15 @@ struct PadPlanPage: View {
                 .frame(width: layout.viewport.width, height: layout.viewport.height)
                 .offset(y: layout.viewport.minY)
                 Group {
-                    navigation.placed(at: layout.navigation)
-                    PadPlanStrip(store: store, plan: plan, layout: layout).placed(at: layout.strip)
+                    navigation
+                        .overlay(alignment: .trailing) {
+                            if let legend = marks.legend, layout.navigation.width >= 500 {
+                                RivalForecastLabel(legend)
+                                    .frame(maxWidth: (layout.navigation.width - 300) / 2, alignment: .trailing)
+                            }
+                        }
+                        .placed(at: layout.navigation)
+                    PadPlanStrip(store: store, plan: plan, layout: layout, marks: marks).placed(at: layout.strip)
                 }
                 .opacity(layout.coversWeek ? 0 : 1)
                 .allowsHitTesting(!layout.coversWeek)

@@ -117,6 +117,24 @@ struct TrainRouteTests {
                 try db.execute(sql: "INSERT INTO bag_item (user_id,item_id,quantity,updated_at) VALUES ('owner','leather_jerkin',1,1)")
             }
         }
+        if gear || wagering {
+            // Paid comparisons require Rook's own previous working sets and
+            // an owned piece. Neither is supplied by the introduction.
+            _ = try await set.rival.save(.init(state: .active), at: Self.now, for: .owner)
+            try await database.writer.write { db in
+                let session = #"""
+                    {"id":"prior","title":"Push","work":["Press"],"skillXP":{},"found":[],
+                     "beforeLevels":{},"afterLevels":{},"energyBefore":100,"energyAfter":90,
+                     "lifts":{"train-press":[{"kilograms":80,"reps":8},{"kilograms":80,"reps":8},{"kilograms":80,"reps":8}]}}
+                    """#
+                try db.execute(sql: """
+                    UPDATE rival_profile SET career_json = json_set(career_json,
+                        '$.history', json_array(json_set(?, '$.date', ?)),
+                        '$.wardrobe.kit', json_array(json_object('id', 'leather_hood')))
+                    WHERE user_id = 'owner'
+                    """, arguments: [session, Self.now.timeIntervalSinceReferenceDate - 86_400])
+            }
+        }
         let composition = try await ServerComposition.build(
             stores: set.stores,
             settings: ServerSettings(
@@ -160,7 +178,7 @@ struct TrainRouteTests {
             let inflated = Data(#"{"workoutID":"ignored","routineID":"push","rookStake":10}"#.utf8)
             try server.refused(.badRequest, "invalid_request", await server.ask(.post, "/train/rook/offer", inflated))
             try server.refused(.conflict, "rook_unavailable", await server.ask(.post, "/train/rook/offer", body))
-            let profile = try await server.stores.rival.save(.init(state: .active), at: Self.now, for: .owner)
+            let profile = try await server.stores.rival.profile(at: Self.now, for: .owner)
             let workout = try #require(UUID(uuidString: request.workoutID))
             _ = try await server.stores.rival.meet(.init(workoutID: workout, revision: profile.settings.revision,
                                                           weekStart: profile.weekStart, routineID: "push"),
@@ -198,13 +216,13 @@ struct TrainRouteTests {
             let previous = try await server.ask(.get, "/train/routines/push")
             let routine = try APIJSONCoding.decode(TrainStartPayload.self, from: previous.body)
             let store = server.stores.rival
-            let profile = try await store.save(.init(state: .active), at: Self.now, for: .owner)
+            let profile = try await store.profile(at: Self.now, for: .owner)
             let id = UUID()
             let visit = RivalMeetingRequest(workoutID: id, revision: profile.settings.revision, weekStart: profile.weekStart,
                                             routineID: routine.routineID)
             _ = try await store.meet(visit, start: routine, at: Self.now, for: .owner)
             let terms = RivalWagerRequest(revision: profile.settings.revision, season: 1, yourItem: "leather_jerkin",
-                                          rivalItem: "blackiron_cuirass", workoutID: id)
+                                          rivalItem: "leather_hood", workoutID: id)
             let locked = try await store.wager(terms, at: Self.now, for: .owner)
             let lift = try #require(locked.match?.turns.first?.lift)
             let sent = LoggedWorkoutSubmission(

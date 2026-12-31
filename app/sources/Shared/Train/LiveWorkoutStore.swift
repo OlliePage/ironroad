@@ -1207,7 +1207,7 @@ final class LiveWorkoutStore {
         }
         guard profile.settings.state == .active, profile.meetingsThisWeek < profile.effectiveLimit,
               let joined = try? await client.meetRival(.init(workoutID: draft.id, revision: profile.settings.revision,
-                                                            weekStart: profile.weekStart, routineID: routine)),
+                                                            weekStart: profile.weekStart, routineID: routine, scheduled: profile.season?.plan == nil ? nil : true)),
               services.scope() == asked, scope == asked, joined.settings == profile.settings,
               joined.weekStart == profile.weekStart, joined.meetingsThisWeek > 0,
               joined.meetingsThisWeek <= joined.effectiveLimit else { return }

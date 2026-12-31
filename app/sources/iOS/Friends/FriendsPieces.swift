@@ -1,5 +1,6 @@
 import IronroadCore
 import SwiftUI
+import UIKit
 
 // What the list of everybody who plays is made of, on iPhone and iPad alike.
 
@@ -98,12 +99,13 @@ struct FriendLevelsGrid: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let tiles = FriendsPresentation.tiles(levels, across: columns)
-            let rows = CGFloat((tiles.count + columns - 1) / columns)
-            let height = min(tallest, max(56, ((proxy.size.height - (rows - 1) * 6) / rows).rounded(.down)))
-            // It scrolls only where a window is too short for it.
+            let count = Self.columnsThatFit(width: proxy.size.width, name: name, level: level, maximum: columns)
+            let tiles = FriendsPresentation.tiles(levels, across: count)
+            let rows = CGFloat((tiles.count + count - 1) / count)
+            let available = ((proxy.size.height - 2 - (rows - 1) * 6) / rows).rounded(.down)
+            let height = max(name + 2 + max(30, level) + 15, min(tallest, available))
             ScrollView {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: columns), spacing: 6) {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: count), spacing: 6) {
                     ForEach(tiles, id: \.skill) { tile($0, height: height) }
                 }
                 .padding(1)
@@ -113,27 +115,39 @@ struct FriendLevelsGrid: View {
         }
     }
 
+    static func columnsThatFit(width: CGFloat, name: CGFloat, level: CGFloat, maximum: Int) -> Int {
+        func measure(_ text: String, at size: CGFloat) -> CGFloat {
+            guard let face = IronroadStyle.runeScapeFontName, let font = UIFont(name: face, size: size) else {
+                return CGFloat(text.count) * size * 0.65
+            }
+            return (text as NSString).size(withAttributes: [.font: font]).width.rounded(.up)
+        }
+        let longest = Skill.allCases.map { measure($0.displayName, at: name) }.max() ?? 0
+        let minimum = max(longest, 30 + 6 + measure("99", at: level)) + 12
+        return max(1, min(maximum, Int((width - 2 + 6) / (minimum + 6))))
+    }
+
     private func tile(_ tile: FriendsPresentation.Tile, height: CGFloat) -> some View {
-        let layout = PhoneSkillTile.Layout(height: height)
-        return Text(tile.skill.displayName)
-            .font(IronroadStyle.gameFont(size: name))
-            .foregroundStyle(IronroadStyle.figure)
-            .lineLimit(1).minimumScaleFactor(0.8)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-            .padding(.horizontal, 5).padding(.top, 6)
-            .overlay(alignment: .bottomLeading) {
+        VStack(spacing: 3) {
+            Text(tile.skill.displayName)
+                .font(IronroadStyle.gameFont(size: name))
+                .lineLimit(1)
+                .frame(height: name + 2)
+            HStack(spacing: 6) {
                 SkillIcon(skill: tile.skill)
-                    .frame(width: layout.icon.width, height: layout.icon.height)
-                    .padding(.leading, 5).padding(.bottom, 7)
-            }
-            .overlay(alignment: .bottomTrailing) {
+                    .frame(width: 30, height: 30)
+                    .clipped()
                 IronroadStyle.numberText("\(tile.level)", size: level)
-                    .foregroundStyle(IronroadStyle.figure)
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
                     .shadow(color: .black, radius: 0, x: 1, y: 1)
-                    .padding(.trailing, 9).padding(.bottom, 9)
             }
-            .frame(height: height)
-            .modifier(PhonePanelCell())
+            .frame(height: max(30, level))
+        }
+        .foregroundStyle(IronroadStyle.figure)
+        .padding(5)
+        .frame(height: height)
+        .modifier(PhonePanelCell())
     }
 }
 

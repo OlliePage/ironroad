@@ -417,7 +417,7 @@ struct PadHomePage: View {
 
     @ViewBuilder
     private func forecastWeek(_ store: XPForecastPhoneStore, _ layout: PadHomeLayout, height: CGFloat?) -> some View {
-        if !store.isPlanned, let week = store.week {
+        if !store.isPlanned, let week = store.week, !store.weekModel.tiles.contains(where: { store.rivalDay($0.day.start) != nil }) {
             PadHomeTeaser(week: week, height: height) { plan.open(on: store.today) }
                 .padWorkPane(padding: layout.workPadding)
         } else {

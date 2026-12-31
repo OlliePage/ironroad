@@ -25,7 +25,8 @@ struct PadHomeMonth: View {
         let failure = store.month == nil ? store.monthLoad.failureMessage : nil
         let cell = chosen(in: model)
         let weeks = CGFloat((model.cells.count + 6) / 7)
-        let dayHeight = dayHeight(weeks: weeks)
+        let marks = PadRivalMarks(store: store, dates: store.month == nil ? [] : model.cells.filter(\.inMonth).map(\.day.start))
+        let dayHeight = dayHeight(weeks: weeks, hasMarks: marks.hasMarks)
         // Six weeks and a long day may be more than the shallowest page holds
         // at a size a finger can use.
         ScrollView {
@@ -39,8 +40,8 @@ struct PadHomeMonth: View {
                         Task { await store.showMonth(offset: 0) }
                     },
                     show: { _ in place.close() },
-                    plan: { plan.open(on: cell.map(\.day.start) ?? store.today) })
-                grid(model, chosen: cell, dayHeight: dayHeight)
+                    plan: { plan.open(on: cell.map(\.day.start) ?? store.today) }, rivalLegend: marks.legend)
+                grid(model, chosen: cell, dayHeight: dayHeight, marks: marks)
                     .overlay {
                         if store.month == nil {
                             PadHomeUnread(load: store.monthLoad, what: "Reading your month.") { Task { await store.refreshMonth() } }
@@ -72,14 +73,14 @@ struct PadHomeMonth: View {
     private var showsLevels: Bool { size.height >= 780 }
     private var lowerHeight: CGFloat { showsLevels ? 208 : 146 }
 
-    private func dayHeight(weeks: CGFloat) -> CGFloat {
+    private func dayHeight(weeks: CGFloat, hasMarks: Bool) -> CGFloat {
         guard weeks > 0 else { return 0 }
-        return min(150, max(44, ((size.height - otherHeight) / weeks).rounded(.down)))
+        return min(150, max(hasMarks ? 54 : 44, ((size.height - otherHeight) / weeks).rounded(.down)))
     }
 
     private var endWidth: CGFloat { size.width >= 700 ? 190 : 170 }
 
-    private func grid(_ model: XPForecastMonthModel, chosen: XPForecastMonthModel.Cell?, dayHeight: CGFloat) -> some View {
+    private func grid(_ model: XPForecastMonthModel, chosen: XPForecastMonthModel.Cell?, dayHeight: CGFloat, marks: PadRivalMarks) -> some View {
         VStack(spacing: 6) {
             HStack(spacing: 6) {
                 ForEach(["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"], id: \.self) { day in
@@ -91,7 +92,7 @@ struct PadHomeMonth: View {
                 HStack(spacing: 6) {
                     ForEach(model.cells[first..<min(first + 7, model.cells.count)]) { cell in
                         Button { if cell.canBeChosen { place.monthDay = cell.day.start } } label: {
-                            PadHomeMonthCell(cell: cell, isChosen: cell.id == chosen?.id)
+                            PadHomeMonthCell(cell: cell, marks: marks, isChosen: cell.id == chosen?.id)
                         }
                         .buttonStyle(.plain)
                         .allowsHitTesting(cell.canBeChosen)
@@ -107,6 +108,7 @@ struct PadHomeMonth: View {
     private func detail(_ cell: XPForecastMonthModel.Cell) -> some View {
         let title = store.calendar.dayTitle(cell.day)
         return VStack(alignment: .leading, spacing: 10) {
+            PadRivalHeadline(store: store, date: cell.day.start, sessions: cell.sessions)
             if let actual = cell.actual {
                 SectionLabel(cell.state == .done ? "Done" : title, colour: IronroadStyle.progress, size: PadPanes.Size.caption)
                 HStack(spacing: 10) {
@@ -169,6 +171,9 @@ struct PadHomeMonth: View {
                     .foregroundStyle(IronroadStyle.cream).multilineTextAlignment(.leading)
             } trailing: {
                 XPForecastSessionEstimate(session: session, size: 18)
+            }
+            if let suggestion = store.rivalDay(session.plannedAt)?.suggestion(for: session) {
+                RivalForecastLabel(suggestion)
             }
             pair(isWide: isFirst) {
                 Text(title).font(IronroadStyle.font(.body, size: 17)).foregroundStyle(IronroadStyle.muted)
@@ -241,6 +246,7 @@ struct PadHomeMonth: View {
 
 private struct PadHomeMonthCell: View {
     let cell: XPForecastMonthModel.Cell
+    let marks: PadRivalMarks
     let isChosen: Bool
 
     private var titles: [String] { cell.actual?.titles ?? cell.sessions.map(\.title) + cell.missed }
@@ -313,6 +319,7 @@ private struct PadHomeMonthCell: View {
                 .font(IronroadStyle.font(.body, size: PadPanes.Size.caption)).foregroundStyle(IronroadStyle.cream)
                 .frame(maxWidth: .infinity, minHeight: 19)
             }
+            marks.strip(on: cell.day.start)
         }
         .padding(.horizontal, 7)
         .padding(.vertical, 5)

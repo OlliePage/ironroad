@@ -1033,8 +1033,15 @@ private struct RookMatchStrip: View {
 
     private func invitation(_ offer: RookInvitation) -> some View {
         let border = RoundedRectangle(cornerRadius: 11)
+        let first = workout.rivalMatch?.isFirstSession == true
         return VStack(alignment: .leading, spacing: 12) {
-            if let line {
+            if first {
+                HStack {
+                    RookPortrait(size: 42)
+                    Text("First session together · \(workout.rookName)")
+                        .font(IronroadStyle.gameFont(size: text + 4)).foregroundStyle(plum)
+                }
+            } else if let line {
                 RookConversation(line: line, pictureHeight: 160, name: workout.rookName)
             } else {
                 HStack(spacing: 12) {
@@ -1053,7 +1060,7 @@ private struct RookMatchStrip: View {
                 }
             }
             // A warm-up is not a turn. The server still checks the exact invitation deadline.
-            if workout.rivalMatch != nil, !workout.rookGearLocked, workout.rookWagerID == nil,
+            if !first, workout.rivalMatch != nil, !workout.rookGearLocked, workout.rookWagerID == nil,
                store.now.timeIntervalSince(workout.startedAt) < 300,
                let wager = store.rivalProfile?.wager, wager.locked == nil, store.rivalClient != nil {
                 Button("View gear wager", action: showGear)
@@ -1061,7 +1068,7 @@ private struct RookMatchStrip: View {
                     .font(IronroadStyle.gameFont(size: text + 2))
                     .accessibilityIdentifier("train.rival.match")
             }
-            Text("Most match XP over \(WorkoutLogCopy.sets(offer.count)) wins.")
+            Text(first ? "Set your starting weights. No stakes or scores." : "Most match XP over \(WorkoutLogCopy.sets(offer.count)) wins.")
                 .font(IronroadStyle.gameFont(size: text + 2))
                 .foregroundStyle(IronroadStyle.figure)
             HStack(spacing: 10) {
@@ -1069,7 +1076,7 @@ private struct RookMatchStrip: View {
                     .buttonStyle(TrainQuietButtonStyle(height: 44, text: text + 6))
                     .frame(maxWidth: text * 7)
                     .accessibilityIdentifier("train.rook.solo")
-                Button("Take the challenge") { store.change(isNews: false) { $0.acceptRookMatch() } }
+                Button(first ? "Train together" : "Take the challenge") { store.change(isNews: false) { $0.acceptRookMatch() } }
                     .buttonStyle(TrainStartButtonStyle(height: 44, text: text + 8))
                     .accessibilityIdentifier("train.rook.accept")
             }

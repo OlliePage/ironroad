@@ -988,7 +988,7 @@ final class LiveRun {
                   body?.acceptRowRival(reply, for: request) == true else { return }
         } else {
             guard let reply = try? await client.meetRival(.init(workoutID: id, revision: profile.settings.revision,
-                                                               weekStart: profile.weekStart), activity: run.activity),
+                                                               weekStart: profile.weekStart, scheduled: profile.season?.plan == nil ? nil : true), activity: run.activity),
                   stillRecording(id, player: player), body?.canInviteRaceRival == true,
                   profile.confirmsCardioVisit(reply) else { return }
             body?.race?.meetRival(reply.settings, id: id)

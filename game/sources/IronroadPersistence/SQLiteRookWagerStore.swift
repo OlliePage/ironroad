@@ -155,7 +155,7 @@ private func invited(_ workout: UUID, routine: String, at date: Date, in db: Dat
         """, arguments: [user.rawValue, workout.uuidString, date.timeIntervalSince1970 - 300, date.timeIntervalSince1970])
     else { return nil }
     let match = try JSONDecoder().decode(RivalMatch.self, from: data)
-    return match.routineID == routine ? match : nil
+    return match.routineID == routine && match.isFirstSession != true ? match : nil
 }
 
 public struct SQLiteRookWagerStore: RookWagerStore {
@@ -215,7 +215,7 @@ public struct SQLiteRookWagerStore: RookWagerStore {
             }
             var contest = try RookContest(start)
             let floor = try contest.corroborate(at: date, in: db, for: user)
-            let terms = try contest.price(at: date, conservativeXP: floor)
+            let terms = try contest.price(at: date, conservativeXP: floor, meeting: meeting)
             let wager = RookWager(id: UUID().uuidString.lowercased(), workoutID: request.workoutID,
                                   routineID: request.routineID, state: .offered, winChance: terms.chance,
                                   yourStake: terms.risk, rookStake: terms.reserve,
@@ -255,7 +255,14 @@ public struct SQLiteRookWagerStore: RookWagerStore {
                 throw RookWagerError.unavailable
             }
             var random = SystemRandomNumberGenerator()
-            contest.rolledXP = dice.draw(using: &random)
+            let draw = dice.performance(using: &random)
+            contest.rolledXP = draw.xp
+            if let lifts = draw.lifts {
+                guard lifts.count == contest.baseline.count else { throw RookWagerError.unavailable }
+                var byID: [String: [RookLift]] = [:]
+                for (slot, lift) in zip(contest.baseline, lifts) { byID[slot.templateID, default: []].append(lift) }
+                contest.rolledLifts = byID
+            }
             return try change(wager, to: .accepted, snapshot: contest, acceptedAt: date, in: db, for: user)
         }
     }
@@ -333,7 +340,14 @@ func settleRookWager(_ workoutID: String, forged: KineticsForgeReceipt?, at now:
     }
     guard let you = try Int(exactly: contest.score(submission).rounded(.toNearestOrEven)),
           let rook = Int(exactly: opponent.rounded(.toNearestOrEven)) else { throw RookWagerError.unavailable }
-    try trainRook("match-" + wager.id, xp: opponent, in: db, for: user)
+    if let lifts = contest.rolledLifts {
+        // Only the transfer is settled here. The private session awards the
+        // actual workout XP and funds the wallet once at the day boundary.
+        try RivalCalendar.remember(lifts, endedAt: submission.endedAt, in: db, for: user)
+    } else {
+        // Honour already accepted contracts with the original funding terms.
+        try trainRook("match-" + wager.id, xp: opponent, in: db, for: user)
+    }
     let state: RookWager.State = you == rook ? .draw : you > rook ? .won : .lost
     let transfer = wager.validTerms?.transfer(you: you, rook: rook)
         ?? (state == .draw ? 0 : state == .won ? wager.rookStake : -wager.yourStake)

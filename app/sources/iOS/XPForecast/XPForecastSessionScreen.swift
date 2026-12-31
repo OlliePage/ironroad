@@ -632,6 +632,9 @@ struct XPForecastMonthScreen: View {
                     }
                 }
             legend
+            if let title = PadRivalMarks(store: store, dates: model.cells.map { $0.day.start }).legend {
+                RivalForecastLabel(title)
+            }
             if store.month != nil {
                 endCard(model)
                 if let selected, let cell = model.cells.first(where: { $0.inMonth && $0.day.start == selected }) { detail(cell) }
@@ -641,7 +644,8 @@ struct XPForecastMonthScreen: View {
     }
 
     private func grid(_ model: XPForecastMonthModel) -> some View {
-        VStack(spacing: 4) {
+        let marks = PadRivalMarks(store: store, dates: model.cells.map { $0.day.start })
+        return VStack(spacing: 4) {
             HStack(spacing: 4) {
                 ForEach(["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"], id: \.self) { day in
                     Text(day).font(IronroadStyle.font(.label, size: 12)).foregroundStyle(IronroadStyle.muted).frame(maxWidth: .infinity)
@@ -652,7 +656,10 @@ struct XPForecastMonthScreen: View {
                     Button {
                         if cell.canBeChosen { selected = cell.day.start }
                     } label: {
-                        cellView(cell)
+                        VStack(spacing: 1) {
+                            cellView(cell)
+                            marks.strip(on: cell.day.start)
+                        }
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("phone.forecast.month.day.\(cell.day.month)-\(cell.day.day)")
@@ -719,6 +726,7 @@ struct XPForecastMonthScreen: View {
     @ViewBuilder
     private func detail(_ cell: XPForecastMonthModel.Cell) -> some View {
         let title = store.calendar.dayTitle(cell.day)
+        PadRivalHeadline(store: store, date: cell.day.start, sessions: cell.sessions)
         if let actual = cell.actual {
             VStack(alignment: .leading, spacing: 6) {
                 if cell.state == .done {
@@ -763,6 +771,9 @@ struct XPForecastMonthScreen: View {
             .background(IronroadStyle.darkLabel, in: RoundedRectangle(cornerRadius: 8))
         } else {
             ForEach(cell.sessions, id: \.planID) { session in
+                if let suggestion = store.rivalDay(cell.day.start)?.suggestion(for: session) {
+                    RivalForecastLabel(suggestion)
+                }
                 HomeLink(.session(planID: session.planID)) {
                     XPForecastSessionScreen(store: store, session: session, isHomes: true)
                         .phoneShellNavigationDepth(PhoneShellNavigationDepth.secondPush)

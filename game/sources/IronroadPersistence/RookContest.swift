@@ -12,6 +12,7 @@ struct RookContest: Codable {
     // Absent only for practice and historical 10-coin contracts.
     var dice: RookDice?
     var rolledXP: Int?
+    var rolledLifts: [String: [RookLift]]?
 
     /// Require two other recent, separately logged sessions per lift.
     /// Reject unstable histories and price the weakest repeat of each lift.
@@ -63,8 +64,18 @@ struct RookContest: Codable {
         return floor
     }
 
-    mutating func price(at date: Date, conservativeXP: Int? = nil) throws -> RookWager.Terms {
-        guard let dice = RookDice(baseline: baseline, figures: figures, at: date, conservativeXP: conservativeXP) else {
+    mutating func price(at date: Date, conservativeXP: Int? = nil, meeting: RivalMatch? = nil) throws -> RookWager.Terms {
+        // Corroboration above protects the human stake. Each opponent die
+        // starts at the rival's previous performance on that same lift.
+        var opponent = baseline
+        if let meeting {
+            guard meeting.turns.count == baseline.count else { throw RookWagerError.unavailable }
+            opponent = try zip(baseline, meeting.turns).map { slot, turn in
+                guard slot.templateID == turn.templateID else { throw RookWagerError.unavailable }
+                return .init(templateID: slot.templateID, index: slot.index, lift: turn.baseline)
+            }
+        }
+        guard let dice = RookDice(baseline: opponent, figures: figures, at: date, conservativeXP: conservativeXP) else {
             throw RookWagerError.unavailable
         }
         self.dice = dice

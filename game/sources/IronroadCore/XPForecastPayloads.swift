@@ -529,11 +529,13 @@ public struct XPForecastExercisePayload: Codable, Sendable, Equatable {
 }
 
 public struct XPForecastActivityPayload: Codable, Sendable, Equatable {
+    public let activity: ActivityType?
     public let title: String
     public let xp: Double
     public let skills: [XPForecastSkillAmountPayload]
 
-    public init(title: String, xp: Double, skills: [XPForecastSkillAmountPayload]) {
+    public init(title: String, xp: Double, skills: [XPForecastSkillAmountPayload], activity: ActivityType? = nil) {
+        self.activity = activity
         self.title = title
         self.xp = xp
         self.skills = skills
