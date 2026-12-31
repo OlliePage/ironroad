@@ -16,8 +16,8 @@
       "report": "docs/roadmap/2026-09-09-active-work-audit.md"
     },
     "release": {
-      "label": "Version 73, TestFlight build 3686",
-      "commit": "6edc02471",
+      "label": "Version 73.1, TestFlight build 3687",
+      "commit": "7eb828178 / 6edc02471",
       "date": "2026-12-31"
     }
   },
@@ -12173,7 +12173,7 @@
       "id": "sh-rook-asides",
       "area": "shell",
       "title": "Rook remembers the lift",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Give Rook a face and a voice between sets, with local Apple dialogue and prepared lines.",
       "depends": [
