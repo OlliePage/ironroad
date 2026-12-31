@@ -33,7 +33,8 @@ struct PrivacyPageTests {
             "journey_gather", "journey_node_event", "journey_region", "journey_spend", "kinetics_forge", "kinetics_ledger",
             "lamp_spend", "muscle_memory_event", "operator_item_grant", "pile_item", "projection_run", "random_event",
             "random_event_progress", "random_event_reward", "random_event_visitor_capability", "scoring_rescore_operation",
-            "rival_profile", "rival_meeting", "row_rival_outcome", "session_drop", "session_drop_roll", "shop_transaction", "skill_decay_event", "skill_pet",
+            "rival_profile", "rival_meeting", "row_rival_outcome", "rook_training", "rook_wager",
+            "session_drop", "session_drop_roll", "shop_transaction", "skill_decay_event", "skill_pet",
             "smith_owned_gear", "smith_wager", "smith_wager_capability", "whetstone_roll",
             "whetstone_use", "workout_base_award", "workout_set_xp", "worn_gear_record", "xp_award", "xp_event",
             "xp_history", "xp_history_entry"
