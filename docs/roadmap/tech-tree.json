@@ -5365,7 +5365,8 @@
         "sh-rook-visitors",
         "sh-rook-project",
         "sh-rook-privacy",
-        "sh-rook-keepsakes"
+        "sh-rook-keepsakes",
+        "pr-chest-spotlight"
       ],
       "evidence": [],
       "updated": "2026-12-31"
@@ -8958,6 +8959,20 @@
         "teardown 2026-12-30: kept resources — Codex/pr-chest-finish owns /Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/pr-chest-finish and /Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/pr-chest-finish/02585876-27b6-41e5-b46b-58e396c5846e for internal TestFlight run 20261230T161730Z-90b0e12f. Review on availability or by 17:30 GMT on 30 December 2026."
       ],
       "updated": "2026-12-30"
+    },
+    {
+      "id": "pr-chest-spotlight",
+      "area": "progression",
+      "title": "Centre the workout chest",
+      "status": "active",
+      "size": "M",
+      "summary": "Group workout highlights in one strip and let light spill from the chest when it opens.",
+      "session": "Codex/pr-chest-spotlight — Simplify the lift result and connect the chest to its rewards.",
+      "depends": [
+        "pr-chest-finish"
+      ],
+      "evidence": [],
+      "updated": "2026-12-31"
     },
     {
       "id": "pr-activity-calibration",
