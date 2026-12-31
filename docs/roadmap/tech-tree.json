@@ -6566,15 +6566,15 @@
       "id": "qa-feedback-design-20261231",
       "area": "quality",
       "title": "TestFlight design review, 31 December",
-      "status": "branch",
+      "status": "done",
       "size": "S",
       "summary": "Separate visual fixes from new features and check older reports against released builds.",
       "depends": [],
       "evidence": [
-        "docs/product/2026-12-31-testflight-design.md"
+        "docs/product/2026-12-31-testflight-design.md",
+        "teardown 2026-12-31: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2026-12-31",
-      "branch": "Codex/qa-feedback-design-20261231"
+      "updated": "2026-12-31"
     },
     {
       "id": "qa-content-complete",
