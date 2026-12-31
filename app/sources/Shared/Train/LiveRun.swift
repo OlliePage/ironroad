@@ -953,15 +953,15 @@ final class LiveRun {
     #if os(iOS)
     /// Keep "Stop showing" from Collections. The choice alone cannot prove ownership.
     private func readCompanion(for id: UUID) async {
-        let asked = scope
-        let key = "ironroad.activePet." + asked
-        guard body?.runID == id, services.scope() == asked,
+        let playerScope = scope
+        let key = "ironroad.activePet." + playerScope
+        guard body?.runID == id, services.scope() == playerScope,
               let skill = services.defaults.string(forKey: key).flatMap(Skill.init(rawValue:)),
               PetModels.approved[skill] != nil, let client = services.client(),
               let pets = try? await client.pets(),
               pets.pets.contains(where: { $0.skill == skill.rawValue && $0.owned }),
               services.defaults.string(forKey: key) == skill.rawValue,
-              !Task.isCancelled, !isFinishing, asked == scope, services.scope() == asked, body?.runID == id else { return }
+              !Task.isCancelled, !isFinishing, playerScope == scope, services.scope() == playerScope, body?.runID == id else { return }
         body?.race?.pet = skill
         write()
     }
