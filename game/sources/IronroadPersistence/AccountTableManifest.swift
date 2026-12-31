@@ -173,6 +173,7 @@ enum AccountTableManifest {
         .account("rival_meeting"),
         .account("rival_profile"),
         .account("rolling_best"),
+        .account("rook_result"),
         .account("rook_training"),
         .account("rook_wager"),
         .account("row_rival_outcome"),

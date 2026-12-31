@@ -226,6 +226,10 @@ struct RivalWagerTests {
             try Int.fetchOne($0, sql: "SELECT count(match_json) FROM rival_meeting")
         }
         #expect(snapshots == 0)
+        let result = try await database.writer.read {
+            try String.fetchOne($0, sql: "SELECT outcome FROM rook_result WHERE mode = 'gear'")
+        }
+        #expect(result == (finish ? "draw" : nil))
         let next = now.addingTimeInterval(21 * 86400)
         let fresh = RivalMeetingRequest(workoutID: UUID(), revision: 1, weekStart: next, routineID: start.routineID)
         #expect(try await store.meet(fresh, start: start, at: next, for: .owner).match != nil)

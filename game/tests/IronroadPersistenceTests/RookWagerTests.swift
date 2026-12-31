@@ -127,6 +127,78 @@ struct RookWagerTests {
         #expect(try await db.writer.read { try spendableKinetics(at: instant, in: $0, for: .owner) } == 10_000)
     }
 
+    private static func ownPlumKnot(in db: Database, at date: Date) throws {
+        try db.execute(sql: """
+            INSERT INTO random_event(user_id,source_ref,arrived_at,payload_json,completed_at)
+            VALUES ('owner','prior-visit',0,'{}',1)
+            """)
+        try grantKeepsake(.plumKnot, eventID: db.lastInsertedRowID, proof: "prior-win", at: date, in: db, for: .owner)
+    }
+
+    @Test("Only an accepted, server-backed practice victory pays the Plum Knot",
+          arguments: ["accepted", "ignored", "reusedSlot", "noMeeting", "lateKnot"])
+    func practiceBonus(scenario: String) async throws {
+        let database = try IronroadDatabase.inMemory()
+        let date = now
+        try await SQLiteAccountStore(database: database).prepareOwner(readKey: "rook-test", at: date)
+        let offer = try await invite(database, at: date)
+        let key = scenario == "noMeeting" ? request.workoutID : offer.workoutID
+        let exercises = start.exercises.map { exercise in
+            LoggedWorkoutSubmission.Exercise(templateID: exercise.templateID, title: exercise.title, supersetID: nil,
+                sets: Array(repeating: LoggedSet(kind: "normal", weightKilograms: 100, repetitions: 10), count: 5))
+        }
+        var slots = Array(0..<10)
+        if scenario == "reusedSlot" { slots[1] = 0 }
+        let sent = LoggedWorkoutSubmission(schemaVersion: 1, id: key, routineID: start.routineID, title: "A",
+            startedAt: date, endedAt: date.addingTimeInterval(600), keepBoth: false, exercises: exercises,
+            rookPracticeSlots: scenario == "ignored" ? nil : slots)
+        let store = SQLiteLoggedWorkoutStore(database: database)
+        let id = LoggedWorkouts.workoutID(for: key)
+        let body = try APIJSONCoding.encode(sent)
+        if scenario != "lateKnot" {
+            try await database.writer.write { db in try Self.ownPlumKnot(in: db, at: date) }
+        }
+        #expect(try await store.record(sent, body: body, receivedAt: sent.endedAt, for: .owner) == .recorded)
+        try await SQLiteImmediateWorkoutOutcomeTests().score(database: database, id: id, xpBySkill: [.chest: 100, .back: 80])
+        try await database.writer.write { db in
+            if scenario == "lateKnot" { try Self.ownPlumKnot(in: db, at: sent.endedAt) }
+            let mode = try String.fetchOne(db, sql: "SELECT mode FROM rook_result WHERE workout_id = ?", arguments: [id])
+            let recorded = scenario == "accepted" || scenario == "lateKnot"
+            #expect(mode == (recorded ? "practice" : nil))
+            try recordRookPractice(workoutID: id, at: sent.endedAt, in: db, for: .owner)
+            try grantPlumKnot(workoutID: id, at: sent.endedAt, in: db, for: .owner)
+            try grantPlumKnot(workoutID: id, at: sent.endedAt, in: db, for: UserID("other"))
+            let grants = try Double.fetchAll(db, sql: "SELECT xp FROM xp_event WHERE kind = 'granted' ORDER BY xp")
+            #expect(grants == (scenario == "accepted" ? [4.0, 5.0] : []))
+            #expect(try Double.fetchOne(db, sql: "SELECT SUM(xp_awarded) FROM game_event_skill_award") == 180)
+        }
+    }
+
+    @Test("A deferred victory pays exactly once from the final receipt and survives a projection rebuild")
+    func deferredPlumKnot() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let date = SQLiteEnergyCheckReplayTests().at
+        let id = "plum-won"
+        try await database.writer.write { db in
+            try Self.ownPlumKnot(in: db, at: date)
+            try saveRookResult(workoutID: id, mode: "yard", player: 2, rival: 1, won: true, at: date, in: db, for: .owner)
+            try grantPlumKnot(workoutID: id, at: date, in: db, for: .owner)
+            #expect(try Int.fetchOne(db, sql: "SELECT count(*) FROM xp_award") == 0)
+        }
+        try await SQLiteEnergyCheckReplayTests().process(database, id: id, at: date, sets: 3)
+        try await database.writer.write { db in
+            let receipt = try #require(try Double.fetchOne(db, sql: "SELECT SUM(xp_awarded) FROM game_event_skill_award"))
+            let grants = try Row.fetchAll(db, sql: "SELECT workout_id, skill, xp FROM xp_event WHERE kind='granted' ORDER BY skill")
+            let total = grants.reduce(0.0) { $0 + ($1["xp"] as Double) }
+            #expect(receipt > 0 && abs(total - receipt / 20) < 1e-8)
+            _ = try performReplay(anchor: nil, reason: .devReplay, now: date.addingTimeInterval(60), in: db,
+                                  for: .owner, bodyMassResolver: { _, _, _ in 80 })
+            try grantPlumKnot(workoutID: id, at: date, in: db, for: .owner)
+            #expect(try Row.fetchAll(db, sql: "SELECT workout_id, skill, xp FROM xp_event WHERE kind='granted' ORDER BY skill") == grants)
+            #expect(try Double.fetchOne(db, sql: "SELECT SUM(xp_awarded) FROM game_event_skill_award") == receipt)
+        }
+    }
+
     @Test(arguments: [-1, 0, 1])
     func settlementAfterForge(adjustment: Int) async throws {
         let database = try await funded()
@@ -176,6 +248,7 @@ struct RookWagerTests {
         let buy = ShopTransactionRequest(transactionID: "shop-11111111-1111-4111-8111-000000000001", itemID: "bread",
                                          quantity: 9, thousandths: 9_000)
         #expect(try await shop.buy(buy, at: Date(timeIntervalSince1970: 1_788_270_000), for: .owner) == .refused(.insufficientKinetics))
+        try await database.writer.write { db in try Self.ownPlumKnot(in: db, at: sent.startedAt) }
         try await SQLiteImmediateWorkoutOutcomeTests().score(database: database, id: id, xpBySkill: [.chest: 14_275])
         let settled = try #require(try await store.wager(sent.id, at: late, for: .owner))
         let result = try #require(settled.receipt)
@@ -189,7 +262,10 @@ struct RookWagerTests {
         try await database.writer.write { db in
             let forge = try readKineticsReceipt(workoutID: id, in: db, for: .owner)
             #expect(forge?.balanceAfter == 13)
-            try settleRookWager(id, forged: forge, in: db, for: .owner)
+            try settleRookWager(id, forged: forge, at: late, in: db, for: .owner)
+            #expect(try String.fetchOne(db, sql: "SELECT mode FROM rook_result WHERE workout_id = ?", arguments: [id]) == "kinetics")
+            let granted = try Double.fetchOne(db, sql: "SELECT SUM(xp) FROM xp_event WHERE kind = 'granted'") ?? 0
+            #expect(granted == (adjustment > 0 ? 713.75 : 0))
             #expect(try spendableKinetics(at: late, in: db, for: .owner) == result.yourAfter)
             #expect(try rookBalance(in: db, for: .owner) == result.rookAfter)
         }
@@ -200,7 +276,7 @@ struct RookWagerTests {
             // Late correction to an unrelated forge. Only the corrected
             // coin balance moves, never either side of the signed wager.
             try db.execute(sql: "UPDATE kinetics_forge SET current_units = 0 WHERE workout_id = 'prior'")
-            try settleRookWager(id, forged: nil, in: db, for: .owner)
+            try settleRookWager(id, forged: nil, at: late, in: db, for: .owner)
             #expect(try kineticsBalanceThousandths(in: db, for: .owner) == result.yourAfter - 10_000)
             #expect(try rookBalance(in: db, for: .owner) == result.rookAfter)
             #expect(try rookTransfers(in: db, for: .owner) == Int64(result.transfer) * 1_000)

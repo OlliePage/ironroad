@@ -5,13 +5,13 @@ Written by `python3 tools/content/inventory.py --write`. Do not edit it by hand:
 
 | | How many | Words | Numbers | Where it comes from | Picture |
 |---|---|---|---|---|---|
-| Items | 137 | 134 of 137 | all | 134 of 137 | all |
+| Items | 142 | 139 of 142 | all | 139 of 142 | all |
 | Creatures | 18 | all | all | all | 0 of 18 |
 | Places | 20 | all | all | all | 0 of 20 |
 | Exercises | 438 | all | all | all | 395 of 438 |
 | Skills | 15 | all | all | all | all |
 | Pets | 15 | all | all | all | 0 of 15 |
-| Visitors | 6 | all | all | all | all |
+| Visitors | 7 | all | all | all | all |
 | Diaries | 10 | all | all | all | all |
 
 ## Missing, by card
@@ -34,7 +34,7 @@ Written by `python3 tools/content/inventory.py --write`. Do not edit it by hand:
 
 ### The ladder's pictures and last finds (`it-ladder-pictures`)
 
-- **54 without a rarity.** No approved record gives one, and the app shows none rather than guess (decision 45). Abbot's Blade, Ash King's Brand, Ash Spear, Barbell Vest, Bonus XP Potion, Bread, Chain Coif, Chain Hauberk, Chain Leggings, Chalk Cape, Ember Brand, Gatepost Sash, Greater Lamp, Hart Spear, Hawkeye Tonic, Iron Maul, Ironbound Barbell, Leather Hood, Leather Jerkin, Leather Leggings, Llama Wool Scarf, Lotus Ring, Marathon Leggings, Moor Cudgel, Mountain Hood, Pie, Pitch Torch, Plate Cuirass, Plate Gauntlets, Plate Greaves, Plate Helm, Plate Sabatons, Preservation Potion, Quarry Blade, Radiant Lamp, Reeve's Hammer, Road Amulet, Roadwarden's Boots, Rusted Dirk, Sea Glass Necklace, Standard Lamp, Stew, Stoker's Gauntlets, Stoneskin Draught, Strength Draught, Tattered Cape, Thick Creatine Shake, Thick Whey Shake, Twin Bell Gloves, Waller's Ring, Wayfarer's Boots, Wayfarer's Shield, Withy Wreath, Woodcutter's Axe.
+- **57 without a rarity.** No approved record gives one, and the app shows none rather than guess (decision 45). Abbot's Blade, Ash King's Brand, Ash Spear, Barbell Vest, Bonus XP Potion, Bread, Chain Coif, Chain Hauberk, Chain Leggings, Chalk Cape, Ember Brand, Gatepost Sash, Greater Lamp, Hart Spear, Hawkeye Tonic, Iron Maul, Ironbound Barbell, Leather Hood, Leather Jerkin, Leather Leggings, Llama Wool Scarf, Lotus Ring, Marathon Leggings, Moor Cudgel, Mountain Hood, Pie, Pitch Torch, Plate Cuirass, Plate Gauntlets, Plate Greaves, Plate Helm, Plate Sabatons, Preservation Potion, Quarry Blade, Radiant Lamp, Reeve's Hammer, Road Amulet, Roadwarden's Boots, Rusted Dirk, Sea Glass Necklace, Standard Lamp, Stew, Stoker's Gauntlets, Stoneskin Draught, Strength Draught, Tattered Cape, The Last Laugh, The Missing Page, The Plum Knot, Thick Creatine Shake, Thick Whey Shake, Twin Bell Gloves, Waller's Ring, Wayfarer's Boots, Wayfarer's Shield, Withy Wreath, Woodcutter's Axe.
 - **3 without a source.** These three pieces have pictures. No workout currently awards them. Gilded Laurel, Lodestone Barbell, Star-Iron Barbell.
 
 ### Script-authored stage props (`wd-stage-props`)
@@ -50,6 +50,8 @@ Written by `python3 tools/content/inventory.py --write`. Do not edit it by hand:
 - Mixing: 3
 - No way yet: 3
 - Level 99 in its skill: 3
+- A win against a visiting rival: 3
+- The blacksmith’s wager: 2
 - Kept by those who have one; no longer found: 1
 
 ## Whose it is
@@ -58,12 +60,17 @@ Written by `python3 tools/content/inventory.py --write`. Do not edit it by hand:
 |---|---|---|---|
 | Exercise pictures | 398 | Made for us with an image tool | OpenAI's image tool, from prompts we wrote and kept beside each drawing; approved in batches |
 | Pictures of a runner, a gym bike, a rowing boat and a cyclist | 4 | Ours | put together in code from the exercise pictures, 28 December 2026 |
+| Rook at practice and at the bench | 2 | Made for us with an image tool | Codex image tool, 30 December 2026. Both portraits match the original review files. |
+| Rook’s six conversation portraits | 1 | Made for us with an image tool | ImageGen from the RookAtPractice painting, 31 December 2026. |
+| Rook’s encounters and three keepsakes | 12 | Made for us with an image tool | OpenAI ImageGen with the project’s Rook and visitor references, 30 December 2026. Ollie chose these paintings and collection pictures on 31 December (AD-084). |
+| Silver Stag and Golden Stag | 6 | Made for us with an image tool | OpenAI ImageGen with the Plate and Blackiron cuirasses, 30 December 2026. |
+| Eight front portraits | 8 | Made for us with an image tool | Front growth study, 30 December 2026. The wardrobe script extracts each stage. |
 | Pictures of items | 315 | Made for us with an image tool | an image tool, using our retained prompts for the September and October 2026 pictures and the December field guide |
 | Diary and visitor rewards, the food and the draughts | 48 | Ours | eleven recoloured by script from the approved item pictures, and five drawn by script, 29 December 2026 (AD-058, AD-060) |
 | The things beside the 3D road | 25 | Ours | modelled and painted by script, 29 December 2026 (AD-062) |
 | Five visitors, and the ring, the sash and the scarf | 14 | Made for us with an image tool | Apple Image Playground in its Any Style, which is Apple's own and not ChatGPT's, from words we wrote and kept, 28 and 29 December 2026; the scarf is cut from the llama's painting |
 | Six recoloured leather and plate pieces | 18 | Ours | recoloured by script from the approved item pictures (AD-048) |
-| The Ironbound Barbell | 3 | Given to us by Ollie | cut from the icon Ollie gave us on 2 September 2026 |
+| The Ironbound Barbell | 4 | Given to us by Ollie | cut from the icon Ollie gave us on 2 September 2026 |
 | Fourteen skill icons | 14 | Given to us by Ollie | cut from Ollie's own screenshots of 1 September 2026 |
 | The Flexibility icon | 1 | Made for us with an image tool | an image tool, from prompts we wrote and kept; chosen by Ollie on 4 October 2026 |
 | The rusted stone behind a fading skill | 9 | Ours | drawn by script; approved on 27 December 2026 |
@@ -71,16 +78,16 @@ Written by `python3 tools/content/inventory.py --write`. Do not edit it by hand:
 | Icons of the tab bar | 18 | Given to us by Ollie | cut from Ollie's picture of the bar, September 2026 |
 | The Train tab's dumbbell | 2 | Ours | drawn in code for the Train tab |
 | The boot of Energy and the moon of sleep | 9 | Given to us by Ollie | cut from sheets Ollie gave us on 2 September 2026 |
-| App icons, and the mark cut from them | 4 | Made for us with an image tool | OpenAI's image tool, from prompts we wrote and kept; approved by Ollie on 8 September 2026 |
+| App icons, and the mark cut from them | 5 | Made for us with an image tool | OpenAI's image tool, from prompts we wrote and kept; approved by Ollie on 8 September 2026 |
 | The old map and its traveller | 2 | Made for us with an image tool | an image tool, as concept art for the first map |
 | The heart of hit points, and the traveller on the Watch | 12 | Made for us with an image tool | an image tool, from prompts we wrote and kept, for the Watch in September 2026 |
 | The forge, its hammer and coins, and the pouches | 14 | Made for us with an image tool | OpenAI's image tool, from prompts we wrote and kept; September and October 2026 |
 | Medals, coins and training scenery | 19 | Ours | Composed from the game's own art. OpenAI ImageGen drew the new scenery from Ironroad references in December 2026. |
-| Layered athletes, kit, bicycle and skiff | 2514 | Made for us with an image tool | OpenAI ImageGen illustrations from Ironroad references with original fitted kit, assembled in jointed poses in December 2026. |
-| The road at rest, the loaded bar, and the Train tab's stone | 34 | Ours | Ironroad illustrations and equipment rendered in code, with two ImageGen valley paintings based on our original layouts, December 2026 |
+| Layered athletes, kit, bicycle and skiff | 2532 | Made for us with an image tool | OpenAI ImageGen illustrations from Ironroad references with original fitted kit, assembled in jointed poses in December 2026. |
+| The road at rest, the loaded bar, and the Train tab's stone | 38 | Ours | Ironroad illustrations and equipment rendered in code, with two ImageGen valley paintings based on our original layouts, December 2026 |
 | The run map's pieces | 71 | Ours | painted by script, December 2026 |
 | The rosette of a personal best | 2 | Made for us with an image tool | an image tool, from prompts we wrote and kept; approved on 15 October 2026 (AD-044), and made smaller for the Watch |
-| The Roadwarden, the lamps, the boots and the loot casket | 58 | Made for us with an image tool | OpenAI's image tool, from prompts we wrote and kept; September and October 2026 |
+| The Roadwarden, the lamps, the boots and the loot casket | 60 | Made for us with an image tool | OpenAI's image tool, from prompts we wrote and kept; September and October 2026 |
 | The Watch's stone background | 1 | Ours | made in code for the Watch, December 2026 |
 | The closed gate, its parchment and the curtain of a pause | 4 | Made for us with an image tool | OpenAI's image tool, from prompts we wrote and kept; September and October 2026 |
 | RuneScape UF, the font of every screen | 1 | Cleared by Ollie | listed by Nathan P on DaFont, downloaded on 1 September 2026; cleared for public distribution by Ollie on 3 and 4 October 2026. Its own terms (Creative Commons, attribution, no derivatives) are kept: the file is unchanged and Settings names its maker |

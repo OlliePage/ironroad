@@ -307,7 +307,7 @@ func rookAwaitingResult(_ workoutID: String, in db: Database, for user: UserID) 
 
 /// Inside the same writer and transaction as the final XP and personal forge.
 /// Later edits to XP do not roll a new opponent or replay a wallet movement.
-func settleRookWager(_ workoutID: String, forged: KineticsForgeReceipt?, in db: Database, for user: UserID) throws {
+func settleRookWager(_ workoutID: String, forged: KineticsForgeReceipt?, at now: Date, in db: Database, for user: UserID) throws {
     guard LoggedWorkouts.isLoggedHere(workoutID: workoutID),
           let row = try Row.fetchOne(db, sql: """
             SELECT w.detail, w.snapshot, l.body FROM rook_wager w
@@ -343,4 +343,6 @@ func settleRookWager(_ workoutID: String, forged: KineticsForgeReceipt?, in db: 
     let receipt = RookWager.Receipt(you: you, rook: rook, transfer: transfer, yourBefore: yours, rookBefore: his,
                                     yourAfter: yours + amount, rookAfter: his - amount)
     _ = try change(wager, to: state, receipt: receipt, in: db, for: user)
+    try saveRookResult(workoutID: workoutID, mode: "kinetics", player: you, rival: rook, won: state == .won,
+                       at: now, in: db, for: user)
 }

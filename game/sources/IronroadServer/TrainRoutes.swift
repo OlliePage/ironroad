@@ -141,7 +141,7 @@ extension WebhookRouter {
                     keys: ["schemaVersion", "id", "title", "startedAt", "endedAt", "keepBoth", "exercises"],
                     // Both gear and Kinetic matches carry a slot map. The
                     // recording writer validates it against the accepted stake.
-                    optionalKeys: ["routineID", "planID", "leftOut", "rookSlots"], repeatedKeys: .betweenObjects)
+                    optionalKeys: ["routineID", "planID", "leftOut", "rookSlots", "rookPracticeSlots"], repeatedKeys: .betweenObjects)
                 let workoutID = LoggedWorkouts.workoutID(for: sent.id)
                 // First, or one sent again would be told of the other that the player
                 // chose to keep beside it, or that it is too old now.

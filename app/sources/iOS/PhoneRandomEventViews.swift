@@ -25,6 +25,7 @@ struct RandomEventNotice {
     var quickestMinutes: Int?
     var limitMinutes = 0
     var rook: RookVisit?
+    var earnedKeepsake: RookKeepsake?
     var reply: (@MainActor (Bool) async -> Bool)?
     var eventID: Int64?
     var artwork: RandomEventArtwork { .init(visitorID: visitorID, rookScene: rook?.scene) }
@@ -32,7 +33,7 @@ struct RandomEventNotice {
     var visitor: RandomEventVisitor { RandomEventVisitors.visitor(for: visitorID) }
     /// Judged from this device's own Health, not from the sets the server holds.
     var isJudgedHere: Bool { visitor.path == .deviceHealth }
-    var cosmeticItemID: ItemID { visitor.cosmeticItemID }
+    var cosmeticItemID: ItemID { earnedKeepsake?.itemID ?? visitor.cosmeticItemID }
     var cosmeticName: String { ItemCatalog.item(cosmeticItemID)?.name ?? "Keepsake" }
     var familyLabel: String {
         switch visitorID {
@@ -94,17 +95,21 @@ extension RandomEventNotice {
             challenge: event.conditionText, lampGrade: event.lampGrade,
             bestMetres: bestMetres, targetMetres: event.params.target, checking: checking,
             verified: event.completedAt != nil && !(event.rewardWorkoutID?.isEmpty ?? true) && !event.reward.isEmpty,
-            cosmeticAwarded: event.visitorID != .rook && event.reward.contains { $0.itemID == visitor.cosmeticItemID.rawValue },
+            cosmeticAwarded: event.visitorID == .rook ? event.earnedRookKeepsake != nil
+                : event.reward.contains { $0.itemID == visitor.cosmeticItemID.rawValue },
             cosmeticAlreadyOwned: event.cosmeticAlreadyOwned, departsAt: event.departsAt, measuredHere: measuredHere,
             quickestMinutes: quickestMinutes, limitMinutes: event.params.limitMinutes,
-            rook: event.rook, reply: answer, eventID: event.id)
+            rook: event.rook, earnedKeepsake: event.earnedRookKeepsake, reply: answer, eventID: event.id)
     }
 }
 
 /// What an encounter says at each stage, whichever way round it is laid out.
 extension RandomEventNotice {
-    static let keepsakeHeading = "A rare keepsake"
-    static let keepsakeKind = "Cosmetic"
+    var keepsakeHeading: String { earnedKeepsake == nil ? "A rare keepsake" : "New keepsake" }
+    var keepsakeKind: String { earnedKeepsake?.benefit ?? "Cosmetic" }
+    func destination(at stage: RandomEventPresentationStage) -> String {
+        stage == .cosmetic && earnedKeepsake != nil ? "Added to your collection" : RandomEventPresentationCopy.bag
+    }
     static let rewardWaits = "Your reward awaits."
 
     func heading(at stage: RandomEventPresentationStage) -> String {
@@ -149,18 +154,10 @@ extension RandomEventPresentationStage {
 
 struct RandomEventArtwork {
     var visitorID: RandomEventVisitorID = .roadwarden
-    // Art-pipeline slots, deliberately empty until an approved painting ships.
-    // Missing art uses the board's neutral surface; never another visitor's NPC.
     var rookScene: RookVisit.Scene?
     var backdropSlot: String {
         switch visitorID {
-        case .rook:
-            switch rookScene {
-            case .road: "VisitorRookRoad"
-            case .yard: "VisitorRookYard"
-            case .inn: "VisitorRookInn"
-            case nil: ""
-            }
+        case .rook: rookScene?.artworkName ?? ""
         case .roadwarden: "RoadwardenRoad"
         case .floatingLlama: "VisitorFloatingLlamaBackdrop"
         case .stoker: "VisitorStokerBackdrop"
@@ -169,9 +166,7 @@ struct RandomEventArtwork {
         case .willow: "VisitorWillowBackdrop"
         }
     }
-    // All three paintings are concept studies. Use the existing training
-    // portrait until each scene has its own approved export.
-    var hasScene: Bool { visitorID != .rook && (visitorID == .roadwarden || UIImage(named: backdropSlot) != nil) }
+    var hasScene: Bool { visitorID == .roadwarden || (!backdropSlot.isEmpty && UIImage(named: backdropSlot) != nil) }
     var road = "RoadwardenRoad"
     var foreground = "RoadwardenRoadForeground"
     var character = "RoadwardenCharacter"
@@ -352,7 +347,7 @@ struct RookVisitPaper: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 13) {
             HStack(spacing: 12) {
-                RookPortrait(size: 56)
+                if !notice.artwork.hasScene { RookPortrait(size: 56) }
                 VStack(alignment: .leading, spacing: 4) {
                     Text(rival.name).font(IronroadStyle.font(.title))
                     Text(rival.visitTerms).font(IronroadStyle.font(.label))
@@ -389,6 +384,12 @@ struct RookVisitPaper: View {
                     Image(notice.artwork.lamp(for: notice.lampGrade) + "Icon")
                         .resizable().scaledToFit().frame(width: 48, height: 48)
                     Text(notice.lampName)
+                }
+                if let keepsake = notice.earnedKeepsake {
+                    HStack(spacing: 12) {
+                        ItemArtwork(itemID: keepsake.itemID).frame(width: 48, height: 48)
+                        Text(notice.cosmeticName)
+                    }
                 }
                 if rival.needsReply {
                     if stage == .challenge {
@@ -599,13 +600,13 @@ struct PhoneRandomEventEncounter: View {
                             Text(notice.title).font(IronroadStyle.font(.label))
                                 .foregroundStyle(IronroadStyle.muted)
                             if stage == .cosmetic {
-                                Text(RandomEventNotice.keepsakeHeading).font(IronroadStyle.font(.body)).foregroundStyle(IronroadStyle.levelUp)
+                                Text(notice.keepsakeHeading).font(IronroadStyle.font(.body)).foregroundStyle(IronroadStyle.levelUp)
                             }
                             heading.foregroundStyle(IronroadStyle.cream)
                             rewardStage.frame(height: 300)
                             if stage == .lamp || stage == .cosmetic {
-                                if stage == .cosmetic { Text(RandomEventNotice.keepsakeKind).font(IronroadStyle.font(.label)) }
-                                Text(RandomEventPresentationCopy.bag).font(IronroadStyle.font(.body))
+                                if stage == .cosmetic { Text(notice.keepsakeKind).font(IronroadStyle.font(.label)) }
+                                Text(notice.destination(at: stage)).font(IronroadStyle.font(.body))
                                     .accessibilityIdentifier("event.reward-in-bag")
                             } else {
                                 Text(RandomEventNotice.rewardWaits).font(IronroadStyle.font(.body))
@@ -698,6 +699,12 @@ struct RandomEventRoadScene: View {
                     // the particle component.
                     RoadwardenMotes(still: portrait || !isMoving)
                 }.frame(width: geometry.size.width, height: geometry.size.height, alignment: .top).clipped()
+            }
+        } else if artwork.visitorID == .rook, artwork.hasScene {
+            // The flag at the far right, elbow pad and lamp all carry meaning.
+            // Keep the complete square even in a narrow iPad panel.
+            IronroadStyle.background.overlay {
+                Image(artwork.backdropSlot).resizable().scaledToFit()
             }
         } else if artwork.hasScene {
             // Held by its top edge: a wide or tall place cuts the road, never the visitor's head.

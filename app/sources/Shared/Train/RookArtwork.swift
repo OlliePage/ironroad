@@ -18,6 +18,21 @@ struct RookPortrait: View {
     }
 }
 
+/// First panel of the practice painting, including the knot on his sleeve.
+struct RookWearingKnot: View {
+    var body: some View {
+        GeometryReader { proxy in
+            let scale = proxy.size.width / 422
+            Image("RookAtPractice")
+                .resizable()
+                .frame(width: 887 * scale, height: 1774 * scale)
+                .offset(x: -365 * scale, y: -37 * scale)
+        }
+        .aspectRatio(1, contentMode: .fit)
+        .clipped()
+    }
+}
+
 struct RookBenchScene: View {
     var body: some View {
         GeometryReader { proxy in

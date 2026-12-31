@@ -6,7 +6,7 @@
 
 ## Who can receive a visit
 
-Fly sets `ROOK_VISITS_ENABLED=true`. The server passes this to the scoring rules and the event store. Health and lifting retain their separate gates. A capable iPhone or iPad registers through the signed visitor capability route before the first draw. No migration is needed. Registration uses the existing per-account visitor capability table.
+Fly sets `ROOK_VISITS_ENABLED=true`. The server passes this to the scoring rules and the event store. Health and lifting retain their separate gates. A capable iPhone or iPad registers through the signed visitor capability route before the first draw. Registration uses the existing per-account visitor capability table.
 
 The phone, iPad and Watch ask for the new format with `X-Ironroad-Rook-Visits: 1`. For older devices both board reads and capability answers exclude all rival IDs from active, completed, departed and historical entries. Older servers omit the prompt to register. A pause stops visits and scoring. A lamp already won remains available on compatible devices.
 
@@ -22,14 +22,28 @@ Name the private rival in Friends. Paused, deferred or absent rivals get no tick
 
 The Watch shows terms, result and farewell. The casket opens on the phone or iPad. The visitor grants one lamp from the ordinary 60/27/10/3 draw. No stake, pet roll, season XP or Kinetics transfer belongs to a visit. A late submission after expiry cannot win a rival prize. Other visitors keep their existing late proof rules.
 
-## Art and inventory decisions still open
+## Keepsakes and the winning streak
 
-The review uses the existing training portrait. The three paintings and keepsake sheet are studies. Their generation credits stay with the original review. For each painting, check the reference chain, approve the master, prepare the phone, iPad and Watch crops and confirm the gesture remains visible at arrival and farewell. The road points at the arch, the yard offers an elbow and the inn opens the book.
+A visitor victory can give a keepsake alongside the lamp. Discovery stays in that player’s collection, even while their rival wears the Knot. They never take a bag or equipment slot and cannot be sold or staked. Their effects work automatically. Open Collections → Visitors to see the pictures and benefits. See the [paintings and source files](../art/2026-12-31-rook-keepsakes.md).
 
-| Study | Proposed cadence only | Work before approval |
+| Keepsake | When it arrives | What it does |
 | --- | --- | --- |
-| Plum Knot | First win | Brass tally ribbon. Agree the slot and fit the arm in every posture. |
-| Missing Page | Second win | Profile scorebook. Agree how to open it and read the closest actual wins. |
-| Last Laugh | From win three, 15% with a guarantee at five | One patched cloak. Fit it over the shoulders and behind the body throughout movement. |
+| The Plum Knot | First visitor win | Take the Knot and start a streak. Each consecutive verified victory adds 5% of that workout’s settled XP. |
+| The Missing Page | Second visitor win | Opens the private scorebook under Friends → rival → Season. See the win rate, match history, best match XP, nearest defeats and targets. |
+| The Last Laugh | A 15% chance on wins three and four, guaranteed by the fifth | Each new rival visit has a separate 5% chance to offer a lamp one grade higher. Radiant is the limit. |
 
-All three need approved provenance, item definitions, permanent ownership and duplicate rules, phone and Watch inventory pictures, bag-size review and updated registers and gallery. Check wearable layers in all eleven poses under the [wardrobe guide](../art/wardrobe.md). No studies enter the catalogue or a reward draw in this change.
+When the rival wins, they take back the Plum Knot. A win against them reclaims it and starts a fresh streak. The next consecutive win pays the bonus. A draw ends the streak but leaves the Knot with its holder. A missed visitor, rest day, uncertain row or solo workout does nothing. Replaying a result leaves the current wearer unchanged.
+
+Friends → rival → Gear and Season show the holder portrait when the rival has it. Watch Challenges uses the same crop from the first practice painting. The knot is already tied around the upper arm in that illustration. The player’s animated wardrobe stays separate.
+
+The lamp is fixed on arrival. An inn stretch can raise it once more within the same limit. Accepting a stretch again, opening another device and resending a workout never roll again.
+
+Only visitor wins progress the collection. A saved visit, accepted practice workout, gear or Kinetics match or verified rival row can count towards the book and the Knot. The server checks the player, workout and match evidence. Local previews and unverified races give no credit. Practice requires both the original server turns and the accepted slots in the finished workout. A declined invitation gives nothing.
+
+The Knot pays a separate grant once the match and workout have settled. It cannot decide its own match, change the stake or increase the workout’s season points. A repeated submission cannot pay twice. The book compares time and XP separately. A completed row with only a verdict shows that verdict. A new attempt must qualify for its own result, even if an earlier attempt is still on the board.
+
+## Release and older saves
+
+Apply the server first. Rehearse migration v129-rook-keepsakes on a protected copy after v128-rook-positive-ev. Verify an existing visitor lamp, a duplicate submission and a second account before release. Rehearse restoring the previous image with its matching snapshot before allowing new writes. Preserve the visit reader during recovery. The earlier account export and erasure checks reject an unknown table, so keep the matching database snapshot with the earlier binary.
+
+The migration counts past victories with a completed visit and matching lamp receipt. It also imports saved Kinetics results and rowing wins with a confirmed equipment return. Past lamps and XP stay as awarded. Earlier local attempts and matches without surviving evidence stay absent. Older clients can omit practice slots. Older servers omit the optional collection in the rival profile.

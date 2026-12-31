@@ -85,14 +85,17 @@ extension SkillsAPIClient {
 
     /// Sends a finished workout as the exact bytes it was kept as, so that a
     /// second try is the same workout to the server.
-    /// One that names what was left out is sent again without that to a server
-    /// that refuses it for no field it can name, as one from before 29 December
-    /// 2026 does, and to one that has had it that way already.
+    /// Older servers reject unknown fields. Strip them in release order,
+    /// also reproducing the downgraded bytes after a lost receipt.
     func saveLoggedWorkout(body: Data) async throws -> LoggedWorkoutReceipt {
-        do { return try await sendLoggedWorkout(body: body) } catch let refusal as LoggedWorkoutRefusal
-            where refusal == .invalid(reason: nil) || refusal == .conflict {
-            guard let plain = LoggedWorkoutSubmission.withoutLeftOut(body) else { throw refusal }
-            return try await sendLoggedWorkout(body: plain)
+        var attempt = body
+        while true {
+            do { return try await sendLoggedWorkout(body: attempt) } catch let refusal as LoggedWorkoutRefusal
+                where refusal == .invalid(reason: nil) || refusal == .conflict {
+                guard let plain = LoggedWorkoutSubmission.withoutRookPractice(attempt)
+                    ?? LoggedWorkoutSubmission.withoutLeftOut(attempt) else { throw refusal }
+                attempt = plain
+            }
         }
     }
 

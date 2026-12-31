@@ -84,6 +84,12 @@ struct RookVisitTests {
         try await health(54, kind: .walking, duration: 1800, metres: 2100, end: now.addingTimeInterval(3 * day), in: db)
         let tied = try #require(try await board.events(at: now.addingTimeInterval(3 * day), for: .owner).active)
         #expect(tied.rook?.attempt?.seconds == 1800 && tied.lampGrade == visit.lampGrade)
+        try await health(57, kind: .running, duration: 1000, metres: 2000, end: now.addingTimeInterval(4 * day), in: db)
+        try await health(58, kind: .walking, duration: 1800, metres: 2100, end: now.addingTimeInterval(5 * day), in: db)
+        let results = try await db.writer.read { sql in
+            try String.fetchAll(sql, sql: "SELECT outcome FROM rook_result WHERE user_id = ?", arguments: [UserID.owner.rawValue])
+        }
+        #expect(results == ["draw", "draw"])
         let next = now.addingTimeInterval(7 * day - 3600)
         let profile = try await rival.profile(at: next, for: .owner)
         #expect(profile.meetingsThisWeek == 0 && profile.effectiveLimit > 0)
@@ -95,12 +101,12 @@ struct RookVisitTests {
             try await health(55, kind: .walking, duration: 1780, metres: 2000, end: now.addingTimeInterval(7 * day), in: db)
         }
         let win = try #require(try await board.events(at: now.addingTimeInterval(7 * day), for: .owner).completed.first)
-        #expect(win.id == visit.id && win.reward == visit.reward && win.rook?.won == true)
+        #expect(win.id == visit.id && win.reward == visit.reward + [.init(itemID: "rook_plum_knot", quantity: 1)] && win.rook?.won == true)
         let old = try await board.events(at: now.addingTimeInterval(7 * day), for: .owner).forClient(rookVisits: false)
         #expect(old.completed.isEmpty && old.records?.isEmpty == true && old.enabled && old.rookEnabled == nil)
         let off = SQLiteRandomEventStore(database: db)
         #expect(try await off.events(at: now.addingTimeInterval(7 * day), for: .owner).completed.first == win)
-        #expect(try await db.writer.read { try Int.fetchOne($0, sql: "SELECT COUNT(*) FROM random_event_reward") } == 1)
+        #expect(try await db.writer.read { try Int.fetchOne($0, sql: "SELECT COUNT(*) FROM random_event_reward") } == 2)
     }
 
     private func lift(_ id: String, at end: Date, loads: [Double], in db: IronroadDatabase, template: String = "bench",
@@ -184,7 +190,7 @@ struct RookVisitTests {
         #expect(retry.rook?.scores.count == 3 && retry.rook?.progress == 0 && retry.rook?.rounds == yard.rounds)
         try await lift("pin", at: now.addingTimeInterval(3 * day), loads: [140,140,140], in: db)
         let won = try #require(try await board.events(at: now.addingTimeInterval(3 * day), for: .owner).completed.first)
-        #expect(won.rook?.won == true && won.reward == event.reward)
+        #expect(won.rook?.won == true && won.reward == event.reward + [.init(itemID: "rook_plum_knot", quantity: 1)])
         let next = now.addingTimeInterval(7 * day)
         try await lift(ids[1], at: next, loads: [100,100,100], in: db)
         let offer = try #require(try await board.events(at: next, for: .owner).active)
@@ -219,7 +225,7 @@ struct RookVisitTests {
         let oldBoard = final.forClient(rookVisits: false)
         #expect(oldBoard.departed.isEmpty && oldBoard.completed.isEmpty && oldBoard.records?.isEmpty == true)
         #expect(final.departed.first?.lampGrade == accepted.lampGrade && final.completed.count == 1)
-        #expect(try await db.writer.read { try Int.fetchOne($0, sql: "SELECT COUNT(*) FROM random_event_reward") } == 1)
+        #expect(try await db.writer.read { try Int.fetchOne($0, sql: "SELECT COUNT(*) FROM random_event_reward") } == 2)
     }
 }
 
@@ -268,6 +274,14 @@ extension RookVisitTests {
                              rounds: Array(repeating: round, count: 3), usual: mark * 3 + 1, callback: nil)
         yard.record([equal, equal, equal], using: figures)
         #expect(yard.progress == 0 && !yard.won && yard.resultLine == "You 0 · Pip 0")
+        let db = try IronroadDatabase.inMemory()
+        try db.writer.write { sql in
+            try yard.recordResult(workoutID: "tie", at: now, in: sql, for: .owner)
+            #expect(try String.fetchOne(sql, sql: "SELECT outcome FROM rook_result") == "draw")
+        }
+        let invalid = RookLift(kilograms: 0, reps: 0)
+        let accepted = yard.record([equal, equal, invalid], using: figures)
+        #expect(!accepted)
         var inn = try #require(yard.rematch(name: "Pip"))
         #expect(!inn.quote.contains("clear"))
         var stretch = inn
@@ -279,5 +293,61 @@ extension RookVisitTests {
         #expect(!inn.won)
         inn.record([equal, equal, .init(kilograms: 110, reps: 5)], using: figures)
         #expect(inn.won)
+    }
+}
+
+extension RookVisitTests {
+    @Test("Five road wins, including duplicate submissions, give three permanent keepsakes to just one player")
+    func keepsakes() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let now = Self.now, day = Self.day, board = events(database)
+        let rival = SQLiteRivalProfileStore(database: database, roadVisits: true)
+        let friend = try UserID("friend")
+        for player in [UserID.owner, friend] {
+            _ = try await rival.save(.init(state: .active, name: "Kit"), at: now, for: player)
+            try await board.setCapability(.init([.roadwarden: true], rookVisits: true), at: now.addingTimeInterval(-day), for: player)
+        }
+        for n in 1...5 {
+            let date = now.addingTimeInterval(Double(n - 1) * 7 * day)
+            let visit = RookVisit(name: "Kit", race: .init(kind: .walking, metres: 2000, seconds: 1800))
+            let payload = visit.payload(id: 0, grade: .standard, arrival: date, deadline: date.addingTimeInterval(day))
+            try await database.writer.write { db in
+                try db.execute(sql: """
+                    INSERT INTO random_event(user_id, source_ref, arrived_at, payload_json) VALUES (?, ?, ?, ?)
+                    """, arguments: [UserID.owner.rawValue, "start-\(n)", date.timeIntervalSince1970,
+                                       String(decoding: try APIJSONCoding.encode(payload), as: UTF8.self)])
+            }
+            let end = date.addingTimeInterval(4000)
+            for _ in 0...1 {
+                try await health(100 + n, kind: .walking, duration: 1700, metres: 2000, end: end, in: database)
+            }
+            let profile = try await rival.profile(at: end, for: .owner)
+            let collection = try #require(profile.keepsakes)
+            #expect(collection.visitorWins == n)
+            let boardState = try await board.events(at: end, for: .owner)
+            #expect(boardState.plumKnot == .active)
+            #expect(boardState.forClient(rookVisits: false).plumKnot == nil)
+            #expect(try APIJSONCoding.decode(RandomEventsPayload.self, from: APIJSONCoding.encode(boardState)).plumKnot == .active)
+            if n == 1 {
+                #expect(collection.owned == [.plumKnot] && collection.scores == nil)
+            } else {
+                #expect(collection.scores?.count == n)
+                #expect(collection.scores?.first?.mode == .walk)
+                #expect(collection.scores?.first?.outcome == .won)
+                #expect(collection.scores?.first?.targetLine == "Under 30:00")
+            }
+            if n == 5 { #expect(collection.owned == RookKeepsake.allCases) }
+            let bonuses = try await database.writer.read { db in
+                try Int.fetchOne(db, sql: """
+                    SELECT COUNT(*) FROM xp_award WHERE user_id = ? AND workout_id LIKE 'plum-knot-%' AND kind = 'granted'
+                    """, arguments: [UserID.owner.rawValue])
+            }
+            #expect(bonuses == n - 1)
+        }
+        let untouched = try await rival.profile(at: now.addingTimeInterval(30 * day), for: friend)
+        #expect(untouched.keepsakes == RookCollection(owned: [], visitorWins: 0, scores: nil))
+        let log = try await SQLiteItemLogStore(database: database).itemLog(for: .owner)
+        let entries = log.groups.flatMap(\.entries).filter { RookKeepsake(rawValue: $0.id) != nil }
+        #expect(entries.count == 3 && entries.allSatisfy { $0.timesFound == 1 })
     }
 }

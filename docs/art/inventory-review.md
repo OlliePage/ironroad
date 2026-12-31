@@ -1,12 +1,14 @@
 # Inventory art review
 
-30 December 2026 · [Open the comparison gallery](item-gallery.html) · [Read the field guide](field-guide.md) · [Notes by item family](item-notes.csv)
+31 December 2026 · [Open the comparison gallery](item-gallery.html) · [Read the field guide](field-guide.md) · [Notes by item family](item-notes.csv)
 
 ## Current coverage
 
-Every one of the 139 active items in the [register](item-audit.csv) resolves on phone, iPad and Watch. The 47 new pictures replace the earlier missing art. Retired Coins has a gallery drawing only. The bag still uses the Kinetics pouch. See AD-075 in the [decision log](decision-log.md).
+Every one of the 142 active items in the [register](item-audit.csv) resolves on phone, iPad and Watch. The 47 new pictures replace the earlier missing art. Retired Coins has a gallery drawing only. The bag still uses the Kinetics pouch. See AD-075 in the [decision log](decision-log.md).
 
-[Catalogue](item-gallery.html#catalogue) shows the latest illustrations for all 140 rows, including 13 labelled revisions. [In app](item-gallery.html#app) shows exactly the sources used by the two bag renderers. Two thick shakes still share the original pictures of their ordinary counterparts, so the 139 rows refer to 137 distinct primary pictures. The [38 outside designs](item-gallery.html#archive) are new paintings. The historical sketches and the two earlier reserve masters are retained behind source links. The smith brings two new items. Silver Stag and Golden Stag have distinct inventory pictures from the approved wager study. In all eleven training and rest poses they share the fitted Plate and Blackiron cuts respectively. The [book](../../design/assets/own-body/book.json) records both matches.
+Rook’s three keepsakes appear in Collections under Visitors once earned. The [approved sheet and exports](2026-12-31-rook-keepsakes.md) supply the illustrations at 160, 320 and 480 px without enlargement. Their benefits are permanent. They have no equipment slot, price or pose layer. The ribbon and cloak still need fitted artwork before they can be worn.
+
+[Catalogue](item-gallery.html#catalogue) shows the latest illustrations for all 143 rows, including 13 labelled revisions. [In app](item-gallery.html#app) shows exactly the sources used by the two bag renderers. Two thick shakes still share the original pictures of their ordinary counterparts, so the 142 rows refer to 140 distinct primary pictures. The [38 outside designs](item-gallery.html#archive) are new paintings. The historical sketches and the two earlier reserve masters are retained behind source links. The smith brings two new items. Silver Stag and Golden Stag have distinct inventory pictures from the approved wager study. In all eleven training and rest poses they share the fitted Plate and Blackiron cuts respectively. The [book](../../design/assets/own-body/book.json) records both matches.
 
 ## Before this change
 

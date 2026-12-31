@@ -139,6 +139,13 @@ struct RivalWardrobe: Codable {
               let score = try rivalWorkoutResult(workoutID: id,
                                                  acceptedAt: held.acceptedAt, in: db, at: now, for: user) else { return }
         try settle(held, player: score.player, rival: score.rival, in: db, at: now, for: user)
+        // Missing, invalid and expired logs return a synthetic 0–0 to release gear.
+        guard score.player > 0 || score.rival > 0 else { return }
+        let workoutID = LoggedWorkouts.workoutID(for: id.uuidString.lowercased())
+        if try saveRookResult(workoutID: workoutID, mode: "gear", player: score.player, rival: score.rival,
+                              won: score.player > score.rival, at: now, in: db, for: user) {
+            try grantPlumKnot(workoutID: workoutID, at: now, in: db, for: user)
+        }
     }
 
     private mutating func settle(_ held: Hold, player: Int, rival: Int, in db: Database, at now: Date, for user: UserID) throws {

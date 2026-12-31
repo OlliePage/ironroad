@@ -229,6 +229,7 @@ struct LiveWorkoutScorerTests {
         solo.join(match)
         solo.offerRookMatch()
         #expect(solo.rivalMatch == nil && solo.rookInvitation(at: first) == nil)
+        #expect(workout.submittedRookPracticeSlots == nil && solo.submittedRookPracticeSlots == nil)
         workout.acceptRookMatch()
         for (offset, turn) in match.turns.enumerated() {
             let current = try #require(workout.current)
@@ -244,7 +245,12 @@ struct LiveWorkoutScorerTests {
         #expect(result.rookName == "Slate" && result.transfer == nil)
         let summary = WorkoutFinishSummary(workout, finishedAt: Self.six)
         #expect(try JSONDecoder().decode(WorkoutFinishSummary.self, from: JSONEncoder().encode(summary)).rook == result)
-        #expect(workout.submission(finishedAt: Self.six, keepBoth: false)?.rookSlots == nil)
+        let sent = try #require(workout.submission(finishedAt: Self.six, keepBoth: false))
+        #expect(sent.rookSlots == nil && sent.rookPracticeSlots == [-1, 0, 1])
+        let plain = try #require(LoggedWorkoutSubmission.withoutRookPractice(try APIJSONCoding.encode(sent)))
+        let legacy = try APIJSONCoding.decode(LoggedWorkoutSubmission.self, from: plain)
+        #expect(legacy.rookPracticeSlots == nil && legacy.exercises == sent.exercises)
+        #expect(LoggedWorkoutSubmission.withoutRookPractice(plain) == nil)
     }
 
     @Test("Gear redraw keeps one opponent through skips and extras, with exactly the server score after resume")
@@ -269,6 +275,7 @@ struct LiveWorkoutScorerTests {
         let restored = try JSONDecoder().decode(LiveWorkout.self, from: JSONEncoder().encode(workout))
         let sent = try #require(restored.submission(finishedAt: Self.six, keepBoth: false))
         #expect(sent.rookSlots == [-1, 1, -1])
+        #expect(sent.rookPracticeSlots == nil)
         let expected = try locked.scores(sent.exercises, finished: true, slots: sent.rookSlots)
         let final = try #require(restored.rookResult())
         let live = try #require(restored.rookScore())
@@ -420,6 +427,7 @@ struct LiveWorkoutScorerTests {
         #expect(rebound && resumed == workout)
         let sent = try #require(resumed.submission(finishedAt: Self.six.addingTimeInterval(250), keepBoth: true))
         #expect(sent.rookSlots == [-1, 1, -1])
+        #expect(sent.rookPracticeSlots == nil)
         #expect(sent.exercises[0].sets[1] == Self.set(82.5, 6))
         #expect(try LoggedWorkouts.validate(sent, now: sent.endedAt).rookSlots == sent.rookSlots)
     }
