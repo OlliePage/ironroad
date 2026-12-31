@@ -4998,6 +4998,7 @@
         "fi-open-fight-kept",
         "sh-rook-road",
         "sh-rook-river",
+        "sh-rook-return",
         "sh-rook-evidence"
       ],
       "evidence": [],
@@ -12258,6 +12259,22 @@
       "updated": "2026-12-30",
       "branch": "Codex/sh-rook-profile",
       "pauseReason": "Ordered rolls and seasons implemented. Rerun the corrected rival persistence cases within the next branch test window before marking verified."
+    },
+    {
+      "id": "sh-rook-return",
+      "area": "shell",
+      "title": "Win back a cosmetic from Rook on the river",
+      "status": "active",
+      "size": "M",
+      "summary": "Link a recorded race to a prior stake and show the confirmed return on the paired Watch. Off by default.",
+      "session": "Codex/sh-rook-return — Test one verified return from Rook in an isolated draft",
+      "depends": [
+        "sh-rook-evidence",
+        "sh-rook-profile",
+        "sh-rook-river"
+      ],
+      "evidence": [],
+      "updated": "2026-12-31"
     },
     {
       "id": "sh-rook-river",
