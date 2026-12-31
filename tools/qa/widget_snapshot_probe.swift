@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(IronroadCore)
+import IronroadCore
+#endif
 
 @main
 struct WidgetSnapshotProbe {
@@ -20,7 +23,7 @@ struct WidgetSnapshotProbe {
         try check(!contradictory.isValid, "inconsistent stored total rejected")
         try check(snapshot.isValid, "complete validated snapshot is accepted")
         try check(snapshot.totalLevel == 300, "total matches current skill levels")
-        try check(snapshot.lowestSkills.map(\.skill) == Array(Skill.allCases.prefix(5)), "ties use canonical order")
+        try check(snapshot.lowestSkills.map(\.skill) == Array(Skill.gridOrder.prefix(5)), "ties use canonical order")
         try check(!snapshot.isStale(at: now) && snapshot.isStale(at: now.addingTimeInterval(3_600)), "stale boundary")
         try check(snapshot.portrait(at: now) == .ironbound && snapshot.portrait(at: now.addingTimeInterval(3_600)) == .ironbound, "portrait survives the one-hour stale boundary")
         try check(SkillsWidgetPortrait.resolve(equippedIDs: []) == .unarmed, "known empty equipment")
@@ -31,6 +34,12 @@ struct WidgetSnapshotProbe {
         try store.activate(generation)
         try store.save(snapshot)
         try check(store.load(at: now) == snapshot, "atomic store round trip")
+        try check(snapshot.equippedSlots(at: now) == ["weapon": "ironbound_barbell"], "legacy weapon")
+        let kit = ["feet": "wayfarer_boots", "weapon": "wood_axe"]
+        let dressed = SkillsWidgetSnapshot(generation: generation, updatedAt: now, totalLevel: 300,
+            skills: rows, equipment: .init(generation: generation, updatedAt: now, portrait: .unarmed, slots: kit))
+        try store.save(dressed)
+        try check(store.load(at: now)?.equippedSlots(at: now) == kit, "occupied slots survive a new reader")
         for portrait in [SkillsWidgetPortrait.unarmed, .ironbound] {
             let saved = SkillsWidgetSnapshot(generation: generation, updatedAt: now, totalLevel: 300,
                 skills: rows, equipment: .init(generation: generation, updatedAt: now, portrait: portrait))
@@ -50,7 +59,7 @@ struct WidgetSnapshotProbe {
             let invalidPortrait = SkillsWidgetSnapshot(generation: generation, updatedAt: now,
                 totalLevel: 300, skills: rows,
                 equipment: .init(generation: equipmentGeneration, updatedAt: savedAt, portrait: portrait))
-            try check(invalidPortrait.portrait(at: now) == nil, "invalid equipment authority remains hidden")
+            try check(invalidPortrait.equippedSlots(at: now) == nil, "invalid equipment authority remains hidden")
         }
         let replacement = UUID()
         try store.activate(replacement)

@@ -11,6 +11,7 @@ final class PhoneSkillsWidgetPublisher: ObservableObject {
     private let settings: ConnectionSettings
     private let skills: SkillGridViewModel
     private let equipment: PhoneEquipmentViewModel
+    private let bag: PhoneBagStore?
     private let store: SkillsWidgetStore?
     private let reload: () -> Void
     private let activate: (SkillsWidgetStore, UUID) throws -> Void
@@ -24,12 +25,13 @@ final class PhoneSkillsWidgetPublisher: ObservableObject {
     private var holding: [HoldingWorkout] = []
 
     init(settings: ConnectionSettings, skills: SkillGridViewModel, equipment: PhoneEquipmentViewModel,
-         store: SkillsWidgetStore? = .shared(), enabled: Bool = true,
+         bag: PhoneBagStore? = nil, store: SkillsWidgetStore? = .shared(), enabled: Bool = true,
          activate: @escaping (SkillsWidgetStore, UUID) throws -> Void = { try $0.activate($1) },
          reload: @escaping () -> Void = { WidgetCenter.shared.reloadTimelines(ofKind: SkillsWidgetContract.kind) }) {
         self.settings = settings
         self.skills = skills
         self.equipment = equipment
+        self.bag = bag
         self.store = store
         self.enabled = enabled
         self.reload = reload
@@ -43,6 +45,7 @@ final class PhoneSkillsWidgetPublisher: ObservableObject {
         }.store(in: &observations)
         settings.objectWillChange.sink { [weak self] in self?.schedule() }.store(in: &observations)
         skills.objectWillChange.sink { [weak self] in self?.schedule() }.store(in: &observations)
+        bag?.objectWillChange.sink { [weak self] in self?.schedule() }.store(in: &observations)
         equipment.objectWillChange.sink { [weak self] in self?.schedule() }.store(in: &observations)
         synchronize()
     }
@@ -98,8 +101,12 @@ final class PhoneSkillsWidgetPublisher: ObservableObject {
             var portrait: SkillsWidgetEquipment?
             if equipment.inventoryReady, let equipped = equipment.acceptedRead, equipped.identity == current {
                 try ReadPayloadValidation.equipment(equipped.payload)
+                // Match PhoneEquipmentScreen, including its conflict rules.
+                // Never publish ownership, spare copies or inventory stacks.
+                let loadout = WornLoadout(equipment: equipped.payload, bagWorn: bag?.worn ?? [:])
+                let slots = Dictionary(uniqueKeysWithValues: loadout.bySlot.map { ($0.key.rawValue, $0.value.itemID.rawValue) })
                 portrait = .init(generation: generation, updatedAt: equipped.updatedAt,
-                    portrait: SkillsWidgetPortrait.resolve(equippedIDs: equipped.payload.equippedItemIDs.map(\.rawValue).sorted()))
+                                 portrait: loadout.wieldsIronboundBarbell ? .ironbound : .unarmed, slots: slots)
             }
             let fading = Dictionary(rows.compactMap { row in row.fading.map { (row.skill, $0) } }, uniquingKeysWith: { first, _ in first })
             let best = HoldingWorkout.ranked(holding, fading: fading).first

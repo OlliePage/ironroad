@@ -7,6 +7,7 @@ struct SkillsWidgetView: View {
     let snapshot: SkillsWidgetSnapshot?
     let date: Date
     let isLarge: Bool
+    var gear: WidgetGear? = .bundled
 
     var body: some View {
         Group {
@@ -81,9 +82,13 @@ struct SkillsWidgetView: View {
 
     private func portrait(_ snapshot: SkillsWidgetSnapshot) -> some View {
         Group {
-            if let portrait = snapshot.portrait(at: date) {
-                let levels = Dictionary(uniqueKeysWithValues: snapshot.skills.map { ($0.skill, $0.level) })
-                TravellerPortrait(traveller: OwnBody(levels: levels), ironbound: portrait == .ironbound)
+            let levels = Dictionary(uniqueKeysWithValues: snapshot.skills.map { ($0.skill, $0.level) })
+            let traveller = OwnBody(levels: levels)
+            let build = traveller.frontPortrait
+            if let slots = snapshot.equippedSlots(at: date), let body = UIImage(named: build)?.cgImage,
+               let portrait = gear?.render(body, build: build, worn: slots) {
+                Image(uiImage: UIImage(cgImage: portrait))
+                    .resizable().interpolation(.high).scaledToFit()
             } else {
                 VStack(spacing: 8) {
                     Image(systemName: "person.crop.rectangle").font(.system(size: 30))

@@ -4,14 +4,35 @@ import Testing
 import UIKit
 @testable import Ironroad
 
+private final class WidgetTestResources {}
+
 @MainActor
 @Suite("iPhone skills widget presentation", .serialized)
 struct PhoneSkillsWidgetPresentationTests {
+    private var gear: WidgetGear? {
+        Bundle(for: WidgetTestResources.self).resourceURL.flatMap { WidgetGear(directory: $0.appendingPathComponent("WidgetGear")) }
+    }
+
+    @Test func equippedPortraits() throws {
+        let gear = try #require(self.gear)
+        for suffix in ["1", "20", "40", "60", "80", "99", "Upper", "Lower"] {
+            let build = "TravellerFront" + suffix
+            let body = try #require(UIImage(named: build)?.cgImage)
+            for item in ItemCatalog.all {
+                guard let slot = item.slot else { continue }
+                try autoreleasepool {
+                    let image = try #require(gear.render(body, build: build, worn: [slot.rawValue: item.id.rawValue]))
+                    #expect(image.width == 352 && image.height == 512)
+                }
+            }
+        }
+    }
+
     @Test func productionLayoutsAndPortraitAssets() throws {
         for suffix in ["1", "20", "40", "60", "80", "99", "Upper", "Lower"] {
             #expect(UIImage(named: "TravellerFront" + suffix) != nil)
         }
-        #expect(UIImage(named: "FrontBarbell") != nil)
+        #expect(gear != nil)
         for skill in Skill.allCases { #expect(UIImage(named: skill.assetName) != nil) }
         let now = Date()
         let generation = UUID()
@@ -21,10 +42,11 @@ struct PhoneSkillsWidgetPresentationTests {
         let snapshot = SkillsWidgetSnapshot(generation: generation, updatedAt: now,
             totalLevel: rows.reduce(0) { $0 + $1.level }, skills: rows,
             equipment: .init(generation: generation, updatedAt: now, portrait: .ironbound))
+        #expect(snapshot.equippedSlots(at: now) == ["weapon": "ironbound_barbell"])
         for width: CGFloat in [329, 364] {
             for large in [false, true] {
                 let size = CGSize(width: width, height: large ? 345 : 155)
-                let view = SkillsWidgetView(snapshot: snapshot, date: now, isLarge: large)
+                let view = SkillsWidgetView(snapshot: snapshot, date: now, isLarge: large, gear: gear)
                     .padding(16).frame(width: size.width, height: size.height)
                     .background(IronroadStyle.background)
                 try render(view, size: size,
@@ -42,7 +64,7 @@ struct PhoneSkillsWidgetPresentationTests {
         for (name, snapshot) in [("unavailable", nil), ("stale", stale)] {
             for large in [false, true] {
                 let size = CGSize(width: 329, height: large ? 345 : 155)
-                try render(SkillsWidgetView(snapshot: snapshot, date: now, isLarge: large)
+                try render(SkillsWidgetView(snapshot: snapshot, date: now, isLarge: large, gear: gear)
                     .padding(16).frame(width: size.width, height: size.height)
                     .background(IronroadStyle.background), size: size,
                     name: "widget-\(name)-\(large ? "large" : "medium").png")
@@ -66,7 +88,7 @@ struct PhoneSkillsWidgetPresentationTests {
         #expect(snapshot.fadingSkills.first?.skill == Skill.allCases[2])
         for large in [false, true] {
             let size = CGSize(width: 364, height: large ? 345 : 155)
-            try render(SkillsWidgetView(snapshot: snapshot, date: now, isLarge: large)
+            try render(SkillsWidgetView(snapshot: snapshot, date: now, isLarge: large, gear: gear)
                 .padding(16).frame(width: size.width, height: size.height)
                 .background(IronroadStyle.background), size: size, name: "widget-fading-\(large ? "large" : "medium").png")
         }

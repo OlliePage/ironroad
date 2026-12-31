@@ -5325,7 +5325,8 @@
         "sh-rook-profile",
         "sh-rook-positive-ev",
         "sh-rook-unified",
-        "sh-rook-visitors"
+        "sh-rook-visitors",
+        "sh-rook-project"
       ],
       "evidence": [],
       "updated": "2026-12-30"
@@ -11636,6 +11637,7 @@
         "sh-widget-avatar-persistence"
       ],
       "evidence": [
+        "app/Ironroad.xcodeproj/project.pbxproj",
         "design/reviews/2026-12-31-widget-gear/README.md"
       ],
       "updated": "2026-12-31",
@@ -12297,6 +12299,23 @@
       "pauseReason": "Ordered rolls and seasons implemented. Rerun the corrected rival persistence cases within the next branch test window before marking verified."
     },
     {
+      "id": "sh-rook-project",
+      "area": "shell",
+      "title": "Regenerate the rival profile project references",
+      "status": "branch",
+      "size": "S",
+      "summary": "Make the committed RivalProfileView references repeatable with the pinned XcodeGen.",
+      "depends": [
+        "sh-rook-profile"
+      ],
+      "evidence": [
+        "app/Ironroad.xcodeproj/project.pbxproj",
+        "tools/scripts/regenerate-project.sh"
+      ],
+      "updated": "2026-12-31",
+      "branch": "Codex/sh-rook-project"
+    },
+    {
       "id": "sh-rook-return",
       "area": "shell",
       "title": "Win back a cosmetic from Rook on the river",
@@ -12411,16 +12430,19 @@
       "id": "sh-rook-visitors",
       "area": "shell",
       "title": "Rook visits the road, yard and inn",
-      "status": "active",
+      "status": "branch",
       "size": "L",
       "summary": "Free recurring visitor matches from measured efforts and real working sets, with fixed lamps and private rival settings.",
-      "session": "Codex/sh-rook-visitors — Build Rook visits behind a disabled switch",
       "depends": [
         "sh-rook-profile",
         "it-random-events-ui"
       ],
-      "evidence": [],
-      "updated": "2026-12-31"
+      "evidence": [
+        "docs/product/2026-12-31-rook-visitors.md",
+        "game/tests/IronroadPersistenceTests/RookVisitTests.swift"
+      ],
+      "updated": "2026-12-31",
+      "branch": "Codex/sh-rook-visitors"
     },
     {
       "id": "sh-row-report-fixes",
