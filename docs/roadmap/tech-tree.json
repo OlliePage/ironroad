@@ -4835,10 +4835,11 @@
         "pl-train-next",
         "pl-night-1",
         "pl-join-train",
-        "pl-rehearsal-settings"
+        "pl-rehearsal-settings",
+        "pl-inventory-routes"
       ],
       "evidence": [],
-      "updated": "2026-12-28"
+      "updated": "2026-12-31"
     },
     {
       "id": "go-devices",
@@ -16389,6 +16390,21 @@
         "teardown 2026-12-25: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
       ],
       "updated": "2026-12-27"
+    },
+    {
+      "id": "pl-inventory-routes",
+      "area": "platform",
+      "title": "Separate the Bag and shop server routes",
+      "status": "active",
+      "size": "M",
+      "summary": "Move inventory and trading handlers out of the main router. Keep one caller check, Watch permissions, response formats and settlement order.",
+      "session": "Codex/pl-inventory-routes — Extract the Bag and shop route families and check them against the current service.",
+      "depends": [
+        "it-bag-server",
+        "wd-coins-shop"
+      ],
+      "evidence": [],
+      "updated": "2026-12-31"
     },
     {
       "id": "pl-smaller-app",
