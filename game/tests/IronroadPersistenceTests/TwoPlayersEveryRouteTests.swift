@@ -885,6 +885,7 @@ private struct Step: Sendable {
     }
 
     private static let readsOfOne: [Step] = [
+        Step("GET /rival/rowing/{runID}/receipt", parts: { [$0.uuid(35)] }),
         Step("GET /activities/track/{recordID}", parts: run),
         Step("GET /devices/{installationID}/push", query: "platform=ios", parts: install),
         Step("GET /equipment-discoveries/{id}", parts: find),

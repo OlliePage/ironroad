@@ -1,5 +1,7 @@
 import Foundation
 import GRDB
+import Hummingbird
+import HummingbirdTesting
 import IronroadCore
 import IronroadServer
 import Testing
@@ -141,7 +143,8 @@ extension SQLiteRowRivalEvidenceTests {
         }
     }
 
-    private func record(_ world: World, half: Double, number: Int = 2, line: Double = 5_000) async throws -> ActivityTrackSubmission {
+    private func record(_ world: World, half: Double, number: Int = 2, line: Double = 5_000,
+                        meeting: UUID? = nil, enabled: Bool = false) async throws -> ActivityTrackSubmission {
         _ = try await world.run(number, hoursAgo: 1, .rowing, recordedHere: true)
         let start = Fixture.now.addingTimeInterval(-3_600)
         var points = [Double]()
@@ -155,7 +158,9 @@ extension SQLiteRowRivalEvidenceTests {
         track.target = .metres(line)
         // The ordinary ghost result is never proof of a Rook win.
         track.wonBy = half > 950 ? .ghost : .you
-        let saved = try await world.store.save(track, body: APIJSONCoding.encode(track), receivedAt: Fixture.now, for: .owner)
+        track.rowMeetingID = meeting
+        let tracks = SQLiteActivityTrackStore(database: world.database, rowReturnsEnabled: enabled)
+        let saved = try await tracks.save(track, body: APIJSONCoding.encode(track), receivedAt: Fixture.now, for: .owner)
         #expect(saved == .recorded)
         return track
     }
@@ -240,5 +245,97 @@ extension SQLiteRowRivalEvidenceTests {
         #expect(try await bind(late, old, delay: 1_200))
         _ = try await record(late, half: 1_000)
         #expect(try await late.store.rowRivalOutcome(runID: runID(2), for: .owner) == nil)
+    }
+}
+
+extension SQLiteRowRivalEvidenceTests {
+    private func visit(_ world: World, _ ghost: String) async throws -> (SQLiteRivalProfileStore, RivalRowMeeting) {
+        let at = Fixture.now.addingTimeInterval(-3_598)
+        let store = SQLiteRivalProfileStore(database: world.database, rowReturnsEnabled: true)
+        let profile = try await store.profile(at: at, for: .owner)
+        #expect(profile.rowReturnsEnabled == true)
+        let id = runID(2)
+        func request(_ line: Double) -> RivalMeetingRequest {
+            .init(workoutID: id, revision: profile.settings.revision, weekStart: profile.weekStart,
+                  rowGhostID: ghost, rowMetres: line)
+        }
+        let disabled = SQLiteRivalProfileStore(database: world.database)
+        await #expect(throws: RivalError.unavailable) { _ = try await disabled.meet(request(5_000), at: at, for: .owner) }
+        await #expect(throws: RivalError.unavailable) { _ = try await store.meet(request(1_000), at: at, for: .owner) }
+        let payload = try APIJSONCoding.encode(request(5_000))
+        let accepted = try await Application(router: router(store, at: at)).test(.router) { client in
+            let post = try await client.execute(uri: "/rival/meet", method: .post, headers: [.authorization: "write"],
+                                                body: .init(bytes: payload))
+            #expect(post.status == .ok)
+            return try APIJSONCoding.decode(RivalProfile.self, from: Data(post.body.readableBytesView))
+        }
+        let meeting = try #require(accepted.rowMeeting)
+        #expect(accepted.meetingsThisWeek == profile.meetingsThisWeek + 1)
+        #expect(meeting.runID == id && meeting.ghostID == ghost && meeting.line == 5_000)
+        #expect(meeting.ghostSpeed == 5_000.0 / 1_800.0)
+        #expect(try await store.meet(request(5_000), at: at, for: .owner).rowMeeting == meeting)
+        await #expect(throws: RivalError.stale) { _ = try await store.meet(request(4_990), at: at, for: .owner) }
+        #expect(try await store.rowReceipt(runID: id, for: .owner).settled == false)
+        return (store, meeting)
+    }
+
+    private struct NoProcessor: WorkoutProcessor {
+        func process(workoutID: String) async throws {}
+    }
+
+    private func router(_ store: SQLiteRivalProfileStore, at date: Date) -> Router<BasicRequestContext> {
+        let ingest = WebhookIngestService(authenticator: WebhookAuthenticator(expectedHeader: "secret"),
+            ledger: InMemoryIngestLedger(), processor: NoProcessor(), archive: InMemoryRawBodyArchive(),
+            runner: ImmediateBackgroundRunner())
+        return WebhookRouter.build(ingest: ingest, webhookPath: "/webhooks/hevy", xpStore: InMemorySkillXPStore(),
+            readAPIKey: "read", appWriteAPIKey: "write", rival: store, now: { date })
+    }
+
+    /// Use a fresh router after the upload. There is no "last win" endpoint.
+    private func checkReadRoute(_ store: SQLiteRivalProfileStore, _ receipt: RivalRowReceipt) async throws {
+        try await Application(router: router(store, at: Fixture.now)).test(.router) { client in
+            let uri = "/rival/rowing/\(receipt.runID.uuidString.lowercased())/receipt"
+            let rejected = try await client.execute(uri: uri, method: .get)
+            #expect(rejected.status == .unauthorized)
+            let response = try await client.execute(uri: uri, method: .get, headers: [.authorization: "read"])
+            #expect(response.status == .ok)
+            let bytes = Data(response.body.readableBytesView)
+            #expect(try APIJSONCoding.decode(RivalRowReceipt.self, from: bytes) == receipt)
+            let malformed = try await client.execute(uri: "/rival/rowing/no-run/receipt", method: .get, headers: [.authorization: "read"])
+            #expect(malformed.status == .badRequest)
+        }
+    }
+
+    @Test("Only the saved, verified, acknowledged win returns the lost pair, exactly once")
+    func rowReturn() async throws {
+        let world = try World()
+        _ = try await RivalWagerTests.loseGauntlets(in: world.database)
+        let ghost = try await prepared(world)
+        let (store, meeting) = try await visit(world, ghost)
+        let sent = try await record(world, half: 1_150, meeting: meeting.meetingID, enabled: true)
+        let tracks = SQLiteActivityTrackStore(database: world.database, rowReturnsEnabled: true)
+        #expect(try await tracks.save(sent, body: APIJSONCoding.encode(sent), receivedAt: Fixture.now, for: .owner) == .duplicate)
+        let reopened = SQLiteRivalProfileStore(database: world.database)
+        let receipt = try await reopened.rowReceipt(runID: meeting.runID, for: .owner)
+        try await checkReadRoute(reopened, receipt)
+        #expect(receipt == RivalRowReceipt(runID: meeting.runID, settled: true, itemID: "stoker_gauntlets"))
+        #expect(try await store.rowReceipt(runID: meeting.runID, for: Fixture.friend).itemID == nil)
+        #expect(try await store.profile(at: Fixture.now, for: .owner).season?.equipped.contains("stoker_gauntlets") == false)
+        #expect(try await world.database.writer.read { try Int.fetchOne($0, sql:
+            "SELECT quantity FROM bag_item WHERE user_id = 'owner' AND item_id = 'stoker_gauntlets'") } == 1)
+    }
+
+    @Test("Loss, missed meeting, wrong receipt, disabled settlement and offline save leave the wager untouched",
+          arguments: ["loss", "missed", "wrong", "disabled", "offline"])
+    func cannotReturn(_ reason: String) async throws {
+        let world = try World()
+        let token = try await RivalWagerTests.loseGauntlets(in: world.database)
+        let ghost = try await prepared(world)
+        let meeting = reason == "offline" ? nil : try await visit(world, ghost).1
+        let echo = reason == "missed" ? nil : reason == "wrong" ? UUID() : meeting?.meetingID
+        _ = try await record(world, half: reason == "loss" ? 600 : 1_150, meeting: echo, enabled: reason != "disabled")
+        let store = SQLiteRivalProfileStore(database: world.database)
+        #expect(try await store.rowReceipt(runID: runID(2), for: .owner) == RivalRowReceipt(runID: runID(2), settled: true))
+        #expect(try await world.database.writer.read { try SQLiteRowRivalDrop.candidate(in: $0, for: .owner) } == token)
     }
 }

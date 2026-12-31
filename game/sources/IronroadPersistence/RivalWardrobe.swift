@@ -10,6 +10,9 @@ struct RivalWardrobe: Codable {
         let id: String
         // Barbells use equipment_drop. Preserve the exact source copy on return.
         let source: String?
+        // Only a settled loss creates this identity. Earlier unmarked copies
+        // and the starting outfit can never be claimed on the river.
+        var lossID: UUID?
     }
 
     private struct Hold: Codable {
@@ -152,10 +155,33 @@ struct RivalWardrobe: Codable {
         if player >= rival {
             try restore(held.player, in: db, at: now, for: user)
         } else {
-            kit.append(held.player)
+            var lost = held.player
+            if lost.id == Self.riverItem, lost.source == nil { lost.lossID = UUID() }
+            kit.append(lost)
         }
         last = held.stake(player == rival ? "draw" : player > rival ? "won" : "lost", playerXP: player, rivalXP: rival)
         hold = nil
+    }
+
+    static let riverItem = "stoker_gauntlets"
+
+    private var riverPiece: (index: Int, token: String)? {
+        let id = Self.riverItem
+        guard !isLocked, let item = ItemCatalog.item(ItemID(rawValue: id)),
+              item.kind == .cosmetic, item.slot == .hands, item.defence == 0,
+              equipped.contains(id), let index = kit.firstIndex(where: { $0.id == id }),
+              index == kit.lastIndex(where: { $0.id == id }), kit[index].source == nil,
+              let loss = kit[index].lossID else { return nil }
+        return (index, loss.uuidString)
+    }
+
+    var riverLoss: String? { riverPiece?.token }
+
+    mutating func returnRiverPiece(_ token: String, in db: Database, at now: Date, for user: UserID) throws -> String? {
+        guard let piece = riverPiece, piece.token == token else { return nil }
+        let lost = kit.remove(at: piece.index)
+        try restore(lost, in: db, at: now, for: user)
+        return lost.id
     }
 
     private func restore(_ piece: Piece, in db: Database, at now: Date, for user: UserID) throws {

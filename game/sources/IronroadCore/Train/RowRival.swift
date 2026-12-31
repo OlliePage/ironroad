@@ -58,9 +58,12 @@ struct RowRival: Codable, Sendable, Equatable {
     private var finish: Double { joined + line / 2 / speed }
     private func metres(at seconds: Double) -> Double { min(line, line / 2 + (seconds - joined) * speed) }
 
-    init?(runID: UUID, line: Double, joined: Double, active: Double, ghost: Ghost?, factor: Double? = nil) {
-        // One in four fresh UUIDs. The same run takes the same branch on every device.
-        guard factor != nil || runID.uuid.15 < 64, line.isFinite, line >= 500, joined > 0, active > 0,
+    /// One in four fresh UUIDs. The same run takes the same branch on every device.
+    static func invited(_ runID: UUID) -> Bool { runID.uuid.15 < 64 }
+
+    init?(runID: UUID, line: Double, joined: Double, active: Double, ghost: Ghost?, factor: Double? = nil,
+          meeting: RivalRowMeeting? = nil) {
+        guard factor != nil || Self.invited(runID), line.isFinite, line >= 500, joined > 0, active > 0,
               let ghost, ghost.runID != nil, (0.9...1.1).contains(ghost.distanceMetres / line),
               PaceUnit.per500Metres.range.contains(ghost.secondsPerKilometre) else { return nil }
         switch ghost.kind {
@@ -69,8 +72,13 @@ struct RowRival: Codable, Sendable, Equatable {
         }
         self.line = line
         self.joined = joined
-        // Up to 5% quicker than the earlier row. A much faster old best never puts him out of reach today.
-        speed = min(ghost.distanceMetres / ghost.raceSeconds, line / 2 / active) * (factor ?? 1.05)
+        // The requested track may still have been loading at START. Use the server's frozen
+        // average for a bound row and cap it by this row's active first half on both devices.
+        if let meeting {
+            guard meeting.runID == runID, meeting.line == line, meeting.ghostID == ghost.runID,
+                  meeting.factor == factor, Self.invited(runID) else { return nil }
+        }
+        speed = min(meeting?.ghostSpeed ?? ghost.distanceMetres / ghost.raceSeconds, line / 2 / active) * (factor ?? 1.05)
     }
 
     mutating func reach(_ you: Double, seconds: Double, crossing: Double?) {
@@ -96,6 +104,54 @@ struct RowRival: Codable, Sendable, Equatable {
 }
 
 extension RunBody {
+    /// Only a personal activity can name a recorded machine track. Recheck the
+    /// original ghost when the answer arrives, even if another one is now visible.
+    private var rowChallenge: (ghostID: String, line: Double)? {
+        guard activity == .rowing, isIndoor, distanceSource == .machine, typedMetres == nil, unclaimed == nil,
+              finishPressedAt == nil, RowRival.invited(runID), let line = plannedMetres,
+              (500...LoggedWorkoutLimits.metres).contains(line), let metres, metres > 0, metres < line / 2,
+              let race, race.activity == .rowing, race.plannedMetres == line, race.rowMeeting == nil,
+              race.rival == nil, race.rivalFactor == nil, let ghost = race.race.first,
+              let id = ghost.runID, ActivityAwards.isActivityAwardID(id),
+              (0.9...1.1).contains(ghost.distanceMetres / line),
+              PaceUnit.per500Metres.range.contains(ghost.secondsPerKilometre) else { return nil }
+        switch ghost.kind {
+        case .lastTime, .best: break
+        case .past(let picked) where picked == id: break
+        default: return nil
+        }
+        return (id, line)
+    }
+
+    public func rowRivalRequest(_ profile: RivalProfile) -> RivalMeetingRequest? {
+        guard profile.rowReturnsEnabled == true, profile.settings.state == .active,
+              profile.meetingsThisWeek < profile.effectiveLimit, let rowChallenge else { return nil }
+        return .init(workoutID: runID, revision: profile.settings.revision, weekStart: profile.weekStart,
+                     rowGhostID: rowChallenge.ghostID, rowMetres: rowChallenge.line)
+    }
+
+    public mutating func acceptRowRival(_ reply: RivalProfile, for request: RivalMeetingRequest) -> Bool {
+        guard let rowChallenge, request.workoutID == runID, request.rowGhostID == rowChallenge.ghostID,
+              request.rowMetres == rowChallenge.line, request.routineID == nil,
+              reply.rowReturnsEnabled == true, reply.settings.state == .active, reply.settings.revision == request.revision,
+              reply.weekStart == request.weekStart, let meeting = reply.rowMeeting, meeting.runID == runID,
+              meeting.ghostID == rowChallenge.ghostID, meeting.line == rowChallenge.line,
+              (0.89...1.18).contains(meeting.factor), PaceUnit.per500Metres.range.contains(1_000 / meeting.ghostSpeed)
+        else { return false }
+        race?.bind(meeting, name: reply.settings.name)
+        return true
+    }
+
+    /// Lets the server check the original visit against the saved track. A
+    /// local finish alone says nothing about a reward.
+    public var winningRowMeetingID: UUID? {
+        guard let end = finishPressedAt, let meeting = race?.rowMeeting, meeting.runID == runID,
+              activity == .rowing, isIndoor, distanceSource == .machine, unclaimed == nil,
+              plannedMetres == meeting.line, race?.race.first?.runID == meeting.ghostID,
+              let metres, metres >= meeting.line, !track.isEmpty, rivalResult(at: end)?.youWon == true else { return nil }
+        return meeting.meetingID
+    }
+
     mutating func rowRival(from: Double, at earlier: Double, to: Double, at seconds: Double, active: Double) {
         guard activity == .rowing, distanceSource == .machine, let line = plannedMetres,
               race?.allowsRowRival == true, !clock.isPaused, to >= line / 2 else { return }
@@ -105,7 +161,8 @@ extension RunBody {
         if from < line / 2, to < line, race?.rival == nil {
             let joined = crossed(line / 2)
             // The race clock never stops. A rest before halfway should not slow Rook down.
-            let rival = RowRival(runID: runID, line: line, joined: joined, active: active - (seconds - joined), ghost: race?.race.first, factor: race?.rivalFactor)
+            let rival = RowRival(runID: runID, line: line, joined: joined, active: active - (seconds - joined),
+                                 ghost: race?.race.first, factor: race?.rivalFactor, meeting: race?.rowMeeting)
             race?.rival = rival
         }
         let crossing = from < line && to >= line ? crossed(line) : nil

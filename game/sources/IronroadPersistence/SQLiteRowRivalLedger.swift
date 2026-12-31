@@ -1,6 +1,7 @@
 import Foundation
 import GRDB
 import IronroadCore
+import IronroadServer
 
 /// A server-side race decision only. None of these values conveys ownership of an item.
 enum RowRivalOutcome: String, Sendable {
@@ -59,14 +60,53 @@ enum SQLiteRowRivalLedger {
         return true
     }
 
+    /// A retry can only recover the original selection, never upgrade an ordinary visit.
+    static func retry(in db: Database, for user: UserID, request: RivalMeetingRequest) throws -> RivalRowMeeting? {
+        guard let row = try Row.fetchOne(db, sql: """
+            SELECT * FROM row_rival_outcome WHERE user_id = ? AND run_id = ? AND meeting_id IS NOT NULL
+            """, arguments: [user.rawValue, request.workoutID.uuidString.lowercased()]) else {
+            guard request.rowGhostID == nil else { throw RivalError.stale }
+            return nil
+        }
+        guard let id = UUID(uuidString: row["meeting_id"]), let speed: Double = row["ghost_speed"],
+              request.rowGhostID == (row["ghost_id"] as String), request.rowMetres == (row["line"] as Double)
+        else { throw RivalError.stale }
+        return RivalRowMeeting(runID: request.workoutID, ghostID: row["ghost_id"], line: row["line"],
+                               factor: row["factor"], ghostSpeed: speed, meetingID: id)
+    }
+
+    /// Called after the quota check, inside the same write as the player's visit.
+    static func enrol(in db: Database, for user: UserID, runID: UUID, ghostID: String,
+                      line: Double, difficulty: RivalDifficulty, at now: Date) throws -> RivalRowMeeting {
+        let run = runID.uuidString.lowercased()
+        let centre = difficulty == .easy ? 0.97 : difficulty == .normal ? 1.03 : 1.09
+        let factor = centre + Double.random(in: -0.08...0.08)
+        guard try Bool.fetchOne(db, sql: """
+                SELECT EXISTS (SELECT 1 FROM row_rival_outcome WHERE user_id = ? AND run_id = ?)
+                """, arguments: [user.rawValue, run]) == false,
+              try bind(in: db, for: user, runID: runID, ghostID: ghostID, line: line, factor: factor, at: now),
+              let prior = try SQLiteActivityTrackStore.recordings(in: db, runID: nil, ghostID: ghostID, for: user).first,
+              let ghost = SQLiteActivityTrackStore.measuredRow(prior)?.track else { throw RivalError.unavailable }
+        let speed = ghost.distanceMetres / ghost.raceSeconds
+        let id = UUID()
+        let candidate = try SQLiteRowRivalDrop.candidate(in: db, for: user)
+        try db.execute(sql: """
+            UPDATE row_rival_outcome SET meeting_id = ?, ghost_speed = ?, drop_candidate = ?
+            WHERE user_id = ? AND run_id = ? AND meeting_id IS NULL AND outcome IS NULL
+            """, arguments: [id.uuidString, speed, candidate, user.rawValue, run])
+        guard db.changesCount == 1 else { throw RivalError.stale }
+        return RivalRowMeeting(runID: runID, ghostID: ghostID, line: line, factor: factor, ghostSpeed: speed, meetingID: id)
+    }
+
     /// In the track write transaction. Duplicate track uploads never call this.
-    static func settle(in db: Database, for user: UserID, runID: UUID, at now: Date) throws {
+    static func settle(in db: Database, for user: UserID, runID: UUID, at now: Date, meetingID: UUID? = nil) throws {
         let run = runID.uuidString.lowercased()
         guard let meeting = try Row.fetchOne(db, sql: """
             SELECT * FROM row_rival_outcome WHERE user_id = ? AND run_id = ? AND outcome IS NULL
             """, arguments: [user.rawValue, run]),
               let pair = try SQLiteActivityTrackStore.pair(in: db, runID: runID, ghostID: meeting["ghost_id"], for: user),
               pair.ghost.track.runID == (meeting["ghost_run_id"] as String),
+              (meeting["ghost_speed"] as Double?).map({ $0 == pair.ghost.track.distanceMetres / pair.ghost.track.raceSeconds }) ?? true,
               let line = pair.row.track.target.metres, line == (meeting["line"] as Double),
               pair.row.track.endedAt <= now.addingTimeInterval(sameOutingSeconds),
               let result = pair.outcome(line: line, factor: meeting["factor"], metAt: meeting["met_at"])
@@ -76,6 +116,15 @@ enum SQLiteRowRivalLedger {
             WHERE user_id = ? AND run_id = ? AND outcome IS NULL
               AND NOT EXISTS (SELECT 1 FROM row_rival_outcome WHERE user_id = ? AND activity_id = ?)
             """, arguments: [pair.row.activityID, result.rawValue, user.rawValue, run, user.rawValue, pair.row.activityID])
+        guard db.changesCount == 1, result == .won, let meetingID,
+              meetingID.uuidString == (meeting["meeting_id"] as String?),
+              let token: String = meeting["drop_candidate"],
+              let item = try SQLiteRowRivalDrop.transfer(in: db, for: user, candidate: token, at: now) else { return }
+        try db.execute(sql: """
+            UPDATE row_rival_outcome SET drop_item = ?
+            WHERE user_id = ? AND run_id = ? AND activity_id = ? AND outcome = 'won' AND drop_item IS NULL
+            """, arguments: [item, user.rawValue, run, pair.row.activityID])
+        guard db.changesCount == 1 else { throw RivalError.stale }
     }
 }
 

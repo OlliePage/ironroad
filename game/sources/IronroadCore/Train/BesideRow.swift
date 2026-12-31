@@ -12,13 +12,18 @@ public struct BesideRow: Codable, Equatable, Sendable {
     public let previousSeconds: Double?
     public let rowerConnected: Bool
     public let xpWaiting: Int?
+    public let rivalName: String?
+    /// A confirmed meeting to check after Save. The receipt decides what was earned.
+    public let canReceiveDrop: Bool?
 
     enum CodingKeys: String, CodingKey {
-        case phase = "p", plannedMetres = "m", previousSeconds = "s", rowerConnected = "c", xpWaiting = "x", recorder = "r"
+        case phase = "p", plannedMetres = "m", previousSeconds = "s", rowerConnected = "c", xpWaiting = "x", recorder = "r", rivalName = "n", canReceiveDrop = "d"
     }
 
     public init(phase: Phase, plannedMetres: Double? = nil, previousSeconds: Double? = nil, rowerConnected: Bool = false, xpWaiting: Int? = nil,
-                recorder: Recorder? = nil) {
+                recorder: Recorder? = nil, rivalName: String? = nil, canReceiveDrop: Bool? = nil) {
+        self.rivalName = rivalName
+        self.canReceiveDrop = phase == .finish && canReceiveDrop == true ? true : nil
         self.recorder = recorder
         self.phase = phase
         self.plannedMetres = plannedMetres

@@ -136,9 +136,17 @@ public struct RaceState: Codable, Sendable, Equatable {
     var allowsRowRival: Bool?
     public private(set) var rivalName: String?
     var rivalFactor: Double?
+    private(set) var rowMeeting: RivalRowMeeting?
+
+    mutating func bind(_ meeting: RivalRowMeeting, name: String) {
+        rowMeeting = meeting
+        rivalName = name
+        rivalFactor = meeting.factor
+        allowsRowRival = true
+    }
 
     public mutating func meetRival(_ settings: RivalSettings, id: UUID) {
-        guard settings.state == .active else { return }
+        guard settings.state == .active, rowMeeting == nil else { return }
         rivalName = settings.name
         let centre = settings.difficulty == .easy ? 0.97 : settings.difficulty == .normal ? 1.03 : 1.09
         rivalFactor = centre + (Double(id.uuid.14) / 255 - 0.5) * 0.16

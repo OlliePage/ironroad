@@ -35,9 +35,28 @@ public struct SQLiteRivalProfileStore: RivalProfileStore {
 
     private let friends: SQLiteFriendStore
 
-    public init(database: IronroadDatabase, friends: SQLiteFriendStore? = nil) {
+    private let rowReturnsEnabled: Bool
+
+    public init(database: IronroadDatabase, friends: SQLiteFriendStore? = nil, rowReturnsEnabled: Bool = false) {
+        self.rowReturnsEnabled = rowReturnsEnabled
         self.database = database
         self.friends = friends ?? SQLiteFriendStore(database: database)
+    }
+
+    public func rowReceipt(runID: UUID, for user: UserID) async throws -> RivalRowReceipt {
+        try await database.writer.read { db in
+            // Unknown IDs, other players' rows and rejected visits all look alike.
+            guard let row = try Row.fetchOne(db, sql: """
+                SELECT outcome, CASE WHEN outcome = 'won' AND drop_candidate IS NOT NULL THEN drop_item END AS drop_item, EXISTS (
+                    SELECT 1 FROM activity_track t WHERE t.user_id = r.user_id AND t.run_id = r.run_id COLLATE NOCASE
+                ) AS uploaded
+                FROM row_rival_outcome r WHERE user_id = ? AND run_id = ? AND meeting_id IS NOT NULL
+                """, arguments: [user.rawValue, runID.uuidString.lowercased()]) else {
+                return RivalRowReceipt(runID: runID, settled: true)
+            }
+            let settled = (row["outcome"] as String?) != nil || (row["uploaded"] as Bool)
+            return RivalRowReceipt(runID: runID, settled: settled, itemID: row["drop_item"])
+        }
     }
 
     public func profile(at now: Date, for user: UserID) async throws -> RivalProfile {
@@ -83,6 +102,10 @@ public struct SQLiteRivalProfileStore: RivalProfileStore {
                 throw RivalError.stale
             }
             guard profile.settings.state == .active else { throw RivalError.unavailable }
+            if request.rowGhostID != nil || request.rowMetres != nil {
+                guard rowReturnsEnabled, request.routineID == nil, request.rowGhostID != nil, request.rowMetres != nil,
+                      request.workoutID.uuid.15 < 64 else { throw RivalError.unavailable }
+            }
             let week = profile.weekStart.timeIntervalSince1970
             let key: StatementArguments = [user.rawValue, week, request.workoutID.uuidString]
             if let row = try Row.fetchOne(db, sql: """
@@ -90,6 +113,7 @@ public struct SQLiteRivalProfileStore: RivalProfileStore {
                 """, arguments: key) {
                 if let data: Data = row["match_json"] { profile.match = try JSONDecoder().decode(RivalMatch.self, from: data) }
                 guard profile.match?.routineID == request.routineID else { throw RivalError.stale }
+                profile.rowMeeting = try SQLiteRowRivalLedger.retry(in: db, for: user, request: request)
                 return profile
             }
             guard profile.meetingsThisWeek < profile.effectiveLimit else { throw RivalError.unavailable }
@@ -106,6 +130,11 @@ public struct SQLiteRivalProfileStore: RivalProfileStore {
             var answer = RivalProfile(settings: profile.settings, weekStart: profile.weekStart, trainingDays: profile.trainingDays,
                                       meetingsThisWeek: profile.meetingsThisWeek + 1, season: profile.season, wager: profile.wager)
             answer.match = profile.match
+            answer.rowReturnsEnabled = profile.rowReturnsEnabled
+            if let ghostID = request.rowGhostID, let line = request.rowMetres {
+                answer.rowMeeting = try SQLiteRowRivalLedger.enrol(in: db, for: user, runID: request.workoutID,
+                    ghostID: ghostID, line: line, difficulty: profile.settings.difficulty, at: now)
+            }
             return answer
         }
     }
@@ -148,6 +177,7 @@ public struct SQLiteRivalProfileStore: RivalProfileStore {
                                               baseline: first..<week, days: days.count, friends: friends, wager: wager)
         var profile = RivalProfile(settings: settings, weekStart: week, trainingDays: trainingDays,
                                    meetingsThisWeek: count, season: result?.season, wager: result?.wager)
+        profile.rowReturnsEnabled = rowReturnsEnabled ? true : nil
         let lockedID = result?.wager.locked?.workoutID
         if let id = lockedID {
             profile.match = try lockedMatch(id, in: db, for: user)

@@ -17,6 +17,12 @@ struct RivalCalendar: Codable {
     private var completed: [Day] = []
     private var wardrobe = RivalWardrobe()
 
+    var riverLoss: String? { wardrobe.riverLoss }
+
+    mutating func returnRiverPiece(_ token: String, in db: Database, at now: Date, for user: UserID) throws -> String? {
+        try wardrobe.returnRiverPiece(token, in: db, at: now, for: user)
+    }
+
     static func season(in db: Database, for user: UserID, at now: Date, settings: RivalSettings,
                        previous: RivalSettings?, baseline: Range<Date>, days: Int,
                        friends: SQLiteFriendStore, wager: RivalWagerRequest?) throws -> (season: RivalSeason, wager: RivalWager)? {

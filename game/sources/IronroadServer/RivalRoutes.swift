@@ -4,6 +4,7 @@ import IronroadCore
 import Logging
 
 public protocol RivalProfileStore: Sendable {
+    func rowReceipt(runID: UUID, for user: UserID) async throws -> RivalRowReceipt
     func profile(at now: Date, for user: UserID) async throws -> RivalProfile
     func save(_ settings: RivalSettings, at now: Date, for user: UserID) async throws -> RivalProfile
     func wager(_ request: RivalWagerRequest, at now: Date, for user: UserID) async throws -> RivalProfile
@@ -16,7 +17,7 @@ extension WebhookRouter {
     static func registerRivalRoutes(
         on players: PlayerRoutes, store: (any RivalProfileStore)?, train: TrainService?, now: @escaping @Sendable () -> Date, logger: Logger
     ) {
-        @Sendable func read<T: Decodable>(_ request: Request, keys: Set<String>, optional: Set<String> = []) async throws -> T {
+        @Sendable func read<T: Decodable & Sendable>(_ request: Request, keys: Set<String>, optional: Set<String> = []) async throws -> T {
             guard let body = try? await request.body.collect(upTo: 1024),
                   let input = try? decodeExactJSON(T.self, from: Data(body.readableBytesView), keys: keys, optionalKeys: optional) else {
                 throw RivalError.invalid
@@ -42,6 +43,17 @@ extension WebhookRouter {
         players.get("/rival", .read) { _, _, caller -> Response in
             await answer { try await $0.profile(at: now(), for: caller.user) }
         }
+        players.get("/rival/rowing/:runID/receipt", .read) { _, context, caller -> Response in
+            guard let raw = context.parameters.get("runID"), let runID = UUID(uuidString: raw) else {
+                return apiError(.badRequest, code: "invalid_run", message: "Check the row ID.")
+            }
+            do {
+                if let store { return try await apiJSONResponse(.ok, store.rowReceipt(runID: runID, for: caller.user)) }
+            } catch {
+                logger.error("Could not read the rowing receipt")
+            }
+            return apiError(.serviceUnavailable, code: "service_unavailable", message: "The receipt is unavailable.")
+        }
         players.put("/rival", .appWrite, watch: .ordinary) { request, _, caller -> Response in
             await answer { store in
                 let settings: RivalSettings = try await read(request, keys: ["revision", "state", "name", "difficulty", "weeklyLimit"])
@@ -56,7 +68,11 @@ extension WebhookRouter {
         }
         players.post("/rival/meet", .appWrite, watch: .ordinary) { request, _, caller -> Response in
             await answer { store in
-                let input: RivalMeetingRequest = try await read(request, keys: ["revision", "weekStart", "workoutID"], optional: ["routineID"])
+                let input: RivalMeetingRequest = try await read(request, keys: ["revision", "weekStart", "workoutID"], optional: ["routineID", "rowGhostID", "rowMetres"])
+                if input.rowGhostID != nil || input.rowMetres != nil {
+                    guard input.routineID == nil, input.rowMetres != nil,
+                          let ghost = input.rowGhostID, !ghost.isEmpty else { throw RivalError.invalid }
+                }
                 var start: TrainStartPayload?
                 if let id = input.routineID {
                     guard !id.isEmpty, let train else { throw RivalError.unavailable }
