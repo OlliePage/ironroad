@@ -8,7 +8,7 @@ import SwiftUI
 final class HeartFairnessDoor {
     static let shared = HeartFairnessDoor()
 
-    var isOpen = false
+    var isOpen = CommandLine.arguments.contains("--ironroad-heart-races")
 
     func open(_ url: URL) -> Bool {
         guard Self.accepts(url) else { return false }
