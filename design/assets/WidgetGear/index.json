@@ -1,0 +1,1736 @@
+{
+  "moor_cudgel": {
+    "slot": "weapon",
+    "x": 20,
+    "y": 234,
+    "width": 101,
+    "height": 175,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 1,
+      "TravellerFront99": 2,
+      "TravellerFrontUpper": 1,
+      "TravellerFrontLower": 3
+    }
+  },
+  "rusted_dirk": {
+    "slot": "weapon",
+    "x": 39,
+    "y": 251,
+    "width": 79,
+    "height": 99,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 1,
+      "TravellerFront99": 2,
+      "TravellerFrontUpper": 1,
+      "TravellerFrontLower": 3
+    }
+  },
+  "wood_axe": {
+    "slot": "weapon",
+    "x": 15,
+    "y": 237,
+    "width": 112,
+    "height": 164,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 1,
+      "TravellerFront99": 2,
+      "TravellerFrontUpper": 1,
+      "TravellerFrontLower": 3
+    }
+  },
+  "pitch_torch": {
+    "slot": "weapon",
+    "x": 30,
+    "y": 140,
+    "width": 90,
+    "height": 168,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 1,
+      "TravellerFront99": 2,
+      "TravellerFrontUpper": 1,
+      "TravellerFrontLower": 3
+    }
+  },
+  "iron_maul": {
+    "slot": "weapon",
+    "x": 10,
+    "y": 230,
+    "width": 113,
+    "height": 181,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 1,
+      "TravellerFront99": 2,
+      "TravellerFrontUpper": 1,
+      "TravellerFrontLower": 3
+    }
+  },
+  "ash_spear": {
+    "slot": "weapon",
+    "x": 33,
+    "y": 9,
+    "width": 125,
+    "height": 439,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 1,
+      "TravellerFront99": 2,
+      "TravellerFrontUpper": 1,
+      "TravellerFrontLower": 3
+    }
+  },
+  "quarry_blade": {
+    "slot": "weapon",
+    "x": 23,
+    "y": 212,
+    "width": 109,
+    "height": 251,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 1,
+      "TravellerFront99": 2,
+      "TravellerFrontUpper": 1,
+      "TravellerFrontLower": 3
+    }
+  },
+  "ember_brand": {
+    "slot": "weapon",
+    "x": 48,
+    "y": 214,
+    "width": 92,
+    "height": 231,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 1,
+      "TravellerFront99": 2,
+      "TravellerFrontUpper": 1,
+      "TravellerFrontLower": 3
+    }
+  },
+  "reeve_hammer": {
+    "slot": "weapon",
+    "x": 11,
+    "y": 234,
+    "width": 113,
+    "height": 178,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 1,
+      "TravellerFront99": 2,
+      "TravellerFrontUpper": 1,
+      "TravellerFrontLower": 3
+    }
+  },
+  "hart_spear": {
+    "slot": "weapon",
+    "x": 29,
+    "y": 9,
+    "width": 130,
+    "height": 422,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 1,
+      "TravellerFront99": 2,
+      "TravellerFrontUpper": 1,
+      "TravellerFrontLower": 3
+    }
+  },
+  "abbot_blade": {
+    "slot": "weapon",
+    "x": 28,
+    "y": 216,
+    "width": 99,
+    "height": 256,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 1,
+      "TravellerFront99": 2,
+      "TravellerFrontUpper": 1,
+      "TravellerFrontLower": 3
+    }
+  },
+  "ash_king_brand": {
+    "slot": "weapon",
+    "x": 17,
+    "y": 225,
+    "width": 105,
+    "height": 235,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 1,
+      "TravellerFront99": 2,
+      "TravellerFrontUpper": 1,
+      "TravellerFrontLower": 3
+    }
+  },
+  "ironbound_barbell": {
+    "slot": "weapon",
+    "x": 13,
+    "y": 254,
+    "width": 98,
+    "height": 173,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 1,
+      "TravellerFront99": 2,
+      "TravellerFrontUpper": 1,
+      "TravellerFrontLower": 3
+    }
+  },
+  "stack_pin_dirk": {
+    "slot": "weapon",
+    "x": 38,
+    "y": 248,
+    "width": 83,
+    "height": 117,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 1,
+      "TravellerFront99": 2,
+      "TravellerFrontUpper": 1,
+      "TravellerFrontLower": 3
+    }
+  },
+  "plate_flail": {
+    "slot": "weapon",
+    "x": 5,
+    "y": 234,
+    "width": 121,
+    "height": 183,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 1,
+      "TravellerFront99": 2,
+      "TravellerFrontUpper": 1,
+      "TravellerFrontLower": 3
+    }
+  },
+  "braemar_hammer": {
+    "slot": "weapon",
+    "x": 20,
+    "y": 221,
+    "width": 110,
+    "height": 241,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 1,
+      "TravellerFront99": 2,
+      "TravellerFrontUpper": 1,
+      "TravellerFrontLower": 3
+    }
+  },
+  "fellrunners_spear": {
+    "slot": "weapon",
+    "x": 34,
+    "y": 28,
+    "width": 120,
+    "height": 408,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 1,
+      "TravellerFront99": 2,
+      "TravellerFrontUpper": 1,
+      "TravellerFrontLower": 3
+    }
+  },
+  "leather_jerkin": {
+    "slot": "body",
+    "x": 102,
+    "y": 91,
+    "width": 151,
+    "height": 147,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 1,
+      "TravellerFront60": 1,
+      "TravellerFront80": 2,
+      "TravellerFront99": 3,
+      "TravellerFrontUpper": 2,
+      "TravellerFrontLower": 1
+    }
+  },
+  "leather_hood": {
+    "slot": "head",
+    "x": 137,
+    "y": 9,
+    "width": 78,
+    "height": 103,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 0,
+      "TravellerFront99": 0,
+      "TravellerFrontUpper": 0,
+      "TravellerFrontLower": 0
+    }
+  },
+  "leather_leggings": {
+    "slot": "legs",
+    "x": 80,
+    "y": 212,
+    "width": 192,
+    "height": 155,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 1,
+      "TravellerFront99": 2,
+      "TravellerFrontUpper": 0,
+      "TravellerFrontLower": 1
+    }
+  },
+  "leather_palm_guards": {
+    "slot": "hands",
+    "x": 52,
+    "y": 247,
+    "width": 246,
+    "height": 53,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 1,
+      "TravellerFront60": 1,
+      "TravellerFront80": 2,
+      "TravellerFront99": 3,
+      "TravellerFrontUpper": 2,
+      "TravellerFrontLower": 4
+    }
+  },
+  "chain_hauberk": {
+    "slot": "body",
+    "x": 73,
+    "y": 85,
+    "width": 207,
+    "height": 153,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 1,
+      "TravellerFront60": 1,
+      "TravellerFront80": 2,
+      "TravellerFront99": 3,
+      "TravellerFrontUpper": 2,
+      "TravellerFrontLower": 1
+    }
+  },
+  "chain_coif": {
+    "slot": "head",
+    "x": 137,
+    "y": 9,
+    "width": 78,
+    "height": 103,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 0,
+      "TravellerFront99": 0,
+      "TravellerFrontUpper": 0,
+      "TravellerFrontLower": 0
+    }
+  },
+  "chain_leggings": {
+    "slot": "legs",
+    "x": 87,
+    "y": 212,
+    "width": 178,
+    "height": 240,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 1,
+      "TravellerFront99": 2,
+      "TravellerFrontUpper": 0,
+      "TravellerFrontLower": 1
+    }
+  },
+  "ironbound_headguard": {
+    "slot": "head",
+    "x": 134,
+    "y": 9,
+    "width": 84,
+    "height": 103,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 0,
+      "TravellerFront99": 0,
+      "TravellerFrontUpper": 0,
+      "TravellerFrontLower": 0
+    }
+  },
+  "strongmans_harness": {
+    "slot": "body",
+    "x": 91,
+    "y": 86,
+    "width": 170,
+    "height": 152,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 1,
+      "TravellerFront60": 1,
+      "TravellerFront80": 2,
+      "TravellerFront99": 3,
+      "TravellerFrontUpper": 2,
+      "TravellerFrontLower": 1
+    }
+  },
+  "quilted_knee_wraps": {
+    "slot": "legs",
+    "x": 79,
+    "y": 212,
+    "width": 195,
+    "height": 240,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 1,
+      "TravellerFront99": 2,
+      "TravellerFrontUpper": 0,
+      "TravellerFrontLower": 1
+    }
+  },
+  "knurled_gauntlets": {
+    "slot": "hands",
+    "x": 52,
+    "y": 218,
+    "width": 246,
+    "height": 82,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 1,
+      "TravellerFront60": 1,
+      "TravellerFront80": 2,
+      "TravellerFront99": 3,
+      "TravellerFrontUpper": 2,
+      "TravellerFrontLower": 4
+    }
+  },
+  "wooden_heeled_boots": {
+    "slot": "feet",
+    "x": 54,
+    "y": 404,
+    "width": 244,
+    "height": 92,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 1,
+      "TravellerFront99": 2,
+      "TravellerFrontUpper": 0,
+      "TravellerFrontLower": 1
+    }
+  },
+  "plate_cuirass": {
+    "slot": "body",
+    "x": 102,
+    "y": 88,
+    "width": 143,
+    "height": 150,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 1,
+      "TravellerFront60": 1,
+      "TravellerFront80": 2,
+      "TravellerFront99": 3,
+      "TravellerFrontUpper": 2,
+      "TravellerFrontLower": 1
+    }
+  },
+  "plate_helm": {
+    "slot": "head",
+    "x": 145,
+    "y": 9,
+    "width": 62,
+    "height": 84,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 0,
+      "TravellerFront99": 0,
+      "TravellerFrontUpper": 0,
+      "TravellerFrontLower": 0
+    }
+  },
+  "plate_greaves": {
+    "slot": "legs",
+    "x": 81,
+    "y": 212,
+    "width": 190,
+    "height": 240,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 1,
+      "TravellerFront99": 2,
+      "TravellerFrontUpper": 0,
+      "TravellerFrontLower": 1
+    }
+  },
+  "plate_gauntlets": {
+    "slot": "hands",
+    "x": 52,
+    "y": 218,
+    "width": 246,
+    "height": 82,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 1,
+      "TravellerFront60": 1,
+      "TravellerFront80": 2,
+      "TravellerFront99": 3,
+      "TravellerFrontUpper": 2,
+      "TravellerFrontLower": 4
+    }
+  },
+  "plate_sabatons": {
+    "slot": "feet",
+    "x": 54,
+    "y": 404,
+    "width": 244,
+    "height": 92,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 1,
+      "TravellerFront99": 2,
+      "TravellerFrontUpper": 0,
+      "TravellerFrontLower": 1
+    }
+  },
+  "blackiron_helm": {
+    "slot": "head",
+    "x": 145,
+    "y": 9,
+    "width": 62,
+    "height": 84,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 0,
+      "TravellerFront99": 0,
+      "TravellerFrontUpper": 0,
+      "TravellerFrontLower": 0
+    }
+  },
+  "blackiron_cuirass": {
+    "slot": "body",
+    "x": 65,
+    "y": 87,
+    "width": 222,
+    "height": 148,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 1,
+      "TravellerFront60": 1,
+      "TravellerFront80": 2,
+      "TravellerFront99": 3,
+      "TravellerFrontUpper": 2,
+      "TravellerFrontLower": 1
+    }
+  },
+  "blackiron_greaves": {
+    "slot": "legs",
+    "x": 81,
+    "y": 212,
+    "width": 190,
+    "height": 240,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 1,
+      "TravellerFront99": 2,
+      "TravellerFrontUpper": 0,
+      "TravellerFrontLower": 1
+    }
+  },
+  "blackiron_gauntlets": {
+    "slot": "hands",
+    "x": 52,
+    "y": 218,
+    "width": 246,
+    "height": 82,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 1,
+      "TravellerFront60": 1,
+      "TravellerFront80": 2,
+      "TravellerFront99": 3,
+      "TravellerFrontUpper": 2,
+      "TravellerFrontLower": 4
+    }
+  },
+  "blackiron_sabatons": {
+    "slot": "feet",
+    "x": 54,
+    "y": 404,
+    "width": 244,
+    "height": 92,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 1,
+      "TravellerFront99": 2,
+      "TravellerFrontUpper": 0,
+      "TravellerFrontLower": 1
+    }
+  },
+  "wayfarer_boots": {
+    "slot": "feet",
+    "x": 54,
+    "y": 404,
+    "width": 244,
+    "height": 92,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 1,
+      "TravellerFront99": 2,
+      "TravellerFrontUpper": 0,
+      "TravellerFrontLower": 1
+    }
+  },
+  "wayfarer_shield": {
+    "slot": "shield",
+    "x": 204,
+    "y": 198,
+    "width": 113,
+    "height": 155,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 1,
+      "TravellerFront60": 1,
+      "TravellerFront80": 2,
+      "TravellerFront99": 3,
+      "TravellerFrontUpper": 2,
+      "TravellerFrontLower": 4
+    }
+  },
+  "road_amulet": {
+    "slot": "neck",
+    "x": 155,
+    "y": 87,
+    "width": 42,
+    "height": 59,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 0,
+      "TravellerFront99": 0,
+      "TravellerFrontUpper": 0,
+      "TravellerFrontLower": 0
+    }
+  },
+  "tattered_cape": {
+    "slot": "cape",
+    "x": 82,
+    "y": 90,
+    "width": 188,
+    "height": 324,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 0,
+      "TravellerFront99": 0,
+      "TravellerFrontUpper": 0,
+      "TravellerFrontLower": 0
+    }
+  },
+  "llama_wool_scarf": {
+    "slot": "neck",
+    "x": 139,
+    "y": 77,
+    "width": 74,
+    "height": 125,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 0,
+      "TravellerFront99": 0,
+      "TravellerFrontUpper": 0,
+      "TravellerFrontLower": 0
+    }
+  },
+  "roadwarden_boots": {
+    "slot": "feet",
+    "x": 54,
+    "y": 404,
+    "width": 244,
+    "height": 92,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 1,
+      "TravellerFront99": 2,
+      "TravellerFrontUpper": 0,
+      "TravellerFrontLower": 1
+    }
+  },
+  "stoker_gauntlets": {
+    "slot": "hands",
+    "x": 52,
+    "y": 218,
+    "width": 246,
+    "height": 82,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 1,
+      "TravellerFront60": 1,
+      "TravellerFront80": 2,
+      "TravellerFront99": 3,
+      "TravellerFrontUpper": 2,
+      "TravellerFrontLower": 4
+    }
+  },
+  "quarryman_ring": {
+    "slot": "ring",
+    "x": 244,
+    "y": 275,
+    "width": 35,
+    "height": 16,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 1,
+      "TravellerFront60": 1,
+      "TravellerFront80": 2,
+      "TravellerFront99": 3,
+      "TravellerFrontUpper": 2,
+      "TravellerFrontLower": 4
+    }
+  },
+  "ironbelly_sash": {
+    "slot": "cape",
+    "x": 116,
+    "y": 202,
+    "width": 120,
+    "height": 72,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 0,
+      "TravellerFront99": 0,
+      "TravellerFrontUpper": 0,
+      "TravellerFrontLower": 0
+    }
+  },
+  "willow_wreath": {
+    "slot": "head",
+    "x": 141,
+    "y": 20,
+    "width": 70,
+    "height": 32,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 0,
+      "TravellerFront99": 0,
+      "TravellerFrontUpper": 0,
+      "TravellerFrontLower": 0
+    }
+  },
+  "knurled_tabard": {
+    "slot": "body",
+    "x": 102,
+    "y": 91,
+    "width": 151,
+    "height": 147,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 1,
+      "TravellerFront60": 1,
+      "TravellerFront80": 2,
+      "TravellerFront99": 3,
+      "TravellerFrontUpper": 2,
+      "TravellerFrontLower": 1
+    }
+  },
+  "twinbell_bracers": {
+    "slot": "hands",
+    "x": 52,
+    "y": 218,
+    "width": 246,
+    "height": 82,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 1,
+      "TravellerFront60": 1,
+      "TravellerFront80": 2,
+      "TravellerFront99": 3,
+      "TravellerFrontUpper": 2,
+      "TravellerFrontLower": 4
+    }
+  },
+  "chalked_cape": {
+    "slot": "cape",
+    "x": 86,
+    "y": 90,
+    "width": 180,
+    "height": 324,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 0,
+      "TravellerFront99": 0,
+      "TravellerFrontUpper": 0,
+      "TravellerFrontLower": 0
+    }
+  },
+  "mile_eaters_leggings": {
+    "slot": "legs",
+    "x": 79,
+    "y": 212,
+    "width": 194,
+    "height": 240,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 1,
+      "TravellerFront99": 2,
+      "TravellerFrontUpper": 0,
+      "TravellerFrontLower": 1
+    }
+  },
+  "summit_hood": {
+    "slot": "head",
+    "x": 137,
+    "y": 9,
+    "width": 78,
+    "height": 103,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 0,
+      "TravellerFront99": 0,
+      "TravellerFrontUpper": 0,
+      "TravellerFrontLower": 0
+    }
+  },
+  "tidewater_amulet": {
+    "slot": "neck",
+    "x": 151,
+    "y": 88,
+    "width": 50,
+    "height": 61,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 0,
+      "TravellerFront99": 0,
+      "TravellerFrontUpper": 0,
+      "TravellerFrontLower": 0
+    }
+  },
+  "lotus_band": {
+    "slot": "ring",
+    "x": 244,
+    "y": 275,
+    "width": 35,
+    "height": 16,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 1,
+      "TravellerFront60": 1,
+      "TravellerFront80": 2,
+      "TravellerFront99": 3,
+      "TravellerFrontUpper": 2,
+      "TravellerFrontLower": 4
+    }
+  },
+  "abbey_cowl": {
+    "slot": "head",
+    "x": 131,
+    "y": 9,
+    "width": 90,
+    "height": 103,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 0,
+      "TravellerFront99": 0,
+      "TravellerFrontUpper": 0,
+      "TravellerFrontLower": 0
+    }
+  },
+  "abbey_robe": {
+    "slot": "body",
+    "x": 76,
+    "y": 87,
+    "width": 199,
+    "height": 151,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 1,
+      "TravellerFront60": 1,
+      "TravellerFront80": 2,
+      "TravellerFront99": 3,
+      "TravellerFrontUpper": 2,
+      "TravellerFrontLower": 1
+    }
+  },
+  "abbey_robe_skirt": {
+    "slot": "legs",
+    "x": 49,
+    "y": 213,
+    "width": 254,
+    "height": 232,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 1,
+      "TravellerFront99": 2,
+      "TravellerFrontUpper": 0,
+      "TravellerFrontLower": 1
+    }
+  },
+  "abbey_handwraps": {
+    "slot": "hands",
+    "x": 52,
+    "y": 218,
+    "width": 246,
+    "height": 82,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 1,
+      "TravellerFront60": 1,
+      "TravellerFront80": 2,
+      "TravellerFront99": 3,
+      "TravellerFrontUpper": 2,
+      "TravellerFrontLower": 4
+    }
+  },
+  "rope_sandals": {
+    "slot": "feet",
+    "x": 62,
+    "y": 453,
+    "width": 228,
+    "height": 38,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 1,
+      "TravellerFront99": 2,
+      "TravellerFrontUpper": 0,
+      "TravellerFrontLower": 1
+    }
+  },
+  "still_hour_cowl": {
+    "slot": "head",
+    "x": 133,
+    "y": 9,
+    "width": 86,
+    "height": 103,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 0,
+      "TravellerFront99": 0,
+      "TravellerFrontUpper": 0,
+      "TravellerFrontLower": 0
+    }
+  },
+  "still_hour_robe": {
+    "slot": "body",
+    "x": 78,
+    "y": 90,
+    "width": 193,
+    "height": 148,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 1,
+      "TravellerFront60": 1,
+      "TravellerFront80": 2,
+      "TravellerFront99": 3,
+      "TravellerFrontUpper": 2,
+      "TravellerFrontLower": 1
+    }
+  },
+  "still_hour_skirt": {
+    "slot": "legs",
+    "x": 46,
+    "y": 213,
+    "width": 260,
+    "height": 232,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 1,
+      "TravellerFront99": 2,
+      "TravellerFrontUpper": 0,
+      "TravellerFrontLower": 1
+    }
+  },
+  "still_hour_handwraps": {
+    "slot": "hands",
+    "x": 52,
+    "y": 218,
+    "width": 246,
+    "height": 82,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 1,
+      "TravellerFront60": 1,
+      "TravellerFront80": 2,
+      "TravellerFront99": 3,
+      "TravellerFrontUpper": 2,
+      "TravellerFrontLower": 4
+    }
+  },
+  "still_hour_slippers": {
+    "slot": "feet",
+    "x": 54,
+    "y": 453,
+    "width": 244,
+    "height": 43,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 1,
+      "TravellerFront99": 2,
+      "TravellerFrontUpper": 0,
+      "TravellerFrontLower": 1
+    }
+  },
+  "fellrunners_cap": {
+    "slot": "head",
+    "x": 143,
+    "y": 11,
+    "width": 67,
+    "height": 36,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 0,
+      "TravellerFront99": 0,
+      "TravellerFrontUpper": 0,
+      "TravellerFrontLower": 0
+    }
+  },
+  "fellrunners_vest": {
+    "slot": "body",
+    "x": 102,
+    "y": 91,
+    "width": 151,
+    "height": 147,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 1,
+      "TravellerFront60": 1,
+      "TravellerFront80": 2,
+      "TravellerFront99": 3,
+      "TravellerFrontUpper": 2,
+      "TravellerFrontLower": 1
+    }
+  },
+  "fellrunners_breeches": {
+    "slot": "legs",
+    "x": 80,
+    "y": 212,
+    "width": 192,
+    "height": 155,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 1,
+      "TravellerFront99": 2,
+      "TravellerFrontUpper": 0,
+      "TravellerFrontLower": 1
+    }
+  },
+  "fellrunners_gloves": {
+    "slot": "hands",
+    "x": 52,
+    "y": 218,
+    "width": 246,
+    "height": 82,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 1,
+      "TravellerFront60": 1,
+      "TravellerFront80": 2,
+      "TravellerFront99": 3,
+      "TravellerFrontUpper": 2,
+      "TravellerFrontLower": 4
+    }
+  },
+  "fellrunners_studs": {
+    "slot": "feet",
+    "x": 54,
+    "y": 453,
+    "width": 244,
+    "height": 43,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 1,
+      "TravellerFront99": 2,
+      "TravellerFrontUpper": 0,
+      "TravellerFrontLower": 1
+    }
+  },
+  "tidewalker_hood": {
+    "slot": "head",
+    "x": 137,
+    "y": 9,
+    "width": 78,
+    "height": 103,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 0,
+      "TravellerFront99": 0,
+      "TravellerFrontUpper": 0,
+      "TravellerFrontLower": 0
+    }
+  },
+  "tidewalker_coat": {
+    "slot": "body",
+    "x": 65,
+    "y": 89,
+    "width": 222,
+    "height": 145,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 1,
+      "TravellerFront60": 1,
+      "TravellerFront80": 2,
+      "TravellerFront99": 3,
+      "TravellerFrontUpper": 2,
+      "TravellerFrontLower": 1
+    }
+  },
+  "tidewalker_breeches": {
+    "slot": "legs",
+    "x": 79,
+    "y": 212,
+    "width": 194,
+    "height": 240,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 1,
+      "TravellerFront99": 2,
+      "TravellerFrontUpper": 0,
+      "TravellerFrontLower": 1
+    }
+  },
+  "tidewalker_gloves": {
+    "slot": "hands",
+    "x": 52,
+    "y": 218,
+    "width": 246,
+    "height": 82,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 1,
+      "TravellerFront60": 1,
+      "TravellerFront80": 2,
+      "TravellerFront99": 3,
+      "TravellerFrontUpper": 2,
+      "TravellerFrontLower": 4
+    }
+  },
+  "tidewalker_boots": {
+    "slot": "feet",
+    "x": 54,
+    "y": 404,
+    "width": 244,
+    "height": 92,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 1,
+      "TravellerFront99": 2,
+      "TravellerFrontUpper": 0,
+      "TravellerFrontLower": 1
+    }
+  },
+  "book_of_the_dead": {
+    "slot": "shield",
+    "x": 214,
+    "y": 238,
+    "width": 94,
+    "height": 75,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 1,
+      "TravellerFront60": 1,
+      "TravellerFront80": 2,
+      "TravellerFront99": 3,
+      "TravellerFrontUpper": 2,
+      "TravellerFrontLower": 4
+    }
+  },
+  "night_divers_goggles": {
+    "slot": "head",
+    "x": 146,
+    "y": 41,
+    "width": 60,
+    "height": 22,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 0,
+      "TravellerFront99": 0,
+      "TravellerFrontUpper": 0,
+      "TravellerFrontLower": 0
+    }
+  },
+  "sandbag_cosh": {
+    "slot": "weapon",
+    "x": 29,
+    "y": 234,
+    "width": 99,
+    "height": 122,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 1,
+      "TravellerFront99": 2,
+      "TravellerFrontUpper": 1,
+      "TravellerFrontLower": 3
+    }
+  },
+  "chalked_hatchet": {
+    "slot": "weapon",
+    "x": 18,
+    "y": 241,
+    "width": 104,
+    "height": 146,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 1,
+      "TravellerFront99": 2,
+      "TravellerFrontUpper": 1,
+      "TravellerFrontLower": 3
+    }
+  },
+  "skipping_rope_lash": {
+    "slot": "weapon",
+    "x": 11,
+    "y": 241,
+    "width": 101,
+    "height": 115,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 1,
+      "TravellerFront99": 2,
+      "TravellerFrontUpper": 1,
+      "TravellerFrontLower": 3
+    }
+  },
+  "hex_bar_halberd": {
+    "slot": "weapon",
+    "x": 34,
+    "y": 24,
+    "width": 126,
+    "height": 394,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 1,
+      "TravellerFront99": 2,
+      "TravellerFrontUpper": 1,
+      "TravellerFrontLower": 3
+    }
+  },
+  "larch_caber": {
+    "slot": "weapon",
+    "x": 16,
+    "y": 25,
+    "width": 144,
+    "height": 394,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 1,
+      "TravellerFront99": 2,
+      "TravellerFrontUpper": 1,
+      "TravellerFrontLower": 3
+    }
+  },
+  "tidewrack_greatsword": {
+    "slot": "weapon",
+    "x": 28,
+    "y": 27,
+    "width": 117,
+    "height": 353,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 1,
+      "TravellerFront99": 2,
+      "TravellerFrontUpper": 1,
+      "TravellerFrontLower": 3
+    }
+  },
+  "wheelwrights_axle": {
+    "slot": "weapon",
+    "x": 18,
+    "y": 167,
+    "width": 154,
+    "height": 213,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 1,
+      "TravellerFront99": 2,
+      "TravellerFrontUpper": 1,
+      "TravellerFrontLower": 3
+    }
+  },
+  "blued_steel_barbell": {
+    "slot": "weapon",
+    "x": 19,
+    "y": 255,
+    "width": 91,
+    "height": 141,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 1,
+      "TravellerFront99": 2,
+      "TravellerFrontUpper": 1,
+      "TravellerFrontLower": 3
+    }
+  },
+  "star_iron_barbell": {
+    "slot": "weapon",
+    "x": 31,
+    "y": 192,
+    "width": 122,
+    "height": 174,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 1,
+      "TravellerFront99": 2,
+      "TravellerFrontUpper": 1,
+      "TravellerFrontLower": 3
+    }
+  },
+  "lodestone_barbell": {
+    "slot": "weapon",
+    "x": 29,
+    "y": 191,
+    "width": 126,
+    "height": 175,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 1,
+      "TravellerFront99": 2,
+      "TravellerFrontUpper": 1,
+      "TravellerFrontLower": 3
+    }
+  },
+  "linen_vest": {
+    "slot": "body",
+    "x": 107,
+    "y": 86,
+    "width": 138,
+    "height": 152,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 1,
+      "TravellerFront60": 1,
+      "TravellerFront80": 2,
+      "TravellerFront99": 3,
+      "TravellerFrontUpper": 2,
+      "TravellerFrontLower": 1
+    }
+  },
+  "hobnailed_boots": {
+    "slot": "feet",
+    "x": 54,
+    "y": 404,
+    "width": 244,
+    "height": 92,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 1,
+      "TravellerFront99": 2,
+      "TravellerFrontUpper": 0,
+      "TravellerFrontLower": 1
+    }
+  },
+  "linen_wrist_wraps": {
+    "slot": "hands",
+    "x": 61,
+    "y": 230,
+    "width": 228,
+    "height": 36,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 1,
+      "TravellerFront60": 1,
+      "TravellerFront80": 2,
+      "TravellerFront99": 3,
+      "TravellerFrontUpper": 2,
+      "TravellerFrontLower": 4
+    }
+  },
+  "bumper_plate_buckler": {
+    "slot": "shield",
+    "x": 214,
+    "y": 231,
+    "width": 93,
+    "height": 88,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 1,
+      "TravellerFront60": 1,
+      "TravellerFront80": 2,
+      "TravellerFront99": 3,
+      "TravellerFrontUpper": 2,
+      "TravellerFrontLower": 4
+    }
+  },
+  "iron_plate_targe": {
+    "slot": "shield",
+    "x": 196,
+    "y": 214,
+    "width": 129,
+    "height": 122,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 1,
+      "TravellerFront60": 1,
+      "TravellerFront80": 2,
+      "TravellerFront99": 3,
+      "TravellerFrontUpper": 2,
+      "TravellerFrontLower": 4
+    }
+  },
+  "basalt_tower_shield": {
+    "slot": "shield",
+    "x": 205,
+    "y": 179,
+    "width": 111,
+    "height": 193,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 1,
+      "TravellerFront60": 1,
+      "TravellerFront80": 2,
+      "TravellerFront99": 3,
+      "TravellerFrontUpper": 2,
+      "TravellerFrontLower": 4
+    }
+  },
+  "heather_kilt": {
+    "slot": "legs",
+    "x": 37,
+    "y": 216,
+    "width": 278,
+    "height": 154,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 1,
+      "TravellerFront99": 2,
+      "TravellerFrontUpper": 0,
+      "TravellerFrontLower": 1
+    }
+  },
+  "cape_of_the_iron_bar": {
+    "slot": "cape",
+    "x": 86,
+    "y": 90,
+    "width": 180,
+    "height": 324,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 0,
+      "TravellerFront99": 0,
+      "TravellerFrontUpper": 0,
+      "TravellerFrontLower": 0
+    }
+  },
+  "cape_of_the_long_road": {
+    "slot": "cape",
+    "x": 82,
+    "y": 90,
+    "width": 188,
+    "height": 324,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 0,
+      "TravellerFront99": 0,
+      "TravellerFrontUpper": 0,
+      "TravellerFrontLower": 0
+    }
+  },
+  "cape_of_the_still_hour": {
+    "slot": "cape",
+    "x": 78,
+    "y": 90,
+    "width": 196,
+    "height": 324,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 0,
+      "TravellerFront99": 0,
+      "TravellerFrontUpper": 0,
+      "TravellerFrontLower": 0
+    }
+  },
+  "belted_plaid": {
+    "slot": "cape",
+    "x": 73,
+    "y": 90,
+    "width": 206,
+    "height": 233,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 0,
+      "TravellerFront99": 0,
+      "TravellerFrontUpper": 0,
+      "TravellerFrontLower": 0
+    }
+  },
+  "gilded_laurel": {
+    "slot": "head",
+    "x": 143,
+    "y": 20,
+    "width": 66,
+    "height": 32,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 0,
+      "TravellerFront60": 0,
+      "TravellerFront80": 0,
+      "TravellerFront99": 0,
+      "TravellerFrontUpper": 0,
+      "TravellerFrontLower": 0
+    }
+  },
+  "silver_stag_cuirass": {
+    "slot": "body",
+    "x": 101,
+    "y": 86,
+    "width": 159,
+    "height": 152,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 1,
+      "TravellerFront60": 1,
+      "TravellerFront80": 2,
+      "TravellerFront99": 3,
+      "TravellerFrontUpper": 2,
+      "TravellerFrontLower": 1
+    }
+  },
+  "golden_stag_cuirass": {
+    "slot": "body",
+    "x": 62,
+    "y": 79,
+    "width": 228,
+    "height": 159,
+    "offsets": {
+      "TravellerFront1": 0,
+      "TravellerFront20": 0,
+      "TravellerFront40": 1,
+      "TravellerFront60": 1,
+      "TravellerFront80": 2,
+      "TravellerFront99": 3,
+      "TravellerFrontUpper": 2,
+      "TravellerFrontLower": 1
+    }
+  }
+}

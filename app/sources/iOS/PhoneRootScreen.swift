@@ -261,31 +261,33 @@ struct PhoneRootScreen: View {
         _diaryCelebration = StateObject(wrappedValue: PhoneDiaryCelebrationQueue(diaries: sharedDiaries))
         _outcomeInbox = ObservedObject(wrappedValue: notifications.inbox)
         let sharedEquipment: PhoneEquipmentViewModel
+        let sharedBag: PhoneBagStore
         #if DEBUG
         if !runsLiveRefreshes, CommandLine.arguments.contains("--ironroad-inventory-review") {
             sharedEquipment = PhoneEquipmentViewModel.preview(
                 equipped: CommandLine.arguments.contains("--ironroad-review-equipped"))
             if ItemMixingReview.requested {
-                _bagStore = StateObject(wrappedValue: ItemMixingReview.store(settings: settings))
+                sharedBag = ItemMixingReview.store(settings: settings)
             } else {
-            _bagStore = StateObject(wrappedValue: PhoneBagStore.preview(
-                items: CommandLine.arguments.contains("--ironroad-lamp-ritual-review")
-                    ? [ItemStack(itemID: LampGrade.lesser.itemID, quantity: 3),
-                       ItemStack(itemID: LampGrade.greater.itemID, quantity: 5)]
-                    : (CommandLine.arguments.contains("--ironroad-review-art-slots") ? Self.artSlotReviewStacks : [])))
+                sharedBag = PhoneBagStore.preview(
+                    items: CommandLine.arguments.contains("--ironroad-lamp-ritual-review")
+                        ? [ItemStack(itemID: LampGrade.lesser.itemID, quantity: 3),
+                           ItemStack(itemID: LampGrade.greater.itemID, quantity: 5)]
+                        : (CommandLine.arguments.contains("--ironroad-review-art-slots") ? Self.artSlotReviewStacks : []))
             }
         } else {
             sharedEquipment = PhoneEquipmentViewModel(settings: settings)
-            _bagStore = StateObject(wrappedValue: PhoneBagStore(settings: settings))
+            sharedBag = PhoneBagStore(settings: settings)
         }
         #else
         sharedEquipment = PhoneEquipmentViewModel(settings: settings)
-        _bagStore = StateObject(wrappedValue: PhoneBagStore(settings: settings))
+        sharedBag = PhoneBagStore(settings: settings)
         #endif
+        _bagStore = StateObject(wrappedValue: sharedBag)
         let chosenEquipment = equipment ?? sharedEquipment
         _equipmentModel = StateObject(wrappedValue: chosenEquipment)
         _widgetPublisher = StateObject(wrappedValue: PhoneSkillsWidgetPublisher(
-            settings: settings, skills: viewModel, equipment: chosenEquipment, enabled: runsLiveRefreshes))
+            settings: settings, skills: viewModel, equipment: chosenEquipment, bag: sharedBag, enabled: runsLiveRefreshes))
         #if DEBUG
             let demoFight = CommandLine.arguments.contains("--ironroad-demo-fight")
         #else

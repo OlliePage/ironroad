@@ -11636,6 +11636,7 @@
         "sh-widget-avatar-persistence"
       ],
       "evidence": [
+        "app/Ironroad.xcodeproj/project.pbxproj",
         "design/reviews/2026-12-31-widget-gear/README.md"
       ],
       "updated": "2026-12-31",
