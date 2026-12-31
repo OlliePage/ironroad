@@ -1,5 +1,7 @@
 import Foundation
 import GRDB
+import Hummingbird
+import HummingbirdTesting
 import IronroadCore
 import IronroadServer
 import Testing
@@ -112,6 +114,59 @@ struct SQLiteOpenFightTests {
         #expect(try await everyRow() == before)
         // A phone that was away plays on in vain.
         #expect(try await keep([.endTurn], of: ticket) == .rejected(.alreadySubmitted))
+    }
+
+    private struct NoProcessor: WorkoutProcessor {
+        func process(workoutID: String) async throws {}
+    }
+
+    @Test("Opening the bag or selling settles only the caller’s expired fight before counting stock",
+          arguments: ["/bag", "/shop/sell"])
+    func inventoryAfterAbsence(firstRoute: String) async throws {
+        try await giveBread()
+        let mine = try await open("reeve", level: 1)
+        let other = try UserID("second-player")
+        let theirs = try await open(for: other)
+        let ingest = WebhookIngestService(
+            authenticator: WebhookAuthenticator(expectedHeader: "fixture"),
+            ledger: InMemoryIngestLedger(), processor: NoProcessor(),
+            archive: InMemoryRawBodyArchive(), runner: ImmediateBackgroundRunner())
+        let router = WebhookRouter.build(
+            ingest: ingest, webhookPath: "/hook", xpStore: InMemorySkillXPStore(),
+            readAPIKey: "read", appWriteAPIKey: "write", fights: fights, bag: fights,
+            shop: SQLiteShopStore(database: fights.database, isOpen: true), now: { Self.day(9) })
+        let price = try #require(KineticsPrices.sell("bread"))
+        try await Application(router: router).test(.router) { client in
+            func sell(_ id: String, expecting status: HTTPResponse.Status) async throws -> ByteBuffer {
+                let sale = ShopTransactionRequest(transactionID: id, itemID: "bread", quantity: 1, thousandths: price)
+                return try await client.execute(
+                    uri: "/shop/sell", method: .post, headers: [.authorization: "write"],
+                    body: ByteBuffer(bytes: APIJSONCoding.encode(sale))
+                ) { response in
+                    #expect(response.status == status)
+                    return response.body
+                }
+            }
+
+            _ = try await sell("bad", expecting: .badRequest)
+            #expect(try await fights.hasOpenFight(for: .owner) == true)
+            #expect(try await bread() == 6)
+            // The loss puts three of the six loaves on the pile before the first valid request.
+            if firstRoute == "/bag" {
+                try await client.execute(uri: "/bag", method: .get, headers: [.authorization: "read"]) { response in
+                    #expect(response.status == .ok)
+                    let bag = try APIJSONCoding.decode(BagPayload.self, from: Data(response.body.readableBytesView))
+                    #expect(bag.stacks.first { $0.itemID == "bread" }?.quantity == 3)
+                }
+            } else {
+                let body = try await sell("shop-8f2b41c0-7e9d-4a65-83ba-1e7c9d05f3a2", expecting: .ok)
+                let sale = try APIJSONCoding.decode(ShopTransactionResponse.self, from: Data(body.readableBytesView))
+                #expect(sale.bag.stacks.first { $0.itemID == "bread" }?.quantity == 2)
+            }
+        }
+        let pile = try await fights.pile(at: Self.day(7), for: .owner)
+        #expect(pile.fightID == mine.fightID && pile.remaining == [ItemStack(itemID: "bread", quantity: 3)])
+        #expect(try await fights.openEncounter(for: other) == theirs)
     }
 
     @Test("A fight left open wears the gear it was fought in, as any other does")
