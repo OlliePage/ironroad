@@ -198,7 +198,7 @@ struct LiveSetTable: View {
             .buttonStyle(TrainStartButtonStyle(height: sizes.nextButton, text: sizes.buttonText))
             .accessibilityIdentifier("train.next-exercise")
         }
-        .modifier(SetPanel(sizes: sizes, padding: sizes.nextPadding, height: sizes.panel - 12, isGrowing: true))
+        .modifier(SetPanel(sizes: sizes, padding: sizes.nextCardPadding, height: sizes.nextCardHeight, isGrowing: true))
         .padding(.top, 2)
         .padding(.bottom, 8)
     }

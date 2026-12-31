@@ -53,7 +53,23 @@ struct SetTableSizes {
         var result = self
         result.inlineRook = false
         result.rookColumn = width
+        // Reclaim the blank space around the picker for the paired rows.
+        // Leave the weight, marker clearance and rep buttons at full size.
+        result.panelPadding.top = 8
+        result.panelPadding.bottom = 8
+        result.panel = weight.height + stripTop + cell.height + 16
         return result
+    }
+
+    var nextCardPadding: EdgeInsets {
+        guard rookColumn > 0 else { return nextPadding }
+        return EdgeInsets(top: 8, leading: nextPadding.leading, bottom: 8, trailing: nextPadding.trailing)
+    }
+
+    /// The next lift has no rep strip. A long name can still grow the card.
+    var nextCardHeight: CGFloat {
+        guard rookColumn > 0 else { return panel - 12 }
+        return nextPicture + nextButton + nextCardPadding.top + nextCardPadding.bottom
     }
 
     private(set) var tickColumn: CGFloat
@@ -146,10 +162,12 @@ struct SetTableSizes {
 
     /// The finished rows a little lower, where that is all it takes to keep
     /// every one of them whole above the set in hand while the rest bar stands.
-    func fitting(finished: Int, in height: CGFloat) -> SetTableSizes {
+    func fitting(finished: Int, in height: CGFloat, showingNext: Bool = false) -> SetTableSizes {
         guard finished > 0 else { return self }
         let count = CGFloat(finished)
-        let room = (height - panel - panelGap) / count - rowGap
+        // The next card has two points above it and eight below.
+        let reserved = showingNext && rookColumn > 0 ? nextCardHeight + 10 : panel + panelGap
+        let room = (height - reserved) / count - rowGap
         let minimum = block + 2
         guard room >= minimum else { return self }
         // In the two logs, leave room for Add a set and the scroll footer.
