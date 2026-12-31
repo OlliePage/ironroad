@@ -965,7 +965,7 @@ final class LiveWorkoutStore {
     // A quote reserves nothing. Recovery uses the decision saved before sending consent.
     private(set) var rookQuote: RookWager?
     private(set) var rookDeciding = false
-    var rookUncertain: Bool { workout?.pendingRookDecision != nil }
+    var rookUncertain: Bool { workout?.pendingRookDecision != nil || workout?.pendingGearDecision != nil }
     private var blocksWagerEdits: Bool { rookDeciding || rookUncertain }
 
     var rookWagersEnabled: Bool {
@@ -987,7 +987,7 @@ final class LiveWorkoutStore {
     func requestRookQuote(for id: UUID) async {
         guard let current = workout, current.id == id, !rookDeciding,
               scope == services.scope(), !scope.isEmpty, let client = services.client() else { return }
-        if rookUncertain { await retryRookDecision(); return }
+        guard !rookUncertain else { return }
         guard rookWagersEnabled, now < rookWindowEnd, current.rookWagerInvitation != nil,
               let routine = current.routineID, current.planID == nil, rookQuote == nil else { return }
         let account = scope
@@ -1031,6 +1031,7 @@ final class LiveWorkoutStore {
         guard case .draft(let saved)? = try? services.files.readDraft(scope: scope),
               saved.revision == revision, saved.body.id == original.id,
               saved.body.pendingRookDecision == original.pendingRookDecision,
+              saved.body.pendingGearDecision == original.pendingGearDecision,
               saved.body.rookWagerID == nil else {
             problem = .couldNotOpen
             return
@@ -1044,10 +1045,78 @@ final class LiveWorkoutStore {
     }
 
     func retryRookDecision() async {
-        guard !rookDeciding, let current = workout, current.pendingRookDecision != nil,
-              scope == services.scope(), !scope.isEmpty, let client = services.client(),
-              client.canUseRookService else { return }
-        await resolveRookDecision(client, current, send: nil)
+        guard !rookDeciding, let current = workout, scope == services.scope(),
+              !scope.isEmpty, let client = services.client() else { return }
+        if let terms = current.pendingGearDecision {
+            guard current.pendingRookDecision == nil, current.rookWagerID == nil else { return }
+            _ = await resolveGearDecision(client, terms, first: false)
+        } else if current.pendingRookDecision != nil, !current.rookGearLocked, client.canUseRookService {
+            await resolveRookDecision(client, current, send: nil)
+        }
+    }
+
+    func lockGear(_ terms: RivalWagerRequest) async -> Bool {
+        guard canLog, !blocksWagerEdits, !scope.isEmpty, let client = rivalClient,
+              var draft = workout, terms.workoutID == draft.id, draft.rivalMatch != nil,
+              draft.rookInvitation(at: draft.current) != nil, now < rookWindowEnd else { return false }
+        draft.pendingGearDecision = terms
+        write(draft)
+        guard problem == nil else { return false }
+        workout = draft
+        onWrite?()
+        return await resolveGearDecision(client, terms, first: true)
+    }
+
+    /// The server recognises the same workout and pair of items, even after a
+    /// rename. An empty profile can't rule out a POST still reaching the server.
+    private func resolveGearDecision(_ client: SkillsAPIClient, _ terms: RivalWagerRequest, first: Bool) async -> Bool {
+        guard let id = terms.workoutID, workout?.id == id, workout?.pendingGearDecision == terms,
+              scope == services.scope() else { return false }
+        let account = scope
+        rookDeciding = true
+        defer { if account == scope && workout?.id == id { rookDeciding = false } }
+        let profile: RivalProfile?
+        do {
+            profile = try await client.wagerRival(terms)
+        } catch {
+            guard scope == account, services.scope() == account else { return false }
+            if first, let refusal = error as? SkillsAPIError,
+               [.invalidRequest, .conflict, .unauthorised, .writeNotConfigured, .notConfigured].contains(refusal) {
+                // Only a definitive refusal of the first request rules out a lock.
+                profile = nil
+            } else {
+                guard let latest = try? await client.rivalProfile() else { return false }
+                profile = latest
+            }
+        }
+        guard scope == account, services.scope() == account, var draft = workout,
+              draft.id == id, draft.pendingGearDecision == terms else { return false }
+        if let profile {
+            func matches(_ stake: RivalStake?) -> Bool {
+                stake?.workoutID == id && stake?.season == terms.season &&
+                    stake?.yourItem == terms.yourItem && stake?.rivalItem == terms.rivalItem
+            }
+            if matches(profile.wager?.locked), let match = profile.match {
+                draft.join(match, gearLocked: true)
+                guard draft.rookGearLocked else { return false }
+            } else {
+                // An unsent workout expires as a draw and both pieces return.
+                guard matches(profile.wager?.last), profile.wager?.last?.status == "draw" else { return false }
+            }
+        }
+        draft.pendingGearDecision = nil
+        write(draft)
+        guard problem == nil else { return false }
+        workout = draft
+        if let profile {
+            rivalProfile = profile
+            #if os(iOS)
+            NotificationCenter.default.post(name: .rivalGearChanged, object: nil)
+            #endif
+        }
+        showFigures(draft)
+        onWrite?()
+        return profile != nil
     }
 
     private func resolveRookDecision(_ client: SkillsAPIClient, _ original: LiveWorkout, send: RookDecisionRequest?) async {
@@ -1065,7 +1134,9 @@ final class LiveWorkoutStore {
                    workout?.pendingRookDecision == id {
                     // If the original POST never arrived, close an out-of-window
                     // offer. An already accepted wager still binds at any age.
-                    answer = try await client.rookDecision(.init(id: id, accept: answer.validTerms != nil && original.canBindRookWager(answer) && rookQuoteDeadline(answer) > now))
+                    let consent = original.rookAgreement?.id == id && answer.validTerms != nil
+                        && original.canBindRookWager(answer) && rookQuoteDeadline(answer) > now
+                    answer = try await client.rookDecision(.init(id: id, accept: consent))
                 }
             }
             guard scope == account, services.scope() == account,

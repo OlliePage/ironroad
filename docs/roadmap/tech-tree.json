@@ -5325,7 +5325,9 @@
         "sh-rook-profile",
         "sh-rook-positive-ev",
         "sh-rook-unified",
-        "sh-rook-visitors"
+        "sh-rook-visitors",
+        "sh-rook-project",
+        "sh-rook-privacy"
       ],
       "evidence": [],
       "updated": "2026-12-30"
@@ -8583,6 +8585,23 @@
       "releaseExemption": "Ollie asked for it on 29 December 2026; the game does not wait for its front page."
     },
     {
+      "id": "pl-readme-rivals",
+      "releaseExemption": "The README changes the public repository only. It ships independently of the apps and server.",
+      "area": "platform",
+      "title": "Show rivalries and wagers on the front page",
+      "status": "done",
+      "size": "S",
+      "summary": "Show Rook, the Blacksmith’s Wager, the wardrobe and paired rowing in the README, distinguishing released features from work in testing.",
+      "depends": [
+        "pl-readme-heart"
+      ],
+      "evidence": [
+        "README.md",
+        "teardown 2026-12-31: freed 0.0 GB; worktree removed"
+      ],
+      "updated": "2026-12-31"
+    },
+    {
       "id": "pl-refused-sign-in-words",
       "area": "platform",
       "title": "A device that isn't signed in says so, and stops saying it once it is",
@@ -11629,14 +11648,17 @@
       "id": "sh-widget-gear",
       "area": "shell",
       "title": "Fit equipment to the large Skills widget",
-      "status": "active",
+      "status": "merged",
       "size": "M",
       "summary": "Show equipped gear at the scale of each front portrait, with the Ironbound weapon held in the hand.",
-      "session": "Codex/sh-widget-gear — Fit equipped gear to the traveller in the large Skills widget.",
       "depends": [
         "sh-widget-avatar-persistence"
       ],
-      "evidence": [],
+      "evidence": [
+        "app/Ironroad.xcodeproj/project.pbxproj",
+        "design/reviews/2026-12-31-widget-gear/README.md",
+        "teardown 2026-12-31: freed 0.0 GB; worktree removed"
+      ],
       "updated": "2026-12-31"
     },
     {
@@ -11684,7 +11706,6 @@
       "summary": "Pin the skills widget's extension identity and kind, and make the direct installer verify the widget is embedded, so a placed Home Screen widget is never silently orphaned again.",
       "depends": [
         "sh-widget",
-        "sh-widget-gear",
         "pl-testflight-validation"
       ],
       "evidence": [
@@ -12185,7 +12206,7 @@
       "id": "sh-rook-evidence",
       "area": "shell",
       "title": "Find the two recorded rows behind a Rook challenge",
-      "status": "branch",
+      "status": "dark",
       "size": "M",
       "summary": "Resolve the player’s recorded machine row and the earlier effort, including duplicate Health records, before checking any surprise race reward. No inventory changes.",
       "depends": [
@@ -12194,10 +12215,11 @@
       "evidence": [
         "game/sources/IronroadPersistence/SQLiteRowRivalEvidence.swift",
         "game/sources/IronroadPersistence/SQLiteRowRivalLedger.swift",
-        "game/tests/IronroadPersistenceTests/SQLiteRowRivalEvidenceTests.swift"
+        "game/tests/IronroadPersistenceTests/SQLiteRowRivalEvidenceTests.swift",
+        "teardown 2026-12-31: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2026-12-30",
-      "branch": "Codex/sh-rook-evidence"
+      "updated": "2026-12-31",
+      "switchedOffBy": "Production only reserves ordinary visits. The server verification flow requires the QA rowing return flag."
     },
     {
       "id": "sh-rook-finish",
@@ -12275,10 +12297,24 @@
       "session": "Codex/sh-rook-positive-ev — Join gear and Kinetics recovery for release"
     },
     {
+      "id": "sh-rook-privacy",
+      "area": "shell",
+      "title": "Check the privacy line for river race results",
+      "status": "active",
+      "size": "S",
+      "summary": "Keep rival race outcomes under the existing privacy notice for game meetings and loot.",
+      "session": "Codex/sh-rook-privacy — Check privacy coverage for the row result",
+      "depends": [
+        "sh-rook-evidence"
+      ],
+      "evidence": [],
+      "updated": "2026-12-31"
+    },
+    {
       "id": "sh-rook-profile",
       "area": "shell",
       "title": "Choose a private training rival",
-      "status": "paused",
+      "status": "merged",
       "size": "M",
       "summary": "Save a rival name, challenge and weekly limit for one player across devices. Match the limit to recent training days.",
       "depends": [
@@ -12290,17 +12326,33 @@
         "game/sources/IronroadPersistence/SQLiteRivalProfileStore.swift",
         "game/sources/IronroadServer/RivalRoutes.swift",
         "game/tests/IronroadPersistenceTests/RivalProfileTests.swift",
-        "game/tests/IronroadPersistenceTests/RivalWagerTests.swift"
+        "game/tests/IronroadPersistenceTests/RivalWagerTests.swift",
+        "teardown 2026-12-31: kept resources — Separate profile owner retains the workspace for handover to the workout integration. Recheck after version 71."
       ],
-      "updated": "2026-12-30",
-      "branch": "Codex/sh-rook-profile",
-      "pauseReason": "Ordered rolls and seasons implemented. Rerun the corrected rival persistence cases within the next branch test window before marking verified."
+      "updated": "2026-12-31"
+    },
+    {
+      "id": "sh-rook-project",
+      "area": "shell",
+      "title": "Regenerate the rival profile project references",
+      "status": "done",
+      "size": "S",
+      "summary": "Make the committed RivalProfileView references repeatable with the pinned XcodeGen.",
+      "depends": [
+        "sh-rook-profile"
+      ],
+      "evidence": [
+        "app/Ironroad.xcodeproj/project.pbxproj",
+        "tools/scripts/regenerate-project.sh",
+        "teardown 2026-12-31: kept resources — Release owner is publishing version 71 receipts from this checkout. The same generated references landed in the widget merge. Recheck after upload."
+      ],
+      "updated": "2026-12-31"
     },
     {
       "id": "sh-rook-return",
       "area": "shell",
       "title": "Win back a cosmetic from Rook on the river",
-      "status": "active",
+      "status": "dark",
       "size": "M",
       "summary": "Link a recorded race to a prior stake and show the confirmed return on the paired Watch. Off by default.",
       "depends": [
@@ -12309,21 +12361,23 @@
         "sh-rook-river"
       ],
       "evidence": [
+        "app/sources/Shared/releases.json",
         "app/tests/iOS/MachineSessionTests.swift",
         "app/tests/watchOS/WatchBesideSessionTests.swift",
         "docs/operations/2026-12-30-rook-river.md",
         "game/sources/IronroadPersistence/SQLiteRowRivalDrop.swift",
-        "game/tests/IronroadPersistenceTests/SQLiteRowRivalEvidenceTests.swift"
+        "game/tests/IronroadPersistenceTests/RivalWagerTests.swift",
+        "game/tests/IronroadPersistenceTests/SQLiteRowRivalEvidenceTests.swift",
+        "teardown 2026-12-31: kept resources — Release owner is using the merged checkout for version 71 rehearsal, deployment and receipts. Recheck after upload."
       ],
       "updated": "2026-12-31",
-      "branch": "Codex/sh-rook-return",
-      "session": "Codex/sh-rook-return — Integrate the rowing and rival drafts for version 71 and check the Linux migrations"
+      "switchedOffBy": "Only the QA server can enable IRONROAD_QA_ROW_RETURNS."
     },
     {
       "id": "sh-rook-river",
       "area": "shell",
       "title": "Race Rook from the first stroke to the saved row",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Bring the river, distance, split and race result together on iPhone, iPad and Watch. Keep the personal ghost and the real recording controls.",
       "depends": [
@@ -12346,16 +12400,16 @@
         "app/tests/watchOS/WatchBesideSessionTests.swift",
         "docs/operations/2026-12-30-rook-river.md",
         "game/sources/IronroadCore/Train/BesideRow.swift",
-        "game/tests/IronroadCoreTests/RowRivalTests.swift"
+        "game/tests/IronroadCoreTests/RowRivalTests.swift",
+        "teardown 2026-12-31: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2026-12-30",
-      "branch": "Codex/sh-rook-river"
+      "updated": "2026-12-31"
     },
     {
       "id": "sh-rook-road",
       "area": "shell",
       "title": "Rook joins a run, walk or ride at halfway",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Show Rook alongside a personal ghost in measured runs, walks and rides, using existing movement art on iPhone, iPad and Watch.",
       "depends": [
@@ -12367,10 +12421,10 @@
         "app/sources/iOS/Train/TrainRunFinish.swift",
         "app/sources/iOS/Train/TrainRunRace.swift",
         "app/sources/watchOS/Train/WatchRunRoadPage.swift",
-        "game/tests/IronroadCoreTests/RoadRookTests.swift"
+        "game/tests/IronroadCoreTests/RoadRookTests.swift",
+        "teardown 2026-12-31: kept resources — Road owner retains the original checkout for cross-session release review. Recheck after version 71."
       ],
-      "updated": "2026-12-31",
-      "branch": "Codex/sh-rook-road"
+      "updated": "2026-12-31"
     },
     {
       "id": "sh-rook-stakes",
@@ -12393,7 +12447,7 @@
       "id": "sh-rook-unified",
       "area": "shell",
       "title": "One rival across the gym and cardio",
-      "status": "branch",
+      "status": "active",
       "size": "L",
       "summary": "Combine the Rook profile, races, workout scoring and results in a single review build. Leave production transfers off.",
       "depends": [
@@ -12404,7 +12458,8 @@
         "docs/operations/2026-12-31-rook-unified.md"
       ],
       "updated": "2026-12-31",
-      "branch": "Codex/sh-rook-unified"
+      "branch": "Codex/sh-rook-unified",
+      "session": "Codex/sh-rook-unified — Verify accepted gear recovery and ship the joined workouts after the cardio release"
     },
     {
       "id": "sh-rook-visitors",
@@ -12413,13 +12468,17 @@
       "status": "active",
       "size": "L",
       "summary": "Free recurring visitor matches from measured efforts and real working sets, with fixed lamps and private rival settings.",
-      "session": "Codex/sh-rook-visitors — Build Rook visits behind a disabled switch",
       "depends": [
         "sh-rook-profile",
         "it-random-events-ui"
       ],
-      "evidence": [],
-      "updated": "2026-12-31"
+      "evidence": [
+        "docs/product/2026-12-31-rook-visitors.md",
+        "game/tests/IronroadPersistenceTests/RookVisitTests.swift"
+      ],
+      "updated": "2026-12-31",
+      "branch": "Codex/sh-rook-visitors",
+      "session": "Codex/sh-rook-visitors — Enable compatible free visits and verify the integrated release"
     },
     {
       "id": "sh-row-report-fixes",

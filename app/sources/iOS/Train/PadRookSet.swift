@@ -73,8 +73,7 @@ struct PadMatchTitle: View {
         .accessibilityIdentifier("train.rook.workout-total")
         .popover(isPresented: $showsWorkout) {
             VStack(alignment: .leading, spacing: 10) {
-                Text(matchLabel)
-                    .font(IronroadStyle.gameFont(size: 20))
+                IronroadStyle.wordsText(matchLabel, size: 20)
                     .foregroundStyle(IronroadStyle.muted)
                 Text("Workout XP")
                     .font(IronroadStyle.gameFont(size: 26))

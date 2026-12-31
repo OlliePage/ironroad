@@ -22,7 +22,24 @@ You can't buy a bigger body or pick one from a menu. You have to go and lift som
 **Tap Power level in Skills** to see your traveller. The six figures above show what happens when
 all eleven lifting skills reach the same level. The number below each figure is that skill level.
 
-[Quick start](#quick-start) · [What's built and what isn't](#whats-built-and-what-isnt) · [Licence](#licence)
+[Meet Rook](#meet-rook) · [Wagers](#wagers) · [What's built and what isn't](#whats-built-and-what-isnt) · [Quick start](#quick-start) · [Licence](#licence)
+
+## Meet Rook
+
+You're beating your last time on the river by 45 metres. Trouble is, the man in the black boat is two metres ahead of you.
+
+<p align="center">
+  <img src="docs/images/brochure/rook-row.jpg" width="32%" alt="Rook leads by 2 m on the river, with the ghost of your last row 45 m behind">
+  <img src="docs/images/brochure/rook-run.jpg" width="32%" alt="Rook asks if you've got a kick left at 3 km, above five heart rate zones and five skills earning XP">
+  <img src="docs/images/brochure/rook-ride.jpg" width="32%" alt="Rook pulls 17 m ahead on a bike and says he preferred you on foot">
+</p>
+
+Rook sometimes turns up halfway through a race against your ghost. You can beat one and lose to the other.
+In the gym he works in between sets. If he manages nine reps at 80 kg, you know what it'll take to beat him.
+
+In **Friends** you can give your computer rival a name, choose the difficulty and decide how often you meet.
+The two of you have a private 12-week season. Whoever earns the most workout XP wins.
+Rook trains on your days off, too.
 
 ## Your body, muscle by muscle
 
@@ -37,8 +54,9 @@ The two above show the difference between training mostly upper body and trainin
 It goes the other way too. Leave a muscle alone for long enough and its level drops, and your character will shrink
 with it. The level comes back quicker the second time.
 
-The portrait shows the build under your kit. On the road and between sets you can see the clothes
-you’ve equipped. [See how we draw the traveller](docs/art/own-body-brief.md).
+The portrait shows the build under your kit. Your traveller wears what you've equipped on the road,
+on the river and between sets. The large Skills widget even shows the weapon you're holding.
+[See how we draw the traveller](docs/art/own-body-brief.md).
 
 ## Fifteen skills
 
@@ -64,6 +82,40 @@ lifters. You have to be strong enough to wear them: the Plate Cuirass asks for l
 
 Workouts also drop potions, lamps that you rub for XP in a skill you choose, and, very rarely, one of fifteen pets.
 
+The [wardrobe](docs/art/wardrobe.md) now fits 68 pieces of kit. Your device downloads the artwork
+as you need it and keeps it for offline workouts.
+
+## Wagers
+
+**With Rook.** See what he's wearing in Friends. In the first week of a season you can put up a piece
+of your kit against one of his. For a shorter bet, wager on who earns more XP from matching lifts
+in a single workout. The winner keeps both pieces. A draw gives you each your own back.
+You can always train without a wager.
+
+**With the Blacksmith.** When he visits, he'll show you the lifts, weights and reps he wants.
+Hand over your Silver Stag and you've got seven days to hit three targets in one workout.
+Only your first attempt counts. Win and the Golden Stag goes into your bag. Miss or run out of time
+and he keeps the silver. [Read the terms](docs/product/2026-12-30-blacksmiths-wager.md).
+
+<p align="center">
+  <img src="app/sources/Shared/SkillAssets.xcassets/Items/Item_silver_stag_cuirass.imageset/Item_silver_stag_cuirass.png" width="23%" alt="The Silver Stag armour you risk">
+  <img src="app/sources/Shared/SkillAssets.xcassets/Items/Item_golden_stag_cuirass.imageset/Item_golden_stag_cuirass.png" width="23%" alt="The Golden Stag armour you can win">
+</p>
+
+### A workout with Rook
+
+**Preview from a test build.** Rook remembers exactly how many reps you managed on the bench. He offers a match
+in the yard. Beat him and he pays up at the forge. Lose and the whole inn hears about it.
+
+<p align="center">
+  <img src="docs/images/brochure/rook-yard.jpg" width="32%" alt="Rook reads your last five bench sets from his notebook and offers a wager over 15 sets">
+  <img src="docs/images/brochure/rook-forge.jpg" width="32%" alt="At the forge, Rook admits he only got four on his last set. You won by 151 XP">
+  <img src="docs/images/brochure/rook-inn.jpg" width="32%" alt="At the inn, Rook holds up five fingers after managing five sets of five at 80 kg">
+</p>
+
+The stakes here are **Kinetics**, the coins you forge from workout XP. In this example, you risk four
+of them against Rook's six. The last two screens show what happens when you win and when he does.
+
 ## Lifting
 
 <p align="center">
@@ -79,8 +131,9 @@ the one that would be a record. Sleep refills your energy, and tired workouts pa
   <img src="docs/images/brochure/road.jpg" alt="iPhone: a run on a parchment map, a bike ride, a rowing race and a gold medal for 6 km">
 </p>
 
-Cardio counts too. You race your own ghost: last time, your best, or a pace you choose. If it beats you, it cheers and
-tells you by how much. Outdoors, your route is inked onto a paper map as you go.
+Race your last time, your best or a pace you choose. Outdoors, your route is inked onto a paper map as you go.
+On a run, walk or ride you can see how long you've spent in each heart rate zone and which skills are
+levelling up. After a swim, Rook can set you a time to beat from the pace of your previous swim.
 
 ## On each device
 
@@ -89,6 +142,16 @@ from your wrist.
 
 <p align="center">
   <img src="docs/images/brochure/watch.jpg" alt="Apple Watch: the home screen, logging a set, XP landing, the rest timer and a rowing race">
+</p>
+
+**On the rowing machine**, pair the rower with your iPhone or iPad. Start, pause and save from your Watch.
+Here Rook is three metres ahead and your ghost is 43 metres back.
+
+<p align="center">
+  <img src="docs/images/brochure/watch-row-start.png" width="23%" alt="Start a 5,000 m row on Watch with the iPad recording">
+  <img src="docs/images/brochure/watch-row-race.png" width="23%" alt="The two boats at 3,458 m, with heart rate, pace and stroke rate">
+  <img src="docs/images/brochure/watch-row-gaps.png" width="23%" alt="Separate gaps to Rook and your last time">
+  <img src="docs/images/brochure/watch-row-finish.png" width="23%" alt="You beat Rook by four seconds and can save the workout from your wrist">
 </p>
 
 **iPad.** Prop it by the rack and you can read the rest timer from the other side of the gym. The rest of the
@@ -122,8 +185,9 @@ picture is the real app. The fight and the bestiary beside it are designs.
 
 | | |
 |---|---|
-| **You can play now** | Lifting, running, riding and rowing. Skills, loot, gear, pets, achievements and random visitors. iPhone, iPad and Watch. |
-| **Being tested** | Joining gym treadmills, bikes and rowers, so the distance comes from the machine. |
+| **In private testing on TestFlight** | Lifting, running, riding and rowing. Skills, loot, gear, pets, achievements and visitors. Rook at the rack and on the river, and the Blacksmith's Wager. |
+| **In this repository** | Private seasons, gear wagers, Rook on the road, swim targets, rowing controls on Watch and equipped kit in the large Skills widget. |
+| **Being tested** | Wagering Kinetics on a workout with Rook. Taking distance straight from gym treadmills, bikes and rowers. |
 | **Built, behind the gate** | The road, the map, campfires, the shop, and turn-based fights with what you've trained as your strength. A rough 3D character whose upper and lower body grow with your levels. |
 | **Still to make** | Independent growth for each muscle, a personal figure during lifting sets and ghosts that remember their kit. Art for eighteen creatures, nine of them bosses. |
 | **Then** | Letting other people in. It's in private testing on TestFlight and isn't on the App Store. |
@@ -179,4 +243,4 @@ You can use it, change it and share it, but you can't sell it. That's the
 [PolyForm Noncommercial License](LICENSE.md). It doesn't cover the name, the icon, the font or some of the
 pictures: see [what the licence covers](docs/notice.md).
 
-<sub>Screenshots show sample training.</sub>
+<sub>Screenshots show sample workouts. Some features shown here are ahead of the TestFlight build.</sub>

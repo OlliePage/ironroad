@@ -253,7 +253,7 @@ extension LiveWorkout {
     /// A paid match needs consent before even a warm-up. Preview the first
     /// working set without advancing the routine or accepting the free match.
     public var rookWagerInvitation: RookInvitation? {
-        guard rivalMatch != nil, !hasLoggedSets, finishedAt == nil, current != nil, correcting == nil,
+        guard rivalMatch != nil, pendingGearDecision == nil, !hasLoggedSets, finishedAt == nil, current != nil, correcting == nil,
               declinedRook != true, !rookGearLocked, let match = rookMatch, !match.accepted,
               let first = match.scheduled?.first, let last = match.previous[first.row.uuidString] else { return nil }
         return RookInvitation(last: last, count: match.previous.count)
@@ -315,7 +315,7 @@ extension LiveWorkout {
     }
 
     private func wagerBinding(_ wager: RookWager) -> (RookMatch, [String: RookLift])? {
-        guard !rookGearLocked, rivalMatch == nil || (wager.validTerms != nil && rookWagerInvitation != nil),
+        guard pendingGearDecision == nil, !rookGearLocked, rivalMatch == nil || (wager.validTerms != nil && rookWagerInvitation != nil),
               declinedRook != true, wager.workoutID == id.uuidString.lowercased(), wager.routineID == routineID, planID == nil,
               !wager.id.isEmpty, !wager.sets.isEmpty, wager.receipt == nil,
               pendingRookDecision == nil || pendingRookDecision == wager.id,

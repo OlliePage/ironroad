@@ -178,14 +178,71 @@ struct LiveWorkoutStoreTests {
         }
     }
 
-    private func rookDraft() throws -> (Device, UUID, LiveWorkout.RowReference, RookEndpoint) {
-        let device = Device(), sample = Self.start("push-a")
+    private func rookStart() -> TrainStartPayload {
+        let sample = Self.start("push-a")
         let press = sample.exercises[0], figures = sample.figures.exercises[0]
-        let start = TrainStartPayload(schemaVersion: 1, routineID: "push-a", title: "Push A", exercises: [press],
+        return TrainStartPayload(schemaVersion: 1, routineID: "push-a", title: "Push A", exercises: [press],
             figures: .init(player: sample.figures.player, exercises: [
                 .init(templateID: press.templateID, title: press.title, entryKind: .weighted, shares: figures.shares,
                       rollingBest: figures.rollingBest, lastSets: press.targets)
             ]), lastXP: sample.lastXP)
+    }
+
+    @Test("Gear acceptance survives an empty profile and reopens only for the same workout", arguments: [false, true])
+    func gearWagerRecovery(expired: Bool) async throws {
+        let device = Device(), start = rookStart(), id = UUID()
+        let settings = RivalSettings(revision: 7, state: .active, name: "Ash")
+        let preview = try #require(RivalMatch(start, settings: settings))
+        var workout = LiveWorkout(start, id: id, at: device.now)
+        workout.join(preview)
+        try device.files.write(LiveWorkoutDraft(deviceID: "phone", revision: 1, updatedAt: device.now, body: workout), scope: device.scope)
+        let terms = RivalWagerRequest(revision: 7, season: 1, yourItem: "coat", rivalItem: "hat", workoutID: id)
+        let held = preview.redrawn(difficulty: settings.difficulty)
+        let client = SkillsAPIClient(baseURL: URL(string: "https://example.invalid")!, readKey: "read", appWriteKey: "write",
+                                     transport: { request in
+            try await MainActor.run {
+                let url = try #require(request.url)
+                try #require(device.scope == "one")
+                var profile = RivalProfile(settings: settings, weekStart: Self.six, trainingDays: [], meetingsThisWeek: 1)
+                if request.httpMethod == "POST" {
+                    let sent = try APIJSONCoding.decode(RivalWagerRequest.self, from: #require(request.httpBody))
+                    let saved = try device.draft().body
+                    try #require(sent == terms && saved.pendingGearDecision == terms)
+                    if device.now == Self.six { throw URLError(.networkConnectionLost) }
+                    let stake = RivalStake(season: 1, yourItem: "coat", rivalItem: "hat", status: expired ? "draw" : "locked", workoutID: id)
+                    let wager = RivalWager(available: [], locked: expired ? nil : stake, last: expired ? stake : nil)
+                    profile = RivalProfile(settings: settings, weekStart: Self.six, trainingDays: [], meetingsThisWeek: 1, wager: wager)
+                    if !expired { profile.match = held }
+                }
+                return (try APIJSONCoding.encode(profile), HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+            }
+        })
+        func open() -> LiveWorkoutStore {
+            LiveWorkoutStore(.init(client: { client }, scope: { device.scope }, energy: { nil }, now: { device.now },
+                                   defaults: device.defaults, files: device.files))
+        }
+        let confirmed = await open().lockGear(terms)
+        #expect(!confirmed)
+        let resumed = open()
+        await resumed.requestRookQuote(for: id)
+        #expect(resumed.rookQuote == nil && resumed.workout?.rookWagerInvitation == nil)
+        resumed.change { $0.trainSolo() }
+        resumed.log(.repetitions(8))
+        #expect(resumed.rookUncertain && resumed.workout?.hasLoggedSets == false)
+        device.now = Self.six + (expired ? 86_401 : 60)
+        device.scope = "two"
+        await resumed.retryRookDecision()
+        #expect(resumed.rookUncertain)
+        device.scope = "one"
+        await resumed.retryRookDecision()
+        let saved = try device.draft().body
+        #expect(saved.id == id && saved.pendingGearDecision == nil)
+        #expect(saved.rookGearLocked == !expired)
+        #expect(saved.rivalMatch == (expired ? preview : held))
+    }
+
+    private func rookDraft() throws -> (Device, UUID, LiveWorkout.RowReference, RookEndpoint) {
+        let device = Device(), start = rookStart()
         let id = try #require(UUID(uuidString: "8D060726-1111-4111-8111-000000000001"))
         var workout = LiveWorkout(start, id: id, at: device.now)
         workout.join(try #require(RivalMatch(start, settings: .init(state: .active))))
@@ -259,6 +316,8 @@ struct LiveWorkoutStoreTests {
         device.now = Self.six + 421
         let recovered = server.open()
         try #require(recovered.rookUncertain)
+        await recovered.requestRookQuote(for: id)
+        #expect(server.calls == ["POST /train/rook/offer", "POST /train/rook/decision"])
         await recovered.retryRookDecision()
         await recovered.retryRookDecision()
         let bound = try device.draft().body

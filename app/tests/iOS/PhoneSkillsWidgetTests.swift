@@ -206,6 +206,36 @@ struct PhoneSkillsWidgetTests {
         }
     }
 
+    @Test("Only equipped slots follow the traveller, even when the same items stay in inventory")
+    func equipmentSlots() async throws {
+        let f = try WidgetReadFixture()
+        let skills = f.skills()
+        let equipment = PhoneEquipmentViewModel(settings: f.settings, request: { _, _ in widgetEquipment(equipped: false) })
+        let inventory = [ItemStack(itemID: "wayfarer_boots", quantity: 1)]
+        let cache = ReadSnapshotCache<BagPayload>(kind: "widget-kit", rootURL: f.cache) {
+            _ = try BagInventoryProjection.rows($0)
+        }
+        let bag = PhoneBagStore(settings: f.settings, cache: cache, fetchBag: { _, _ in
+            BagPayload(stacks: inventory, worn: [], coins: 0)
+        }, wearItem: { _, _, _, item, slot in
+            BagPayload(stacks: inventory, worn: item.map { [.init(slot: slot.rawValue, itemID: $0.rawValue)] } ?? [], coins: 0)
+        }, feedback: CelebrationFeedbackRecorder())
+        let publisher = PhoneSkillsWidgetPublisher(settings: f.settings, skills: skills, equipment: equipment,
+            bag: bag, store: f.store, reload: {})
+        await skills.refresh()
+        await equipment.refresh()
+        await bag.refresh()
+        publisher.synchronize()
+        #expect(f.store.load()?.equippedSlots(at: Date()) == [:])
+        #expect(await bag.wear("wayfarer_boots", in: .feet))
+        publisher.synchronize()
+        #expect(f.store.load()?.equippedSlots(at: Date().addingTimeInterval(604800)) == ["feet": "wayfarer_boots"])
+        #expect(await bag.wear(nil, in: .feet))
+        publisher.synchronize()
+        #expect(bag.items == inventory)
+        #expect(f.store.load()?.equippedSlots(at: Date()) == [:])
+    }
+
     @Test("Successful equipment mutation publishes immediately; late mutation after account switch is ignored")
     func equipmentMutations() async throws {
         let f = try WidgetReadFixture()
@@ -268,6 +298,7 @@ struct PhoneSkillsWidgetTests {
         let mixed = SkillsWidgetSnapshot(generation: generation, updatedAt: now, totalLevel: 300, skills: rows,
             equipment: .init(generation: UUID(), updatedAt: now, portrait: .ironbound))
         #expect(mixed.portrait(at: now) == nil)
+        #expect(mixed.equippedSlots(at: now) == nil)
         #expect(SkillsWidgetPortrait.resolve(equippedIDs: ["unknown-outfit"]) == nil)
         #expect(SkillsWidgetPortrait.resolve(equippedIDs: nil) == nil)
         let inconsistent = SkillsWidgetSnapshot(generation: generation, updatedAt: now, totalLevel: 1485, skills: rows, equipment: nil)

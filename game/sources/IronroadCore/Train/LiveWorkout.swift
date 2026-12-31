@@ -175,6 +175,8 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
     public var pendingRookDecision: String?
     /// Retain the agreed schedule and payout across an ambiguous decision.
     public var rookAgreement: RookWager?
+    /// Reuse the exact pieces and workout ID on retry, including after relaunch.
+    public var pendingGearDecision: RivalWagerRequest?
     /// Every line this workout has shown, by its ID, so that none comes twice.
     /// One of the player's past is here by its words too.
     public internal(set) var linesShown: [String]?
@@ -259,11 +261,13 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
     /// A missing response is never a cancellation. Only the new workout can
     /// continue solo. Any existing reservation belongs to the original ID.
     public func soloAfterLostDecision() -> Self? {
-        guard pendingRookDecision != nil, rookWagerID == nil, finishedAt == nil else { return nil }
+        guard pendingRookDecision != nil || pendingGearDecision != nil,
+              rookWagerID == nil, !rookGearLocked, finishedAt == nil else { return nil }
         var copy = self
         copy.id = UUID()
         copy.pendingRookDecision = nil
         copy.rookAgreement = nil
+        copy.pendingGearDecision = nil
         copy.trainSolo()
         return copy
     }

@@ -624,15 +624,13 @@ private struct RookMatchReceipt: View {
                                 .font(IronroadStyle.gameFont(size: 26))
                                 .foregroundStyle(IronroadStyle.cream)
                             Spacer(minLength: 8)
-                            Text(line.daysSincePayback.map { $0 == 1 ? "One day later" : "\($0) days later" } ?? title)
-                                .font(IronroadStyle.gameFont(size: 20))
+                            IronroadStyle.wordsText(line.daysSincePayback.map { $0 == 1 ? "One day later" : "\($0) days later" } ?? title, size: 20)
                                 .foregroundStyle(IronroadStyle.muted)
                         }
                         .lineLimit(1)
                         .padding(.horizontal, 18)
                     } else {
-                        Text(title)
-                            .font(IronroadStyle.gameFont(size: isPad ? 26 : receiptOnly ? 23 : 20))
+                        IronroadStyle.wordsText(title, size: isPad ? 26 : receiptOnly ? 23 : 20)
                             .foregroundStyle(IronroadStyle.muted)
                             .multilineTextAlignment(.center)
                     }
@@ -744,8 +742,7 @@ private struct RookMatchReceipt: View {
                         Image("KineticCoin").resizable().scaledToFit().frame(width: 40, height: 40)
                         let unit = transfer.magnitude == 1 ? "Kinetic" : "Kinetics"
                         let signed = receiptOnly ? "" : transfer > 0 ? "+" : "−"
-                        Text("\(signed)\(CountFormat.whole(transfer)) \(unit) \(transfer > 0 ? "from" : "to") \(name)")
-                            .font(IronroadStyle.gameFont(size: isPad || receiptOnly ? 28 : 24))
+                        IronroadStyle.wordsText("\(signed)\(CountFormat.whole(transfer)) \(unit) \(transfer > 0 ? "from" : "to") \(name)", size: isPad || receiptOnly ? 28 : 24)
                             .foregroundStyle(transfer > 0 ? TrainPalette.good : TrainPalette.rest)
                         Spacer(minLength: 0)
                     }
@@ -779,7 +776,7 @@ private struct RookMatchReceipt: View {
             Text(label).foregroundStyle(labelColour).frame(maxWidth: .infinity, alignment: .leading)
             IronroadStyle.numberText(KineticsFormat.amount(before), size: isPad ? 25 : receiptOnly ? 22 : 20)
                 .foregroundStyle(IronroadStyle.muted)
-            Image(systemName: "arrow.right").font(.system(size: 14)).foregroundStyle(IronroadStyle.muted)
+            LevelArrow(scale: 1.15, colour: IronroadStyle.muted)
             IronroadStyle.numberText(KineticsFormat.amount(after), size: isPad ? 31 : receiptOnly ? 30 : 26)
                 .foregroundStyle(colour)
         }

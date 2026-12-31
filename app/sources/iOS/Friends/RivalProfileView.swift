@@ -411,36 +411,8 @@ private struct RivalForm: View {
     }
 }
 
-/// The live workout owns its client and recording ID. The Friends page submits
-/// the same two-item confirmation without a recording ID for a season wager.
-struct RivalWagerView: View {
-    let client: SkillsAPIClient
-    let profile: RivalProfile
-    let workoutID: UUID
-    let callback: (RivalProfile) -> Void
-
-    var body: some View {
-        GearStakeForm(profile: profile, workoutID: workoutID) { terms in
-            do {
-                let kept = try await client.wagerRival(terms)
-                NotificationCenter.default.post(name: .rivalGearChanged, object: nil)
-                callback(kept)
-                return true
-            } catch {
-                if let current = try? await client.rivalProfile() {
-                    if current.wager?.locked != profile.wager?.locked {
-                        NotificationCenter.default.post(name: .rivalGearChanged, object: nil)
-                    }
-                    callback(current)
-                }
-                return false
-            }
-        }
-        .id(workoutID)
-    }
-}
-
-private struct GearStakeForm: View {
+/// Friends submits season stakes. The workout store persists and retries workout stakes.
+struct GearStakeForm: View {
     let profile: RivalProfile
     let workoutID: UUID?
     let submit: @MainActor (RivalWagerRequest) async -> Bool
