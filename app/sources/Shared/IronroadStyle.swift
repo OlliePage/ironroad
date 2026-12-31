@@ -39,7 +39,13 @@ enum IronroadStyle {
     static let subdued = Color(hex: 0x6D654E)
     static let header = Color(hex: 0x8F8468)
     static let progress = Color(hex: 0x4CE887)
-    static let lagging = Color(hex: 0xE8A33D)
+    static let amber = Color(hex: 0xE8A33D)
+    static let lagging = amber
+
+    typealias ButtonColours = (top: UInt32, foot: UInt32, edge: UInt32, words: UInt32)
+    static let plainButton: ButtonColours = (0x2E2618, 0x1B160E, 0x6D5A38, 0xFFE7B0)
+    static let dangerButton: ButtonColours = (0x5E2119, 0x34110D, 0x9A3A2C, 0xFFA08C)
+
     static let levelUp = Color(hex: 0xF2C94C)
     static let decay = Color(hex: 0xD8433B)
     static let decayText = Color(hex: 0xFF6B5B)
