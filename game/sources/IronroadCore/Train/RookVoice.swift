@@ -74,6 +74,7 @@ public struct RookLine: Codable, Equatable, Sendable {
     fileprivate enum Beat: String, Codable, Sendable {
         case tune, notebook, ink, duet, spared, hummed, applause, payback, encore, tie, narrow, beaten, won
         case star, spider
+        case sign, painter, chalk, weather, gossip
     }
     fileprivate let beat: Beat
 
@@ -115,6 +116,11 @@ public struct RookVoice: Codable, Equatable, Sendable {
         var reply: RookReply?
         var tuneLoad: Double?
         var star: Star?
+        // Older visits can still be replayed. Only a known rival gets to
+        // carry a story into another workout.
+        var rival: String?
+        var outcome: RookScorebookEntry.Outcome?
+        var speaker: String? { rival ?? star?.rival }
     }
 
     private var visits: [Visit] = []
@@ -131,11 +137,33 @@ public struct RookVoice: Codable, Equatable, Sendable {
         visits = Array(visits.suffix(12))
     }
 
-    private func recent(_ beat: RookLine.Beat) -> Bool {
+    private func history(with rival: String, before date: Date) -> [Visit] {
+        visits.filter { $0.speaker == rival && $0.started < date }
+    }
+
+    private func recent(_ beat: RookLine.Beat, in visits: [Visit]) -> Bool {
         visits.suffix(4).contains { $0.offer?.beat == beat || $0.result?.beat == beat }
     }
 
-    public mutating func offer(for workout: LiveWorkout, previewWager: Bool = false) -> RookLine? {
+    /// The book includes results earned on other devices. Its newest
+    /// settlement supersedes earlier local history, including duplicates.
+    private func recentBouts(_ profile: RivalProfile?, for workout: LiveWorkout,
+                             history: [Visit]) -> [RookScorebookEntry.Outcome?] {
+        var book: [RookScorebookEntry] = []
+        if let profile, profile.settings.state == .active, profile.settings.name == workout.rookName,
+           let match = workout.rivalMatch, profile.match == match,
+           let collection = profile.keepsakes, collection.owned.contains(.missingPage),
+           let scores = collection.scores {
+            book = Array(scores.lazy.filter {
+                $0.playedAt < workout.startedAt && [.practice, .gear, .kinetics].contains($0.mode)
+            }.prefix(3))
+        }
+        let cutoff = book.first?.playedAt ?? .distantPast
+        let local = history.reversed().filter { $0.finished && $0.started > cutoff }.map(\.outcome)
+        return Array((local + book.map { Optional($0.outcome) }).prefix(3))
+    }
+
+    public mutating func offer(for workout: LiveWorkout, previewWager: Bool = false, profile: RivalProfile? = nil) -> RookLine? {
         let invitation: RookInvitation
         let row: LiveWorkout.RowReference
         if previewWager {
@@ -151,39 +179,59 @@ public struct RookVoice: Codable, Equatable, Sendable {
             row = current
         }
         let id = LoggedWorkouts.workoutID(for: workout.id.uuidString.lowercased())
-        if let previous = visits.first(where: { $0.id == id }) { return previous.offer }
-        var visit = Visit(id: id, started: workout.startedAt)
+        if let previous = visits.first(where: { $0.id == id }) {
+            return previous.speaker == nil || previous.speaker == workout.rookName ? previous.offer : nil
+        }
+        let past = history(with: workout.rookName, before: workout.startedAt)
+        let last = past.last { $0.finished }
+        var visit = Visit(id: id, started: workout.startedAt, rival: workout.rookName)
         let draw = workout.id.uuid.13
         func line(_ beat: RookLine.Beat, _ headline: String, _ detail: String) -> RookLine {
             RookLine(workoutID: id, scene: .offer, headline: headline, detail: detail,
                      replies: [], benchKilograms: nil, beat: beat)
         }
-        if draw < 90, !visits.contains(where: { $0.offer?.beat == .tune }),
+        let bouts = recentBouts(profile, for: workout, history: past)
+        if draw < 180, last?.result?.beat == .painter, !past.contains(where: { $0.offer?.beat == .chalk }) {
+            visit.offer = line(.chalk, "The innkeeper’s sacked the signwriter.",
+                               "He’s bought a blackboard and a stick of chalk.")
+        } else if draw < 180, bouts.count == 3, bouts.allSatisfy({ $0 == .won }),
+                  !past.contains(where: { $0.offer?.beat == .weather }) {
+            visit.offer = line(.weather, "I’ve stopped mentioning you at the inn.",
+                               "We talk about the weather now.")
+        } else if draw < 90, !past.contains(where: { $0.offer?.beat == .tune }),
            let weight = tuneWeight(workout, block: row.block) {
             visit.tuneLoad = weight
             visit.offer = line(.tune, "Five, five, five, five… four.",
                                "Sorry. I’ve had your last bench session stuck in my head all week.")
-        } else if draw < 180, !recent(.spider), let last = lastFinish,
-                  last.started < workout.startedAt, let star = last.star,
+        } else if draw < 180, !recent(.spider, in: past), let last, let star = last.star,
                   star.stillApplies(to: workout, row: row, since: last.started) {
             visit.offer = line(.spider, "That star I drew by your \(Self.kg(star.lift.kilograms)) × \(star.lift.reps)?",
                                "The lads at the inn reckon it’s a spider.")
         } else if draw < 180 {
             let lift = "\(Self.kg(invitation.last.kilograms)) × \(invitation.last.reps)"
-            let previous = lastFinish.flatMap { $0.started < workout.startedAt ? $0.reply : nil }
-            switch previous {
-            case .hum where !recent(.hummed):
+            switch last?.reply {
+            case .hum where !recent(.hummed, in: past):
                 visit.offer = line(.hummed, "I heard you humming.", "Even with both hands over my ears. Shall we go again?")
-            case .spare where !recent(.spared):
+            case .spare where !recent(.spared, in: past):
                 visit.offer = line(.spared, "You kept my secret.", "So I’ve told the lads your last set is classified.")
-            case .sing where !recent(.duet):
+            case .sing where !recent(.duet, in: past):
                 visit.offer = line(.duet, "The innkeeper sent a note.", "We can come back. Separately.")
-            case .wellPlayed where !recent(.applause):
+            case .wellPlayed where !recent(.applause, in: past):
                 visit.offer = line(.applause, "You said ‘well played’.", "I’ve written it in the margin. In ink.")
             default:
-                if draw.isMultiple(of: 2), !recent(.notebook) {
+                if draw < 90, !past.contains(where: { $0.offer?.beat == .sign }),
+                   let outcome = bouts.first ?? nil {
+                    switch outcome {
+                    case .won:
+                        visit.offer = line(.sign, "Your win’s up at the inn.", "Your name in gold, right above my usual seat.")
+                    case .lost:
+                        visit.offer = line(.sign, "My win’s up at the inn.", "The signwriter ran out of gold leaf.")
+                    case .draw:
+                        visit.offer = line(.sign, "That draw’s up at the inn.", "Two names on one sign. Mine’s a shade taller.")
+                    }
+                } else if draw.isMultiple(of: 2), !recent(.notebook, in: past) {
                     visit.offer = line(.notebook, "\(lift) last time.", "I’ve left room underneath for my victory speech.")
-                } else if !recent(.ink) {
+                } else if !recent(.ink, in: past) {
                     visit.offer = line(.ink, "Is that a new pen?", "You’ll want it handy. There’s a \(lift) in here to beat.")
                 }
             }
@@ -213,13 +261,18 @@ public struct RookVoice: Codable, Equatable, Sendable {
               let story = summary.rookStory else { return nil }
         let id = summary.workoutID
         var visit = visits.first { $0.id == id } ?? Visit(id: id, started: story.started)
+        guard visit.speaker == nil || visit.speaker == score.rookName else { return nil }
         if visit.finished {
             guard let line = visit.result, visit.reply != nil else { return visit.result }
             return RookLine(workoutID: id, scene: line.scene, headline: line.headline, detail: line.detail,
                             replies: [], benchKilograms: line.benchKilograms, beat: line.beat,
                             daysSincePayback: line.daysSincePayback)
         }
+        let past = history(with: score.rookName, before: story.started)
+        let outcome: RookScorebookEntry.Outcome = score.you == score.rook ? .draw : score.you > score.rook ? .won : .lost
         visit.finished = true
+        visit.rival = score.rookName
+        visit.outcome = outcome
         func line(_ beat: RookLine.Beat, _ scene: RookLine.Scene, _ headline: String, _ detail: String,
                   replies: [RookReply] = [], kg: Double? = nil) -> RookLine {
             RookLine(workoutID: id, scene: scene, headline: headline, detail: detail,
@@ -236,31 +289,49 @@ public struct RookVoice: Codable, Equatable, Sendable {
             }
             visit.result = line(.payback, .payback, "Yes, I got four on the last set.",
                                 first + "\nDon’t you dare start humming.", replies: [.spare, .hum])
+        } else if visit.offer?.beat == .weather {
+            switch outcome {
+            case .won:
+                visit.result = line(.gossip, .payback, "They’ve started asking about you anyway.", "Even the cook.")
+            case .lost:
+                visit.result = line(.gossip, .encore, "I’ve got news for the inn.", "The weather can wait.")
+            case .draw:
+                visit.result = line(.gossip, .offer, "A draw.", "I’ll lead with the weather.")
+            }
+        } else if visit.offer?.beat == .sign {
+            switch outcome {
+            case .won:
+                visit.result = line(.painter, .payback, "Your name gets the gold.", "I’ve been handed a ladder and a brush.")
+            case .lost:
+                visit.result = line(.painter, .encore, "My name in gold!", "I’m paying the painter by the inch.")
+            case .draw:
+                visit.result = line(.painter, .offer, "A draw.", "Two names. The painter’s doubled his fee.")
+            }
         } else if let kg = story.benchLoad, story.hisFive,
-                  !visits.contains(where: { $0.result?.beat == .encore }),
-                  let prior = visits.last(where: { $0.result?.beat == .payback && $0.tuneLoad == kg && $0.reply != nil }),
+                  !past.contains(where: { $0.result?.beat == .encore }),
+                  let prior = past.last(where: { $0.result?.beat == .payback && $0.tuneLoad == kg && $0.reply != nil }),
                   story.started.timeIntervalSince(prior.started) >= 86_400 {
             let first = prior.reply == .hum ? "I’ve changed the ending." : "Remember that last set?"
             visit.result = line(.encore, .encore, first + "\nAll twenty-five at \(Self.kg(kg)).",
                                 "I was going to tell you first.\nBut the pub was on the way.",
                                 replies: [.wellPlayed, .sing], kg: kg)
             visit.result?.daysSincePayback = Int(exactly: (story.started.timeIntervalSince(prior.started) / 86_400).rounded(.down))
-        } else if story.draw < 180, !recent(.star), let lift = summary.improvedLift {
+        } else if story.draw < 180, !recent(.star, in: past), let lift = summary.improvedLift {
             visit.star = Star(templateID: lift.templateID, rival: score.rookName,
                               lift: RookLift(kilograms: lift.kilograms, reps: lift.reps))
             visit.result = line(.star, .offer, "\(Self.kg(lift.kilograms)) × \(lift.reps).",
                                 "I’ve put a star by that set. Don’t get used to it.")
         } else if story.draw < 180 {
-            if score.you == score.rook, !recent(.tie) {
+            if score.you == score.rook, !recent(.tie, in: past) {
                 visit.result = line(.tie, .offer, "Exactly level.", "I suppose we’ll have to share the applause.")
             } else if score.you > score.rook {
                 let margin = score.you - score.rook
-                if margin < 250, !recent(.narrow) {
+                if margin < 250, !recent(.narrow, in: past) {
                     visit.result = line(.narrow, .payback, "\(XPFormat.whole(margin)) XP.", "Could you tell them it was close? I’m staying here.")
-                } else if !recent(.beaten) {
+                } else if !recent(.beaten, in: past) {
                     visit.result = line(.beaten, .payback, "I concede.", "I said it once. You’ll have to get the smith to swear he heard it.")
                 }
-            } else if score.rook > score.you, !recent(.won) {
+            } else if score.rook > score.you, !recent(.won, in: past) {
                 visit.result = line(.won, .encore, "One for me.", "I’ll keep it quiet. How far does the sound carry from here?")
             }
         }

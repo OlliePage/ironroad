@@ -197,7 +197,9 @@ struct LiveWorkoutScreen: View {
         }
         // Shrunk, it is still there to come back to, so it must not be found as open.
         .containerIdentifier(isInFront ? "train.workout" : "train.workout.shrunk")
-        .onChange(of: workout, initial: true) { place.dialogue.follow(workout) }
+        .onChange(of: workout, initial: true) {
+            place.dialogue.follow(workout, profile: store.rivalProfile)
+        }
         .task(id: pendingLine) { await place.dialogue.prepare(pendingLine) }
         .task(id: store.hit?.id) { await followHit() }
         .task(id: RoadTurn(workout: workout, isBlocked: isRoadBlocked, waits: store.roadWaitsUntil, isPad: isPad)) { await followRest() }

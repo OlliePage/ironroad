@@ -17,11 +17,32 @@ public struct RookAside: Equatable, Sendable {
     public let isLastSet: Bool
     public let beat: Beat
     public let mood: RookMood
-    public let line: String
+    public private(set) var line: String
+    public private(set) var recallsSeason = false
     public var isPayoff: Bool { beat == .pots || beat == .escape }
 
     private let lift: RookLift
     private let successor: LiveWorkout.RowReference?
+
+    /// Only the opening working set can borrow a line from the book. The
+    /// same draft gets the same chance and choice each time the road opens.
+    public func recalling(_ profile: RivalProfile?, in workout: LiveWorkout) -> RookAside {
+        guard beat == .ahead || beat == .behind || beat == .level,
+              workoutID == workout.id, workoutID.uuid.0.isMultiple(of: 2),
+              workout.newestLogged == row, workout.row(row)?.loggedAt == loggedAt,
+              workout.blocks.allSatisfy({ $0.workingSetsDone == ($0.id == row.block ? 1 : 0) }),
+              workout.rookWagerID == nil, workout.rookAgreement == nil, !workout.rookGearLocked,
+              workout.pendingRookDecision == nil, workout.pendingGearDecision == nil,
+              workout.rookLift(row) != nil,
+              let profile, profile.settings.state == .active, profile.settings.name == workout.rookName,
+              profile.match == workout.rivalMatch, let collection = profile.keepsakes else { return self }
+        let lines = collection.memories(before: workout.startedAt)
+        guard !lines.isEmpty else { return self }
+        var recalled = self
+        recalled.line = lines[Int(workoutID.uuid.1) % lines.count]
+        recalled.recallsSeason = true
+        return recalled
+    }
 
     /// Pass the opening only if the player saw it. A last set may have no
     /// rest at all, or a rest belonging to the next exercise.
@@ -94,5 +115,46 @@ public struct RookAside: Equatable, Sendable {
         case -1: return say(.behind, .smug, "Mine by a rep. I’ll be unbearable at supper.")
         default: return nil
         }
+    }
+}
+
+private extension RookCollection {
+    /// Ownership survives a change of holder. Only the server's Knot state
+    /// says who wears it, and only the Missing Page opens the scorebook.
+    func memories(before start: Date) -> [String] {
+        var lines: [String] = []
+        if owned.contains(.plumKnot), let plumKnot {
+            switch plumKnot {
+            case .active: lines.append("You’ve got the Plum Knot. My arm looks bare.")
+            case .resting: lines.append("A draw and you kept the Plum Knot. Clever.")
+            case .rival: lines.append("I’m wearing the Plum Knot. I’ve rolled both sleeves up.")
+            }
+        }
+        if owned.contains(.lastLaugh) {
+            lines.append("You got the Last Laugh. I’m still working on the joke.")
+        }
+        guard owned.contains(.missingPage) else { return lines }
+        lines.append("The Missing Page is back. I blame the bookbinder.")
+        // Newest first. A row can have a verdict without times, and a
+        // stretch at the inn can require more than beating the rival's XP.
+        guard let scores, let last = scores.first, last.playedAt < start else { return lines }
+        let event = switch last.mode {
+        case .kinetics: "Kinetics wager"
+        case .practice: "practice match"
+        default: last.mode.title.lowercased()
+        }
+        switch last.outcome {
+        case .won: lines.append("You won the \(event). Took me ages to write that.")
+        case .lost: lines.append("I won the \(event). Looks even better in gold ink.")
+        case .draw: lines.append("We drew the \(event). I’ve ordered half a medal.")
+        }
+        if let prior = scores.dropFirst().first, prior.playedAt <= last.playedAt, prior.outcome == last.outcome {
+            switch last.outcome {
+            case .won: lines.append("Your winning streak’s getting its own chapter.")
+            case .lost: lines.append("My winning streak’s in the book. Double underlined.")
+            case .draw: lines.append("Another draw. Between us we’ve won a whole medal.")
+            }
+        }
+        return lines
     }
 }

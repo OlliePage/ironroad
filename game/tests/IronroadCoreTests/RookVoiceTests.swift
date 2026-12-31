@@ -54,6 +54,134 @@ struct RookVoiceTests {
         return try JSONDecoder().decode(RookVoice.self, from: data)
     }
 
+    @Test("A run of saved workout wins gets a callback that follows the next result")
+    func weather() throws {
+        var voice = RookVoice()
+        for day in 0..<3 {
+            let draft = bench(day: day, history: Self.full)
+            _ = voice.afterForge(try finish(draft))
+        }
+        for (theirs, ours, clue) in [(Self.tune, Self.full, "asking"), (Self.full, Self.tune, "news"), (Self.full, Self.full, "draw")] {
+            var fresh = try restored(voice)
+            let next = bench(day: 5, history: Self.full, rival: theirs)
+            let offer = fresh.offer(for: next)
+            #expect(offer?.detail.contains("weather") == true)
+            fresh = try restored(fresh)
+            let result = fresh.afterForge(try finish(next, counts: ours))
+            #expect(result?.headline.contains(clue) == true)
+            #expect(result?.replies.isEmpty == true)
+            let later = fresh.offer(for: bench(day: 8, history: Self.full))
+            #expect(later?.detail.contains("weather") != true)
+        }
+    }
+
+    @Test("A later settlement on another device ends the local run of wins")
+    func newerBook() throws {
+        var voice = RookVoice()
+        for day in 0..<3 { _ = voice.afterForge(try finish(bench(day: day, history: Self.full))) }
+        var workout = bench(day: 5, history: Self.full)
+        let settings = RivalSettings(state: .active)
+        let payload = TrainStartPayload(schemaVersion: 1, routineID: "routine", title: workout.title,
+            exercises: [.init(templateID: workout.blocks[0].templateID, title: "Bench Press", notes: nil,
+                              supersetID: nil, restSeconds: nil, targets: workout.blocks[0].rows.map(\.set))],
+            figures: workout.figures, lastXP: nil)
+        let match = try #require(RivalMatch(payload, settings: settings))
+        workout.join(match)
+        var profile = RivalProfile(settings: settings, weekStart: workout.startedAt, trainingDays: [], meetingsThisWeek: 1)
+        profile.match = match
+        profile.keepsakes = RookCollection(owned: [.missingPage], visitorWins: 2, scores: [
+            .init(mode: .practice, playedAt: workout.startedAt - 3600, player: 5, rival: 12, outcome: .lost)
+        ])
+        let offer = voice.offer(for: workout, profile: profile)
+        #expect(offer?.headline.hasPrefix("My win") == true)
+    }
+
+    @Test("The sign being painted comes before an older five by five encore")
+    func finishTheCurrentStory() throws {
+        var voice = RookVoice()
+        let original = bench()
+        _ = voice.offer(for: original)
+        let result = voice.afterForge(try finish(original))
+        voice.reply(.hum, to: try #require(result))
+        _ = voice.afterForge(try finish(bench(day: 2, load: 85, history: Self.full)))
+        let rematch = bench(day: 4, history: Self.full, rival: Self.full)
+        let offer = voice.offer(for: rematch)
+        #expect(offer?.headline.hasPrefix("Your win") == true)
+        let payoff = voice.afterForge(try finish(rematch))
+        #expect(payoff?.detail.contains("painter") == true)
+    }
+
+    @Test("The inn sign follows the previous bout, changes with the rematch and pays off just once")
+    func innSign() throws {
+        let bouts = [
+            (you: Self.full, rival: Self.tune, opening: "Your win", result: "Your name"),
+            (you: Self.tune, rival: Self.full, opening: "My win", result: "My name"),
+            (you: Self.full, rival: Self.full, opening: "That draw", result: "A draw")
+        ]
+        for (index, first) in bouts.enumerated() {
+            var voice = RookVoice()
+            let previous = bench(history: Self.full, rival: first.rival)
+            _ = voice.afterForge(try finish(previous, counts: first.you))
+            voice = try restored(voice)
+            let second = bouts[(index + 1) % bouts.count]
+            let rematch = bench(day: 2, history: Self.full, rival: second.rival)
+            let opener = voice.offer(for: rematch)
+            #expect(opener?.headline.hasPrefix(first.opening) == true && opener?.replies.isEmpty == true)
+            let saved = try finish(rematch, counts: second.you)
+            let outcome = voice.afterForge(saved)
+            #expect(outcome?.headline.hasPrefix(second.result) == true && outcome?.replies.isEmpty == true)
+            voice = try restored(voice)
+            let replay = voice.afterForge(saved)
+            #expect(replay == outcome)
+            let quiet = voice.offer(for: bench(day: 3, history: Self.full, draw: 255))
+            #expect(quiet == nil)
+            let next = bench(day: 4, history: Self.full)
+            let payoff = voice.offer(for: next)
+            #expect(payoff?.detail.contains("blackboard") == true)
+            voice = try restored(voice)
+            let reopened = voice.offer(for: next)
+            let later = voice.offer(for: bench(day: 5, history: Self.full))
+            #expect(reopened == payoff && later?.detail.contains("blackboard") != true)
+        }
+    }
+
+    @Test("Unattributed old visits and another rival cannot supply a sign or a punchline")
+    func isolatedSigns() throws {
+        let old = Data(#"{"visits":[{"id":"old","started":0,"finished":true}]}"#.utf8)
+        var voice = try JSONDecoder().decode(RookVoice.self, from: old)
+        #expect(voice.lastWorkoutID == "old")
+        let opener = voice.offer(for: bench(history: Self.full))
+        #expect(opener?.headline.contains("win") != true)
+        _ = voice.afterForge(try finish(bench(day: 1, history: Self.full)))
+        let discarded = voice.offer(for: bench(day: 2, history: Self.full))
+        #expect(discarded?.headline.hasPrefix("Your win") == true)
+        let withoutResult = voice.offer(for: bench(day: 3, history: Self.full))
+        #expect(withoutResult?.detail.contains("blackboard") != true)
+
+        var workout = bench(day: 4, history: Self.full)
+        let settings = RivalSettings(state: .active, name: "Slate")
+        let payload = TrainStartPayload(schemaVersion: 1, routineID: "routine", title: workout.title,
+            exercises: [.init(templateID: workout.blocks[0].templateID, title: "Bench Press", notes: nil,
+                              supersetID: nil, restSeconds: nil, targets: workout.blocks[0].rows.map(\.set))],
+            figures: workout.figures, lastXP: nil)
+        let match = try #require(RivalMatch(payload, settings: settings))
+        workout.join(match)
+        var profile = RivalProfile(settings: settings, weekStart: workout.startedAt, trainingDays: [], meetingsThisWeek: 1)
+        profile.match = match
+        let now = workout.startedAt
+        let scores: [RookScorebookEntry] = [
+            .init(mode: .practice, playedAt: now + 1, player: 10, rival: 50, outcome: .lost),
+            .init(mode: .run, playedAt: now - 10, player: 20, rival: 15, outcome: .lost),
+            .init(mode: .practice, playedAt: now - 300, player: 84, rival: 84, outcome: .draw)
+        ]
+        profile.keepsakes = RookCollection(owned: [.missingPage], visitorWins: 2, scores: scores)
+        var stranger = try restored(voice)
+        let unknown = stranger.offer(for: workout)
+        #expect(unknown?.headline.contains("win") != true)
+        let page = voice.offer(for: workout, profile: profile)
+        #expect(page?.headline.hasPrefix("That draw") == true)
+    }
+
     @Test("One better set remembers the player's actual lift, even after the draft is gone")
     func improvedLift() throws {
         let summary = try finish(bench(load: 82.5, rival: Self.full))
