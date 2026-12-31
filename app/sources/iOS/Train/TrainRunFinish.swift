@@ -205,6 +205,9 @@ struct TrainRunFinish: View {
         // was when it began, which still owed a climb and knew of no XP.
         .onChange(of: isClimbing) { _, climbs in if !climbs { begin() } }
         // The forge's pictures take a moment to make. By the time it opens they are there.
+        .task(id: swimInvitation) {
+            if let id = swimInvitation { await actions.inviteSwimRival(id) }
+        }
         .task(id: result?.outcome.id) {
             guard result?.outcome.kinetics != nil else { return }
             _ = await Task.detached(priority: .utility) { ForgeArt.shared }.value
@@ -255,14 +258,25 @@ struct TrainRunFinish: View {
 
     // The pool distance can still be edited. This is a pace target for the value
     // in the field, never a measured crossing or a saved race against Rook.
+    private var swimInvitation: UUID? {
+        reading.body.requiresRivalMeeting == true && reading.body.swimRivalName == nil &&
+        possibleSwim != nil ? reading.body.runID : nil
+    }
+
     private var swimChallenge: SwimChallenge? {
+        guard reading.body.requiresRivalMeeting != true || reading.body.swimRivalName != nil else { return nil }
+        return possibleSwim
+    }
+
+    private var possibleSwim: SwimChallenge? {
         guard !isPad, saved == .no, reading.body.activity == .swimming, !reading.isTooFast,
               page.canSave, page.stopped == nil, page.leftGoing == nil else { return nil }
         return SwimChallenge(reading.body, previous: reading.before)
     }
 
     private func swimHeader(_ swim: SwimChallenge) -> some View {
-        VStack(spacing: 0) {
+        let name = reading.body.swimRivalName ?? RowRivalInstant.name
+        return VStack(spacing: 0) {
             HStack(spacing: 4) {
                 Text(verbatim: page.name)
                     .font(IronroadStyle.gameFont(size: 31)).foregroundStyle(IronroadStyle.figure)
@@ -273,12 +287,12 @@ struct TrainRunFinish: View {
             }
             .frame(height: 32)
             .padding(.horizontal, 4)
-            RoadSpeech(gap: swim.comparison, line: swim.reply, finish: true)
+            RoadSpeech(gap: swim.comparison, line: swim.reply, finish: true, rivalName: name)
                 .frame(height: 68).padding(.top, 22)
             HStack {
                 time("You", swim.elapsed, leading: true)
                 Spacer(minLength: 8)
-                time("Rook’s target", swim.target, leading: false)
+                time("\(name)’s target", swim.target, leading: false)
             }
             .padding(.top, 26)
             IronroadStyle.phoneBronze.frame(height: 1).padding(.horizontal, 6).padding(.top, 12)
@@ -440,7 +454,7 @@ struct TrainRunFinish: View {
             }
             .overlay(alignment: .top) {
                 if let rival, reading.body.activity != .rowing {
-                    IronroadStyle.wordsText(rival.roadFinish, size: isPad ? 32 : 22)
+                    IronroadStyle.wordsText(rival.roadFinish(name: reading.body.race?.rivalName ?? RowRivalInstant.name), size: isPad ? 32 : 22)
                         .font(IronroadStyle.gameFont(size: isPad ? 32 : 22))
                         .foregroundStyle(IronroadStyle.cream).lineLimit(1).minimumScaleFactor(0.75)
                         .padding(.horizontal, 12).padding(.vertical, 6)

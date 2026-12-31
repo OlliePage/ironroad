@@ -1215,6 +1215,7 @@ struct PhoneRootScreen: View {
         #endif
         return WorkoutPourServices(readWorkout: readWorkout, openSealedReward: openSealedReward, drops: workoutHistory.drops,
                                    itemLog: itemLogStore, settings: settings)
+            .withRook(files: liveWorkout.services.files, scope: settings.accountScope)
     }
 
     private func readWorkout(_ id: String) async throws -> WorkoutDetailPayload {

@@ -250,6 +250,30 @@ struct PhoneClaimedResultTests {
         #expect(!launch().owesPour(result))
     }
 
+    @Test("Closing after XP was acknowledged still owes the match in the bell", arguments: [false, true])
+    func interruptedMatch(hasMatch: Bool) async throws {
+        let directory = archive()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let result = try result(forged: true)
+        let api = try server(result)
+        func launch() -> PhoneOutcomeInbox { .init(clientProvider: { api }, notificationArchive: .init(directory: directory)) }
+        let first = launch()
+        first.claimResult(workoutID: workout)
+        #expect(await first.fetchClaimedResult(eventID: result.id))
+        await first.didRenderFinish(.init(outcome: result, identity: first.presentationIdentity), hasMatch: hasMatch)
+        #expect(await api.markedEventIDs() == [result.id])
+        first.releaseClaim(workoutID: workout)
+        #expect(first.owesPour(result) == hasMatch)
+
+        let second = launch()
+        let entry = try #require(second.notifications.first)
+        second.openNotification(entry)
+        #expect(second.presentedDetail?.id == result.id)
+        #expect(second.owesPour(result) == hasMatch)
+        second.finishPour(result.id, identity: second.presentationIdentity)
+        #expect(!launch().owesPour(result))
+    }
+
     /// The server was never told that it was shown, so it still calls it new.
     @Test func aPourPlayedBeforeTheServerKnewDoesNotPlayAgain() async throws {
         let directory = archive()

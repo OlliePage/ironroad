@@ -133,6 +133,7 @@ public struct BesideRoad: Equatable, Sendable {
             instant.gap = metres - ghostMetres
         }
         if let rival, let reading = race.rival {
+            instant.rivalName = heard.rivalName
             let age = max(0, second - heardAt)
             let line = race.plannedMetres ?? .infinity
             let at = min(rival.drawn(at: second), line)

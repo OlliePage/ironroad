@@ -1,0 +1,270 @@
+import Foundation
+import GRDB
+import IronroadCore
+import IronroadServer
+
+func migrateRookWagers(in db: Database) throws {
+    try db.execute(sql: """
+        CREATE TABLE rook_training (
+            user_id TEXT NOT NULL,
+            event_id TEXT NOT NULL,
+            units INTEGER NOT NULL CHECK (units >= 0),
+            PRIMARY KEY (user_id, event_id)
+        );
+        CREATE TABLE rook_wager (
+            user_id TEXT NOT NULL,
+            id TEXT NOT NULL,
+            workout_id TEXT NOT NULL UNIQUE,
+            state TEXT NOT NULL CHECK (state IN ('offered','accepted','declined','expired','void','won','lost','draw')),
+            expires_at DOUBLE NOT NULL,
+            accepted_at DOUBLE,
+            submitted INTEGER NOT NULL DEFAULT 0 CHECK (submitted IN (0,1)),
+            stake INTEGER NOT NULL CHECK (stake BETWEEN 4 AND 6),
+            transfer INTEGER NOT NULL DEFAULT 0,
+            detail BLOB,
+            snapshot BLOB,
+            CHECK (transfer = CASE state WHEN 'won' THEN 10 - stake WHEN 'lost' THEN -stake ELSE 0 END),
+            PRIMARY KEY (user_id, id)
+        );
+        CREATE UNIQUE INDEX rook_one_open ON rook_wager (user_id) WHERE state IN ('offered','accepted');
+        """)
+}
+
+/// One transfer is both ledger entries. Neither account gets a separately retryable credit.
+func rookTransfers(in db: Database, for user: UserID) throws -> Int64 {
+    let coins = try Int64.fetchOne(db, sql: "SELECT COALESCE(SUM(transfer),0) FROM rook_wager WHERE user_id = ?",
+                                   arguments: [user.rawValue]) ?? 0
+    return coins * Kinetics.thousandthsPerCoin
+}
+
+func spendableKinetics(at date: Date, in db: Database, for user: UserID) throws -> Int64 {
+    let held = try Int64.fetchOne(db, sql: """
+        SELECT stake FROM rook_wager WHERE user_id = ? AND state = 'accepted' AND (submitted = 1 OR expires_at > ?)
+        """, arguments: [user.rawValue, date.timeIntervalSince1970]) ?? 0
+    return try kineticsBalanceThousandths(in: db, for: user) - held * Kinetics.thousandthsPerCoin
+}
+
+private func rookUnits(in db: Database, for user: UserID) throws -> Int64 {
+    try Int64.fetchOne(db, sql: "SELECT COALESCE(SUM(units),0) FROM rook_training WHERE user_id = ?",
+                       arguments: [user.rawValue]) ?? 0
+}
+
+func rookBalance(in db: Database, for user: UserID) throws -> Int64 {
+    try Kinetics.balanceThousandths(bankedUnits: rookUnits(in: db, for: user),
+                                    ledgerThousandths: -rookTransfers(in: db, for: user))
+}
+
+private func funded(_ wager: RookWager, in db: Database, for user: UserID) throws -> Bool {
+    try kineticsBalanceThousandths(in: db, for: user) >= Int64(wager.yourStake) * Kinetics.thousandthsPerCoin
+        && rookBalance(in: db, for: user) >= Int64(wager.rookStake) * Kinetics.thousandthsPerCoin
+}
+
+private func trainRook(_ event: String, xp: Double, in db: Database, for user: UserID) throws {
+    let forge = try Kinetics.forge(xp: xp, bankedUnits: rookUnits(in: db, for: user),
+                                   ledgerThousandths: -rookTransfers(in: db, for: user))
+    try db.execute(sql: "INSERT INTO rook_training (user_id,event_id,units) VALUES (?,?,?) ON CONFLICT DO NOTHING",
+                   arguments: [user.rawValue, event, forge.eligibleUnits])
+}
+
+private func change(_ wager: RookWager, to state: RookWager.State, sets: [RookWager.Set]? = nil,
+                    acceptedAt: Date? = nil, receipt: RookWager.Receipt? = nil,
+                    in db: Database, for user: UserID) throws -> RookWager {
+    let updated = RookWager(id: wager.id, workoutID: wager.workoutID, routineID: wager.routineID,
+                            state: state, winChance: wager.winChance, yourStake: wager.yourStake, rookStake: wager.rookStake,
+                            expiresAt: acceptedAt?.addingTimeInterval(LoggedWorkoutLimits.length) ?? wager.expiresAt,
+                            sets: sets ?? wager.sets, receipt: receipt)
+    try db.execute(sql: """
+        UPDATE rook_wager SET state = ?, detail = ?, expires_at = ?, accepted_at = COALESCE(?,accepted_at),
+          transfer = ?, snapshot = CASE WHEN ? = 'accepted' THEN snapshot END
+        WHERE user_id = ? AND id = ? AND state = ? AND state IN ('accepted','offered')
+        """, arguments: [state.rawValue, try APIJSONCoding.encode(updated), updated.expiresAt.timeIntervalSince1970,
+                           acceptedAt?.timeIntervalSince1970, receipt?.transfer ?? 0, state.rawValue,
+                           user.rawValue, wager.id, wager.state.rawValue])
+    guard db.changesCount == 1 else { throw RookWagerError.conflict }
+    return updated
+}
+
+private func expire(at date: Date, in db: Database, for user: UserID) throws {
+    if let data = try Data.fetchOne(db, sql: """
+        SELECT detail FROM rook_wager WHERE user_id = ? AND state IN ('offered','accepted') AND submitted = 0 AND expires_at <= ?
+        """, arguments: [user.rawValue, date.timeIntervalSince1970]) {
+        _ = try change(APIJSONCoding.decode(RookWager.self, from: data), to: .expired, in: db, for: user)
+    }
+}
+
+private func current(_ id: String, in db: Database, for user: UserID) throws -> RookWager? {
+    let data = try Data.fetchOne(db, sql: "SELECT detail FROM rook_wager WHERE user_id = ? AND workout_id = ?",
+                                 arguments: [user.rawValue, LoggedWorkouts.workoutID(for: id)])
+    return try data.map { try APIJSONCoding.decode(RookWager.self, from: $0) }
+}
+
+/// Both choices use the same SQLite writer. An unanswered quote cannot
+/// turn into a second stake after the player has committed equipment.
+func chooseGearStake(_ workoutID: UUID, in db: Database, for user: UserID) throws {
+    guard let quote = try current(workoutID.uuidString.lowercased(), in: db, for: user) else { return }
+    switch quote.state {
+    case .offered: _ = try change(quote, to: .void, in: db, for: user)
+    case .declined, .void, .expired: return
+    case .accepted, .won, .lost, .draw: throw RivalError.unavailable
+    }
+}
+
+public struct SQLiteRookWagerStore: RookWagerStore {
+    private let database: IronroadDatabase
+
+    public init(database: IronroadDatabase) { self.database = database }
+
+    /// Server-only practice. No starting grant, client XP, wallet top-up or HTTP endpoint.
+    /// A scheduler must retain a stable event ID across retries.
+    public func practice(id: UUID, start: TrainStartPayload, for user: UserID) async throws {
+        let contest = try RookContest(start)
+        let xp = try contest.score(contest.draw(chance: 50))
+        try await database.writer.write { db in
+            try trainRook("practice-" + id.uuidString, xp: xp, in: db, for: user)
+        }
+    }
+
+    public func wager(_ workoutID: String, at date: Date, for user: UserID) async throws -> RookWager? {
+        try await database.writer.write { db in
+            try expire(at: date, in: db, for: user)
+            return try current(workoutID, in: db, for: user)
+        }
+    }
+
+    public func offer(_ request: RookOfferRequest, start: TrainStartPayload, at date: Date, for user: UserID) async throws -> RookWager {
+        guard let id = UUID(uuidString: request.workoutID), id.uuidString.lowercased() == request.workoutID,
+              request.routineID == start.routineID, !start.routineID.isEmpty, start.planID == nil else {
+            throw RookWagerError.unavailable
+        }
+        return try await database.writer.write { db in
+            try expire(at: date, in: db, for: user)
+            if let old = try current(request.workoutID, in: db, for: user) {
+                guard old.routineID == request.routineID else { throw RookWagerError.conflict }
+                return old
+            }
+            let key = LoggedWorkouts.workoutID(for: request.workoutID)
+            guard try Int.fetchOne(db, sql: """
+                SELECT 1 FROM rook_wager WHERE workout_id = ? OR (user_id = ? AND state IN ('offered','accepted'))
+                UNION ALL SELECT 1 FROM logged_workout WHERE workout_id = ?
+                UNION ALL SELECT 1 FROM workout_log WHERE workout_id = ?
+                UNION ALL SELECT 1 FROM rival_meeting WHERE user_id = ? AND workout_id = ? AND staked = 1
+                """, arguments: [key, user.rawValue, key, key, user.rawValue, id.uuidString]) == nil else { throw RookWagerError.conflict }
+            let contest = try RookContest(start)
+            // Provisional 40/50/60 bands, based on recent decisive contests.
+            let history = try String.fetchAll(db, sql: """
+                SELECT state FROM rook_wager WHERE user_id = ? AND state IN ('won','lost') ORDER BY rowid DESC LIMIT 6
+                """, arguments: [user.rawValue])
+            let lead = history.reduce(0) { $0 + ($1 == "won" ? 1 : -1) }
+            let chance = 50 + lead.signum() * 10
+            let wager = RookWager(id: UUID().uuidString.lowercased(), workoutID: request.workoutID,
+                                  routineID: request.routineID, state: .offered, winChance: chance,
+                                  yourStake: chance / 10, rookStake: 10 - chance / 10,
+                                  expiresAt: date.addingTimeInterval(300),
+                                  sets: contest.baseline.map { .init(templateID: $0.templateID, index: $0.index, lift: nil) },
+                                  receipt: nil)
+            guard try funded(wager, in: db, for: user) else { throw RookWagerError.unavailable }
+            try db.execute(sql: """
+                INSERT INTO rook_wager (user_id,id,workout_id,state,expires_at,stake,detail,snapshot)
+                VALUES (?,?,?,'offered',?,?,?,?)
+                """, arguments: [user.rawValue, wager.id, key, wager.expiresAt.timeIntervalSince1970, wager.yourStake,
+                                   try APIJSONCoding.encode(wager), try APIJSONCoding.encode(contest)])
+            return wager
+        }
+    }
+
+    public func decide(_ request: RookDecisionRequest, at date: Date, for user: UserID) async throws -> RookWager {
+        try await database.writer.write { db in
+            try expire(at: date, in: db, for: user)
+            guard let row = try Row.fetchOne(db, sql: """
+                SELECT detail, snapshot, accepted_at FROM rook_wager WHERE user_id = ? AND id = ?
+                """, arguments: [user.rawValue, request.id]), let data: Data = row["detail"] else { throw RookWagerError.notFound }
+            let wager = try APIJSONCoding.decode(RookWager.self, from: data)
+            if wager.state != .offered {
+                let accepted: Double? = row["accepted_at"]
+                if accepted != nil && !request.accept || wager.state == .declined && request.accept { throw RookWagerError.conflict }
+                return wager
+            }
+            if !request.accept { return try change(wager, to: .declined, in: db, for: user) }
+            guard try funded(wager, in: db, for: user) else { return try change(wager, to: .void, in: db, for: user) }
+            let contest = try APIJSONCoding.decode(RookContest.self, from: row["snapshot"])
+            let sets = contest.draw(chance: wager.winChance)
+            guard try contest.score(sets) > 0 else { throw RookWagerError.unavailable }
+            return try change(wager, to: .accepted, sets: sets, acceptedAt: date, in: db, for: user)
+        }
+    }
+}
+
+/// The recording writer and the decision writer serialize. A saved session cannot
+/// later acquire a stake, and a timely submission can safely wait for final XP.
+func bindRookWager(_ submission: LoggedWorkoutSubmission, receivedAt: Date, in db: Database, for user: UserID) throws {
+    let key = LoggedWorkouts.workoutID(for: submission.id)
+    guard let row = try Row.fetchOne(db, sql: """
+        SELECT detail, snapshot, accepted_at FROM rook_wager WHERE workout_id = ? AND user_id = ?
+        """, arguments: [key, user.rawValue]), let detail: Data = row["detail"] else {
+        try validateGearSlots(submission, receivedAt: receivedAt, in: db, for: user)
+        return
+    }
+    let wager = try APIJSONCoding.decode(RookWager.self, from: detail)
+    if wager.state == .offered {
+        _ = try change(wager, to: .declined, in: db, for: user)
+        return
+    }
+    guard wager.state == .accepted else {
+        // An accepted Kinetic match may already have expired while the
+        // recorder was offline. Its slot map still belongs to that match.
+        if (row["accepted_at"] as Double?) == nil {
+            try validateGearSlots(submission, receivedAt: receivedAt, in: db, for: user)
+        }
+        return
+    }
+    guard receivedAt < wager.expiresAt else {
+        _ = try change(wager, to: .expired, in: db, for: user)
+        return
+    }
+    let accepted: Double = row["accepted_at"]
+    guard submission.routineID == wager.routineID, submission.planID == nil,
+          submission.startedAt.timeIntervalSince1970 >= accepted - 300 - LoggedWorkoutLimits.ahead,
+          submission.endedAt.timeIntervalSince1970 >= accepted - LoggedWorkoutLimits.ahead else {
+        throw LoggedWorkoutError.invalid("rookSlots")
+    }
+    let contest = try APIJSONCoding.decode(RookContest.self, from: row["snapshot"])
+    _ = try contest.score(submission)
+    try db.execute(sql: "UPDATE rook_wager SET submitted = 1 WHERE user_id = ? AND id = ?", arguments: [user.rawValue, wager.id])
+}
+
+func rookAwaitingResult(_ workoutID: String, in db: Database, for user: UserID) throws -> Bool {
+    try Int.fetchOne(db, sql: """
+        SELECT submitted FROM rook_wager WHERE user_id = ? AND workout_id = ? AND state = 'accepted'
+        """, arguments: [user.rawValue, workoutID]) == 1
+}
+
+/// Inside the same writer and transaction as the final XP and personal forge.
+/// Later edits to XP do not roll a new opponent or replay a wallet movement.
+func settleRookWager(_ workoutID: String, forged: KineticsForgeReceipt?, in db: Database, for user: UserID) throws {
+    guard LoggedWorkouts.isLoggedHere(workoutID: workoutID),
+          let row = try Row.fetchOne(db, sql: """
+            SELECT w.detail, w.snapshot, l.body FROM rook_wager w
+            JOIN logged_workout l ON l.workout_id = w.workout_id AND l.user_id = w.user_id
+            WHERE w.user_id = ? AND w.workout_id = ? AND w.state = 'accepted' AND w.submitted = 1
+            """, arguments: [user.rawValue, workoutID]) else { return }
+    let wager = try APIJSONCoding.decode(RookWager.self, from: row["detail"])
+    guard let forged, try readKineticsReceipt(workoutID: workoutID, in: db, for: user) == forged,
+          try funded(wager, in: db, for: user) else {
+        _ = try change(wager, to: .void, in: db, for: user)
+        return
+    }
+    let contest = try APIJSONCoding.decode(RookContest.self, from: row["snapshot"])
+    let submission = try APIJSONCoding.decode(LoggedWorkoutSubmission.self, from: row["body"])
+    let opponent = try contest.score(wager.sets)
+    guard let you = try Int(exactly: contest.score(submission).rounded(.toNearestOrEven)),
+          let rook = Int(exactly: opponent.rounded(.toNearestOrEven)) else { throw RookWagerError.unavailable }
+    try trainRook("match-" + wager.id, xp: opponent, in: db, for: user)
+    let state: RookWager.State = you == rook ? .draw : you > rook ? .won : .lost
+    let transfer = state == .draw ? 0 : state == .won ? wager.rookStake : -wager.yourStake
+    let amount = Int64(transfer) * Kinetics.thousandthsPerCoin
+    let yours = try kineticsBalanceThousandths(in: db, for: user)
+    let his = try rookBalance(in: db, for: user)
+    let receipt = RookWager.Receipt(you: you, rook: rook, transfer: transfer, yourBefore: yours, rookBefore: his,
+                                    yourAfter: yours + amount, rookAfter: his - amount)
+    _ = try change(wager, to: state, receipt: receipt, in: db, for: user)
+}

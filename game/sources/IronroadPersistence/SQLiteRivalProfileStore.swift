@@ -205,6 +205,7 @@ private func lockedMatch(_ workoutID: UUID, in db: Database, for user: UserID) t
 
 func validateRivalWorkout(workoutID: UUID, difficulty: RivalDifficulty, in db: Database, at now: Date, for user: UserID) throws {
     let id = LoggedWorkouts.workoutID(for: workoutID.uuidString.lowercased())
+    try chooseGearStake(workoutID, in: db, for: user)
     // Reserving gear requires a recent, unused lifting invitation with a server plan.
     try db.execute(sql: """
         UPDATE rival_meeting SET staked = 1
@@ -222,6 +223,25 @@ func validateRivalWorkout(workoutID: UUID, difficulty: RivalDifficulty, in db: D
     try db.execute(sql: """
         UPDATE rival_meeting SET match_json = ? WHERE user_id = ? AND workout_id = ? AND staked = 1
         """, arguments: [try JSONEncoder().encode(locked), user.rawValue, workoutID.uuidString])
+}
+
+/// Equipment uses the same original-set indices as Kinetic contests. A
+/// late offline workout can outlive its meeting receipt and still earns XP.
+func validateGearSlots(_ submission: LoggedWorkoutSubmission, receivedAt: Date, in db: Database, for user: UserID) throws {
+    guard let slots = submission.rookSlots else { return }
+    guard let id = UUID(uuidString: submission.id), slots.count == submission.exercises.reduce(0, { $0 + $1.sets.count }) else {
+        throw LoggedWorkoutError.invalid("rookSlots")
+    }
+    guard let row = try Row.fetchOne(db, sql: """
+        SELECT match_json FROM rival_meeting WHERE user_id = ? AND workout_id = ? AND staked = 1
+        """, arguments: [user.rawValue, id.uuidString]) else {
+        if receivedAt.timeIntervalSince(submission.endedAt) > LoggedWorkoutLimits.length { return }
+        throw LoggedWorkoutError.invalid("rookSlots")
+    }
+    guard let data: Data = row["match_json"] else { return } // Already released.
+    let match = try JSONDecoder().decode(RivalMatch.self, from: data)
+    guard submission.routineID == match.routineID, submission.planID == nil else { throw LoggedWorkoutError.invalid("rookSlots") }
+    _ = try match.scores(submission.exercises, finished: true, slots: slots)
 }
 
 func rivalWorkoutResult(workoutID: UUID, acceptedAt: Date,
@@ -245,6 +265,6 @@ func rivalWorkoutResult(workoutID: UUID, acceptedAt: Date,
     // An unscorable or incompatible submission voids the stake. A bad set
     // must not permanently lock the gear or prevent the next invitation.
     guard sent.routineID == match.routineID,
-          let score = try? match.scores(sent.exercises, finished: true) else { return (0, 0) }
+          let score = try? match.scores(sent.exercises, finished: true, slots: sent.rookSlots) else { return (0, 0) }
     return score
 }

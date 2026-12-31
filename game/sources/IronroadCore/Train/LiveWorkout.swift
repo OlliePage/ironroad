@@ -134,7 +134,7 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
         case distance(metres: Double?, seconds: Double)
     }
 
-    public let id: UUID
+    public private(set) var id: UUID
     public let routineID: String?
     /// The plan it was started from. Optional, as older drafts have none.
     public let planID: String?
@@ -166,7 +166,13 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
     /// The line for the rest that is running (`chooseRestLine`).
     public internal(set) var restLine: RestLine?
     public internal(set) var rivalMatch: RivalMatch?
+    /// A late reply to a request for a meeting must not undo a choice to train alone.
+    var declinedRook: Bool?
     var rookLifts: [String: RookLift]?
+    /// Nil in older drafts, including those with comparison-only visits.
+    var rookMatch: RookMatch?
+    /// Keep an explicit acceptance request across a lost response or app restart.
+    public var pendingRookDecision: String?
     /// Every line this workout has shown, by its ID, so that none comes twice.
     /// One of the player's past is here by its words too.
     public internal(set) var linesShown: [String]?
@@ -247,6 +253,17 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
 
     /// The logged set being put right. It stays logged all the while.
     public var correcting: RowReference? { reopened.flatMap { open in open.row.map { RowReference(block: open.block, row: $0) } } }
+
+    /// A missing response is never a cancellation. Only the new workout can
+    /// continue solo. Any existing reservation belongs to the original ID.
+    public func soloAfterLostDecision() -> Self? {
+        guard pendingRookDecision != nil, rookWagerID == nil, finishedAt == nil else { return nil }
+        var copy = self
+        copy.id = UUID()
+        copy.pendingRookDecision = nil
+        copy.trainSolo()
+        return copy
+    }
 
     public func block(_ id: UUID) -> Block? { blocks.first { $0.id == id } }
 
@@ -338,6 +355,8 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
     /// Logs one set of the player's own choosing, whatever comes next in the workout.
     public mutating func log(_ entry: Entry, in reference: RowReference, at instant: Date) throws {
         try fill(reference, with: entry)
+        if rookMatch?.accepted == false, rookLifts?[reference.row.uuidString] != nil,
+           row(reference)?.set.kind == "normal" { trainSolo() }
         change(reference) { $0.loggedAt = instant }
         if distanceClock?.row == reference { distanceClock = nil }
         hold = nil
@@ -581,7 +600,8 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
         return LoggedWorkoutSubmission(
             schemaVersion: LoggedWorkouts.schemaVersion, id: id.uuidString.lowercased(), routineID: routineID, title: title,
             startedAt: startedAt(finishedAt: finishedAt), endedAt: endedAt(finishedAt: finishedAt), keepBoth: keepBoth, exercises: exercises,
-            planID: planID, leftOut: leftOut.isEmpty ? nil : Array(leftOut.prefix(LoggedWorkoutLimits.exercises)))
+            planID: planID, leftOut: leftOut.isEmpty ? nil : Array(leftOut.prefix(LoggedWorkoutLimits.exercises)),
+            rookSlots: submittedRookSlots)
     }
 }
 

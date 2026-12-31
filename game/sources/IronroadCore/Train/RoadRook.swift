@@ -29,6 +29,20 @@ public struct RoadRook: Sendable {
     }
 }
 
+extension RivalProfile {
+    public var canMeetForCardio: Bool {
+        settings.state == .active && meetingsThisWeek < effectiveLimit
+    }
+
+    /// The server reserves the visit. Only a reply for the same settings and week
+    /// can supply a name and pace to an ordinary race or swimming target.
+    public func confirmsCardioVisit(_ reply: RivalProfile) -> Bool {
+        canMeetForCardio && reply.settings == settings && reply.weekStart == weekStart &&
+        reply.meetingsThisWeek > 0 && reply.meetingsThisWeek <= reply.effectiveLimit &&
+        reply.match == nil && reply.rowMeeting == nil
+    }
+}
+
 extension RunBody {
     /// Step estimates and manually entered totals cannot establish a crossing.
     /// A machine must be paired to this workout, including when it is resumed.
@@ -43,10 +57,12 @@ extension RunBody {
 }
 
 extension RowRivalResult {
-    public var roadFinish: String {
+    public var roadFinish: String { roadFinish(name: RowRivalInstant.name) }
+
+    public func roadFinish(name: String) -> String {
         let margin = abs(gapSeconds)
-        if margin < 0.05 { return "Rook wins the tie" }
-        let lead = youWon ? "You beat Rook" : "Rook won"
+        if margin < 0.05 { return "\(name) wins the tie" }
+        let lead = youWon ? "You beat \(name)" : "\(name) won"
         if margin < 1 { return lead + " by under 1 s" }
         return lead + " by " + (margin < 60 ? "\(Int(margin.rounded())) s" : RaceWords.time(margin))
     }

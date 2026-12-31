@@ -170,6 +170,14 @@ struct WatchCanonicalPresentation: Identifiable, Sendable, Equatable {
     let item: ProgressionInboxItem
     let generation: Int
     let id: UUID
+    let match: RookResult?
+
+    init(item: ProgressionInboxItem, generation: Int, id: UUID, match: RookResult? = nil) {
+        self.item = item
+        self.generation = generation
+        self.id = id
+        self.match = match
+    }
 }
 
 enum WatchOutcomeDestination: Hashable {
@@ -769,7 +777,13 @@ final class WatchNotificationCoordinator: ObservableObject {
     /// presentation would close its page, and an open box above it, and open it again.
     private func present(_ item: ProgressionInboxItem) {
         foregroundEventIDs.insert(item.id)
-        presentedOutcome = .canonical(.init(item: item, generation: generation, id: UUID()))
+        // Read once under the identity that accepted this response. A later
+        // sign-in or a different notification must not change the score.
+        var match: RookResult?
+        if let id = item.workoutOutcome?.workoutID, LoggedWorkouts.isLoggedHere(workoutID: id) {
+            match = LiveWorkoutFiles().rookSummary(for: id, scope: connection.readScope)?.rook
+        }
+        presentedOutcome = .canonical(.init(item: item, generation: generation, id: UUID(), match: match))
         acceptedResult = .init(item: item, readScope: connection.readScope)
         haptics.play(WatchOutcomeFeedback.haptic(for: item))
     }

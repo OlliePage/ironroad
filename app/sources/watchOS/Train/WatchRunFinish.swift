@@ -129,7 +129,7 @@ struct WatchRunFinish: View {
     @ViewBuilder
     private func four(_ finish: RunFinish, _ scale: WatchBoardScale) -> some View {
         if let body = run.live.ending ?? run.live.body, body.activity != .rowing, let result = body.rivalResult(at: run.time(.now)) {
-            WatchTrainLine(words: result.roadFinish, sizes: [16, 14, 12], scale: scale)
+            WatchTrainLine(words: result.roadFinish(name: body.race?.rivalName ?? RowRivalInstant.name), sizes: [16, 14, 12], scale: scale)
                 .foregroundStyle(WatchTrainColour.cream)
                 .placed(scale, 10, 12, 130, 18, alignment: .leading)
         }

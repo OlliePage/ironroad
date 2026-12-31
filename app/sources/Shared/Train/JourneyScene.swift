@@ -182,26 +182,6 @@ struct JourneyScene: View {
                                  width: grain.size * frame.scale, height: grain.size * frame.scale)
                 context.fill(Path(whole(box)), with: .color(Color(hex: 0xD9C79C).opacity(grain.opacity)))
             }
-            if lanes == nil, let rival = instant.rival, let name = instant.rivalName,
-               kit.figure == .runner || kit.figure == .bicycle {
-                let x = min(size.width - 32, max(32, frame.yourMiddle - rival.gap * frame.scale * 3))
-                let top = frame.yourTop + 17
-                let cycle = rival.metres / kit.metresPerCycle + 0.35
-                let pose: JourneyFrame.Pose = rival.isStanding ? .standing : .stride(kit.drawing(cycle))
-                var purple = context
-                purple.addFilter(.colorMultiply(Color(hex: 0xC598FA)))
-                draw(pose, middle: x, top: top, frame, size, purple)
-                if !isBare && !frame.isOnWrist {
-                    let tag = Text(verbatim: name + "  " + String(Int(abs(rival.gap))) + (rival.gap < 0 ? " m ahead" : " m behind"))
-                        .font(IronroadStyle.gameFont(size: 16)).foregroundStyle(Color(hex: 0xE6C7FF))
-                    let label = context.resolve(tag)
-                    let w = min(size.width - 12, label.measure(in: size).width + 12)
-                    let box = CGRect(x: min(size.width - w - 6, max(6, x - w / 2)),
-                                     y: max(4, size.height - top * frame.scale - 26), width: w, height: 22)
-                    context.fill(Path(roundedRect: box, cornerRadius: 5), with: .color(Color(hex: 0x34233F)))
-                    context.draw(label, in: box.insetBy(dx: 5, dy: 1))
-                }
-            }
             if let lanes, let rival = instant.rival {
                 let cycles = rival.metres / kit.metresPerCycle + 0.35
                 let pose: JourneyFrame.Pose = rival.isStanding || instant.dusk > 0 ? .standing : .stride(kit.drawing(cycles))
@@ -225,7 +205,7 @@ struct JourneyScene: View {
             #if os(iOS)
             if !isBare, let rival = instant.rival, let words = RoadRook.forFigure(kit.figure) {
                 let line = words.speech(rival)
-                RoadSpeech(gap: RoadRook.gap(rival.gap), line: line)
+                RoadSpeech(gap: RoadRook.gap(rival.gap), line: line, rivalName: instant.rivalName ?? RowRivalInstant.name)
                     .frame(width: line == nil ? 174 : 284, height: line == nil ? 27 : 58)
                     .tag("road-speech")
             }
@@ -633,10 +613,11 @@ struct RoadSpeech: View {
     let gap: String
     let line: String?
     var finish = false
+    var rivalName = RowRivalInstant.name
 
     var body: some View {
         let rim = Color(hex: 0xC89D77)
-        let name = Text(verbatim: RowRivalInstant.name).foregroundStyle(Color(hex: 0xEDC2F5))
+        let name = Text(verbatim: rivalName).foregroundStyle(Color(hex: 0xEDC2F5))
         HStack(spacing: 10) {
             if let line {
                 GeometryReader { proxy in

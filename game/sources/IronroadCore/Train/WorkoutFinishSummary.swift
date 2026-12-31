@@ -16,9 +16,48 @@ public struct WorkoutFinishSummary: Codable, Equatable, Sendable {
     public let skills: [Skill]
     /// A run, row or ride inside it, which is paid as an award of its own.
     public let hasDistance: Bool
+    public let rook: RookResult?
+    public let rookStory: RookStory?
+    public let rookWagerID: String?
+    public var hasRookMatch: Bool { rook != nil || rookWagerID != nil }
+
+    /// Only the original account's accepted wager and workout can complete this summary.
+    public func settled(with wager: RookWager) -> WorkoutFinishSummary? {
+        guard let rookWagerID, wager.id == rookWagerID, workoutID == LoggedWorkouts.workoutID(for: wager.workoutID),
+              let result = wager.rookResult(), rook == nil || rook == result else { return nil }
+        return WorkoutFinishSummary(workoutID: workoutID, title: title, minutes: minutes, sets: sets, lastXP: lastXP,
+            setsBeaten: setsBeaten, setsShort: setsShort, skills: skills, hasDistance: hasDistance,
+            rook: result, rookStory: rookStory, rookWagerID: rookWagerID, improvedLift: improvedLift)
+    }
+
+    public let improvedLift: ImprovedLift?
+
+    /// The set that beat last time. Describe a whole block only when every
+    /// working set was logged with exactly the same weight and repetitions.
+    public struct ImprovedLift: Codable, Equatable, Sendable {
+        public let templateID, title, gain: String
+        public let sets, reps: Int
+        public let kilograms: Double
+
+        fileprivate init?(_ block: LiveWorkout.Block, set: LoggedSet, gain: String) {
+            guard set.kind == "normal", let kg = set.weightKilograms, kg > 0, kg <= LoggedWorkoutLimits.kilograms,
+                  let reps = set.repetitions, (1...LoggedWorkoutLimits.repetitions).contains(reps) else { return nil }
+            let working = block.rows.filter { !$0.set.isWarmUp }
+            let same = working.allSatisfy {
+                $0.loggedAt != nil && $0.set.kind == "normal" && $0.set.weightKilograms == kg && $0.set.repetitions == reps
+            }
+            templateID = block.templateID
+            title = block.title
+            self.gain = gain
+            sets = same ? working.count : 1
+            self.reps = reps
+            kilograms = kg
+        }
+    }
 
     public init(workoutID: String, title: String, minutes: Int, sets: Int, lastXP: Double?, setsBeaten: Int, setsShort: Int? = nil,
-                skills: [Skill], hasDistance: Bool) {
+                skills: [Skill], hasDistance: Bool, rook: RookResult? = nil, rookStory: RookStory? = nil,
+                rookWagerID: String? = nil, improvedLift: ImprovedLift? = nil) {
         self.workoutID = workoutID
         self.title = title
         self.minutes = minutes
@@ -28,6 +67,10 @@ public struct WorkoutFinishSummary: Codable, Equatable, Sendable {
         self.setsShort = setsShort
         self.skills = skills
         self.hasDistance = hasDistance
+        self.rook = rook
+        self.rookStory = rookStory
+        self.rookWagerID = rookWagerID
+        self.improvedLift = improvedLift
     }
 
     /// A row that says what went up beside last time's has beaten it, and one that says what fell is short of it.
@@ -36,22 +79,30 @@ public struct WorkoutFinishSummary: Codable, Equatable, Sendable {
     public init(_ workout: LiveWorkout, finishedAt: Date, figures: TrainFiguresPayload? = nil) {
         let done = workout.blocks.filter { $0.loggedCount > 0 }
         let known = done.map { block in workout.figures.exercises.first { $0.templateID == block.templateID } }
-        func count(_ compare: (LoggedSet, LoggedSet?, LiftEntryKind) -> String?) -> Int {
-            zip(done, known).reduce(0) { count, exercise in
-                guard let figures = exercise.1 else { return count }
-                let rows = exercise.0.rows, sets = rows.map(\.set)
-                return count + rows.indices.count { index in
-                    rows[index].loggedAt != nil && !sets[index].isWarmUp
-                        && compare(sets[index], LastTime.set(index, of: sets, in: figures.lastSets), figures.entryKind) != nil
+        var beaten = 0, short = 0
+        var improvement: ImprovedLift?
+        for (block, exercise) in zip(done, known) {
+            guard let exercise else { continue }
+            let sets = block.rows.map(\.set)
+            for i in sets.indices where block.rows[i].loggedAt != nil && !sets[i].isWarmUp {
+                let last = LastTime.set(i, of: sets, in: exercise.lastSets)
+                if let gain = SetComparison.line(sets[i], last: last, kind: exercise.entryKind) {
+                    beaten += 1
+                    if beaten == 1, workout.rookMatch?.accepted == true, exercise.entryKind == .weighted {
+                        improvement = ImprovedLift(block, set: sets[i], gain: gain)
+                    }
                 }
+                if SetComparison.fall(sets[i], last: last, kind: exercise.entryKind) != nil { short += 1 }
             }
         }
         let seconds = workout.endedAt(finishedAt: finishedAt).timeIntervalSince(workout.startedAt(finishedAt: finishedAt))
         self.init(
             workoutID: LoggedWorkouts.workoutID(for: workout.id.uuidString.lowercased()), title: workout.title,
             minutes: max(1, Int((seconds / 60).rounded())), sets: workout.setsDone, lastXP: workout.lastXP,
-            setsBeaten: count { SetComparison.line($0, last: $1, kind: $2) }, setsShort: count { SetComparison.fall($0, last: $1, kind: $2) },
-            skills: Self.order(workout, figures ?? workout.figures), hasDistance: known.contains { $0?.entryKind == .distance })
+            setsBeaten: beaten, setsShort: short,
+            skills: Self.order(workout, figures ?? workout.figures), hasDistance: known.contains { $0?.entryKind == .distance },
+            rook: workout.rookResult(), rookStory: RookStory(workout), rookWagerID: workout.rookWagerID,
+            improvedLift: beaten == 1 && short == 0 ? improvement : nil)
     }
 
     /// How much more it paid than last time, or how much less, for a workout of `total`. Nil the first time, and with a

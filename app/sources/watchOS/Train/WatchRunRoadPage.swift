@@ -360,7 +360,7 @@ struct WatchRunPicture: View {
             JourneyScene(instant: instant, kit: kit, art: art, turns: turns)
             if let rival = instant.rival, let words = RoadRook.forFigure(kit.figure) {
                 let line = words.speech(rival, onWrist: true) ?? RoadRook.gap(rival.gap)
-                WatchRoadSpeech(line: line, ahead: rival.gap <= 0, scale: scale)
+                WatchRoadSpeech(line: line, ahead: rival.gap <= 0, scale: scale, rivalName: instant.rivalName ?? RowRivalInstant.name)
                     .frame(width: scale(158), height: scale(25))
                     .anchorPreference(key: WatchRunBadgeBounds.self, value: .bounds) { $0 }
                     .frame(width: scale.size.width - scale(12)).offset(x: scale(6), y: scale(33))
@@ -534,11 +534,12 @@ struct WatchRoadSpeech: View {
     let line: String
     let ahead: Bool
     let scale: WatchBoardScale
+    var rivalName = RowRivalInstant.name
 
     var body: some View {
         let rim = Color(hex: 0xBD916E), plum = Color(hex: 0x231720)
         HStack(spacing: scale(6)) {
-            Text(verbatim: RowRivalInstant.name).foregroundStyle(Color(hex: 0xEDC2F5))
+            Text(verbatim: rivalName).foregroundStyle(Color(hex: 0xEDC2F5))
             Text(verbatim: line).foregroundStyle(IronroadStyle.cream).frame(maxWidth: .infinity)
         }
         .font(IronroadStyle.gameFont(size: scale(17)))

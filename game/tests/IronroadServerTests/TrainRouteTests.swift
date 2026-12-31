@@ -1,4 +1,5 @@
 import Foundation
+import GRDB
 import HevyKit
 import Hummingbird
 import HummingbirdTesting
@@ -53,6 +54,7 @@ struct TrainRouteTests {
     private struct Server: Sendable {
         let client: any TestClientProtocol
         let stores: SQLiteStoreSet
+        let wagerStore: SQLiteRookWagerStore?
 
         func ask(_ method: HTTPRequest.Method, _ uri: String, _ body: Data? = nil) async throws
             -> (status: HTTPResponse.Status, body: Data) {
@@ -90,6 +92,7 @@ struct TrainRouteTests {
 
     private func withServer(
         parts: Set<TrainPart> = [.lift], forecasts: Bool = true, hevy: HevyWorkout? = nil, diaries: Bool = false,
+        wagering: Bool = false, gear: Bool = false,
         _ body: @escaping @Sendable (Server) async throws -> Void
     ) async throws {
         let database = try IronroadDatabase.inMemory()
@@ -105,6 +108,15 @@ struct TrainRouteTests {
             ])], folders: [], fetchedAt: $0) },
             connection: "test", configuredBodyMassKilograms: 80, now: { Self.now }, playerTemplates: set.stores.playerTemplates)
         _ = try await forecast.refreshLibrary(plannedAt: nil, weekStart: nil, weekEnd: nil, timeZone: "UTC", energy: nil, for: .owner)
+        let wagerStore = wagering ? SQLiteRookWagerStore(database: database) : nil
+        if wagering {
+            try await database.writer.write { db in try db.execute(sql: "UPDATE kinetics_policy SET enabled_at = 0") }
+        }
+        if gear {
+            try await database.writer.write { db in
+                try db.execute(sql: "INSERT INTO bag_item (user_id,item_id,quantity,updated_at) VALUES ('owner','leather_jerkin',1,1)")
+            }
+        }
         let composition = try await ServerComposition.build(
             stores: set.stores,
             settings: ServerSettings(
@@ -113,16 +125,85 @@ struct TrainRouteTests {
                 archiveDirectory: FileManager.default.temporaryDirectory.appendingPathComponent("train-routes-\(UUID().uuidString)"),
                 activityScoringEnabled: true),
             fetchWorkout: { _ in try #require(hevy) }, currentUser: SingleOwnerUserResolver(), now: { Self.now },
-            xpForecast: forecasts ? forecast : nil, xpForecastEnabled: forecasts, trainParts: parts, logger: Logger(label: "test.train-routes"))
+            xpForecast: forecasts ? forecast : nil, xpForecastEnabled: forecasts, trainParts: parts, rookWagers: wagerStore,
+            logger: Logger(label: "test.train-routes"))
         let (ingest, runner) = (composition.ingest, composition.runner)
         try await Application(router: composition.router).test(.router) { client in
-            let server = Server(client: client, stores: set)
+            let server = Server(client: client, stores: set, wagerStore: wagerStore)
             if let id = hevy?.id {
                 _ = await ingest.receive(authorizationHeader: "hook", body: Data(#"{"workoutId":"\#(id)"}"#.utf8))
                 await runner.drain()
             }
             try await body(server)
             await runner.drain()
+        }
+    }
+
+    @Test("Rook can only take a paid match on an explicitly enabled server")
+    func rookWagerRoutes() async throws {
+        let request = RookOfferRequest(workoutID: UUID().uuidString.lowercased(), routineID: "push")
+        let body = try APIJSONCoding.encode(request)
+        try await withServer { server in
+            let disabled = try await server.ask(.post, "/train/rook/offer", body)
+            #expect(disabled.status == .notFound)
+        }
+        try await withServer(wagering: true) { server in
+            let store = try #require(server.wagerStore)
+            let training = Self.lift(press: Array(repeating: 80, count: 25))
+            #expect(try await server.send(training).status == .ok)
+            let previous = try await server.ask(.get, "/train/routines/push")
+            let routine = try APIJSONCoding.decode(TrainStartPayload.self, from: previous.body)
+            let inflated = Data(#"{"workoutID":"ignored","routineID":"push","rookStake":10}"#.utf8)
+            try server.refused(.badRequest, "invalid_request", await server.ask(.post, "/train/rook/offer", inflated))
+            try server.refused(.conflict, "rook_unavailable", await server.ask(.post, "/train/rook/offer", body))
+            for _ in 0..<35 { try await store.practice(id: UUID(), start: routine, for: .owner) }
+            let offer = try await server.ask(.post, "/train/rook/offer", body)
+            try #require(offer.status == .ok)
+            let quote = try APIJSONCoding.decode(RookWager.self, from: offer.body)
+            let decision = try APIJSONCoding.encode(RookDecisionRequest(id: quote.id, accept: true))
+            let accepted = try await server.ask(.post, "/train/rook/decision", decision)
+            let match = try APIJSONCoding.decode(RookWager.self, from: accepted.body)
+            let lift = try #require(match.sets.first?.lift)
+            let sent = LoggedWorkoutSubmission(
+                schemaVersion: 1, id: request.workoutID, routineID: "push", title: "Push",
+                startedAt: Self.at(209), endedAt: Self.now, keepBoth: false,
+                exercises: [.init(templateID: "train-press", title: "Press", supersetID: nil,
+                                  sets: [.init(kind: "normal", weightKilograms: lift.kilograms, repetitions: lift.reps)])],
+                rookSlots: [0])
+            #expect(try await server.send(sent).status == .ok)
+            let result = try await server.ask(.get, "/train/rook/\(request.workoutID)")
+            let final = try APIJSONCoding.decode(RookWager.self, from: result.body)
+            #expect(final.state == .draw && final.receipt?.transfer == 0)
+        }
+    }
+
+    @Test("An equipment match uses its original turns even with Kinetic routes switched off")
+    func gearOnlyMatch() async throws {
+        try await withServer(gear: true) { server in
+            #expect(try await server.send(Self.lift()).status == .ok)
+            let previous = try await server.ask(.get, "/train/routines/push")
+            let routine = try APIJSONCoding.decode(TrainStartPayload.self, from: previous.body)
+            let store = server.stores.rival
+            let profile = try await store.save(.init(state: .active), at: Self.now, for: .owner)
+            let id = UUID()
+            let visit = RivalMeetingRequest(workoutID: id, revision: profile.settings.revision, weekStart: profile.weekStart,
+                                            routineID: routine.routineID)
+            _ = try await store.meet(visit, start: routine, at: Self.now, for: .owner)
+            let terms = RivalWagerRequest(revision: profile.settings.revision, season: 1, yourItem: "leather_jerkin",
+                                          rivalItem: "blackiron_cuirass", workoutID: id)
+            let locked = try await store.wager(terms, at: Self.now, for: .owner)
+            let lift = try #require(locked.match?.turns.first?.lift)
+            let sent = LoggedWorkoutSubmission(
+                schemaVersion: 1, id: id.uuidString.lowercased(), routineID: "push", title: "Push",
+                startedAt: Self.at(209), endedAt: Self.now, keepBoth: false,
+                exercises: [.init(templateID: "train-press", title: "Press", supersetID: nil, sets: [
+                    .init(kind: "normal", weightKilograms: 20, repetitions: 1),
+                    .init(kind: "normal", weightKilograms: lift.kilograms, repetitions: lift.reps)
+                ])], rookSlots: [-1, 0])
+            #expect(try await server.send(sent).status == .ok)
+            let after = try await store.profile(at: Self.now, for: .owner)
+            #expect(after.wager?.last?.status == "draw")
+            #expect((after.wager?.last?.playerXP ?? 0) > 0)
         }
     }
 

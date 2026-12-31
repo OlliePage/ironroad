@@ -144,7 +144,6 @@ final class LiveRun {
     @ObservationIgnored private var lastDistanceAt: Date?
     @ObservationIgnored private var lastWristCommand: Date?
     @ObservationIgnored private var invitation: Task<Void, Never>?
-    @ObservationIgnored private var awaitingStroke: (id: UUID, player: String, profile: RivalProfile)?
     #if os(iOS)
     private(set) var offeredRow: BesideState?
     @ObservationIgnored private var startOfferedRow: ((UUID) async -> Void)?
@@ -185,6 +184,7 @@ final class LiveRun {
             }
             revision = draft.revision
             body = draft.body
+            body?.requiresRivalMeeting = true
             problem = nil
             note(.session(.takenUpAgain), at: now)
             await takeUpAgain()
@@ -308,11 +308,8 @@ final class LiveRun {
             started.race = RaceState(activity: kind.activity, plannedMetres: target.metres, ghost: distance == nil ? nil : ghost,
                                      medals: distance == nil ? [] : medals)
         }
+        started.requiresRivalMeeting = true
         body = started
-        if distance != nil, kind.activity == .running || kind.activity == .cycling ||
-            (kind.activity == .rowing && started.distanceSource == .machine && ghost?.runID != nil && (target.metres ?? 0) >= 500) {
-            invitation = Task { await inviteRival(runID, player: asked) }
-        }
         #if os(iOS)
         if started.race != nil, kind.activity != .swimming { Task { await readCompanion(for: runID) } }
         #endif
@@ -432,7 +429,13 @@ final class LiveRun {
         }
         body?.reach(reading.metres, at: reading.at)
         tick()
-        if awaitingStroke != nil { inviteAfterStroke() }
+        // A marker, a typed distance or a failed connection must never use
+        // a place in this week's meetings. Submit at most once per live run.
+        if invitation == nil, signal == .good, distance?.isInDoubt == false,
+           let run = body, run.canInviteRaceRival {
+            let player = scope, id = run.runID
+            invitation = Task { await inviteRival(id, player: player) }
+        }
     }
 
     /// What a bike says of the effort: its watts, by which a ride indoors is paid, and the turns
@@ -967,7 +970,6 @@ final class LiveRun {
     private func cancelInvitation() {
         invitation?.cancel()
         invitation = nil
-        awaitingStroke = nil
     }
 
     private func stillRecording(_ id: UUID, player: String) -> Bool {
@@ -976,37 +978,42 @@ final class LiveRun {
 
     private func inviteRival(_ id: UUID, player: String) async {
         guard stillRecording(id, player: player), let client = services.client(),
-              let profile = try? await client.rivalProfile(), profile.settings.state == .active,
-              stillRecording(id, player: player) else { return }
-        if profile.rowReturnsEnabled == true, body?.activity == .rowing {
-            awaitingStroke = (id, player, profile)
-            inviteAfterStroke()
-            return
+              let profile = try? await client.rivalProfile(),
+              stillRecording(id, player: player), signal == .good, distance?.isInDoubt == false,
+              let run = body, run.canInviteRaceRival, profile.canMeetForCardio else { return }
+        if profile.rowReturnsEnabled == true, run.activity == .rowing {
+            guard let request = run.rowRivalRequest(profile),
+                  let reply = try? await client.meetRival(request),
+                  stillRecording(id, player: player),
+                  body?.acceptRowRival(reply, for: request) == true else { return }
+        } else {
+            guard let reply = try? await client.meetRival(.init(workoutID: id, revision: profile.settings.revision,
+                                                               weekStart: profile.weekStart)),
+                  stillRecording(id, player: player), body?.canInviteRaceRival == true,
+                  profile.confirmsCardioVisit(reply) else { return }
+            body?.race?.meetRival(reply.settings, id: id)
         }
-        guard let reply = try? await client.meetRival(.init(workoutID: id, revision: profile.settings.revision,
-                                                          weekStart: profile.weekStart)),
-              stillRecording(id, player: player) else { return }
-        body?.race?.meetRival(reply.settings, id: id)
         write()
     }
 
-    /// START waits for neither the network nor the first stroke. Whichever
-    /// comes second can request one visit, while both still belong to this row.
-    private func inviteAfterStroke() {
-        guard let waiting = awaitingStroke, stillRecording(waiting.id, player: waiting.player),
-              let row = body, !row.clock.isPaused, (row.metres ?? 0) > 0, signal == .good,
-              distance?.kind == .machine, distance?.isInDoubt == false else { return }
-        awaitingStroke = nil
-        guard let request = row.rowRivalRequest(waiting.profile), let client = services.client() else { return }
-        invitation = Task {
-            guard stillRecording(waiting.id, player: waiting.player),
-                  body?.rowRivalRequest(waiting.profile) != nil,
-                  let reply = try? await client.meetRival(request),
-                  stillRecording(waiting.id, player: waiting.player),
-                  body?.acceptRowRival(reply, for: request) == true else { return }
-            write()
+    #if os(iOS)
+    /// A swim is only comparable once Finish has a distance and a prior swim.
+    /// An edited field still refers to the same visit, keyed by the run ID.
+    func inviteSwimRival(_ id: UUID) async {
+        let player = scope
+        func isCurrent() -> Bool {
+            !Task.isCancelled && player == scope && player == services.scope() && body?.runID == id &&
+            isFinishing && body?.activity == .swimming && body?.swimRivalName == nil
         }
+        guard isCurrent(), let client = services.client(), let profile = try? await client.rivalProfile(),
+              isCurrent(), profile.canMeetForCardio,
+              let reply = try? await client.meetRival(.init(workoutID: id, revision: profile.settings.revision,
+                                                          weekStart: profile.weekStart)),
+              isCurrent(), profile.confirmsCardioVisit(reply) else { return }
+        body?.swimRivalName = reply.settings.name
+        write()
     }
+    #endif
 
     private func readFigures() async {
         guard let run = body, let client = services.client() else { return }

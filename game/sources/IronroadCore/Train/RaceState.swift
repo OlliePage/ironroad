@@ -146,7 +146,7 @@ public struct RaceState: Codable, Sendable, Equatable {
     }
 
     public mutating func meetRival(_ settings: RivalSettings, id: UUID) {
-        guard settings.state == .active, rowMeeting == nil else { return }
+        guard settings.state == .active, rowMeeting == nil, rivalFactor == nil, rival == nil else { return }
         rivalName = settings.name
         let centre = settings.difficulty == .easy ? 0.97 : settings.difficulty == .normal ? 1.03 : 1.09
         rivalFactor = centre + (Double(id.uuid.14) / 255 - 0.5) * 0.16
@@ -320,15 +320,6 @@ public struct RaceState: Codable, Sendable, Equatable {
         instant.rivalName = rivalName
         if !isCutOff {
             instant.rival = rival?.instant(at: seconds, pausedAt: isPaused ? metres : nil)
-            if let factor = rivalFactor, activity == .running || activity == .cycling {
-                let pace = race.first.map { $0.distanceMetres / $0.raceSeconds } ?? kit.usualSpeed
-                let speed = pace * factor
-                if speed.isFinite, speed > 0 {
-                    let position = min(plannedMetres ?? .greatestFiniteMagnitude, seconds * speed)
-                    instant.rival = RowRivalInstant(metres: position, gap: you - position, metresPerSecond: speed,
-                                                   joinedFor: seconds, isStanding: position == plannedMetres || isPaused)
-                }
-            }
         }
         if let shown = isCutOff ? race.ghost.map({ _ in lead.gap }) : shownGap(at: seconds, you: you) {
             let isStill = race.isStanding(atRaceSeconds: seconds) || race.ghost?.kind == .justAhead && instant.isStanding

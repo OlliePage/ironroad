@@ -275,7 +275,7 @@ final class PhoneOutcomeInbox: ObservableObject {
     /// By the workout, because its result has no name until the server answers,
     /// and a push can beat that answer. In memory only: after a relaunch the
     /// pour still owed is in `pendingForgeIDs`.
-    private var claim: (workoutID: String, resultID: String?)?
+    private var claim: (workoutID: String, resultID: String?, matchID: String?)?
 
     var presentationIdentity: PhoneOutcomePresentationIdentity {
         .init(readScope: activeIdentity.readScope,
@@ -508,7 +508,8 @@ final class PhoneOutcomeInbox: ObservableObject {
         return presentationIdentity
     }
 
-    private func isCurrent(_ identity: PhoneOutcomePresentationIdentity) -> Bool {
+    /// A receipt belongs to the connection that opened it, even across a retry.
+    func isCurrent(_ identity: PhoneOutcomePresentationIdentity) -> Bool {
         !Task.isCancelled && identity == presentationIdentity
             && activeIdentity == identityProvider()
     }
@@ -725,7 +726,7 @@ final class PhoneOutcomeInbox: ObservableObject {
         connectionDidChange(identityProvider())
         guard claim?.workoutID != workoutID else { return }
         if let claim { releaseClaim(workoutID: claim.workoutID) }
-        claim = (workoutID, nil)
+        claim = (workoutID, nil, nil)
         for item in canonicalByID.values where isClaimed(item) { giveToClaim(item) }
         publishPage()
     }
@@ -742,16 +743,29 @@ final class PhoneOutcomeInbox: ObservableObject {
         return isCurrent(identity) && claimedResult?.outcome.id == eventID
     }
 
+    /// The server can acknowledge the XP page before the forge and the match
+    /// have played. Keep that local obligation separate from the seen receipt.
+    func didRenderFinish(_ rendered: PhoneRenderedOutcome, hasMatch: Bool, funded: Bool = false) async {
+        if hasMatch, isCurrent(rendered.identity), claimedResult?.outcome.id == rendered.item.id {
+            // Another device can have marked XP seen without this device
+            // getting the wager receipt. Keep Later available in the bell.
+            if funded, claim?.matchID != rendered.item.id { setForge(rendered.item.id, waits: true) }
+            if pendingForgeIDs.contains(rendered.item.id) { claim?.matchID = rendered.item.id }
+        }
+        await didRenderCanonical(rendered)
+    }
+
     /// The finish has closed. A result it never showed comes as any new one does.
     func releaseClaim(workoutID: String) {
         guard claim?.workoutID == workoutID else { return }
         let held = claimedResult.flatMap { canonicalByID[$0.outcome.id] }
+        let matchID = claim?.matchID
         claim = nil
         claimedResult = nil
         publishPage()
         guard let held else { return }
-        // Opened somewhere by now, so nothing of it is owed here any more.
-        if held.seenAt != nil { owesNothing(held.id) }
+        // Only reaching the local match result can discharge its pour.
+        if held.seenAt != nil && held.id != matchID { owesNothing(held.id) }
         // Its whole page was the finish, so the bell does not count it as news.
         if renderedEventIDs.contains(held.id) { markRead(held.id) }
         // One already shown raises none.

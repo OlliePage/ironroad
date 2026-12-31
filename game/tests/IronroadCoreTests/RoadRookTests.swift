@@ -136,3 +136,68 @@ struct RookRoadLayoutTests {
         #expect(RoadMedalTime.rows(race, at: 150).isEmpty)
     }
 }
+
+extension RoadRookTests {
+    @Test("Only an active profile with visits left can confirm this week's invitation")
+    func reservedVisit() {
+        func profile(_ state: RivalSettings.State, count: Int = 0, revision: Int = 4, week: Date? = nil) -> RivalProfile {
+            RivalProfile(settings: .init(revision: revision, state: state, name: "Cato", weeklyLimit: 1),
+                         weekStart: week ?? start, trainingDays: [], meetingsThisWeek: count)
+        }
+        let open = profile(.active), filled = profile(.active, count: 1)
+        #expect(open.confirmsCardioVisit(filled))
+        #expect(!filled.canMeetForCardio)
+        #expect(!open.confirmsCardioVisit(open))
+        #expect(!open.confirmsCardioVisit(profile(.active, count: 1, revision: 5)))
+        #expect(!open.confirmsCardioVisit(profile(.active, count: 1, week: start + 604_800)))
+        for state in [RivalSettings.State.deferred, .paused, .unintroduced] {
+            #expect(!profile(state).canMeetForCardio)
+            #expect(!open.confirmsCardioVisit(profile(state, count: 1)))
+        }
+    }
+
+    @Test("An invited rival crosses halfway once and retains the player's chosen name on the wrist")
+    func namedRide() throws {
+        let id = try #require(UUID(uuidString: "89025ED8-B5ED-4EF6-9277-FCE10EC1A800"))
+        let ghost = Ghost(kind: .best, name: "Best", raceSeconds: 2_000, distanceMetres: 20_000, headStartMetres: 0, runID: "best")
+        var ride = RunBody(runID: id, activity: .cycling, isIndoor: false, plannedMetres: 20_000, startedAt: start, distanceSource: .gps)
+        ride.requiresRivalMeeting = true
+        ride.race = RaceState(activity: .cycling, plannedMetres: 20_000, ghost: ghost)
+        #expect(!ride.canInviteRaceRival)
+        func fix(_ body: inout RunBody, _ metres: Double) {
+            let now = start + metres / 10
+            body.reach(metres, at: now)
+            body.reachRace(at: now)
+        }
+        fix(&ride, 100)
+        #expect(ride.canInviteRaceRival)
+        var quiet = ride
+        quiet.race?.meetRival(.init(state: .paused), id: id)
+        fix(&quiet, 10_000)
+        #expect(quiet.race?.instant(atRaceSeconds: 1_000).rival == nil)
+        #expect(!quiet.canInviteRaceRival)
+
+        ride.race?.meetRival(.init(state: .active, name: "Cato", difficulty: .hardcore), id: id)
+        #expect(!ride.canInviteRaceRival)
+        fix(&ride, 9_900)
+        #expect(ride.race?.instant(atRaceSeconds: 990).rival == nil)
+        ride = try JSONDecoder().decode(RunBody.self, from: JSONEncoder().encode(ride))
+        ride.race?.meetRival(.init(state: .active, name: "Other"), id: id)
+        fix(&ride, 10_000)
+        let joined = try #require(ride.race?.instant(atRaceSeconds: 1_000).rival)
+        #expect(joined.joinedFor == 0 && joined.metres == 10_000)
+        let now = start + 1_000
+        let message = BesideState(ride, race: .init(ride, at: now)).numbered(2).of("owner")
+        let data = try #require(message.data)
+        #expect(data.count < BesideState.mostBytes)
+        var road = BesideRoad()
+        road.take(BesideState(data), at: now)
+        #expect(road.instant(at: now)?.rivalName == "Cato")
+        fix(&ride, 20_000)
+        ride.finish(at: start + 2_000)
+        let finish = BesideState(ride)
+        #expect(finish.rivalName == "Cato" && finish.over.rivalName == nil)
+        let result = try #require(finish.rivalResult)
+        #expect(result.roadFinish(name: "Cato").hasPrefix("Cato won"))
+    }
+}

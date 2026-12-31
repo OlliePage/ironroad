@@ -2,17 +2,27 @@
   "version": 1,
   "releases": [
     {
-      "date": "2026-12-30",
-      "label": "Version 70",
+      "date": "2026-12-31",
       "notes": [
         "Meet your rival in Friends, compare gear and choose whether to wager a piece when you train.",
         "Start, pause and save a connected row from your Watch, with separate gaps to Rook and your ghost.",
+        "Rook can join a run, walk or ride, or set a time to beat from your last swim.",
+        "On iPad, see last time’s XP and skill progress when all your sets count against Rook.",
+        "On iPad you can see all five sets beside Rook’s as you move to the next lift.",
+        "After forging your Kinetics, see who won the workout and answer Rook.",
+        "You can match Rook on familiar lifts and see how many reps would put you ahead.",
+        "Your rival keeps the same name from the workout invitation to the result after the forge."
+      ]
+    },
+    {
+      "date": "2026-12-30",
+      "label": "Version 70",
+      "notes": [
         "Train shows more routines at once and opens a full screen to search routines and past sessions.",
         "Home and the Log show the lift, weight and reps behind a new personal best.",
         "The workout page now says when you recorded a workout in Ironroad instead of showing its logo.",
         "The Blacksmith may wager gold armour against your silver on a tougher workout within seven days.",
         "Rook sometimes works in between sets so you can compare your lifts with his.",
-        "Rook can join a run, walk or ride, or set a time to beat from your last swim.",
         "You can hear the anvil ring in the forge and feel each hammer blow grow heavier.",
         "Runners stand still at the finish, and Done closes your workout chest in one tap.",
         "Your traveller starts with a softer build and gains definition as you train.",

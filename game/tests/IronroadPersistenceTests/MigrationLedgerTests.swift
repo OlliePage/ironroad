@@ -138,8 +138,43 @@ struct MigrationLedgerTests {
         "v123-smith-wager",
         "v125-rival-profile",
         "v126-row-rival-outcome",
-        "v127-row-rival-return"
+        "v127-row-rival-return",
+        "v124-rook-wagers"
     ]
+
+    @Test("The combined store upgrades the profile release and the isolated workout-wager schema without replacing either ledger",
+          arguments: [true, false])
+    func upgradeRivalStores(profileFirst: Bool) throws {
+        let queue = try DatabaseQueue()
+        let migrations = IronroadDatabase.migrator
+        if profileFirst {
+            try migrations.migrate(queue, upTo: "v127-row-rival-return")
+            try queue.write { db in
+                try db.execute(sql: """
+                    INSERT INTO row_rival_outcome (user_id,run_id,ghost_id,ghost_run_id,line,factor,met_at,meeting_id)
+                    VALUES ('owner','row','prior','ghost',5000,1.03,1,'visit')
+                    """)
+            }
+        } else {
+            try migrations.migrate(queue, upTo: "v123-smith-wager")
+            var isolated = DatabaseMigrator()
+            isolated.registerMigration("v124-rook-wagers") { db in try migrateRookWagers(in: db) }
+            try isolated.migrate(queue)
+            try queue.write { db in
+                try db.execute(sql: "INSERT INTO rook_training (user_id,event_id,units) VALUES ('owner','trained',500)")
+            }
+        }
+        try migrations.migrate(queue)
+        try queue.read { db in
+            #expect(try migrations.appliedIdentifiers(db) == Set(Self.expectedIdentifiers))
+            #expect(try AccountTableManifest.problems(in: db).isEmpty)
+            if profileFirst {
+                #expect(try String.fetchOne(db, sql: "SELECT meeting_id FROM row_rival_outcome") == "visit")
+            } else {
+                #expect(try Int.fetchOne(db, sql: "SELECT units FROM rook_training") == 500)
+            }
+        }
+    }
 
     @Test func energyChecksMigrationPreservesPopulatedV70() throws {
         let queue = try DatabaseQueue()
