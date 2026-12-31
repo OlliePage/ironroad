@@ -522,8 +522,10 @@ public struct ServerComposition {
             operations: .init(
                 reconciliation: stores.reconciliation, content: stores.content, monitoring: monitoring
             ),
-            notificationPreferences: stores.notificationPreferences,
-            devicePushRegistrations: stores.devicePushRegistrations,
+            notifications: NotificationRoutes(
+                notificationPreferences: stores.notificationPreferences,
+                devicePushRegistrations: stores.devicePushRegistrations
+            ),
             now: now, logger: logger
         )
 

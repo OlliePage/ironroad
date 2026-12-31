@@ -220,8 +220,10 @@ extension WebhookRouter {
             operations: .init(
                 reconciliation: reconciliation, content: content, monitoring: monitoring
             ),
-            notificationPreferences: notificationPreferences,
-            devicePushRegistrations: devicePushRegistrations,
+            notifications: NotificationRoutes(
+                notificationPreferences: notificationPreferences,
+                devicePushRegistrations: devicePushRegistrations
+            ),
             now: now, logger: logger
         )
     }
