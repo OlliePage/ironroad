@@ -3211,110 +3211,8 @@ public enum WebhookRouter {
             }
         }
 
-        @Sendable func shopUnavailable() -> Response {
-            apiError(.serviceUnavailable, code: "service_unavailable",
-                message: "The shop is temporarily unavailable.")
-        }
-
-        players.get("/shop", .read) { _, _, caller -> Response in
-            guard let shop else { return shopUnavailable() }
-            do {
-                try await loseFightLeftOpen(caller.user)
-                return try apiJSONResponse(
-                    .ok, try await shop.stock(at: now(), for: caller.user)
-                )
-            } catch {
-                logger.error("Could not read the shop", metadata: ["error": .string(String(describing: error))])
-                return shopUnavailable()
-            }
-        }
-
-        // Selling and buying share one request shape (Decision 5 of
-        // `docs/superpowers/plans/2026-09-06-coins-and-shop.md`) and one
-        // idempotency contract: the same `transactionID` and the same
-        // `{kind, itemID, quantity, thousandths}` replays `200` with `duplicate: true`;
-        // the same id under a different body is `409
-        // shop_transaction_conflict`. Only the refusal-code mapping differs
-        // between the two verbs (Decisions 3 and 4), so that alone is split
-        // into `sellRefusalResponse`/`buyRefusalResponse` below.
-        players.post("/shop/sell", .appWrite) { request, _, caller -> Response in
-            guard let shop else { return shopUnavailable() }
-            do {
-                let data = try await collectShopBody(request)
-                let transaction = try decodeExactJSON(
-                    ShopTransactionRequest.self, from: data,
-                    keys: ["transactionID", "itemID", "quantity", "thousandths"]
-                )
-                guard matchesShopTransactionIDPattern(transaction.transactionID) else {
-                    return apiError(.badRequest, code: "shop_request_invalid",
-                        message: "transactionID must be a lowercase UUID prefixed with 'shop-'.",
-                        reason: "transactionID")
-                }
-                // First, so that nothing is sold out of a fight already lost.
-                try await loseFightLeftOpen(caller.user)
-                switch try await shop.sell(
-                    transaction, at: now(), for: caller.user
-                ) {
-                case .recorded(let response):
-                    return try apiJSONResponse(.ok, response)
-                case .duplicate(let response):
-                    return try apiJSONResponse(.ok, response)
-                case .conflict:
-                    return apiError(.conflict, code: "shop_transaction_conflict",
-                        message: "This transaction id was already recorded with a different body.")
-                case .refused(let refusal):
-                    return sellRefusalResponse(refusal)
-                }
-            } catch StrictJSONError.tooLarge {
-                return apiError(.contentTooLarge, code: "payload_too_large",
-                    message: "The request body exceeds \(ShopConstants.maximumBodyBytes) bytes.")
-            } catch is DecodingError, StrictJSONError.invalid {
-                return apiError(.badRequest, code: "shop_request_invalid",
-                    message: "The request does not match the shop transaction contract.")
-            } catch {
-                logger.error("Could not sell an item", metadata: ["error": .string(String(describing: error))])
-                return shopUnavailable()
-            }
-        }
-
-        players.post("/shop/buy", .appWrite) { request, _, caller -> Response in
-            guard let shop else { return shopUnavailable() }
-            do {
-                let data = try await collectShopBody(request)
-                let transaction = try decodeExactJSON(
-                    ShopTransactionRequest.self, from: data,
-                    keys: ["transactionID", "itemID", "quantity", "thousandths"]
-                )
-                guard matchesShopTransactionIDPattern(transaction.transactionID) else {
-                    return apiError(.badRequest, code: "shop_request_invalid",
-                        message: "transactionID must be a lowercase UUID prefixed with 'shop-'.",
-                        reason: "transactionID")
-                }
-                try await loseFightLeftOpen(caller.user)
-                switch try await shop.buy(
-                    transaction, at: now(), for: caller.user
-                ) {
-                case .recorded(let response):
-                    return try apiJSONResponse(.ok, response)
-                case .duplicate(let response):
-                    return try apiJSONResponse(.ok, response)
-                case .conflict:
-                    return apiError(.conflict, code: "shop_transaction_conflict",
-                        message: "This transaction id was already recorded with a different body.")
-                case .refused(let refusal):
-                    return buyRefusalResponse(refusal)
-                }
-            } catch StrictJSONError.tooLarge {
-                return apiError(.contentTooLarge, code: "payload_too_large",
-                    message: "The request body exceeds \(ShopConstants.maximumBodyBytes) bytes.")
-            } catch is DecodingError, StrictJSONError.invalid {
-                return apiError(.badRequest, code: "shop_request_invalid",
-                    message: "The request does not match the shop transaction contract.")
-            } catch {
-                logger.error("Could not buy an item", metadata: ["error": .string(String(describing: error))])
-                return shopUnavailable()
-            }
-        }
+        ShopRoutes(shop: shop, loseFightLeftOpen: loseFightLeftOpen, now: now, logger: logger)
+            .mount(on: players)
 
         return router
     }
@@ -3401,11 +3299,11 @@ enum StrictJSONError: Error {
     case tooLarge
 }
 
-private func collectAppMutationBody(_ request: Request) async throws -> Data {
+func collectAppMutationBody(
+    _ request: Request, limit: Int = WebhookRouter.maximumAppMutationBodyBytes
+) async throws -> Data {
     do {
-        let buffer = try await request.body.collect(
-            upTo: WebhookRouter.maximumAppMutationBodyBytes
-        )
+        let buffer = try await request.body.collect(upTo: limit)
         return Data(buffer.readableBytesView)
     } catch {
         throw StrictJSONError.tooLarge
@@ -3508,15 +3406,6 @@ private func itemBroken() -> Response {
     apiError(.conflict, code: "item_broken", message: GearWearCopy.broken)
 }
 
-private func collectShopBody(_ request: Request) async throws -> Data {
-    do {
-        let buffer = try await request.body.collect(upTo: ShopConstants.maximumBodyBytes)
-        return Data(buffer.readableBytesView)
-    } catch {
-        throw StrictJSONError.tooLarge
-    }
-}
-
 /// Mirrors `collectFightBody`, parameterised: the three diary routes each
 /// need a different cap (outings, seen, claim) for one shared body shape of
 /// collector.
@@ -3526,107 +3415,6 @@ private func collectDiaryBody(_ request: Request, limit: Int) async throws -> Da
         return Data(buffer.readableBytesView)
     } catch {
         throw StrictJSONError.tooLarge
-    }
-}
-
-/// Mirrors `DerivedAwards.validate`'s own belt-and-braces whole-string
-/// check: `range(of:options:.regularExpression)` alone would accept a match
-/// that merely starts at the right place, and `ShopConstants
-/// .transactionIDPattern`'s `\A…\z` anchors are what stop a trailing line
-/// terminator slipping past `^…$` under Foundation's ICU regex engine.
-private func matchesShopTransactionIDPattern(_ id: String) -> Bool {
-    guard let match = id.range(
-        of: ShopConstants.transactionIDPattern, options: .regularExpression
-    ) else { return false }
-    return match == id.startIndex..<id.endIndex
-}
-
-/// Decision 3's "anything else is `409 shop_refuses` with a reason": every
-/// case `ShopStore.sell` can actually return. `.notInStock` and
-/// `.insufficientKinetics` are buy-only and never reach here, but the switch
-/// stays exhaustive rather than partial so a future case added to the
-/// shared `ShopTransactionRefusal` cannot fall through silently.
-private func sellRefusalResponse(_ refusal: ShopTransactionRefusal) -> Response {
-    switch refusal {
-    case .invalidQuantity:
-        return apiError(.badRequest, code: "shop_request_invalid",
-            message: "quantity must be at least 1.", reason: "quantity")
-    case .unknownItem:
-        return apiError(.conflict, code: "shop_refuses",
-            message: "That item does not exist.", reason: "unknown_item")
-    case .worn:
-        return apiError(.conflict, code: "shop_refuses",
-            message: "A worn item cannot be sold.", reason: "worn")
-    case .lastOne:
-        return apiError(.conflict, code: "shop_refuses",
-            message: "The last one cannot be sold.", reason: "last_one")
-    case .keepsake:
-        return apiError(.conflict, code: "shop_refuses",
-            message: "A reward cannot be sold.", reason: "keepsake")
-    case .priceChanged:
-        return shopPriceChangedResponse()
-    case .ledgerSide:
-        return apiError(.conflict, code: "shop_refuses",
-            message: "This item cannot be sold.", reason: "ledger_side")
-    case .unpriced:
-        return apiError(.conflict, code: "shop_refuses",
-            message: "This item has no price.", reason: "no_price")
-    case .insufficientHeld:
-        return apiError(.conflict, code: "shop_refuses",
-            message: "Not enough of that item is held.", reason: "insufficient_held")
-    case .heldForOpenFight:
-        return apiError(.conflict, code: "shop_refuses",
-            message: "That is packed for the fight still open. Finish it first.", reason: "held_for_open_fight")
-    case .broken(let repairThousandths):
-        return apiError(.conflict, code: "shop_refuses",
-            message: "It is broken. The repair costs \(KineticsFormat.named(repairThousandths)).", reason: "broken")
-    case .closed:
-        return shopClosedResponse()
-    case .notInStock, .insufficientKinetics:
-        // Unreachable: `ShopStore.sell` never returns either case. Kept only
-        // so the switch stays exhaustive; the reason is neutral rather than
-        // borrowing another case's meaning, which `"unknown_item"` would.
-        return apiError(.conflict, code: "shop_refuses",
-            message: "That item cannot be sold.", reason: "refused")
-    }
-}
-
-/// `IRONROAD_SHOP_OPEN` is off, for either trade.
-private func shopClosedResponse() -> Response {
-    apiError(.conflict, code: "shop_closed", message: "The shop is closed.")
-}
-
-/// The player agreed to another total, so nothing was traded.
-private func shopPriceChangedResponse() -> Response {
-    apiError(.conflict, code: "shop_price_changed", message: "The price has changed.")
-}
-
-/// Decision 4's two named buy refusals. The refusals listed last are sell-only
-/// and never reach here; an unrecognised
-/// item id is reported the same as one simply absent from today's stock, since
-/// both describe "you cannot buy that", the one buy-side question Decision 4
-/// asks.
-private func buyRefusalResponse(_ refusal: ShopTransactionRefusal) -> Response {
-    switch refusal {
-    case .invalidQuantity:
-        return apiError(.badRequest, code: "shop_request_invalid",
-            message: "quantity must be at least 1.", reason: "quantity")
-    case .notInStock, .unknownItem:
-        return apiError(.conflict, code: "not_in_stock",
-            message: "That item is not in today's stock.")
-    case .insufficientKinetics:
-        return apiError(.conflict, code: "insufficient_kinetics",
-            message: "Not enough Kinetics for that purchase.")
-    case .closed:
-        return shopClosedResponse()
-    case .priceChanged:
-        return shopPriceChangedResponse()
-    case .worn, .lastOne, .ledgerSide, .keepsake, .unpriced, .insufficientHeld, .heldForOpenFight, .broken:
-        // Unreachable: `ShopStore.buy` never returns any of these
-        // sell-only cases. Kept only so the switch stays exhaustive; the
-        // reason is neutral rather than borrowing another case's meaning.
-        return apiError(.conflict, code: "not_in_stock",
-            message: "That item is not in today's stock.", reason: "refused")
     }
 }
 
