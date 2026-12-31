@@ -105,7 +105,6 @@ public struct SQLiteStoreSet: Sendable {
         user: UserID,
         energyXPDeadlinePolicy: WorkoutEnergyXPDeadlinePolicy,
         workoutXPFinalizationPolicy: WorkoutXPFinalizationPolicy = .default,
-        rowReturnsEnabled: Bool = false,
         energyChecksEnabled: Bool = true,
         now: @escaping @Sendable () -> Date = Date.init,
         exerciseTemplateTimeToLive: TimeInterval = SQLiteExerciseTemplateCache.defaultTimeToLive,
@@ -191,13 +190,13 @@ public struct SQLiteStoreSet: Sendable {
         self.usage = SQLiteUsageStore(database: database)
         self.loggedWorkouts = SQLiteLoggedWorkoutStore(database: database)
         self.trainExercises = SQLiteTrainExerciseStore(database: database)
-        self.activityTracks = SQLiteActivityTrackStore(database: database, rowReturnsEnabled: rowReturnsEnabled)
+        self.activityTracks = SQLiteActivityTrackStore(database: database)
         self.ownRoutines = SQLiteOwnRoutineStore(database: database)
         self.ownExercises = SQLiteOwnExerciseStore(database: database)
         self.workoutSources = SQLiteWorkoutSourceStore(database: database)
         self.hevyConnections = SQLiteHevyConnectionStore(database: database)
         self.friends = SQLiteFriendStore(database: database, liveDecay: decayDigestEnabled, bodyMassResolver: datedBodyMassResolver)
-        self.rival = SQLiteRivalProfileStore(database: database, friends: friends, rowReturnsEnabled: rowReturnsEnabled,
+        self.rival = SQLiteRivalProfileStore(database: database, friends: friends,
             roadVisits: randomEventRules.rookVisitsEnabled && randomEventsEnabled,
             liftingVisits: randomEventRules.rookVisitsEnabled && liftingVisitorsEnabled ? randomEventRules : nil)
         self.mixing = SQLiteItemMixStore(database: database)
