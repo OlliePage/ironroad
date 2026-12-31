@@ -12288,7 +12288,8 @@
         "sh-rook-unified"
       ],
       "evidence": [
-        "docs/operations/2026-12-31-rook-positive-ev.md"
+        "docs/operations/2026-12-31-rook-positive-ev.md",
+        "game/tests/IronroadServerTests/TrainRouteTests.swift"
       ],
       "updated": "2026-12-31",
       "branch": "Codex/sh-rook-positive-ev"
