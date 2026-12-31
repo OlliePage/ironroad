@@ -330,7 +330,7 @@ public struct LiveWorkoutScorer: Sendable {
     }
 
     /// A profile roll is priced as one set at the same reference instant as a wager.
-    func rivalXP(_ scheduled: [(String, LoggedSet)]) throws -> Int {
+    public func rivalXP(_ scheduled: [(String, LoggedSet)]) throws -> Int {
         Int(try wagerXP(scheduled).rounded())
     }
 

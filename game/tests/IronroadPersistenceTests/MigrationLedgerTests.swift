@@ -139,7 +139,8 @@ struct MigrationLedgerTests {
         "v125-rival-profile",
         "v126-row-rival-outcome",
         "v127-row-rival-return",
-        "v124-rook-wagers"
+        "v124-rook-wagers",
+        "v128-rook-positive-ev"
     ]
 
     @Test("The combined store upgrades the profile release and the isolated workout-wager schema without replacing either ledger",
@@ -162,6 +163,10 @@ struct MigrationLedgerTests {
             try isolated.migrate(queue)
             try queue.write { db in
                 try db.execute(sql: "INSERT INTO rook_training (user_id,event_id,units) VALUES ('owner','trained',500)")
+                try db.execute(sql: """
+                    INSERT INTO rook_wager (user_id,id,workout_id,state,expires_at,stake,transfer)
+                    VALUES ('owner','paid','done','won',123,4,6), ('owner','open','pending','accepted',124,5,0)
+                    """)
             }
         }
         try migrations.migrate(queue)
@@ -176,6 +181,8 @@ struct MigrationLedgerTests {
             } else {
                 let units = try Int.fetchOne(db, sql: "SELECT units FROM rook_training")
                 #expect(units == 500)
+                #expect(try Int.fetchOne(db, sql: "SELECT transfer FROM rook_wager WHERE id = 'paid'") == 6)
+                #expect(try Int.fetchOne(db, sql: "SELECT stake FROM rook_wager WHERE state = 'accepted'") == 5)
             }
         }
     }

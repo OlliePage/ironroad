@@ -13,7 +13,7 @@ public protocol RookWagerStore: Sendable {
 }
 
 extension WebhookRouter {
-    /// Deliberately unregistered in production. A Watch key does not authorise spending.
+    /// Part of lifting. Only an app write key can offer or accept a stake.
     static func registerRookWagers(on players: PlayerRoutes, service: TrainService, store: any RookWagerStore,
                                    now: @escaping @Sendable () -> Date) {
         @Sendable func invalid() -> Response {

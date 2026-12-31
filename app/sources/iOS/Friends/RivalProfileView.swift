@@ -246,6 +246,15 @@ private struct RivalDiary: View {
         }
         RivalWords("Usual training days per week   \(season.daysPerWeek)")
         RivalWords("Meetings this week   \(profile.meetingsThisWeek) of \(profile.effectiveLimit)")
+        if profile.settings.state == .active {
+            VStack(spacing: 6) {
+                FriendsHeading("Workout wagers", size: 20)
+                RivalWords("\(name) earns one Kinetic for every 4,000 XP. You both need enough to cover the stakes.")
+                RivalWords("Try a saved routine with three recent, similar sessions for each lift. Look for the offer before your first warm-up or working set.", colour: IronroadStyle.muted)
+            }
+            .padding(12)
+            .modifier(PhonePanelCell())
+        }
         FriendsHeading("Training diary", size: 20)
         if season.recent.isEmpty { RivalWords("The first entry arrives after a full day.") }
         ForEach(season.recent.reversed(), id: \.day) { day in

@@ -27,6 +27,7 @@ public struct SQLiteStoreSet: Sendable {
     public let energySnapshots: SQLiteRecoveryEnergySnapshotStore
     public let workoutEnergyXP: SQLiteRecoveryEnergyXPStore
     public let kinetics: SQLiteKineticsStore
+    public let rookWagers: SQLiteRookWagerStore
     public let workoutOutcomes: SQLiteGameEventStore
     public let notificationPreferences: SQLiteNotificationPreferenceStore
     public let devicePushRegistrations: SQLiteDevicePushRegistrationStore
@@ -257,6 +258,7 @@ public struct SQLiteStoreSet: Sendable {
         )
         self.workoutOutcomes = SQLiteGameEventStore(database: database)
         self.kinetics = SQLiteKineticsStore(database: database)
+        self.rookWagers = SQLiteRookWagerStore(database: database)
         self.notificationPreferences = SQLiteNotificationPreferenceStore(database: database)
         self.devicePushRegistrations = SQLiteDevicePushRegistrationStore(database: database)
         self.notificationOutbox = SQLiteProgressionNotificationOutbox(database: database)

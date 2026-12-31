@@ -12289,6 +12289,7 @@
         "sh-rook-unified"
       ],
       "evidence": [
+        "app/tests/iOS/LiveWorkoutStoreTests.swift",
         "docs/operations/2026-12-31-rook-positive-ev.md",
         "game/tests/IronroadServerTests/TrainRouteTests.swift"
       ],

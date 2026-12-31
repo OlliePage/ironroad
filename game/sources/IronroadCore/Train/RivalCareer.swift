@@ -40,7 +40,8 @@ public struct RivalCareer: Codable, Sendable {
         [.endurance, .conditioning]
     ]
 
-    public mutating func advance(playerXP: Int) {
+    @discardableResult
+    public mutating func advance(playerXP: Int) -> Int {
         let (day, movement) = training.next()
         player += max(0, playerXP)
         rival += day.xp
@@ -50,6 +51,7 @@ public struct RivalCareer: Codable, Sendable {
         for (i, skill) in group.enumerated() where day.xp > 0 {
             bank[skill.rawValue, default: 0] += day.xp / group.count + (i < day.xp % group.count ? 1 : 0)
         }
+        return day.xp
     }
 
     public mutating func renew(daysPerWeek: Int, weeklyXP: Int) {

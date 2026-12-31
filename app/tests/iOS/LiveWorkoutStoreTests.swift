@@ -120,7 +120,7 @@ struct LiveWorkoutStoreTests {
         return .init(block: block.id, row: block.rows[row].id)
     }
 
-    #if DEBUG && os(iOS)
+    #if os(iOS)
     /// The server records acceptance, but the connection drops before the phone hears it.
     @MainActor private final class RookEndpoint {
         let device: Device
@@ -135,20 +135,20 @@ struct LiveWorkoutStoreTests {
             self.workoutID = workoutID
         }
 
-        func open(local: Bool = true, enabled: Bool = true) -> LiveWorkoutStore {
-            let url = URL(string: local ? "http://127.0.0.1:8080" : "https://example.invalid")!
+        func open(secure: Bool = true) -> LiveWorkoutStore {
+            let url = URL(string: secure ? "https://example.invalid" : "http://example.invalid")!
             let client = SkillsAPIClient(baseURL: url, readKey: "read", appWriteKey: "write",
                                          transport: { request in try await self.answer(request) })
             let device = self.device
             return LiveWorkoutStore(.init(client: { client }, scope: { device.scope }, energy: { nil }, now: { device.now },
-                                          defaults: device.defaults, files: device.files, enableRookWagers: enabled))
+                                          defaults: device.defaults, files: device.files))
         }
 
         func answer(_ request: URLRequest) throws -> (Data, URLResponse) {
             let url = try #require(request.url)
             let call = "\(request.httpMethod ?? "") \(url.path)"
             calls.append(call)
-            try #require(url.host == "127.0.0.1" && device.scope == "one")
+            try #require(url.host == "example.invalid" && url.scheme == "https" && device.scope == "one")
             let key = request.value(forHTTPHeaderField: "Authorization")
             switch call {
             case "POST /train/rook/offer":
@@ -168,11 +168,12 @@ struct LiveWorkoutStoreTests {
                 throw URLError(.badURL)
             }
             let slots = (0..<3).map { index in
-                RookWager.Set(templateID: "press", index: index, lift: accepted ? RookLift(kilograms: 80, reps: 9 - index) : nil)
+                RookWager.Set(templateID: "press", index: index, lift: nil)
             }
             let answer = RookWager(id: wagerID, workoutID: workoutID, routineID: "push-a",
-                                   state: accepted ? .accepted : .offered, winChance: 40, yourStake: 4, rookStake: 6,
-                                   expiresAt: acceptedAt.map { $0 + 86_400 } ?? (device.now + 300), sets: slots, receipt: nil)
+                                   state: accepted ? .accepted : .offered, winChance: 40, yourStake: 4, rookStake: 9,
+                                   expiresAt: acceptedAt.map { $0 + 86_400 } ?? (device.now + 300), sets: slots, receipt: nil,
+                                   terms: .init(baseline: 201, chance: 40))
             return (try APIJSONCoding.encode(answer), HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
         }
     }
@@ -223,6 +224,8 @@ struct LiveWorkoutStoreTests {
         let confirmed = await open().lockGear(terms)
         #expect(!confirmed)
         let resumed = open()
+        await resumed.requestRookQuote(for: id)
+        #expect(resumed.rookQuote == nil && resumed.workout?.rookWagerInvitation == nil)
         resumed.change { $0.trainSolo() }
         resumed.log(.repetitions(8))
         #expect(resumed.rookUncertain && resumed.workout?.hasLoggedSets == false)
@@ -242,7 +245,7 @@ struct LiveWorkoutStoreTests {
         let device = Device(), start = rookStart()
         let id = try #require(UUID(uuidString: "8D060726-1111-4111-8111-000000000001"))
         var workout = LiveWorkout(start, id: id, at: device.now)
-        workout.offerRookMatch()
+        workout.join(try #require(RivalMatch(start, settings: .init(state: .active))))
         let first = try #require(workout.current)
         try device.files.write(LiveWorkoutDraft(deviceID: "phone", revision: 1, updatedAt: device.now, body: workout), scope: device.scope)
         let server = RookEndpoint(device, workoutID: id.uuidString.lowercased())
@@ -276,7 +279,7 @@ struct LiveWorkoutStoreTests {
         await store.requestRookQuote(for: id)
         await store.answerRookQuote(accept: true)
         try #require(store.rookUncertain && server.accepted)
-        let offline = server.open(local: false)
+        let offline = server.open(secure: false)
         device.scope = "two"
         offline.continueWithoutWager()
         #expect(offline.rookUncertain)
@@ -294,8 +297,7 @@ struct LiveWorkoutStoreTests {
     @Test("A lost Rook acceptance locks logging until the same account recovers it without a second stake")
     func rookWagerRecovery() async throws {
         let (device, id, first, server) = try rookDraft()
-        await server.open(local: false).requestRookQuote(for: id)
-        await server.open(enabled: false).requestRookQuote(for: id)
+        await server.open(secure: false).requestRookQuote(for: id)
         #expect(server.calls.isEmpty)
         do {
             let store = server.open()
@@ -312,14 +314,16 @@ struct LiveWorkoutStoreTests {
         }
         device.scope = "one"
         device.now = Self.six + 421
-        let recovered = server.open(enabled: false)
+        let recovered = server.open()
         try #require(recovered.rookUncertain)
+        await recovered.requestRookQuote(for: id)
+        #expect(server.calls == ["POST /train/rook/offer", "POST /train/rook/decision"])
         await recovered.retryRookDecision()
         await recovered.retryRookDecision()
         let bound = try device.draft().body
         #expect(!recovered.rookUncertain && bound.pendingRookDecision == nil)
         #expect(bound.rookWagerID == server.wagerID && bound.id == id && bound.current == first)
-        #expect(bound.rookLift(first) == RookLift(kilograms: 80, reps: 9))
+        #expect(bound.rookLift(first) == nil && bound.rookScore() == nil)
         recovered.log(.repetitions(8))
         let sent = try #require(try device.draft().body.submission(finishedAt: device.now + 60, keepBoth: false))
         #expect(sent.rookSlots == [0])

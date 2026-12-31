@@ -645,6 +645,7 @@ struct Entrypoint {
                 xpForecast: xpForecast,
                 xpForecastEnabled: configuration.xpForecastEnabled,
                 trainParts: configuration.trainParts,
+                rookWagers: storeSet.rookWagers,
                 mixingEnabled: configuration.mixingEnabled,
                 outfits: configuration.outfits,
                 xpForecastNudges: configuration.xpForecastNudgesEnabled

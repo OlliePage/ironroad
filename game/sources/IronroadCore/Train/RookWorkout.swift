@@ -14,17 +14,25 @@ public struct RivalMatch: Codable, Sendable, Equatable {
     public let figures: TrainFiguresPayload
     public private(set) var turns: [Turn]
 
-    private static func draw(id: String, last: RookLift, difficulty: RivalDifficulty, scorer: LiveWorkoutScorer) -> Turn? {
-        let faces = RivalRoll.faces(last: last, maximum: LoggedWorkoutLimits.kilograms) { candidate in
+    static func normalIndex(_ first: Int, _ second: Int, _ selector: Int) -> Int {
+        selector == 0 ? max(first, second) : first
+    }
+
+    static func faces(id: String, last: RookLift, scorer: LiveWorkoutScorer) -> [RivalRoll.Face] {
+        RivalRoll.faces(last: last, maximum: LoggedWorkoutLimits.kilograms) { candidate in
             let set = LoggedSet(kind: "normal", weightKilograms: candidate.kilograms, repetitions: candidate.reps)
             return try? scorer.rivalXP([(id, set)])
         }
+    }
+
+    private static func draw(id: String, last: RookLift, difficulty: RivalDifficulty, scorer: LiveWorkoutScorer) -> Turn? {
+        let faces = faces(id: id, last: last, scorer: scorer)
         guard let first = faces.indices.randomElement(), let second = faces.indices.randomElement() else { return nil }
         // Difficulty changes the odds, never the value of a face.
         let index: Int
         switch difficulty {
         case .easy: index = Bool.random() ? min(first, second) : first
-        case .normal: index = Int.random(in: 0..<4) == 0 ? max(first, second) : first
+        case .normal: index = normalIndex(first, second, Int.random(in: 0..<4))
         case .hardcore: index = max(first, second)
         }
         return Turn(templateID: id, baseline: last, roll: index + 1, sides: faces.count,
@@ -242,7 +250,16 @@ extension LiveWorkout {
         rookMatch?.accepted = true
     }
 
-    public var rookName: String { rivalMatch?.name ?? "Rook" }
+    /// A paid match needs consent before even a warm-up. Preview the first
+    /// working set without advancing the routine or accepting the free match.
+    public var rookWagerInvitation: RookInvitation? {
+        guard rivalMatch != nil, pendingGearDecision == nil, !hasLoggedSets, finishedAt == nil, current != nil, correcting == nil,
+              declinedRook != true, !rookGearLocked, let match = rookMatch, !match.accepted,
+              let first = match.scheduled?.first, let last = match.previous[first.row.uuidString] else { return nil }
+        return RookInvitation(last: last, count: match.previous.count)
+    }
+
+    public var rookName: String { rookAgreement?.rivalName ?? rivalMatch?.name ?? "Rook" }
     public var rookGearLocked: Bool { rookMatch?.gearLocked == true }
 
     /// The server chooses one opponent. Freeze the same turns against row UUIDs
@@ -298,20 +315,27 @@ extension LiveWorkout {
     }
 
     private func wagerBinding(_ wager: RookWager) -> (RookMatch, [String: RookLift])? {
-        guard rivalMatch == nil, declinedRook != true, wager.workoutID == id.uuidString.lowercased(), wager.routineID == routineID, planID == nil,
+        guard pendingGearDecision == nil, !rookGearLocked, rivalMatch == nil || (wager.validTerms != nil && rookWagerInvitation != nil),
+              declinedRook != true, wager.workoutID == id.uuidString.lowercased(), wager.routineID == routineID, planID == nil,
               !wager.id.isEmpty, !wager.sets.isEmpty, wager.receipt == nil,
               pendingRookDecision == nil || pendingRookDecision == wager.id,
               wager.state == .offered || wager.state == .accepted else { return nil }
+        if let agreed = rookAgreement {
+            guard agreed.id == wager.id, agreed.validTerms == wager.validTerms, agreed.sets == wager.sets else { return nil }
+        }
         if let match = rookMatch, let bound = match.wagerID {
             // A retried response must not reindex rows after a skip, swap or correction.
             guard bound == wager.id, wager.state == .accepted, let scheduled = match.scheduled,
                   let lifts = rookLifts, scheduled.count == wager.sets.count else { return nil }
             for (slot, sent) in zip(scheduled, wager.sets) {
-                guard slot.templateID == sent.templateID, let lift = lifts[slot.row.uuidString], lift == sent.lift else { return nil }
+                guard slot.templateID == sent.templateID, lifts[slot.row.uuidString] == sent.lift else { return nil }
             }
             return (match, lifts)
         }
         guard finishedAt == nil, !blocks.contains(where: { $0.workingSetsDone > 0 }) else { return nil }
+        if wager.terms != nil {
+            guard rookMatch?.accepted != true, wager.validTerms != nil, wager.sets.allSatisfy({ $0.lift == nil }), !hasLoggedSets else { return nil }
+        }
         let snapshot = rookMatch?.figures ?? figures
         var seen = Set<String>()
         var previous: [String: RookLift] = [:], lifts: [String: RookLift] = [:]
@@ -329,7 +353,7 @@ extension LiveWorkout {
                       (1...50).contains(reps), previous[row.id.uuidString] == nil else { return nil }
                 let sent = wager.sets[scheduled.count]
                 guard sent.templateID == block.templateID, sent.index == index else { return nil }
-                if wager.state == .accepted {
+                if wager.state == .accepted && wager.terms == nil {
                     guard let lift = sent.lift, lift.kilograms > 0, lift.kilograms <= LoggedWorkoutLimits.kilograms,
                           (1...50).contains(lift.reps) else { return nil }
                     lifts[row.id.uuidString] = lift
@@ -346,6 +370,10 @@ extension LiveWorkout {
     public mutating func bindRookWager(_ wager: RookWager) -> Bool {
         guard wager.state == .accepted, let (match, lifts) = wagerBinding(wager) else { return false }
         rookMatch = match
+        if wager.validTerms != nil {
+            rivalMatch = nil
+            rookAgreement = wager
+        }
         rookLifts = lifts
         return true
     }
@@ -376,7 +404,7 @@ extension LiveWorkout {
     /// A live lead counts only completed pairs. Even on rest, when Rook's
     /// next set is visible, that set is only used for the prediction.
     public func rookScore(includingRows: Bool = true) -> RookScore? {
-        guard let match = rookMatch, match.accepted, let lifts = rookLifts,
+        guard let match = rookMatch, match.accepted, let lifts = rookLifts, !lifts.isEmpty,
               let scorer = LiveWorkoutScorer(match.figures) else { return nil }
         // A profile die carries its own rounded score. Use that score both
         // during the turn and at settlement. Local visits and Kinetic wagers
@@ -474,10 +502,12 @@ public struct RookResult: Equatable, Codable, Sendable {
     private let rivalName: String?
     public var rookName: String { rivalName ?? "Rook" }
     public let transfer: Int?
+    public let terms: RookWager.Terms?
     public let yourBefore, rookBefore, yourAfter, rookAfter: Int64?
 
-    fileprivate init(receipt: RookWager.Receipt, count: Int) {
-        rivalName = nil
+    fileprivate init(receipt: RookWager.Receipt, count: Int, terms: RookWager.Terms?, rivalName: String?) {
+        self.terms = terms
+        self.rivalName = rivalName
         you = receipt.you
         rook = receipt.rook
         self.count = count
@@ -494,6 +524,7 @@ public struct RookResult: Equatable, Codable, Sendable {
         self.rook = rook
         self.count = count
         transfer = nil
+        terms = nil
         yourBefore = nil
         rookBefore = nil
         yourAfter = nil
@@ -545,14 +576,20 @@ extension RookWager {
     /// The score, the announced stakes and both wallet movements must agree.
     public func rookResult() -> RookResult? {
         guard let receipt, !sets.isEmpty, receipt.you >= 0, receipt.rook >= 0,
-              (4...6).contains(yourStake), (4...6).contains(rookStake), yourStake + rookStake == 10,
               min(receipt.yourBefore, receipt.yourAfter, receipt.rookBefore, receipt.rookAfter) >= 0 else { return nil }
         let outcome: State = receipt.you == receipt.rook ? .draw : receipt.you > receipt.rook ? .won : .lost
-        let transfer = outcome == .draw ? 0 : outcome == .won ? rookStake : -yourStake
+        let transfer: Int
+        if terms != nil {
+            guard let terms = validTerms else { return nil }
+            transfer = terms.transfer(you: receipt.you, rook: receipt.rook)
+        } else {
+            guard (4...6).contains(yourStake), (4...6).contains(rookStake), yourStake + rookStake == 10 else { return nil }
+            transfer = outcome == .draw ? 0 : outcome == .won ? rookStake : -yourStake
+        }
         let change = Int64(transfer) * Kinetics.thousandthsPerCoin
         guard state == outcome, receipt.transfer == transfer,
               receipt.yourAfter - receipt.yourBefore == change,
               receipt.rookBefore - receipt.rookAfter == change else { return nil }
-        return RookResult(receipt: receipt, count: sets.count)
+        return RookResult(receipt: receipt, count: sets.count, terms: validTerms, rivalName: rivalName)
     }
 }

@@ -121,6 +121,10 @@ public struct SQLiteRivalProfileStore: RivalProfileStore {
             if let id = request.routineID {
                 guard let start, start.routineID == id, start.planID == nil,
                       let match = RivalMatch(start, settings: profile.settings) else { throw RivalError.unavailable }
+                // Count the first scored practice once per account. Subsequent
+                // funding comes from completed career days and settled matches.
+                let practice = match.turns.reduce(0) { $0 + $1.xp }
+                try trainRook("first-lifting-practice", xp: Double(practice), in: db, for: user)
                 data = try JSONEncoder().encode(match)
                 profile.match = match
             }
