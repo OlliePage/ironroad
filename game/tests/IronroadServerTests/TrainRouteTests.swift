@@ -108,7 +108,7 @@ struct TrainRouteTests {
             ])], folders: [], fetchedAt: $0) },
             connection: "test", configuredBodyMassKilograms: 80, now: { Self.now }, playerTemplates: set.stores.playerTemplates)
         _ = try await forecast.refreshLibrary(plannedAt: nil, weekStart: nil, weekEnd: nil, timeZone: "UTC", energy: nil, for: .owner)
-        let wagerStore = wagering ? SQLiteRookWagerStore(database: database) : nil
+        let wagerStore = wagering ? set.rookWagers : nil
         if wagering {
             try await database.writer.write { db in try db.execute(sql: "UPDATE kinetics_policy SET enabled_at = 0") }
         }
@@ -139,7 +139,7 @@ struct TrainRouteTests {
         }
     }
 
-    @Test("Rook can only take a paid match on an explicitly enabled server")
+    @Test("The production store takes a paid match on an active workout meeting")
     func rookWagerRoutes() async throws {
         let request = RookOfferRequest(workoutID: UUID().uuidString.lowercased(), routineID: "push")
         let body = try APIJSONCoding.encode(request)
@@ -160,6 +160,11 @@ struct TrainRouteTests {
             let inflated = Data(#"{"workoutID":"ignored","routineID":"push","rookStake":10}"#.utf8)
             try server.refused(.badRequest, "invalid_request", await server.ask(.post, "/train/rook/offer", inflated))
             try server.refused(.conflict, "rook_unavailable", await server.ask(.post, "/train/rook/offer", body))
+            let profile = try await server.stores.rival.save(.init(state: .active), at: Self.now, for: .owner)
+            let workout = try #require(UUID(uuidString: request.workoutID))
+            _ = try await server.stores.rival.meet(.init(workoutID: workout, revision: profile.settings.revision,
+                                                          weekStart: profile.weekStart, routineID: "push"),
+                                                   start: routine, at: Self.now, for: .owner)
             for _ in 0..<70 { try await store.practice(id: UUID(), start: routine, for: .owner) }
             let offer = try await server.ask(.post, "/train/rook/offer", body)
             try #require(offer.status == .ok)

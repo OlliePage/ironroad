@@ -49,7 +49,6 @@ final class LiveWorkoutStore {
         var undoWait: Duration = .seconds(6)
         /// Where it is written down when things happened, and never what was lifted.
         var trial: TrialRecordFile?
-        var enableRookWagers = ProcessInfo.processInfo.arguments.contains("--local-rook-wagers")
     }
 
     enum HomeProblem: Equatable {
@@ -963,23 +962,22 @@ final class LiveWorkoutStore {
         if try mayStart() { begin(LiveWorkout(payload, id: UUID(), at: now)) }
     }
 
-    // Only an explicitly opted-in Debug client can request a funded match.
-    // Recovery uses the original decision id even if the launch option changes.
+    // A quote reserves nothing. Recovery uses the decision saved before sending consent.
     private(set) var rookQuote: RookWager?
     private(set) var rookDeciding = false
     var rookUncertain: Bool { workout?.pendingRookDecision != nil }
     private var blocksWagerEdits: Bool { rookDeciding || rookUncertain }
 
     var rookWagersEnabled: Bool {
-        #if DEBUG && os(iOS)
-        services.enableRookWagers && services.client()?.isLocalRookService == true
+        #if os(iOS)
+        services.client()?.canUseRookService == true
         #else
         false
         #endif
     }
 
     // The server checks the workout start against acceptance, even when
-    // warm-ups delayed the offer. Leave its clock-skew allowance for transit.
+    // a profile takes time to arrive. Leave its clock-skew allowance for transit.
     private var rookWindowEnd: Date { workout?.startedAt.addingTimeInterval(300) ?? .distantPast }
 
     func rookQuoteDeadline(_ quote: RookWager) -> Date {
@@ -990,13 +988,13 @@ final class LiveWorkoutStore {
         guard let current = workout, current.id == id, !rookDeciding,
               scope == services.scope(), !scope.isEmpty, let client = services.client() else { return }
         if rookUncertain { await retryRookDecision(); return }
-        guard !current.hasLoggedSets, current.rivalMatch == nil, rookWagersEnabled, now < rookWindowEnd, current.rookInvitation(at: current.current) != nil,
+        guard rookWagersEnabled, now < rookWindowEnd, current.rookWagerInvitation != nil,
               let routine = current.routineID, current.planID == nil, rookQuote == nil else { return }
         let account = scope
         let request = RookOfferRequest(workoutID: Self.sentID(current), routineID: routine)
         guard let quote = try? await client.rookOffer(request),
               scope == account, services.scope() == account, let latest = workout, latest.id == id,
-              latest.rookInvitation(at: latest.current) != nil, !blocksWagerEdits,
+              latest.rookWagerInvitation != nil, !blocksWagerEdits,
               quote.state == .offered, rookQuoteDeadline(quote) > now, latest.canBindRookWager(quote),
               quote.validTerms != nil
         else { return }
@@ -1006,7 +1004,7 @@ final class LiveWorkoutStore {
     func answerRookQuote(accept: Bool) async {
         guard rookWagersEnabled, scope == services.scope(), !scope.isEmpty, !blocksWagerEdits,
               let quote = rookQuote, quote.state == .offered, let client = services.client(),
-              var current = workout, current.rookInvitation(at: current.current) != nil else { return }
+              var current = workout, current.rookWagerInvitation != nil else { return }
         guard quote.validTerms != nil, rookQuoteDeadline(quote) > now, current.canBindRookWager(quote) else { rookQuote = nil; return }
         let decision = RookDecisionRequest(id: quote.id, accept: accept)
         if !accept {
@@ -1048,7 +1046,7 @@ final class LiveWorkoutStore {
     func retryRookDecision() async {
         guard !rookDeciding, let current = workout, current.pendingRookDecision != nil,
               scope == services.scope(), !scope.isEmpty, let client = services.client(),
-              client.isLocalRookService else { return }
+              client.canUseRookService else { return }
         await resolveRookDecision(client, current, send: nil)
     }
 
@@ -1104,7 +1102,7 @@ final class LiveWorkoutStore {
         rivalProfile = nil
         rookQuote = nil
         let useProfile = started.planID == nil && started.routineID != nil
-            && rivalClient != nil && !rookWagersEnabled
+            && rivalClient != nil
         if !useProfile { started.offerRookMatch() }
         write(started)
         note([(at: started.startedAt, event: .session(.started))], of: started)

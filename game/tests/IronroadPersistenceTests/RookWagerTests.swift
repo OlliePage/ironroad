@@ -28,6 +28,18 @@ struct RookWagerTests {
 
     private var request: RookOfferRequest { .init(workoutID: UUID().uuidString.lowercased(), routineID: "a") }
 
+    private func invite(_ database: IronroadDatabase, at date: Date) async throws -> RookOfferRequest {
+        let store = SQLiteRivalProfileStore(database: database)
+        var profile = try await store.profile(at: date, for: .owner)
+        if profile.settings.state == .unintroduced {
+            profile = try await store.save(.init(state: .active, weeklyLimit: 7), at: date, for: .owner)
+        }
+        let workout = UUID()
+        _ = try await store.meet(.init(workoutID: workout, revision: profile.settings.revision, weekStart: profile.weekStart,
+                                      routineID: start.routineID), start: start, at: date, for: .owner)
+        return .init(workoutID: workout.uuidString.lowercased(), routineID: start.routineID)
+    }
+
     private func funded() async throws -> IronroadDatabase {
         let database = try IronroadDatabase.inMemory()
         try await SQLiteAccountStore(database: database).prepareOwner(readKey: "rook-test", at: now)
@@ -119,7 +131,7 @@ struct RookWagerTests {
     func settlementAfterForge(adjustment: Int) async throws {
         let database = try await funded()
         let store = SQLiteRookWagerStore(database: database)
-        let quote = try await store.offer(request, start: start, at: now, for: .owner)
+        let quote = try await store.offer(invite(database, at: now), start: start, at: now, for: .owner)
         #expect(quote.sets.count == 10 && quote.sets.allSatisfy { $0.lift == nil })
         let other = try UserID("other")
         let decision = RookDecisionRequest(id: quote.id, accept: true)
@@ -221,15 +233,15 @@ struct RookWagerTests {
     @Test func declineExpiryAndAffordability() async throws {
         let db = try await funded()
         let store = SQLiteRookWagerStore(database: db)
-        let quote = try await store.offer(request, start: start, at: now, for: .owner)
+        let quote = try await store.offer(invite(db, at: now), start: start, at: now, for: .owner)
         let no = try await store.decide(.init(id: quote.id, accept: false), at: now, for: .owner)
         #expect(no.state == .declined)
         await #expect(throws: RookWagerError.conflict) {
             try await store.decide(.init(id: quote.id, accept: true), at: now, for: .owner)
         }
-        let second = try await store.offer(request, start: start, at: now, for: .owner)
+        let second = try await store.offer(invite(db, at: now), start: start, at: now, for: .owner)
         #expect(try await store.decide(.init(id: second.id, accept: true), at: second.expiresAt, for: .owner).state == .expired)
-        let third = try await store.offer(request, start: start, at: second.expiresAt, for: .owner)
+        let third = try await store.offer(invite(db, at: second.expiresAt), start: start, at: second.expiresAt, for: .owner)
         let match = try await store.decide(.init(id: third.id, accept: true), at: second.expiresAt, for: .owner)
         await #expect(throws: RookWagerError.conflict) { try await store.offer(request, start: start, at: third.expiresAt, for: .owner) }
         #expect(try await store.wager(match.workoutID, at: match.expiresAt, for: .owner)?.state == .expired)
@@ -245,10 +257,27 @@ struct RookWagerTests {
         #expect(try await db.writer.read { try spendableKinetics(at: match.expiresAt, in: $0, for: .owner) } == 10_000)
     }
 
+    @Test func liveInvitationAndPractice() async throws {
+        let db = try await funded()
+        let store = SQLiteRookWagerStore(database: db)
+        await #expect(throws: RookWagerError.unavailable) { try await store.offer(request, start: start, at: now, for: .owner) }
+        let visit = try await invite(db, at: now)
+        _ = try await invite(db, at: now)
+        let earned = try await db.writer.read { db in
+            try Int.fetchAll(db, sql: "SELECT units FROM rook_training WHERE event_id = 'first-lifting-practice'")
+        }
+        #expect(earned.count == 1 && earned[0] > 0)
+        let quote = try await store.offer(visit, start: start, at: now, for: .owner)
+        let rival = SQLiteRivalProfileStore(database: db)
+        _ = try await rival.save(.init(revision: 1, state: .paused), at: now, for: .owner)
+        let void = try await store.decide(.init(id: quote.id, accept: true), at: now, for: .owner)
+        #expect(void.state == .void && void.receipt == nil)
+    }
+
     @Test func affordabilityAtAcceptance() async throws {
         let db = try await funded()
         let store = SQLiteRookWagerStore(database: db)
-        let fourth = try await store.offer(request, start: start, at: now, for: .owner)
+        let fourth = try await store.offer(invite(db, at: now), start: start, at: now, for: .owner)
         try await db.writer.write { conn in
             try conn.execute(sql: "UPDATE kinetics_forge SET current_units = 0")
         }
@@ -258,7 +287,7 @@ struct RookWagerTests {
     @Test func originalSlotIsNeverReassigned() async throws {
         let db = try await funded()
         let store = SQLiteRookWagerStore(database: db)
-        let quote = try await store.offer(request, start: start, at: now, for: .owner)
+        let quote = try await store.offer(invite(db, at: now), start: start, at: now, for: .owner)
         let match = try await store.decide(.init(id: quote.id, accept: true), at: now, for: .owner)
         let log = SQLiteLoggedWorkoutStore(database: db)
         for invalid in [[0], [0, 0, 2, 3, 4, -1, 5, 6, 7, 8, 9, -1], [5, 1, 2, 3, 4, -1, 0, 6, 7, 8, 9, -1]] {
@@ -275,6 +304,7 @@ struct RookWagerTests {
 
     @Test func inconsistentOrMissingHistoryPlaysFree() async throws {
         let db = try await funded()
+        let request = try await invite(db, at: now)
         let store = SQLiteRookWagerStore(database: db)
         try await db.writer.write { db in
             try db.execute(sql: "UPDATE workout_set SET repetitions = 2 WHERE workout_id = 'one'")

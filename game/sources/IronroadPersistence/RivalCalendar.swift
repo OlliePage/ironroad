@@ -98,7 +98,11 @@ struct RivalCalendar: Codable {
                 total += points
                 if points > 0 { trained += 1 }
                 career.difficulty = day.difficulty
-                career.advance(playerXP: points)
+                let practiceXP = career.advance(playerXP: points)
+                // Replays of a late player score must never buy the rival a second stake.
+                if practiceXP > 0 {
+                    try trainRook("career-\(Int(day.start.timeIntervalSince1970))", xp: Double(practiceXP), in: db, for: user)
+                }
                 if career.elapsedDays.isMultiple(of: 84) {
                     // Include quiet weeks in the average. A single good session
                     // cannot change Rook's plan during the current season.

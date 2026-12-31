@@ -308,9 +308,18 @@ struct LiveWorkoutScorerTests {
             return RookWager(id: "match", workoutID: key, routineID: "routine", state: state, winChance: 40,
                 yourStake: 4, rookStake: 9, expiresAt: Self.six + 300,
                 sets: [0, 1].map { .init(templateID: "bench", index: $0, lift: nil) },
-                receipt: receipt, terms: .init(baseline: baseline, chance: 40))
+                receipt: receipt, terms: .init(baseline: baseline, chance: 40), rivalName: "Slate")
         }
+        workout.join(try Self.profileMatch(workout))
+        #expect(workout.rookWagerInvitation != nil)
         let offer = reply(.offered)
+        var free = workout
+        free.acceptRookMatch()
+        #expect(!free.canBindRookWager(offer))
+        var warm = Self.workout([Lift("bench", sets: [Self.set(20, 5, "warmup"), Self.set(), Self.set()],
+                                      last: [Self.set(), Self.set()])])
+        warm.join(try Self.profileMatch(warm))
+        #expect(warm.rookWagerInvitation != nil && warm.rookInvitation(at: warm.current) == nil)
         var late = workout
         try Self.log(&late, minute: 1)
         #expect(!late.canBindRookWager(offer))
@@ -320,6 +329,7 @@ struct LiveWorkoutScorerTests {
         #expect(!restored.canBindRookWager(reply(.accepted, baseline: 99)))
         let accepted = restored.bindRookWager(reply(.accepted))
         #expect(accepted)
+        #expect(restored.rivalMatch == nil && restored.rookName == "Slate")
         restored.pendingRookDecision = nil
         try Self.log(&restored, minute: 1)
         #expect(restored.rookScore() == nil && restored.rookResult() == nil)

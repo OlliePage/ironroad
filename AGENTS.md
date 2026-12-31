@@ -178,6 +178,14 @@ around the guard for one session, `export IRONROAD_ROADMAP_GUARD=off` and say wh
 Everything under `docs/roadmap/`, `tools/roadmap/`, `.claude/`, `.github/`, and this
 file is exempt, so tending the roadmap itself never needs a claim.
 
+## Ship features enabled
+
+Ollie, 31 December 2026. When a player feature is merged and deployed, it must
+be on in production so Ollie can play-test it and give feedback. Check the
+release app and server defaults together. Keep player choices, consent and
+eligibility checks. Record how to find the feature in the release handover.
+This standing instruction does not itself authorise a merge or deployment.
+
 ## Releases take 20 minutes at most
 
 Ollie, 23 December 2026: "That needs reducing to no more than 20 minutes". From

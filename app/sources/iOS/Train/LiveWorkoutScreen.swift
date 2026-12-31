@@ -80,17 +80,14 @@ struct LiveWorkoutScreen: View {
     /// A road of either kind covers the sets.
     private var isUnderRoad: Bool { showsRoad || !isPad && roadClock != nil }
 
-    /// Only ask when the ordinary invitation can be read. An inactive window,
-    /// a warm-up and looking back at a different exercise never start an offer.
+    /// Show the offer on the active workout before the first set, including a warm-up.
     private var offerID: UUID? {
-        #if DEBUG
         if isInFront, scenePhase == .active, !isUnderRoad, place.panel == nil, workout.hold == nil,
            workout.routineID != nil, workout.planID == nil,
            workout.rookWagerID == nil, !store.rookUncertain, workout.current?.block == workout.inHand,
-           workout.rookInvitation(at: workout.current) != nil, store.rookWagersEnabled {
+           workout.rookWagerInvitation != nil, store.rookWagersEnabled {
             return workout.id
         }
-        #endif
         return nil
     }
 
@@ -952,12 +949,12 @@ private struct RookMatchStrip: View {
     private let plum = Color(hex: 0xF1CBFA)
     var body: some View {
         if workout.current?.block == workout.inHand,
-           let offer = workout.rookInvitation(at: workout.current) {
+           let offer = (quote == nil ? workout.rookInvitation(at: workout.current) : workout.rookWagerInvitation) {
             Group {
                 if quote != nil, voiceWorkout != workout.id {
                     ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else if let quote, let price = quote.validTerms {
-                    let card = RookWagerCard(price: price, sets: quote.sets.count,
+                    let card = RookWagerCard(price: price, name: workout.rookName, sets: quote.sets.count,
                                              line: line, isPending: store.rookDeciding,
                                              accept: { answer(quote, accept: true) },
                                              decline: { answer(quote, accept: false) }, page: phonePage)

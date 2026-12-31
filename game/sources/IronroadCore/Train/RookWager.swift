@@ -64,13 +64,14 @@ public struct RookWager: Codable, Equatable, Sendable {
     /// Decisive outcomes only, as a percentage. Both stakes are whole Kinetics.
     public let winChance, yourStake, rookStake: Int
     /// Absent on the original fixed-pool ledger only. rookStake reserves the maximum payout.
+    public let rivalName: String?
     public let terms: Terms?
     public let expiresAt: Date
     public let sets: [Set]
     public let receipt: Receipt?
 
     public init(id: String, workoutID: String, routineID: String, state: State, winChance: Int,
-                yourStake: Int, rookStake: Int, expiresAt: Date, sets: [Set], receipt: Receipt?, terms: Terms? = nil) {
+                yourStake: Int, rookStake: Int, expiresAt: Date, sets: [Set], receipt: Receipt?, terms: Terms? = nil, rivalName: String? = nil) {
         self.id = id
         self.workoutID = workoutID
         self.routineID = routineID
@@ -81,6 +82,7 @@ public struct RookWager: Codable, Equatable, Sendable {
         self.expiresAt = expiresAt
         self.sets = sets
         self.receipt = receipt
+        self.rivalName = rivalName
         self.terms = terms
     }
 }

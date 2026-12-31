@@ -250,7 +250,16 @@ extension LiveWorkout {
         rookMatch?.accepted = true
     }
 
-    public var rookName: String { rivalMatch?.name ?? "Rook" }
+    /// A paid match needs consent before even a warm-up. Preview the first
+    /// working set without advancing the routine or accepting the free match.
+    public var rookWagerInvitation: RookInvitation? {
+        guard rivalMatch != nil, !hasLoggedSets, finishedAt == nil, current != nil, correcting == nil,
+              declinedRook != true, !rookGearLocked, let match = rookMatch, !match.accepted,
+              let first = match.scheduled?.first, let last = match.previous[first.row.uuidString] else { return nil }
+        return RookInvitation(last: last, count: match.previous.count)
+    }
+
+    public var rookName: String { rookAgreement?.rivalName ?? rivalMatch?.name ?? "Rook" }
     public var rookGearLocked: Bool { rookMatch?.gearLocked == true }
 
     /// The server chooses one opponent. Freeze the same turns against row UUIDs
@@ -306,7 +315,8 @@ extension LiveWorkout {
     }
 
     private func wagerBinding(_ wager: RookWager) -> (RookMatch, [String: RookLift])? {
-        guard rivalMatch == nil, declinedRook != true, wager.workoutID == id.uuidString.lowercased(), wager.routineID == routineID, planID == nil,
+        guard !rookGearLocked, rivalMatch == nil || (wager.validTerms != nil && rookWagerInvitation != nil),
+              declinedRook != true, wager.workoutID == id.uuidString.lowercased(), wager.routineID == routineID, planID == nil,
               !wager.id.isEmpty, !wager.sets.isEmpty, wager.receipt == nil,
               pendingRookDecision == nil || pendingRookDecision == wager.id,
               wager.state == .offered || wager.state == .accepted else { return nil }
@@ -324,7 +334,7 @@ extension LiveWorkout {
         }
         guard finishedAt == nil, !blocks.contains(where: { $0.workingSetsDone > 0 }) else { return nil }
         if wager.terms != nil {
-            guard wager.validTerms != nil, wager.sets.allSatisfy({ $0.lift == nil }), !hasLoggedSets else { return nil }
+            guard rookMatch?.accepted != true, wager.validTerms != nil, wager.sets.allSatisfy({ $0.lift == nil }), !hasLoggedSets else { return nil }
         }
         let snapshot = rookMatch?.figures ?? figures
         var seen = Set<String>()
@@ -360,7 +370,10 @@ extension LiveWorkout {
     public mutating func bindRookWager(_ wager: RookWager) -> Bool {
         guard wager.state == .accepted, let (match, lifts) = wagerBinding(wager) else { return false }
         rookMatch = match
-        if wager.validTerms != nil { rookAgreement = wager }
+        if wager.validTerms != nil {
+            rivalMatch = nil
+            rookAgreement = wager
+        }
         rookLifts = lifts
         return true
     }
@@ -492,9 +505,9 @@ public struct RookResult: Equatable, Codable, Sendable {
     public let terms: RookWager.Terms?
     public let yourBefore, rookBefore, yourAfter, rookAfter: Int64?
 
-    fileprivate init(receipt: RookWager.Receipt, count: Int, terms: RookWager.Terms?) {
+    fileprivate init(receipt: RookWager.Receipt, count: Int, terms: RookWager.Terms?, rivalName: String?) {
         self.terms = terms
-        rivalName = nil
+        self.rivalName = rivalName
         you = receipt.you
         rook = receipt.rook
         self.count = count
@@ -577,6 +590,6 @@ extension RookWager {
         guard state == outcome, receipt.transfer == transfer,
               receipt.yourAfter - receipt.yourBefore == change,
               receipt.rookBefore - receipt.rookAfter == change else { return nil }
-        return RookResult(receipt: receipt, count: sets.count, terms: validTerms)
+        return RookResult(receipt: receipt, count: sets.count, terms: validTerms, rivalName: rivalName)
     }
 }

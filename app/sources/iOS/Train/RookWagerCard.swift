@@ -5,6 +5,7 @@ import SwiftUI
 /// after a lost response. Never derive either stake from the displayed odds.
 struct RookWagerCard: View {
     let price: RookWager.Terms
+    let name: String
     private var chance: Int { price.chance }
     private var risk: Int { price.risk }
     private var reward: Int { price.baseWin }
@@ -41,7 +42,7 @@ struct RookWagerCard: View {
                 .padding(.horizontal, 20)
                 ScrollView {
                     VStack(spacing: 20) {
-                        RookConversation(line: line)
+                        RookConversation(line: line, name: name)
                         terms.padding(.horizontal, 14)
                     }
                 }
@@ -145,7 +146,7 @@ struct RookWagerCard: View {
     private var inline: some View {
         VStack(spacing: 14) {
             if let line {
-                RookConversation(line: line, pictureHeight: 160)
+                RookConversation(line: line, pictureHeight: 160, name: name)
                 terms
             } else {
                 invitation
@@ -165,7 +166,7 @@ struct RookWagerCard: View {
             Text("Win with 5% more (\(price.fivePercent) XP) for +\(reward + 1).")
             Text("Win with 10% more (\(price.tenPercent) XP) for +\(price.reserve).")
             Text("Only the higher bonus counts. A draw returns both stakes.")
-            Text("We hold \(risk) from you and \(price.reserve) from Rook. Send within 24 hours or both stakes return. Rook’s score stays hidden until the result.")
+            Text("We hold \(risk) from you and \(price.reserve) from \(name). Send within 24 hours or both stakes return. \(name)’s score stays hidden until the result.")
                 .foregroundStyle(IronroadStyle.muted)
         }
         .font(IronroadStyle.gameFont(size: 18))
@@ -175,7 +176,7 @@ struct RookWagerCard: View {
     private var odds: some View {
         VStack(spacing: 4) {
             Text("Estimated \(chance)% to win, excluding draws.")
-            Text("We use the lowest score for each lift from your last three sessions against Rook’s dice. Your lifts today can change the odds.")
+            Text("We use the lowest score for each lift from your last three sessions against \(name)’s Normal dice. Your lifts today can change the odds.")
                 .foregroundStyle(IronroadStyle.muted)
         }
         .multilineTextAlignment(.center)
@@ -211,7 +212,7 @@ struct RookWagerCard: View {
             HStack(spacing: 12) {
                 RookPortrait(size: 59)
                 VStack(alignment: .leading, spacing: 5) {
-                    Text("\(RowRivalInstant.name) wants a wager")
+                    Text("\(name) wants a wager")
                         .font(IronroadStyle.gameFont(size: 25))
                         .foregroundStyle(Color(hex: 0xF1CBFA))
                     Text(rule).font(IronroadStyle.gameFont(size: 20))
@@ -280,7 +281,7 @@ struct PadRookWager: View {
                 }
                 .foregroundStyle(IronroadStyle.cream)
                 HStack {
-                    Text("\(RowRivalInstant.name)’s stake")
+                    Text("\(quote.rivalName ?? RowRivalInstant.name)’s stake")
                     Spacer()
                     Text("\(quote.rookStake)")
                 }
@@ -337,7 +338,7 @@ struct RookDecisionStatus: View {
             VStack(spacing: 14) {
                 HStack(spacing: 10) {
                     RookPortrait(size: 42)
-                    Text("\(RowRivalInstant.name)’s wager")
+                    Text("\(store.workout?.rookName ?? RowRivalInstant.name)’s wager")
                         .font(IronroadStyle.gameFont(size: 26))
                         .foregroundStyle(Color(hex: 0xF1CBFA))
                 }
