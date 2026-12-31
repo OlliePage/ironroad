@@ -5323,7 +5323,9 @@
         "sh-rook-finish",
         "sh-rook-offer",
         "sh-rook-profile",
-        "sh-rook-unified"
+        "sh-rook-positive-ev",
+        "sh-rook-unified",
+        "sh-rook-visitors"
       ],
       "evidence": [],
       "updated": "2026-12-30"
@@ -12255,6 +12257,20 @@
       "branch": "Codex/sh-rook-offer"
     },
     {
+      "id": "sh-rook-positive-ev",
+      "area": "shell",
+      "title": "Offer a funded workout wager with a positive expected return",
+      "status": "active",
+      "size": "M",
+      "summary": "Use frozen workout scores to price optional Kinetics and reward improvement.",
+      "session": "Codex/sh-rook-positive-ev — Build and verify the private workout wager and receipt",
+      "depends": [
+        "sh-rook-unified"
+      ],
+      "evidence": [],
+      "updated": "2026-12-31"
+    },
+    {
       "id": "sh-rook-profile",
       "area": "shell",
       "title": "Choose a private training rival",
@@ -12385,6 +12401,21 @@
       ],
       "updated": "2026-12-31",
       "branch": "Codex/sh-rook-unified"
+    },
+    {
+      "id": "sh-rook-visitors",
+      "area": "shell",
+      "title": "Rook visits the road, yard and inn",
+      "status": "active",
+      "size": "L",
+      "summary": "Free recurring visitor matches from measured efforts and real working sets, with fixed lamps and private rival settings.",
+      "session": "Codex/sh-rook-visitors — Build Rook visits behind a disabled switch",
+      "depends": [
+        "sh-rook-profile",
+        "it-random-events-ui"
+      ],
+      "evidence": [],
+      "updated": "2026-12-31"
     },
     {
       "id": "sh-row-report-fixes",
