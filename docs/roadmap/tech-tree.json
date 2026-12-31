@@ -3997,15 +3997,20 @@
       "id": "pl-playtest-reliability",
       "area": "platform",
       "title": "Reliable workout results and consistent playtest screens",
-      "status": "active",
+      "status": "paused",
       "size": "M",
       "summary": "Recover accepted lifts, settle Rook fairly across days and keep accounts, equipment and artwork consistent across devices.",
-      "session": "Codex/pl-playtest-reliability — Act on the version 75 architecture review, starting with workout recovery and settlement.",
       "depends": [
         "in-train-log"
       ],
-      "evidence": [],
-      "updated": "2026-12-31"
+      "evidence": [
+        "app/tests/watchOS/WatchEquipmentReadTests.swift",
+        "game/tests/IronroadPersistenceTests/OthersLiftsTests.swift",
+        "game/tests/IronroadPersistenceTests/RivalWagerTests.swift"
+      ],
+      "updated": "2026-12-31",
+      "branch": "Codex/pl-playtest-reliability",
+      "pauseReason": "Recovery, overnight results, migration and Watch checks passed. Finish the focused iPhone and widget tests in the next branch test window before merging."
     },
     {
       "id": "pl-backups",
