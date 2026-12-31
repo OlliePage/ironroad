@@ -3,7 +3,7 @@ import IronroadCore
 import Hummingbird
 import Logging
 
-/// Builds liveness, the Hevy webhook receiver and authenticated app read routes.
+/// Builds liveness, the Hevy webhook receiver and authenticated routes.
 ///
 /// Kept in the library rather than the executable so it can be exercised
 /// without launching a process. The executable does nothing but read
@@ -36,170 +36,22 @@ public enum WebhookRouter {
     /// memory-exhaustion target on an authenticated, low-traffic route.
     public static let maximumContentPublishBodyBytes = 1_024 * 1_024
 
-    public static func build(
+    static func assemble(
         ingest: WebhookIngestService,
         webhookPath: String,
-        xpStore: any SkillXPStore,
-        readAPIKey: String?,
-        appWriteAPIKey: String? = nil,
-        notificationWriteAPIKey: String? = nil,
-        contentPublishAPIKey: String? = nil,
-        operatorAPIKey: String? = nil,
-        workoutHistory: (any WorkoutHistoryStore)? = nil,
-        workoutHistoryConstants: WorkoutHistoryConstants = .default,
-        skillLedger: (any SkillLedgerStore)? = nil,
-        skillLedgerConstants: SkillLedgerConstants = .default,
-        equipment: (any EquipmentStore)? = nil,
-        equipmentDiscoveries: (any EquipmentDiscoveryStore)? = nil,
-        collectionLog: (any CollectionLogStore)? = nil,
-        // `GET /item-log` (`it-collection-log`, re-briefed 2026-09-22): the
-        // OSRS-style "what have I obtained?" log. A distinct route from
-        // `/collection-log` above, which despite its name is the per-lift
-        // record screen (`sh-skill-records`) and keeps its old name on
-        // purpose. Optional for the same reason every other read projection
-        // here is: a router built without it serves the route as 503.
-        itemLog: (any ItemLogStore)? = nil,
-        // `GET /skills/{skill}/lifts` and `GET /workouts/{workoutID}/counts`
-        // (plan 2026-09-27, decision D2). `liftHistoryEnabled` mirrors
-        // `IRONROAD_LIFT_HISTORY_IMPORT`, so a disabled importer also hides
-        // any history rows a previous run left behind.
-        liftRecords: (any LiftRecordsStore)? = nil,
-        liftHistoryEnabled: Bool = false,
-        strengthStandards: (any StrengthStandardsStore)? = nil,
-        bodyMass: (any BodyMassStore)? = nil,
-        // `GET /decay/pause`, `POST /decay/pause` and `POST /decay/pause/end`.
-        // Optional for the same reason every other read/write set here is: a
-        // router built without it -- every composition before this
-        // workstream -- serves all three routes as 503.
-        decayPause: (any DecayPauseStore)? = nil,
-        // `GET /decay/speed` and `PUT /decay/speed`, optional like the pause.
-        decaySpeed: (any DecaySpeedStore)? = nil,
-        rival: (any RivalProfileStore)? = nil,
-        derivedAwards: (any DerivedAwardStore)? = nil,
-        derivedAwardConstants: DerivedAwardConstants = .default,
-        // `POST /activities/health` (stage 3). Optional for the same reason
-        // `derivedAwards` above is: a router built without it serves the
-        // route as 503. `activityScoringEnabled` is a second, independent
-        // gate — `ACTIVITY_SCORING_ENABLED` — so an operator can switch the
-        // route off without rebuilding the store graph.
-        healthActivities: (any HealthActivityStore)? = nil,
-        activityScoringEnabled: Bool = false,
-        // `POST /activities/questions/{recordID}/answer` (stage 4 Task 7).
-        // Optional for the same reason `healthActivities` above is: a router
-        // built without it serves the route as 503, gated by the same
-        // `activityScoringEnabled` flag.
-        activityAnswers: (any ActivityAnswerStore)? = nil,
-        skillPets: (any SkillPetStore)? = nil,
-        // `GET /drops` and `POST /drops/{workoutID}/open`. Optional for the
-        // same reason every other read/write pair here is: a router built
-        // without it — every composition before `it-drop-table` — serves
-        // both routes as 503.
-        sessionDrops: (any SessionDropStore)? = nil,
-        // Who is asking, for every player route. Nil means the shared keys
-        // above answer, and whoever holds one is `owner`.
-        callers: (any CallerIdentifying)? = nil,
-        // Counts what each player's requests cost. Nil measures nothing.
-        meter: UsageMeter? = nil,
-        signIn: SignInRoutes = SignInRoutes(),
-        // Nothing here gives a Watch a key unless this can.
-        watchKeys: WatchKeyRoutes = WatchKeyRoutes(),
-        workoutEnergyDebits: (any WorkoutEnergyDebitStore)? = nil,
-        workoutEnergyDebitConstants: WorkoutEnergyDebitConstants = .default,
-        // `GET /energy/workout-cost-revisions` (rules v3). A router built
-        // without it serves the route as 503.
-        workoutEnergyCostRevisions: (any WorkoutEnergyCostRevisionStore)? = nil,
-        workoutEnergyXP: (any WorkoutEnergyXPStore)? = nil,
-        bonusWeekends: (any BonusWeekendStore)? = nil,
-        energySnapshots: (any RecoveryEnergySnapshotStore)? = nil,
-        workoutEnergyXPConstants: WorkoutEnergyXPConstants = .default,
-        workoutOutcomes: (any WorkoutOutcomeStore)? = nil,
-        decayDigest: (any DecayDigestStore)? = nil,
-        xpLogs: (any XPLogStore)? = nil,
-        kinetics: (any KineticsStore)? = nil,
-        notificationPreferences: (any NotificationPreferenceStore)? = nil,
-        devicePushRegistrations: (any DevicePushRegistrationStore)? = nil,
-        fights: (any FightStore)? = nil,
-        bag: (any BagStore)? = nil,
-        mixing: (any ItemMixStore)? = nil,
-        mixingEnabled: Bool = false,
-        mixingWorkoutItemIDs: Set<ItemID> = ItemRecipeBook.workoutIngredientIDs,
-        // `POST /bag/drink`, behind the same switch as mixing.
-        drinking: (any ItemDrinkStore)? = nil,
-        // The outfits that count for lifting XP, so bag, find and skill replies
-        // can say what they add. Nil says nothing.
-        outfits: OutfitLadder? = nil,
-        // `POST /bag/lamps/spend`. Optional for the same reason every other
-        // write here is: a router built without it serves the route as 503.
-        lamps: (any LampStore)? = nil,
-        // `POST /bag/whetstones/use` and `GET /bag/whetstones`. Nil serves
-        // both as 503.
-        whetstones: (any WhetstoneStore)? = nil,
-        journey: (any JourneyStore)? = nil,
-        // `GET /reconciliation`'s read side. Optional for the same reason
-        // every other read projection here is: a router built without it —
-        // every composition before this workstream — serves the route as
-        // 503.
-        reconciliation: (any ReconciliationStore)? = nil,
-        // `GET /shop`, `POST /shop/sell` and `POST /shop/buy`. Optional for
-        // the same reason every other read/write set here is: a router
-        // built without it — every composition before `wd-coins-shop` —
-        // serves all three routes as 503.
-        shop: (any ShopStore)? = nil,
-        // `GET /quests`. Optional for the same reason every other read
-        // projection here is: a router built without it — every composition
-        // before `it-quests` — serves the route as 503.
-        clueScrolls: (any ClueScrollStore)? = nil,
-        randomEvents: (any RandomEventStore)? = nil,
-        // `GET /diaries`, `POST /diaries/outings`, `POST /diaries/seen` and
-        // `POST /diaries/{diary}/{tier}/claim`, `POST /diaries/tasks/:taskID
-        // /strike` and `/restore`. Optional for the same reason every other
-        // read/write set here is: a router built without it — every
-        // composition before this workstream — serves every route as 503.
-        diaries: (any DiaryStore)? = nil,
-        // Has the diaries judged for an account the moment `POST
-        // /awards/derived` records a mindful sitting for it, the same hook
-        // `ScoringWorkoutProcessor` runs after a workout. The award's answer
-        // waits for it, so it starts the judging and returns; a failure is
-        // its own to log. Nil (every caller that does not pass one) means the
-        // next `GET /diaries` finds it.
-        diaryMaterialise: (@Sendable (Date, UserID) async -> Void)? = nil,
-        // `POST /content` (Task 7). Optional so a router built without it,
-        // or with no publishing key configured, serves the route as
-        // `content_publishing_unavailable` rather than crashing.
-        content: (any ContentStore)? = nil,
-        // `GET /health/report`. Optional for the same reason every other
-        // read projection here is: a router built without it — every
-        // composition before `pl-monitoring` — serves the route as 503.
-        monitoring: MonitoringReportBuilder? = nil,
-        workoutImport: (any WorkoutImportStore)? = nil,
-        workoutImportConfigured: Bool = false,
-        workoutXPFinalizationPolicy: WorkoutXPFinalizationPolicy = .immediateNeutral,
-        // The version new workouts are scored under without outfits, so a
-        // skill's page lists the neglect bonus only while the next one would
-        // earn it. With `outfits` that is `.withOutfits`, whatever this says.
-        scoringVersion: ScoringVersion = .current,
-        // The XP Forecast (`pr-xp-forecast-api`). Nil, or `xpForecastEnabled`
-        // false, serves every `/forecast` route as 503.
-        xpForecast: XPForecastService? = nil,
-        xpForecastEnabled: Bool = false,
-        // The TRAIN tab and the workouts logged in it. Nil says every part of
-        // it is off.
-        train: TrainService? = nil,
-        activityTracks: (any ActivityTrackStore)? = nil,
-        workoutSources: (any WorkoutSourceStore)? = nil,
-        // Players' own Hevy keys. Nil takes none, and says so.
-        hevyConnections: HevyConnections? = nil,
-        playerData: (any PlayerDataStore)? = nil,
-        // `/friends`: 503 without the store.
-        friends: (any FriendStore)? = nil,
-        // The seed is issued here, never chosen by the phone, so luck cannot
-        // be rerolled. Injected so tests and the QA server are deterministic.
-        seedGenerator: @escaping @Sendable () -> UInt64 = { UInt64.random(in: .min ... .max) },
-        // The one production call site that stamps a date without an injected
-        // clock is the equipment-slot update below. Injected so a QA server
-        // can run every store, route and service on one shifted clock.
-        now: @escaping @Sendable () -> Date = Date.init,
-        logger: Logger = Logger(label: "ironroad.http")
+        access: Access,
+        progress: Progress,
+        history: History,
+        awards: Awards,
+        energy: Energy,
+        training: Training,
+        inventory: Inventory,
+        adventure: Adventure,
+        operations: Operations,
+        notificationPreferences: (any NotificationPreferenceStore)?,
+        devicePushRegistrations: (any DevicePushRegistrationStore)?,
+        now: @escaping @Sendable () -> Date,
+        logger: Logger
     ) -> Router<BasicRequestContext> {
         let router = Router()
 
@@ -238,46 +90,48 @@ public enum WebhookRouter {
         // Hevy knows the webhook credential and must not thereby gain read
         // access to personal training history. The app uses a separate key.
         let appAuthenticator = AppAuthenticator(
-            readAPIKey: readAPIKey,
-            appWriteAPIKey: appWriteAPIKey,
-            notificationWriteAPIKey: notificationWriteAPIKey,
-            contentPublishAPIKey: contentPublishAPIKey,
-            operatorAPIKey: operatorAPIKey
+            readAPIKey: access.readAPIKey,
+            appWriteAPIKey: access.appWriteAPIKey,
+            notificationWriteAPIKey: access.notificationWriteAPIKey,
+            contentPublishAPIKey: access.contentPublishAPIKey,
+            operatorAPIKey: access.operatorAPIKey
         )
-        let callers = callers ?? SharedKeyCallers(authenticator: appAuthenticator)
-        let players = PlayerRoutes(router: router, callers: callers, meter: meter)
-        let bagPresentation = BagPresentation(xpStore: xpStore, outfits: outfits, shopIsOpen: { shop?.isOpen ?? false })
-        signIn.mount(on: router, players: players)
-        watchKeys.mount(on: players)
-        registerXPForecastRoutes(on: players, service: xpForecast, enabled: xpForecastEnabled, logger: logger)
-        let fadingNotices = decayDigest.map { FadingNotices(decay: $0, forecasts: xpForecastEnabled ? xpForecast : nil, now: now) }
-        registerTrainRoutes(on: players, service: train, ingest: ingest, workoutOutcomes: workoutOutcomes, now: now, logger: logger)
-        registerActivityTrackRoutes(on: players, service: train, tracks: activityTracks, now: now, logger: logger)
-        let medals = MedalReplies(train: train, medals: activityTracks, logger: logger)
-        let comparisons = ComparisonReplies(train: train, tracks: activityTracks, history: workoutHistory, logger: logger)
+        let callers = access.callers ?? SharedKeyCallers(authenticator: appAuthenticator)
+        let players = PlayerRoutes(router: router, callers: callers, meter: access.meter)
+        let train = training.train
+        let bagPresentation = BagPresentation(
+            xpStore: progress.xpStore, outfits: inventory.outfits, shopIsOpen: { [shop = inventory.shop] in shop?.isOpen ?? false })
+        access.signIn.mount(on: router, players: players)
+        access.watchKeys.mount(on: players)
+        registerXPForecastRoutes(on: players, service: training.xpForecast, enabled: training.xpForecastEnabled, logger: logger)
+        let fadingNotices = progress.decayDigest.map { FadingNotices(decay: $0, forecasts: training.xpForecastEnabled ? training.xpForecast : nil, now: now) }
+        registerTrainRoutes(on: players, service: train, ingest: ingest, workoutOutcomes: energy.workoutOutcomes, now: now, logger: logger)
+        registerActivityTrackRoutes(on: players, service: train, tracks: training.activityTracks, now: now, logger: logger)
+        let medals = MedalReplies(train: train, medals: training.activityTracks, logger: logger)
+        let comparisons = ComparisonReplies(train: train, tracks: training.activityTracks, history: history.workoutHistory, logger: logger)
         registerOwnRoutineRoutes(on: players, service: train, now: now, logger: logger)
         registerRoutineLibraryRoutes(on: players, service: train, now: now, logger: logger)
         registerOwnExerciseRoutes(on: players, service: train, now: now, logger: logger)
-        registerWorkoutSourceRoutes(on: players, sources: workoutSources, connections: hevyConnections, now: now, logger: logger)
-        HevyConnectionRoutes(connections: hevyConnections, logger: logger).mount(on: players)
-        registerPlayerDataRoutes(on: players, data: playerData, now: now, logger: logger)
-        registerFriendRoutes(on: players, store: friends, now: now, logger: logger)
-        registerRivalRoutes(on: players, store: rival, train: train, now: now, logger: logger)
+        registerWorkoutSourceRoutes(on: players, sources: history.workoutSources, connections: history.hevyConnections, now: now, logger: logger)
+        HevyConnectionRoutes(connections: history.hevyConnections, logger: logger).mount(on: players)
+        registerPlayerDataRoutes(on: players, data: training.playerData, now: now, logger: logger)
+        registerFriendRoutes(on: players, store: training.friends, now: now, logger: logger)
+        registerRivalRoutes(on: players, store: training.rival, train: train, now: now, logger: logger)
 
         // What `GET /sync` says, which the operator's summary repeats.
         @Sendable func syncStatus(for user: UserID) async throws -> WorkoutSyncPayload {
             let payload: WorkoutSyncPayload
-            if let workoutImport {
+            if let workoutImport = history.workoutImport {
                 // The server's own Hevy is the owner's. Anybody else has the one
                 // they connected, or none.
                 var hevy = HevyConnectionPayload.State.server
-                if user != .owner { hevy = try await hevyConnections?.status(for: user).known ?? .notConnected }
-                let status = try await workoutImport.status(configured: workoutImportConfigured && hevy != .notConnected, for: user)
+                if user != .owner { hevy = try await history.hevyConnections?.status(for: user).known ?? .notConnected }
+                let status = try await workoutImport.status(configured: history.workoutImportConfigured && hevy != .notConnected, for: user)
                 payload = hevy == .refused ? status.failing(with: .sourceUnavailable) : status
             } else {
                 payload = WorkoutSyncPayload(configured: false)
             }
-            return payload.withLivePolicy(workoutXPFinalizationPolicy)
+            return payload.withLivePolicy(energy.workoutXPFinalizationPolicy)
         }
         players.get("/sync", .read, refusal: .bare) { _, _, caller -> Response in
             do {
@@ -296,25 +150,25 @@ public enum WebhookRouter {
                 let snapshot: DecaySkillSnapshot?
                 let isThePhones = request.headers[.init("X-Ironroad-Decay-Forecast")!] == "1"
                 if isThePhones {
-                    snapshot = try await decayDigest?.skillsSnapshot(at: now(), for: user)
+                    snapshot = try await progress.decayDigest?.skillsSnapshot(at: now(), for: user)
                 } else {
                     snapshot = nil
                 }
                 let totals: [SkillTotals]
                 if let snapshot { totals = snapshot.totals }
-                else { totals = try await xpStore.totals(for: user) }
-                let wallet = try await kinetics?.wallet(for: user)
+                else { totals = try await progress.xpStore.totals(for: user) }
+                let wallet = try await progress.kinetics?.wallet(for: user)
                 // Only for a picture, so levels never wait on a bag that cannot be read.
                 var worn: [WornItemPayload]?
-                do { worn = try await bag?.bag(for: user).worn }
+                do { worn = try await inventory.bag?.bag(for: user).worn }
                 catch { logger.error("Could not read what is worn for the skills", metadata: ["error": .string(String(describing: error))]) }
-                let payload = SkillsPayload(totals: totals, kinetics: wallet, decayForecast: snapshot?.forecast, bonusWeekend: try await bonusWeekends?.live(at: now()), decayStartsAt: snapshot?.decayStartsAt,
+                let payload = SkillsPayload(totals: totals, kinetics: wallet, decayForecast: snapshot?.forecast, bonusWeekend: try await energy.bonusWeekends?.live(at: now()), decayStartsAt: snapshot?.decayStartsAt,
                                             dropDates: snapshot?.dropDates, levelFalls: snapshot?.levelFalls, bestPower: snapshot?.bestsHeld?.power,
                                             skillBests: request.headers[.init("X-Ironroad-Bests-Held")!] == "1" ? snapshot?.bestsHeld : nil, worn: worn)
                 try payload.validateDecayForecast()
                 var buffer = ByteBuffer()
                 try buffer.writeJSONEncodable(payload)
-                if isThePhones, let xpLogs {
+                if isThePhones, let xpLogs = progress.xpLogs {
                     // The answer does not wait for this, nor fail with it.
                     let sentAt = now()
                     Task {
@@ -346,7 +200,7 @@ public enum WebhookRouter {
             else {
                 return Response(status: .notFound)
             }
-            guard let skillLedger else {
+            guard let skillLedger = progress.skillLedger else {
                 return Response(status: .serviceUnavailable)
             }
 
@@ -355,9 +209,9 @@ public enum WebhookRouter {
                 guard let parsed = Int(rawLimit), parsed > 0 else {
                     return Response(status: .badRequest)
                 }
-                requestedLimit = min(parsed, skillLedgerConstants.maximumAwardLimit)
+                requestedLimit = min(parsed, progress.skillLedgerConstants.maximumAwardLimit)
             } else {
-                requestedLimit = skillLedgerConstants.defaultAwardLimit
+                requestedLimit = progress.skillLedgerConstants.defaultAwardLimit
             }
 
             do {
@@ -375,11 +229,11 @@ public enum WebhookRouter {
                     user: caller.user
                 )
                 var activeEffects: [SkillActiveEffectPayload]
-                if let equipment {
+                if let equipment = inventory.equipment {
                     let state = try await equipment.state(for: caller.user)
                     var worn: BagPayload?
                     var barbell: ItemID?
-                    if outfits != nil, let bag {
+                    if inventory.outfits != nil, let bag = inventory.bag {
                         let held = try await bagPresentation.withWornBoost(bag.bag(for: caller.user), for: caller.user)
                         barbell = Barbells.held(worn: held.wornBySlot, levelsBySkill: try await bagPresentation.wearLevels(for: caller.user))
                         worn = held
@@ -394,9 +248,9 @@ public enum WebhookRouter {
                 } else {
                     activeEffects = []
                 }
-                let scoringVersion = outfits == nil ? scoringVersion : .withOutfits
+                let scoringVersion = inventory.outfits == nil ? progress.scoringVersion : .withOutfits
                 if scoringVersion.neglect != nil {
-                    let totals = try await xpStore.totals(for: caller.user)
+                    let totals = try await progress.xpStore.totals(for: caller.user)
                     if let effect = NeglectBonus.activeEffect(
                         for: skill,
                         totals: Dictionary(uniqueKeysWithValues: totals.map { ($0.skill, $0) }),
@@ -430,18 +284,18 @@ public enum WebhookRouter {
         }
 
         players.get("/workouts", .read, refusal: .bare) { _, _, caller -> Response in
-            guard let workoutHistory else {
+            guard let workoutHistory = history.workoutHistory else {
                 return Response(status: .serviceUnavailable)
             }
 
             do {
                 let user = caller.user
                 var workouts = try await workoutHistory.recentWorkouts(
-                    limit: workoutHistoryConstants.recentWorkoutLimit,
+                    limit: history.workoutHistoryConstants.recentWorkoutLimit,
                     for: user
                 )
-                if let liftRecords {
-                    let bests = try await liftRecords.newBests(workoutIDs: workouts.map(\.id), historyEnabled: liftHistoryEnabled, for: user)
+                if let liftRecords = history.liftRecords {
+                    let bests = try await liftRecords.newBests(workoutIDs: workouts.map(\.id), historyEnabled: history.liftHistoryEnabled, for: user)
                     // A row claims a best only when its page would show one:
                     // a page with exercises on it, evidence the phone accepts,
                     // and not a workout shown as it was before a later edit.
@@ -481,9 +335,9 @@ public enum WebhookRouter {
         }
 
         players.delete("/workouts/:workoutID", .appWrite, refusal: .bare) { _, context, caller -> Response in
-            guard let workoutHistory else { return Response(status: .serviceUnavailable) }
+            guard let workoutHistory = history.workoutHistory else { return Response(status: .serviceUnavailable) }
             guard let id = context.parameters.get("workoutID"), !id.isEmpty,
-                  id.utf8.count <= workoutHistoryConstants.maximumWorkoutIDLength else {
+                  id.utf8.count <= history.workoutHistoryConstants.maximumWorkoutIDLength else {
                 return Response(status: .badRequest)
             }
             do {
@@ -498,12 +352,12 @@ public enum WebhookRouter {
         }
 
         players.get("/workouts/:workoutID", .read, refusal: .bare) { request, context, caller -> Response in
-            guard let workoutHistory else {
+            guard let workoutHistory = history.workoutHistory else {
                 return Response(status: .serviceUnavailable)
             }
             guard let workoutID = context.parameters.get("workoutID"),
                   !workoutID.isEmpty,
-                  workoutID.utf8.count <= workoutHistoryConstants.maximumWorkoutIDLength
+                  workoutID.utf8.count <= history.workoutHistoryConstants.maximumWorkoutIDLength
             else {
                 return Response(status: .badRequest)
             }
@@ -521,14 +375,14 @@ public enum WebhookRouter {
                 if request.uri.queryParameters["history"] == "original" || workout.frozenOriginal == true {
                     // Current record evidence cannot describe a frozen earlier set trace.
                     (workout.newBests, workout.records) = (nil, nil)
-                } else if let liftRecords {
-                    let bests = try await liftRecords.newBests(workoutIDs: [workoutID], historyEnabled: liftHistoryEnabled, for: user)
+                } else if let liftRecords = history.liftRecords {
+                    let bests = try await liftRecords.newBests(workoutIDs: [workoutID], historyEnabled: history.liftHistoryEnabled, for: user)
                     workout.newBests = bests[workoutID]
-                    workout.records = try await liftRecords.workoutRecords(workoutIDs: [workoutID], historyEnabled: liftHistoryEnabled, for: user)[workoutID]
+                    workout.records = try await liftRecords.workoutRecords(workoutIDs: [workoutID], historyEnabled: history.liftHistoryEnabled, for: user)[workoutID]
                 }
                 if request.uri.queryParameters["history"] != "original" { await medals.add(to: &workout, for: caller) }
                 if request.uri.queryParameters["history"] != "original", workout.frozenOriginal != true { await comparisons.add(to: &workout, for: caller) }
-                workout.resultID = try await workoutOutcomes?.resultID(ofWorkout: workoutID, for: user)
+                workout.resultID = try await energy.workoutOutcomes?.resultID(ofWorkout: workoutID, for: user)
                 var buffer = ByteBuffer()
                 try buffer.writeJSONEncodable(workout)
                 return Response(
@@ -552,7 +406,7 @@ public enum WebhookRouter {
         // is why an unrefreshed cache answers 200 with empty groups rather
         // than fetching the library on demand.
         players.get("/collection-log", .read, refusal: .bare) { _, _, caller -> Response in
-            guard let collectionLog else {
+            guard let collectionLog = inventory.collectionLog else {
                 return Response(status: .serviceUnavailable)
             }
             do {
@@ -587,14 +441,14 @@ public enum WebhookRouter {
             else {
                 return Response(status: .notFound)
             }
-            guard let liftRecords else {
+            guard let liftRecords = history.liftRecords else {
                 return Response(status: .serviceUnavailable)
             }
             do {
                 var buffer = ByteBuffer()
                 try buffer.writeJSONEncodable(
                     try await liftRecords.skillLifts(
-                        skill, historyEnabled: liftHistoryEnabled,
+                        skill, historyEnabled: history.liftHistoryEnabled,
                         for: caller.user
                     )
                 )
@@ -628,12 +482,12 @@ public enum WebhookRouter {
             else {
                 return Response(status: .badRequest)
             }
-            guard let liftRecords else {
+            guard let liftRecords = history.liftRecords else {
                 return Response(status: .serviceUnavailable)
             }
             do {
                 guard let sessions = try await liftRecords.liftSessions(
-                    skill, key: key, historyEnabled: liftHistoryEnabled,
+                    skill, key: key, historyEnabled: history.liftHistoryEnabled,
                     for: caller.user
                 ) else {
                     return Response(status: .notFound)
@@ -656,18 +510,18 @@ public enum WebhookRouter {
         // The OSRS-style count lines for one workout (plan 2026-09-27,
         // decision D2). Same workout ID validation as `GET /workouts/:workoutID`.
         players.get("/workouts/:workoutID/counts", .read, refusal: .bare) { _, context, caller -> Response in
-            guard let liftRecords else {
+            guard let liftRecords = history.liftRecords else {
                 return Response(status: .serviceUnavailable)
             }
             guard let workoutID = context.parameters.get("workoutID"),
                   !workoutID.isEmpty,
-                  workoutID.utf8.count <= workoutHistoryConstants.maximumWorkoutIDLength
+                  workoutID.utf8.count <= history.workoutHistoryConstants.maximumWorkoutIDLength
             else {
                 return Response(status: .badRequest)
             }
             do {
                 guard let counts = try await liftRecords.workoutCounts(
-                    workoutID: workoutID, historyEnabled: liftHistoryEnabled, for: caller.user
+                    workoutID: workoutID, historyEnabled: history.liftHistoryEnabled, for: caller.user
                 ) else {
                     return Response(status: .notFound)
                 }
@@ -689,7 +543,7 @@ public enum WebhookRouter {
         // Same shape as /collection-log: a read-only projection over the
         // template cache and the immutable trace, gated by the read key.
         players.get("/strength-standards", .read, refusal: .bare) { _, _, caller -> Response in
-            guard let strengthStandards else {
+            guard let strengthStandards = history.strengthStandards else {
                 return Response(status: .serviceUnavailable)
             }
             do {
@@ -716,7 +570,7 @@ public enum WebhookRouter {
         // 503 when the server was composed without the store. Pets have no
         // mechanical effect, so unlike equipment there is nothing to equip.
         players.get("/pets", .read, refusal: .bare) { _, _, caller -> Response in
-            guard let skillPets else {
+            guard let skillPets = progress.skillPets else {
                 return Response(status: .serviceUnavailable)
             }
             do {
@@ -741,7 +595,7 @@ public enum WebhookRouter {
         // key, 503 when the server was composed without the store. An item,
         // once found, is never un-found, so there is no write side.
         players.get("/item-log", .read, refusal: .bare) { _, _, caller -> Response in
-            guard let itemLog else {
+            guard let itemLog = inventory.itemLog else {
                 return Response(status: .serviceUnavailable)
             }
             do {
@@ -770,7 +624,7 @@ public enum WebhookRouter {
         // `it-drop-table`'s read side: every workout that rolled at least one
         // session drop, plus fragment set progress.
         players.get("/drops", .read) { _, _, caller -> Response in
-            guard let sessionDrops else { return sessionDropsUnavailable() }
+            guard let sessionDrops = inventory.sessionDrops else { return sessionDropsUnavailable() }
             do {
                 return try apiJSONResponse(
                     .ok, try await sessionDrops.list(for: caller.user)
@@ -787,7 +641,7 @@ public enum WebhookRouter {
         // a repeat call answers 200 with `duplicate: true` and the same
         // items, rather than crediting twice.
         players.post("/drops/:workoutID/open", .appWrite, watch: .ordinary) { _, context, caller -> Response in
-            guard let sessionDrops else { return sessionDropsUnavailable() }
+            guard let sessionDrops = inventory.sessionDrops else { return sessionDropsUnavailable() }
             guard let workoutID = context.parameters.get("workoutID") else {
                 return apiError(.notFound, code: "unknown_workout", message: "No such workout.")
             }
@@ -824,14 +678,14 @@ public enum WebhookRouter {
             }
         }
         players.get("/events", .read) { request, _, caller -> Response in
-            guard let randomEvents else { return eventFailure(RandomEventStoreError.unavailable) }
+            guard let randomEvents = adventure.randomEvents else { return eventFailure(RandomEventStoreError.unavailable) }
             do {
                 let board = try await randomEvents.events(at: now(), for: caller.user)
                 return try apiJSONResponse(.ok, board.forClient(rookVisits: request.headers[.init("X-Ironroad-Rook-Visits")!] == "1"))
             } catch { return eventFailure(error) }
         }
         players.post("/events/capability", .appWrite) { request, _, caller -> Response in
-            guard let randomEvents else { return eventFailure(RandomEventStoreError.unavailable) }
+            guard let randomEvents = adventure.randomEvents else { return eventFailure(RandomEventStoreError.unavailable) }
             do {
                 let data = try await collectDerivedAwardBody(request, constants: .default)
                 let capability = try decodeExactJSON(RandomEventCapabilityRequest.self, from: data, keys: [],
@@ -852,7 +706,7 @@ public enum WebhookRouter {
             } catch { return eventFailure(error) }
         }
         players.post("/events/rook/reply", .appWrite) { request, _, caller -> Response in
-            guard let randomEvents else { return eventFailure(RandomEventStoreError.unavailable) }
+            guard let randomEvents = adventure.randomEvents else { return eventFailure(RandomEventStoreError.unavailable) }
             do {
                 let data = try await collectDerivedAwardBody(request, constants: .default)
                 let reply = try decodeExactJSON(RookVisitReply.self, from: data, keys: ["id", "stretch"])
@@ -865,7 +719,7 @@ public enum WebhookRouter {
             } catch { return eventFailure(error) }
         }
         players.post("/events/wager", .appWrite) { request, _, caller -> Response in
-            guard let randomEvents else { return eventFailure(RandomEventStoreError.unavailable) }
+            guard let randomEvents = adventure.randomEvents else { return eventFailure(RandomEventStoreError.unavailable) }
             do {
                 let data = try await collectDerivedAwardBody(request, constants: .default)
                 let decision = try decodeExactJSON(SmithWagerDecision.self, from: data, keys: ["id", "accept"])
@@ -880,7 +734,7 @@ public enum WebhookRouter {
             } catch { return eventFailure(error) }
         }
         players.post("/events/wager/seen", .appWrite) { request, _, caller -> Response in
-            guard let randomEvents else { return eventFailure(RandomEventStoreError.unavailable) }
+            guard let randomEvents = adventure.randomEvents else { return eventFailure(RandomEventStoreError.unavailable) }
             do {
                 let data = try await collectDerivedAwardBody(request, constants: .default)
                 let farewell = try decodeExactJSON(SmithFarewellRequest.self, from: data, keys: ["id"])
@@ -895,7 +749,7 @@ public enum WebhookRouter {
             } catch { return eventFailure(error) }
         }
         players.post("/events/:eventID/complete", .appWrite, watch: .ordinary) { request, context, caller -> Response in
-            guard let randomEvents else { return eventFailure(RandomEventStoreError.unavailable) }
+            guard let randomEvents = adventure.randomEvents else { return eventFailure(RandomEventStoreError.unavailable) }
             guard let rawID = context.parameters.get("eventID"), let eventID = Int64(rawID), eventID > 0 else {
                 return apiError(.badRequest, code: "invalid_request", message: "The visitor ID is invalid.")
             }
@@ -913,7 +767,7 @@ public enum WebhookRouter {
         }
 
         players.post("/events/:eventID/seen", .appWrite) { request, context, caller -> Response in
-            guard let randomEvents else { return eventFailure(RandomEventStoreError.unavailable) }
+            guard let randomEvents = adventure.randomEvents else { return eventFailure(RandomEventStoreError.unavailable) }
             guard let rawID = context.parameters.get("eventID"), let eventID = Int64(rawID), eventID > 0 else {
                 return apiError(.badRequest, code: "invalid_request", message: "The visitor ID is invalid.")
             }
@@ -929,6 +783,7 @@ public enum WebhookRouter {
             } catch { return eventFailure(error) }
         }
 
+        let diaries = adventure.diaries
         @Sendable func diaryFailure(_ error: Error) -> Response {
             switch error as? DiaryStoreError {
             case .unavailable:
@@ -1094,7 +949,7 @@ public enum WebhookRouter {
         // Availability is checked before the credential — a caller with no
         // credential at all learns only that the route exists.
         router.post("/content") { request, _ -> Response in
-            guard contentPublishAPIKey != nil, let content else {
+            guard access.contentPublishAPIKey != nil, let content = operations.content else {
                 return apiError(.serviceUnavailable, code: "content_publishing_unavailable",
                     message: "Publishing is not switched on for this server.")
             }
@@ -1133,7 +988,7 @@ public enum WebhookRouter {
         // Nothing here issues or judges a scroll — that happens inside the
         // score commit; this only reads what it wrote.
         players.get("/quests", .read) { _, _, caller -> Response in
-            guard let clueScrolls else { return clueScrollsUnavailable() }
+            guard let clueScrolls = adventure.clueScrolls else { return clueScrollsUnavailable() }
             do {
                 return try apiJSONResponse(
                     .ok,
@@ -1172,7 +1027,7 @@ public enum WebhookRouter {
                 return apiError(.unauthorized, code: "unauthorized",
                     message: "The supplied credential is not authorised for this route.")
             }
-            guard let reconciliation else {
+            guard let reconciliation = operations.reconciliation else {
                 return apiError(.serviceUnavailable, code: "service_unavailable",
                     message: "Workout reconciliation is temporarily unavailable.")
             }
@@ -1204,7 +1059,7 @@ public enum WebhookRouter {
                 return uncached(apiError(.unauthorized, code: "unauthorized",
                     message: "The supplied credential is not authorised for this route."))
             }
-            guard let monitoring else {
+            guard let monitoring = operations.monitoring else {
                 return uncached(apiError(.serviceUnavailable, code: "monitoring_unavailable",
                     message: "Monitoring is temporarily unavailable."))
             }
@@ -1217,15 +1072,10 @@ public enum WebhookRouter {
         // Every store a write route needs. A route without its store answers
         // 503, so one a release forgot to wire shows here before a player
         // meets it. `OperatorSummaryTests` holds this list to the routes.
-        let writeStores: [Any?] = [
-            workoutHistory, equipment, equipmentDiscoveries, bodyMass, decayPause, decaySpeed, derivedAwards,
-            healthActivities, activityAnswers, sessionDrops, workoutEnergyXP, energySnapshots,
-            workoutOutcomes, notificationPreferences, devicePushRegistrations, fights, bag, mixing,
-            drinking, lamps, whetstones, journey, shop, randomEvents, diaries, content, train, activityTracks,
-            workoutSources, playerData, train?.ownRoutines, train?.ownExercises, friends, rival
-        ]
-        let writeStoresReady = writeStores.allSatisfy { $0 != nil } && (xpForecast != nil || !xpForecastEnabled)
-            && signIn.hasItsStores
+        let writeStoresReady = access.hasWriteStores && progress.hasWriteStores && history.hasWriteStores
+            && awards.hasWriteStores && energy.hasWriteStores && training.hasWriteStores
+            && inventory.hasWriteStores && adventure.hasWriteStores && operations.hasWriteStores
+            && notificationPreferences != nil && devicePushRegistrations != nil
 
         // The checks made of the live server at every release
         // (`docs/operations/production-runbook.md`), in one answer. For the
@@ -1245,24 +1095,27 @@ public enum WebhookRouter {
                 return uncached(apiError(.serviceUnavailable, code: "operator_unavailable",
                     message: "This server has no operator key."))
             }
-            guard let workoutHistory, let equipment, let workoutEnergyDebits, let workoutEnergyXP else {
+            guard let workoutHistory = history.workoutHistory,
+                  let equipment = inventory.equipment,
+                  let workoutEnergyDebits = energy.workoutEnergyDebits,
+                  let workoutEnergyXP = energy.workoutEnergyXP else {
                 return unavailable()
             }
             do {
                 let user = UserID.owner
-                let skills = SkillsPayload(totals: try await xpStore.totals(for: user))
+                let skills = SkillsPayload(totals: try await progress.xpStore.totals(for: user))
                 let latest = try await workoutHistory.recentWorkouts(limit: 1, for: user).first
                 var debits = 0
                 var cursor: Int64 = 0
                 var page: RecoveryEnergyWorkoutDebitPagePayload
                 repeat {
                     page = try await workoutEnergyDebits.debits(
-                        after: cursor, limit: workoutEnergyDebitConstants.maximumLimit, for: user).validated(after: cursor)
+                        after: cursor, limit: energy.workoutEnergyDebitConstants.maximumLimit, for: user).validated(after: cursor)
                     debits += page.debits.count
                     cursor = page.nextCursor
                 } while page.hasMore
                 let challenges = try await workoutEnergyXP.pendingChallenges(
-                    limit: workoutEnergyXPConstants.maximumLimit, for: user).challenges
+                    limit: energy.workoutEnergyXPConstants.maximumLimit, for: user).challenges
                 return uncached(try apiJSONResponse(.ok, OperatorSummary(
                     skillCount: skills.skills.count,
                     totalLevel: skills.totalLevel,
@@ -1282,7 +1135,7 @@ public enum WebhookRouter {
         }
 
         players.get("/equipment", .read, refusal: .bare) { _, _, caller -> Response in
-            guard let equipment else {
+            guard let equipment = inventory.equipment else {
                 return Response(status: .serviceUnavailable)
             }
             do {
@@ -1304,7 +1157,7 @@ public enum WebhookRouter {
         }
 
         players.put("/equipment/slots/:slot", .appWrite, watch: .ordinary, refusal: .bare) { request, context, caller -> Response in
-            guard let equipment else {
+            guard let equipment = inventory.equipment else {
                 return Response(status: .serviceUnavailable)
             }
             guard let rawSlot = context.parameters.get("slot"),
@@ -1361,7 +1214,7 @@ public enum WebhookRouter {
         }
 
         players.post("/equipment/copies/:copyID/discard", .appWrite, refusal: .bare) { _, context, caller -> Response in
-            guard let equipment else {
+            guard let equipment = inventory.equipment else {
                 return Response(status: .serviceUnavailable)
             }
             guard let copyID = context.parameters.get("copyID") else {
@@ -1418,17 +1271,17 @@ public enum WebhookRouter {
             let limit: Int
             if let rawLimit = query["limit"] {
                 guard let parsed = Int(rawLimit),
-                      (1...workoutEnergyDebitConstants.maximumLimit)
+                      (1...energy.workoutEnergyDebitConstants.maximumLimit)
                         .contains(parsed)
                 else {
                     return Response(status: .badRequest)
                 }
                 limit = parsed
             } else {
-                limit = workoutEnergyDebitConstants.defaultLimit
+                limit = energy.workoutEnergyDebitConstants.defaultLimit
             }
 
-            guard let workoutEnergyDebits else {
+            guard let workoutEnergyDebits = energy.workoutEnergyDebits else {
                 return Response(status: .serviceUnavailable)
             }
             do {
@@ -1466,14 +1319,14 @@ public enum WebhookRouter {
                 guard let parsed = Int64(rawAfter), parsed >= 0 else { return Response(status: .badRequest) }
                 after = parsed
             }
-            var limit = workoutEnergyDebitConstants.defaultLimit
+            var limit = energy.workoutEnergyDebitConstants.defaultLimit
             if let rawLimit = query["limit"] {
-                guard let parsed = Int(rawLimit), (1...workoutEnergyDebitConstants.maximumLimit).contains(parsed) else {
+                guard let parsed = Int(rawLimit), (1...energy.workoutEnergyDebitConstants.maximumLimit).contains(parsed) else {
                     return Response(status: .badRequest)
                 }
                 limit = parsed
             }
-            guard let workoutEnergyCostRevisions else { return Response(status: .serviceUnavailable) }
+            guard let workoutEnergyCostRevisions = energy.workoutEnergyCostRevisions else { return Response(status: .serviceUnavailable) }
             do {
                 let payload = try await workoutEnergyCostRevisions.revisions(
                     after: after, limit: limit, for: caller.user)
@@ -1498,15 +1351,15 @@ public enum WebhookRouter {
             let limit: Int
             if let rawLimit = query["limit"] {
                 guard let parsed = Int(rawLimit),
-                      (1...workoutEnergyXPConstants.maximumLimit)
+                      (1...energy.workoutEnergyXPConstants.maximumLimit)
                         .contains(parsed) else {
                     return Response(status: .badRequest)
                 }
                 limit = parsed
             } else {
-                limit = workoutEnergyXPConstants.defaultLimit
+                limit = energy.workoutEnergyXPConstants.defaultLimit
             }
-            guard let workoutEnergyXP else {
+            guard let workoutEnergyXP = energy.workoutEnergyXP else {
                 return Response(status: .serviceUnavailable)
             }
             do {
@@ -1532,7 +1385,7 @@ public enum WebhookRouter {
 
         players.get("/energy/reading", .read, refusal: .bare) { request, _, caller -> Response in
             guard request.uri.queryParameters.isEmpty else { return Response(status: .badRequest) }
-            guard let energySnapshots else { return Response(status: .serviceUnavailable) }
+            guard let energySnapshots = energy.energySnapshots else { return Response(status: .serviceUnavailable) }
             do {
                 return try apiJSONResponse(.ok, try await energySnapshots.reading(for: caller.user).validated())
             } catch {
@@ -1542,7 +1395,7 @@ public enum WebhookRouter {
         }
 
         players.put("/energy/snapshots/:snapshotID", .appWrite, refusal: .bare) { request, context, caller -> Response in
-            guard let energySnapshots else { return Response(status: .serviceUnavailable) }
+            guard let energySnapshots = energy.energySnapshots else { return Response(status: .serviceUnavailable) }
             let body: Data
             do { body = Data(try await request.body.collect(upTo: 4 * 1024).readableBytesView) }
             catch {
@@ -1602,7 +1455,7 @@ public enum WebhookRouter {
         }
 
         players.put("/energy/workouts/:workoutID/xp-finalisation", .appWrite, refusal: .bare) { request, context, caller -> Response in
-            guard let workoutEnergyXP else {
+            guard let workoutEnergyXP = energy.workoutEnergyXP else {
                 return Response(status: .serviceUnavailable)
             }
             guard let workoutID = context.parameters.get("workoutID"),
@@ -1614,7 +1467,7 @@ public enum WebhookRouter {
             let buffer: ByteBuffer
             do {
                 buffer = try await request.body.collect(
-                    upTo: workoutEnergyXPConstants.maximumBodyBytes
+                    upTo: energy.workoutEnergyXPConstants.maximumBodyBytes
                 )
             } catch {
                 return Response(status: .contentTooLarge)
@@ -1689,7 +1542,7 @@ public enum WebhookRouter {
             } else {
                 limit = 20
             }
-            guard let workoutOutcomes else {
+            guard let workoutOutcomes = energy.workoutOutcomes else {
                 return apiError(.serviceUnavailable, code: "service_unavailable",
                     message: "The outcome service is temporarily unavailable.")
             }
@@ -1720,7 +1573,7 @@ public enum WebhookRouter {
                 return apiError(.badRequest, code: "invalid_event_id",
                     message: "The event ID is invalid.")
             }
-            guard let workoutOutcomes else {
+            guard let workoutOutcomes = energy.workoutOutcomes else {
                 return apiError(.serviceUnavailable, code: "service_unavailable",
                     message: "The outcome service is temporarily unavailable.")
             }
@@ -1770,7 +1623,7 @@ public enum WebhookRouter {
         }
 
         players.post("/outcomes/:eventID/seen", .notificationWrite) { request, context, caller -> Response in
-            guard let workoutOutcomes else {
+            guard let workoutOutcomes = energy.workoutOutcomes else {
                 return apiError(.serviceUnavailable, code: "service_unavailable",
                     message: "The outcome service is temporarily unavailable.")
             }
@@ -2119,14 +1972,14 @@ public enum WebhookRouter {
         }
 
         @Sendable func levels(for user: UserID) async throws -> [Skill: Int] {
-            let totals = try await xpStore.totals(for: user)
+            let totals = try await progress.xpStore.totals(for: user)
             return Dictionary(uniqueKeysWithValues: totals.map { ($0.skill, $0.level) })
         }
 
         // Every route that asks about the road, the bag or a fight calls this
         // first: nothing watches for the day a fight left open is lost.
         @Sendable func loseFightLeftOpen(_ user: UserID) async throws {
-            try await fights?.loseFightLeftOpen(at: now(), for: user)
+            try await adventure.fights?.loseFightLeftOpen(at: now(), for: user)
         }
 
         // A beaten boss closes the road, and the next one is made after the win
@@ -2135,7 +1988,7 @@ public enum WebhookRouter {
         // be made is no reason to refuse them the rest.
         @Sendable func openNextRegion(_ user: UserID) async {
             do {
-                try await journey?.openNextRegion(for: user)
+                try await adventure.journey?.openNextRegion(for: user)
             } catch {
                 logger.error("Could not open the next region", metadata: ["error": .string(String(describing: error))])
             }
@@ -2145,7 +1998,7 @@ public enum WebhookRouter {
         // XP does (decision 35), configured mass included. Nil only when this
         // server has no body-mass store, which the rules read as 80 kg.
         @Sendable func fightBodyMass(for user: UserID) async throws -> Double? {
-            try await bodyMass?.state(at: now(), for: user).averageKilograms
+            try await history.bodyMass?.state(at: now(), for: user).averageKilograms
         }
 
         players.get("/watch/character", .read, refusal: .saying("Read authentication required.")) { _, _, caller -> Response in
@@ -2156,7 +2009,7 @@ public enum WebhookRouter {
                     levelsBySkill: values, weapon: nil, bodyMassKilograms: try await fightBodyMass(for: user)
                 ).hitPoints
                 try await loseFightLeftOpen(user)
-                let openFight = try await fights?.hasOpenFight(for: user)
+                let openFight = try await adventure.fights?.hasOpenFight(for: user)
                 return try apiJSONResponse(.ok, WatchCharacterPayload(
                     currentHitPoints: openFight == false ? maximum : nil,
                     maximumHitPoints: maximum,
@@ -2216,7 +2069,7 @@ public enum WebhookRouter {
         }
 
         players.post("/fights", .appWrite) { request, _, caller -> Response in
-            guard let fights else {
+            guard let fights = adventure.fights else {
                 return apiError(.serviceUnavailable, code: "service_unavailable",
                     message: "Fights are temporarily unavailable.")
             }
@@ -2233,7 +2086,7 @@ public enum WebhookRouter {
                     speciesID: SpeciesID(rawValue: open.speciesID), onLeg: open.leg,
                     levelsBySkill: try await levels(for: user),
                     bodyMassKilograms: try await fightBodyMass(for: user), rules: rules,
-                    seed: seedGenerator(), at: now(), for: user
+                    seed: adventure.seedGenerator(), at: now(), for: user
                 ) {
                 case .opened(let ticket):
                     return try apiJSONResponse(.created, FightTicketPayload(ticket))
@@ -2280,7 +2133,7 @@ public enum WebhookRouter {
         // The plays of an open fight, sent as they are made, so that any device
         // takes it up where it was. The answer is what the server holds.
         players.put("/fights/:fightID/turns", .appWrite) { request, context, caller -> Response in
-            guard let fights else {
+            guard let fights = adventure.fights else {
                 return apiError(.serviceUnavailable, code: "service_unavailable",
                     message: "Fights are temporarily unavailable.")
             }
@@ -2312,7 +2165,7 @@ public enum WebhookRouter {
         }
 
         players.post("/fights/:fightID/plays", .appWrite) { request, context, caller -> Response in
-            guard let fights else {
+            guard let fights = adventure.fights else {
                 return apiError(.serviceUnavailable, code: "service_unavailable",
                     message: "Fights are temporarily unavailable.")
             }
@@ -2354,7 +2207,7 @@ public enum WebhookRouter {
         // with its original seed and board. The write key, like the route that
         // issued it: only a client that can submit the plays needs the seed.
         players.get("/fights/open", .appWrite) { request, _, caller -> Response in
-            guard let fights else {
+            guard let fights = adventure.fights else {
                 return apiError(.serviceUnavailable, code: "service_unavailable",
                     message: "Fights are temporarily unavailable.")
             }
@@ -2375,7 +2228,7 @@ public enum WebhookRouter {
 
         // The encounter card before the player commits: no seed, nothing written.
         players.get("/fights/preview/:speciesID", .read) { request, context, caller -> Response in
-            guard let fights else {
+            guard let fights = adventure.fights else {
                 return apiError(.serviceUnavailable, code: "service_unavailable",
                     message: "Fights are temporarily unavailable.")
             }
@@ -2401,19 +2254,19 @@ public enum WebhookRouter {
         }
 
         players.get("/fights/records", .read) { _, _, caller -> Response in
-            guard let fights else {
+            guard let fights = adventure.fights else {
                 return apiError(.serviceUnavailable, code: "service_unavailable",
                     message: "Fights are temporarily unavailable.")
             }
             do {
                 try await loseFightLeftOpen(caller.user)
                 let records = try await fights.records(for: caller.user)
-                let walked = try await journey?.walkedBiomes(for: caller.user) ?? []
+                let walked = try await adventure.journey?.walkedBiomes(for: caller.user) ?? []
                 let formerSelves = try await fights.formerSelves(for: caller.user)
                 let traveller = CombatStatistics.project(
                     levelsBySkill: try await levels(for: caller.user), weapon: nil)
                 return try apiJSONResponse(.ok, Compendium.build(
-                    records: records, walkedBiomes: walked, outfits: outfits, formerSelves: formerSelves,
+                    records: records, walkedBiomes: walked, outfits: inventory.outfits, formerSelves: formerSelves,
                     fightingLevel: traveller.fightingLevel
                 ))
             } catch {
@@ -2424,10 +2277,12 @@ public enum WebhookRouter {
         }
 
         BagRoutes(
-            bag: bag, mixing: mixing, drinking: drinking, equipmentDiscoveries: equipmentDiscoveries,
-            lamps: lamps, whetstones: whetstones, presentation: bagPresentation,
+            bag: inventory.bag, mixing: inventory.mixing, drinking: inventory.drinking,
+            equipmentDiscoveries: inventory.equipmentDiscoveries,
+            lamps: inventory.lamps, whetstones: inventory.whetstones, presentation: bagPresentation,
             loseFightLeftOpen: loseFightLeftOpen, openNextRegion: openNextRegion, now: now, logger: logger
-        ).mount(on: players, mixingEnabled: mixingEnabled, workoutItemIDs: mixingWorkoutItemIDs)
+        ).mount(
+            on: players, mixingEnabled: inventory.mixingEnabled, workoutItemIDs: inventory.mixingWorkoutItemIDs)
 
         @Sendable func journeyUnavailable() -> Response {
             apiError(.serviceUnavailable, code: "service_unavailable",
@@ -2435,7 +2290,7 @@ public enum WebhookRouter {
         }
 
         players.get("/journey", .read) { _, _, caller -> Response in
-            guard let journey else { return journeyUnavailable() }
+            guard let journey = adventure.journey else { return journeyUnavailable() }
             do {
                 try await loseFightLeftOpen(caller.user)
                 await openNextRegion(caller.user)
@@ -2449,7 +2304,7 @@ public enum WebhookRouter {
         }
 
         players.get("/journey/region", .read) { _, _, caller -> Response in
-            guard let journey else { return journeyUnavailable() }
+            guard let journey = adventure.journey else { return journeyUnavailable() }
             do {
                 await openNextRegion(caller.user)
                 return Response(
@@ -2463,7 +2318,7 @@ public enum WebhookRouter {
         }
 
         players.post("/journey/spend", .appWrite) { request, _, caller -> Response in
-            guard let journey else { return journeyUnavailable() }
+            guard let journey = adventure.journey else { return journeyUnavailable() }
             do {
                 let data = try await collectAppMutationBody(request)
                 let spend = try decodeExactJSON(
@@ -2513,7 +2368,7 @@ public enum WebhookRouter {
         }
 
         players.get("/body-mass", .read) { _, _, caller -> Response in
-            guard let bodyMass else { return bodyMassUnavailable() }
+            guard let bodyMass = history.bodyMass else { return bodyMassUnavailable() }
             do {
                 let user = caller.user
                 return try await apiJSONResponse(.ok, bodyMass.state(at: now(), for: user))
@@ -2526,7 +2381,7 @@ public enum WebhookRouter {
         }
 
         players.post("/body-mass", .appWrite, watch: .replay) { request, _, caller -> Response in
-            guard let bodyMass else { return bodyMassUnavailable() }
+            guard let bodyMass = history.bodyMass else { return bodyMassUnavailable() }
             let receivedAt = now()
             do {
                 let data = try await collectBodyMassBody(request)
@@ -2571,7 +2426,7 @@ public enum WebhookRouter {
         }
 
         players.get("/decay/pause", .read) { _, _, caller -> Response in
-            guard let decayPause else { return decayPauseUnavailable() }
+            guard let decayPause = progress.decayPause else { return decayPauseUnavailable() }
             do {
                 let user = caller.user
                 return try await apiJSONResponse(.ok, decayPause.state(at: now(), for: user))
@@ -2582,7 +2437,7 @@ public enum WebhookRouter {
         }
 
         players.post("/decay/pause", .appWrite) { _, _, caller -> Response in
-            guard let decayPause else { return decayPauseUnavailable() }
+            guard let decayPause = progress.decayPause else { return decayPauseUnavailable() }
             do {
                 let user = caller.user
                 return try await apiJSONResponse(.ok, decayPause.start(at: now(), for: user))
@@ -2599,7 +2454,7 @@ public enum WebhookRouter {
         }
 
         players.post("/decay/pause/end", .appWrite) { _, _, caller -> Response in
-            guard let decayPause else { return decayPauseUnavailable() }
+            guard let decayPause = progress.decayPause else { return decayPauseUnavailable() }
             do {
                 let user = caller.user
                 return try await apiJSONResponse(.ok, decayPause.end(at: now(), for: user))
@@ -2615,7 +2470,7 @@ public enum WebhookRouter {
         }
 
         players.get("/decay/speed", .read) { _, _, caller -> Response in
-            guard let decaySpeed else { return decaySpeedUnavailable() }
+            guard let decaySpeed = progress.decaySpeed else { return decaySpeedUnavailable() }
             do {
                 return try await apiJSONResponse(.ok, decaySpeed.current(at: now(), for: caller.user))
             } catch {
@@ -2625,7 +2480,7 @@ public enum WebhookRouter {
         }
 
         players.put("/decay/speed", .appWrite) { request, _, caller -> Response in
-            guard let decaySpeed else { return decaySpeedUnavailable() }
+            guard let decaySpeed = progress.decaySpeed else { return decaySpeedUnavailable() }
             do {
                 let body = try decodeExactJSON(DecaySpeedRequest.self, from: try await collectBodyMassBody(request), keys: ["speed"])
                 return try await apiJSONResponse(.ok, decaySpeed.choose(body.speed, at: now(), for: caller.user))
@@ -2643,7 +2498,7 @@ public enum WebhookRouter {
         // `DerivedAwards.validate` is the one gate — registry, bounds and
         // skew — before the store ever sees the request.
         players.post("/awards/derived", .appWrite, cost: .replay) { request, _, caller -> Response in
-            guard let derivedAwards else {
+            guard let derivedAwards = awards.derivedAwards else {
                 return apiError(.serviceUnavailable, code: "service_unavailable",
                     message: "Derived awards are temporarily unavailable.")
             }
@@ -2654,7 +2509,7 @@ public enum WebhookRouter {
             // the instant it was actually judged against.
             let receivedAt = now()
             do {
-                let data = try await collectDerivedAwardBody(request, constants: derivedAwardConstants)
+                let data = try await collectDerivedAwardBody(request, constants: awards.derivedAwardConstants)
                 let award = try decodeExactJSON(
                     DerivedAwardRequest.self, from: data,
                     keys: ["awardID", "source", "skill", "xp", "occurredAt", "formulaVersion"],
@@ -2663,7 +2518,7 @@ public enum WebhookRouter {
                 let source: DerivedAwardSource
                 do {
                     source = try DerivedAwards.validate(
-                        award, now: receivedAt, constants: derivedAwardConstants
+                        award, now: receivedAt, constants: awards.derivedAwardConstants
                     )
                 } catch let reason as DerivedAwardValidationError {
                     return apiError(.badRequest, code: "derived_award_invalid",
@@ -2683,13 +2538,13 @@ public enum WebhookRouter {
                     award, source: source, receivedAt: receivedAt,
                     // Where gear counts, a sitting counts under `.withOutfits`, as a new
                     // workout does. The two pay a bare sitting the same.
-                    scoringVersion: (outfits == nil ? ScoringVersion.current : .withOutfits).id, for: user
+                    scoringVersion: (inventory.outfits == nil ? ScoringVersion.current : .withOutfits).id, for: user
                 ) {
                 case .recorded(let totals, let xp):
                     // A mindful sitting is the Prayer diary's evidence. The
                     // award is committed by now, and nothing the diaries do
                     // can fail it or hold up its answer.
-                    if source.id == "healthkit.mindful-minutes" { await diaryMaterialise?(receivedAt, user) }
+                    if source.id == "healthkit.mindful-minutes" { await awards.diaryMaterialise?(receivedAt, user) }
                     return try apiJSONResponse(.ok, receipt(duplicate: false, totals: totals, xp: xp))
                 case .duplicate(let totals, let xp):
                     return try apiJSONResponse(.ok, receipt(duplicate: true, totals: totals, xp: xp))
@@ -2699,7 +2554,7 @@ public enum WebhookRouter {
                 }
             } catch StrictJSONError.tooLarge {
                 return apiError(.contentTooLarge, code: "payload_too_large",
-                    message: "The request body exceeds \(derivedAwardConstants.maximumBodyBytes) bytes.")
+                    message: "The request body exceeds \(awards.derivedAwardConstants.maximumBodyBytes) bytes.")
             } catch is DecodingError, StrictJSONError.invalid {
                 return apiError(.badRequest, code: "invalid_request",
                     message: "The request does not match the derived award contract.")
@@ -2736,7 +2591,7 @@ public enum WebhookRouter {
         // Only Prayer, and anything an older build left queued, still goes to
         // `/awards/derived`.
         players.post("/activities/health", .appWrite, cost: .replay, watch: .replay) { request, _, caller -> Response in
-            guard activityScoringEnabled, let healthActivities else {
+            guard awards.activityScoringEnabled, let healthActivities = awards.healthActivities else {
                 return healthActivityUnavailable()
             }
             let receivedAt = now()
@@ -2796,7 +2651,7 @@ public enum WebhookRouter {
         // candidate. Off unless both `ACTIVITY_SCORING_ENABLED` and the store
         // are present, exactly like `/activities/health` above.
         players.post("/activities/questions/:recordID/answer", .appWrite, watch: .replay) { request, context, caller -> Response in
-            guard activityScoringEnabled, let activityAnswers else {
+            guard awards.activityScoringEnabled, let activityAnswers = awards.activityAnswers else {
                 return activityAnswerUnavailable()
             }
             guard let recordID = context.parameters.get("recordID"), !recordID.isEmpty else {
@@ -2828,7 +2683,7 @@ public enum WebhookRouter {
             }
         }
 
-        ShopRoutes(shop: shop, loseFightLeftOpen: loseFightLeftOpen, now: now, logger: logger)
+        ShopRoutes(shop: inventory.shop, loseFightLeftOpen: loseFightLeftOpen, now: now, logger: logger)
             .mount(on: players)
 
         return router

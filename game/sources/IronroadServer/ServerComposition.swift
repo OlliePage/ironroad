@@ -464,82 +464,67 @@ public struct ServerComposition {
         var planning = xpForecast
         if let train { planning?.offersStarters = { train.parts(for: $0)[.lift] } }
 
-        let router = WebhookRouter.build(
-            ingest: ingest,
-            webhookPath: settings.webhookPath,
-            xpStore: stores.skillXP,
-            readAPIKey: settings.readAPIKey,
-            appWriteAPIKey: settings.appWriteAPIKey,
-            notificationWriteAPIKey: settings.notificationWriteAPIKey,
-            contentPublishAPIKey: settings.contentPublishAPIKey,
-            operatorAPIKey: settings.operatorAPIKey,
-            workoutHistory: stores.workoutHistory,
-            skillLedger: stores.skillLedger,
-            equipment: stores.equipment,
-            equipmentDiscoveries: stores.equipmentDiscoveries,
-            collectionLog: stores.collectionLog,
-            itemLog: stores.itemLog,
-            liftRecords: stores.liftRecords,
-            liftHistoryEnabled: settings.liftHistoryImportEnabled,
-            strengthStandards: stores.strengthStandards,
-            bodyMass: stores.bodyMass,
-            decayPause: stores.decayPause,
-            decaySpeed: stores.decaySpeed,
-            rival: stores.rival,
-            derivedAwards: stores.derivedAwards,
-            healthActivities: stores.healthActivities,
-            activityScoringEnabled: settings.activityScoringEnabled,
-            activityAnswers: stores.activityAnswers,
-            skillPets: stores.skillPets,
-            sessionDrops: stores.sessionDrops,
-            callers: callers,
-            meter: meter,
-            signIn: SignInRoutes(mode: settings.signIn, publicURL: settings.publicURL, transport: fetchAppleKeys,
-                                 store: stores.signIns, deletions: stores.accountDeletion, removal: appleRemoval,
-                                 runner: runner, now: now, logger: logger),
-            watchKeys: WatchKeyRoutes(store: watchKeys, now: now, logger: logger),
-            workoutEnergyDebits: stores.workoutEnergyDebits,
-            workoutEnergyCostRevisions: stores.workoutEnergyCostRevisions,
-            workoutEnergyXP: stores.workoutEnergyXP,
-            bonusWeekends: stores.bonusWeekends,
-            energySnapshots: stores.energySnapshots,
-            workoutOutcomes: stores.workoutOutcomes,
-            decayDigest: stores.decayDigest,
-            xpLogs: stores.xpLogs,
-            kinetics: stores.kinetics,
+        let router = WebhookRouter.assemble(
+            ingest: ingest, webhookPath: settings.webhookPath,
+            access: .init(
+                readAPIKey: settings.readAPIKey, appWriteAPIKey: settings.appWriteAPIKey,
+                notificationWriteAPIKey: settings.notificationWriteAPIKey,
+                contentPublishAPIKey: settings.contentPublishAPIKey, operatorAPIKey: settings.operatorAPIKey,
+                callers: callers, meter: meter,
+                signIn: SignInRoutes(mode: settings.signIn, publicURL: settings.publicURL, transport: fetchAppleKeys,
+                                     store: stores.signIns, deletions: stores.accountDeletion, removal: appleRemoval,
+                                     runner: runner, now: now, logger: logger),
+                watchKeys: WatchKeyRoutes(store: watchKeys, now: now, logger: logger)
+            ),
+            progress: .init(
+                xpStore: stores.skillXP, skillLedger: stores.skillLedger, skillLedgerConstants: .default,
+                skillPets: stores.skillPets, decayPause: stores.decayPause, decaySpeed: stores.decaySpeed,
+                decayDigest: stores.decayDigest, xpLogs: stores.xpLogs, kinetics: stores.kinetics,
+                scoringVersion: settings.scoringVersion
+            ),
+            history: .init(
+                workoutHistory: stores.workoutHistory, workoutHistoryConstants: .default,
+                liftRecords: stores.liftRecords, liftHistoryEnabled: settings.liftHistoryImportEnabled,
+                strengthStandards: stores.strengthStandards, bodyMass: stores.bodyMass,
+                workoutImport: stores.workoutImport, workoutImportConfigured: importConfigured,
+                workoutSources: stores.workoutSources, hevyConnections: hevyConnections
+            ),
+            awards: .init(
+                derivedAwards: stores.derivedAwards, derivedAwardConstants: .default,
+                healthActivities: stores.healthActivities, activityScoringEnabled: settings.activityScoringEnabled,
+                activityAnswers: stores.activityAnswers, diaryMaterialise: mindfulAwardMaterialise
+            ),
+            energy: .init(
+                workoutEnergyDebits: stores.workoutEnergyDebits, workoutEnergyDebitConstants: .default,
+                workoutEnergyCostRevisions: stores.workoutEnergyCostRevisions,
+                workoutEnergyXP: stores.workoutEnergyXP, workoutEnergyXPConstants: .default,
+                bonusWeekends: stores.bonusWeekends, energySnapshots: stores.energySnapshots,
+                workoutOutcomes: stores.workoutOutcomes,
+                workoutXPFinalizationPolicy: settings.workoutXPFinalizationPolicy
+            ),
+            training: .init(
+                xpForecast: planning, xpForecastEnabled: xpForecastEnabled, train: train,
+                activityTracks: stores.activityTracks, playerData: stores.playerData, friends: stores.friends,
+                rival: stores.rival
+            ),
+            inventory: .init(
+                equipment: stores.equipment, equipmentDiscoveries: stores.equipmentDiscoveries,
+                collectionLog: stores.collectionLog, itemLog: stores.itemLog, sessionDrops: stores.sessionDrops,
+                bag: stores.bag, mixing: stores.mixing, mixingEnabled: mixingEnabled,
+                mixingWorkoutItemIDs: ItemRecipeBook.workoutIngredientIDs, drinking: stores.drinking,
+                outfits: outfits, lamps: stores.lamps, whetstones: stores.whetstones, shop: stores.shop
+            ),
+            adventure: .init(
+                fights: stores.fights, journey: stores.journey, clueScrolls: stores.clueScrolls,
+                randomEvents: stores.randomEvents, diaries: stores.diaries,
+                seedGenerator: { UInt64.random(in: .min ... .max) }
+            ),
+            operations: .init(
+                reconciliation: stores.reconciliation, content: stores.content, monitoring: monitoring
+            ),
             notificationPreferences: stores.notificationPreferences,
             devicePushRegistrations: stores.devicePushRegistrations,
-            fights: stores.fights,
-            bag: stores.bag,
-            mixing: stores.mixing,
-            mixingEnabled: mixingEnabled,
-            drinking: stores.drinking,
-            outfits: outfits,
-            lamps: stores.lamps,
-            whetstones: stores.whetstones,
-            journey: stores.journey,
-            reconciliation: stores.reconciliation,
-            shop: stores.shop,
-            clueScrolls: stores.clueScrolls,
-            randomEvents: stores.randomEvents,
-            diaries: stores.diaries,
-            diaryMaterialise: mindfulAwardMaterialise,
-            content: stores.content,
-            monitoring: monitoring,
-            workoutImport: stores.workoutImport,
-            workoutImportConfigured: importConfigured,
-            workoutXPFinalizationPolicy: settings.workoutXPFinalizationPolicy,
-            scoringVersion: settings.scoringVersion,
-            xpForecast: planning,
-            xpForecastEnabled: xpForecastEnabled,
-            train: train,
-            activityTracks: stores.activityTracks,
-            workoutSources: stores.workoutSources,
-            hevyConnections: hevyConnections,
-            playerData: stores.playerData,
-            friends: stores.friends,
-            now: now,
-            logger: logger
+            now: now, logger: logger
         )
 
         // ServiceLifecycle shuts services down in reverse order. Keep the
