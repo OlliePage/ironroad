@@ -3980,17 +3980,18 @@
       "releaseExemption": "The guides and screenshots ship in the repository independently of the apps and server.",
       "area": "platform",
       "title": "A first workout for playtesters",
-      "status": "branch",
+      "status": "done",
       "size": "M",
       "summary": "Refresh the public and app guides with new simulator pictures and a first playtest through training, rewards and rival visits.",
       "depends": [
         "pl-readme-rivals"
       ],
       "evidence": [
-        "docs/images/playtest"
+        "docs/images/playtest",
+        "docs/playtesting.md",
+        "teardown 2026-12-31: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2026-12-31",
-      "branch": "Codex/pl-playtest-guide"
+      "updated": "2026-12-31"
     },
     {
       "id": "pl-backups",
