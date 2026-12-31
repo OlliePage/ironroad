@@ -37,6 +37,7 @@ extension WebhookRouter {
                 return invalid()
             }
             sent.target = ActivityTrackSubmission.target(request.headers[.init(ActivityTrackSubmission.targetHeader)!])
+            sent.rowMeetingID = request.headers[.init(ActivityTrackSubmission.rowMeetingHeader)!].flatMap(UUID.init(uuidString:))
             sent.wonBy = request.headers[.init(ActivityTrackSubmission.raceHeader)!].flatMap(RaceWinner.init(rawValue:))
             if let reason = sent.validate() {
                 return apiError(.badRequest, code: "activity_track_invalid", message: "The track is not valid.", reason: reason)

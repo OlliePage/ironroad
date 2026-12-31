@@ -54,6 +54,9 @@ public struct ActivityTrackSubmission: Codable, Sendable, Equatable {
     }
 
     public static let targetHeader = "X-Ironroad-Target"
+    /// Echo the accepted meeting alongside the track. Never a claim to an item or a verdict.
+    public var rowMeetingID: UUID?
+    public static let rowMeetingHeader = "X-Ironroad-Row-Meeting"
     /// "ghost", "you" or "nobody". A word that is none of them says nothing, and the track is taken all the same.
     public static let raceHeader = "X-Ironroad-Race"
 

@@ -37,13 +37,13 @@ public enum PrivacyCopy {
             case .purpose: "Ollie runs Ironroad as a hobby. What it keeps is used to run the game and to put it right, and for nothing else."
             case .noAdverts: "There are no adverts and no tracking, and nothing is sold."
 
-            case .others: "Everybody with an account sees the name you choose, your total level and your skill levels. Nothing else."
+            case .others: "Everybody with an account sees the name you choose, your total level and your skill levels. You can also show your avatar and worn gear in Friends. Sharing gear starts off."
             case .ollie: "Ollie runs the server and can see what it keeps."
 
             case .training: "Your training: workouts, sets, weights, distances and times, and the routines, exercises and plans you make."
             case .distances: "Of a run, a ride or a row recorded here: how far you had gone at every ten seconds, so that you can race it."
             case .weight: "Your weight, typed in or from Apple Health, and when you were weighed."
-            case .game: "Your game: XP, levels, loot, pets, and what you choose to do in it."
+            case .game: "Your game includes XP, levels, loot, pets and your private rival’s settings, training and meetings."
             case .account: "Your account: the name Ollie typed when letting you in, a number from Apple that stands for you, and when you signed in, last played and signed out. \(FirstRunCopy.signInLine)"
             case .joining: "Until Ollie lets you in: that number, your words and the day you asked, for 14 days at most."
             case .devices: "Your devices: where Apple sends your notifications, which went out and which you opened, your time zone, the app's version, and how much work you gave the server each day."

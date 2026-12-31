@@ -32,15 +32,15 @@ struct MachineSessionTests {
         init(_ kind: MachineKind = .rowing) { self.kind = kind }
 
         /// The app, opened. The machine goes on without it.
-        func open(heart: [ScriptedRun.Heart] = []) -> LiveRun {
+        func open(heart: [ScriptedRun.Heart] = [], runID: UUID? = nil, client: SkillsAPIClient? = nil) -> LiveRun {
             let link = ScriptedMachineLink(), script = ScriptedRun(heart: heart)
             let session = MachineSession(link: link, known: KnownMachines(in: BodyFigures(folder: folder)), followsTime: false, now: { self.now })
             (self.link, self.session, self.script) = (link, session, script)
             return LiveRun(.init(
                 client: {
-                    SkillsAPIClient(baseURL: URL(string: "https://example.invalid")!, readKey: "one", appWriteKey: "key",
+                    client ?? SkillsAPIClient(baseURL: URL(string: "https://example.invalid")!, readKey: "one", appWriteKey: "key",
                                     transport: { _ in throw URLError(.notConnectedToInternet) })
-                }, scope: { "one" }, now: { self.now }, defaults: defaults, files: LiveWorkoutFiles(directory: folder), recorder: script.recorder,
+                }, scope: { "one" }, now: { self.now }, newRunID: { runID ?? UUID() }, defaults: defaults, files: LiveWorkoutFiles(directory: folder), recorder: script.recorder,
                 distance: { kind, _ in session.isHeld(for: kind.machine) ? session : nil }, rejoin: { session.resume($0, for: $1) },
                 heart: { script.heart },
                 recorded: RecordedRuns(defaults: defaults), followsTime: false))
@@ -104,20 +104,60 @@ struct MachineSessionTests {
         return run
     }
 
-    @Test("Starting a measured row lets Rook join a personal race at halfway")
-    func rookArrives() async throws {
-        let gym = Gym(), run = gym.open()
+    @Test("A measured race uses its own invitation. Only a bound win carries the meeting to the track and the Watch",
+          arguments: [true, false])
+    func rookArrives(enabled: Bool) async throws {
+        let id = try #require(UUID(uuidString: "00000000-0000-4000-8000-000000000001"))
+        let previous = "activity-health-8f2b41c0-7e9d-4a65-83ba-1e7c9d05f301", meeting = UUID()
+        let client = SkillsAPIClient(baseURL: URL(string: "https://example.invalid")!, readKey: "reader", appWriteKey: "writer") { request in
+            var profile = RivalProfile(settings: .init(state: .active, name: "Kellan"), weekStart: Self.start,
+                                       trainingDays: [1, 1, 1, 1], meetingsThisWeek: 0)
+            profile.rowReturnsEnabled = enabled ? true : nil
+            switch request.url?.path {
+            case "/rival":
+                #expect(request.value(forHTTPHeaderField: "Authorization") == "reader")
+            case "/rival/meet":
+                #expect(request.value(forHTTPHeaderField: "Authorization") == "writer")
+                let sent = try APIJSONCoding.decode(RivalMeetingRequest.self, from: try #require(request.httpBody))
+                #expect(sent.workoutID == id && sent.rowGhostID == (enabled ? previous : nil))
+                #expect(sent.rowMetres == (enabled ? 500.0 : nil))
+                if enabled {
+                    profile.rowMeeting = RivalRowMeeting(runID: id, ghostID: previous, line: 500, factor: 1.05, ghostSpeed: 3.2, meetingID: meeting)
+                }
+            default: throw URLError(.notConnectedToInternet)
+            }
+            return (try APIJSONCoding.encode(profile), HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+        }
+        let gym = Gym(), run = gym.open(runID: id, client: client)
         gym.join()
-        let ghost = Ghost(kind: .lastTime, name: "Last time", raceSeconds: 1_250, distanceMetres: 5_000, headStartMetres: 0, runID: "prior")
-        #expect(await run.start(Self.rowing, target: .metres(5_000), against: ghost))
-        let started = try #require(run.body)
-        // Use the race created by Start with a known winning draw for the encounter.
-        var row = RunBody(runID: UUID(uuidString: "00000000-0000-4000-8000-000000000001")!, activity: started.activity,
-                          isIndoor: true, plannedMetres: started.plannedMetres, startedAt: gym.now, distanceSource: started.distanceSource)
-        row.race = started.race
-        row.reach(2_500, at: gym.now + 625)
-        row.reachRace(at: gym.now + 625)
-        #expect(row.race?.instant(atRaceSeconds: 625).rival != nil)
+        let ghost = Ghost(kind: .lastTime, name: "Last time", raceSeconds: 125, distanceMetres: 500, headStartMetres: 0, runID: previous)
+        #expect(await run.start(Self.rowing, target: .metres(500), against: ghost))
+        await gym.row(run, for: 1)
+        for _ in 0..<100 where run.body?.race?.rivalName == nil { try await Task.sleep(for: .milliseconds(5)) }
+        #expect(run.body?.race?.rivalName == "Kellan" && run.wristRow?.canReceiveDrop == nil)
+        await gym.row(run, for: 62)
+        let rival = try #require(run.body?.race?.instant(atRaceSeconds: 63).rival)
+        if enabled { #expect(abs(rival.metresPerSecond - 3.36) < 0.001) }
+        await gym.row(run, for: 62)
+        await run.finish()
+        let body = try #require(run.body)
+        #expect(body.rivalResult(at: gym.now)?.youWon == true)
+        #expect(run.wristRow?.canReceiveDrop == (enabled ? true : nil))
+        let track = RunSender.track(body, recordID: "health-saved")
+        #expect(track.rowMeetingID == (enabled ? meeting : nil))
+        await run.discard()
+    }
+
+    @Test("A disconnected row keeps the personal ghost and cannot claim a meeting")
+    func noMeeting() async throws {
+        let gym = Gym(), run = gym.open(runID: UUID(uuidString: "00000000-0000-4000-8000-000000000001"))
+        gym.join()
+        let ghost = Ghost(kind: .lastTime, name: "Last time", raceSeconds: 125, distanceMetres: 500, headStartMetres: 0, runID: "activity-health-past")
+        #expect(await run.start(Self.rowing, target: .metres(500), against: ghost))
+        await gym.row(run, for: 64)
+        let race = try #require(run.body?.race?.instant(atRaceSeconds: 64))
+        #expect(race.rival == nil && race.name == "Last time")
+        await run.discard()
     }
 
     @Test("The figure, the track and the race go by the machine")

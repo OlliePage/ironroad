@@ -22,12 +22,13 @@ struct FriendRoutesTests {
 
     /// Decision 26, and Ollie on 28 December 2026. A new key here needs Ollie's
     /// word and a new privacy policy.
-    @Test("Another player is a name, a total level and a grid, and the answer has no other key in it")
+    @Test("Unless shared, only the wearer sees an outfit alongside their levels")
     func nothingElse() async throws {
         try await withServer { server in
             try await server.name(Self.rowan, "Ro")
             let answer = try #require(try JSONSerialization.jsonObject(with: await server.friends(of: Self.alex)) as? [String: Any])
-            #expect(Set(answer.keys) == ["you", "friends"], "Alex has no name yet, and nothing to suggest one")
+            #expect(Set(answer.keys) == ["you", "friends", "yourOutfit", "sharingOutfit"])
+            #expect((answer["sharingOutfit"] as? Bool) == false)
             let friends = try #require(answer["friends"] as? [[String: Any]])
             #expect(friends.allSatisfy { Set($0.keys) == ["name", "levels"] })
             #expect(friends.compactMap { $0["name"] as? String } == ["Ro", "New player"], "Sandy has not chosen one yet")
@@ -38,6 +39,54 @@ struct FriendRoutesTests {
                 #expect(skills.compactMap { $0["skill"] as? String } == Skill.allCases.map(\.rawValue))
                 #expect(skills.allSatisfy { Set($0.keys) == ["skill", "level"] })
             }
+        }
+    }
+
+    @Test("Worn gear is private by default, chosen by the wearer, current and revocable")
+    func outfitSharing() async throws {
+        try await withServer { server in
+            try await server.database.writer.write { db in
+                try db.execute(sql: """
+                    INSERT INTO bag_item (user_id, item_id, quantity, worn_slot, updated_at) VALUES
+                        ('rowan', 'leather_hood', 2, 'head', 1),
+                        ('rowan', 'wayfarer_boots', 1, NULL, 1);
+                    INSERT INTO xp_award (workout_id, kind, occurred_at, user_id)
+                        VALUES ('private-source', 'earned', 60, 'rowan');
+                    INSERT INTO workout_log (workout_id, title, started_at, ended_at, user_id)
+                        VALUES ('private-source', 'Personal session', 50, 60, 'rowan');
+                    INSERT INTO equipment_drop
+                        (user_id, item_id, slot, source_workout_id, base_workout_xp, roll, chance, acquired_at, equipped_at)
+                        VALUES ('rowan', 'ironbound_barbell', 'weapon', 'private-source', 1250, 0.01, 0.25, 60, 80);
+                    """)
+            }
+            let route = "/friends/outfit", yes = #"{"shared":true}"#
+            let worn = FriendOutfit(worn: ["head": "leather_hood", "weapon": "ironbound_barbell"])
+            #expect(try await server.payload(of: Self.rowan).yourOutfit == worn)
+            #expect(try await server.payload(of: Self.alex).friends.first?.outfit == nil)
+            #expect(try await server.call(.put, route, yes, as: Self.rowan, key: \.read).status == .unauthorized)
+            for body in [#"{"shared":true,"user":"rowan"}"#, #"{"shared":"true"}"#, "{}"] {
+                #expect(try await server.call(.put, route, body, as: Self.alex).status == .badRequest)
+            }
+            #expect(try await server.payload(of: Self.rowan).sharingOutfit == false)
+            for _ in 0..<2 {
+                let response = try await server.call(.put, route, yes, as: Self.rowan)
+                #expect(response.status == .ok && response.body == Data(yes.utf8))
+            }
+            let publicData = try await server.friends(of: Self.alex)
+            let alex = try APIJSONCoding.decode(FriendsPayload.self, from: publicData)
+            #expect(alex.friends.first?.outfit == worn)
+            #expect(alex.friends.last?.outfit == nil && alex.sharingOutfit == false)
+            let json = try #require(try JSONSerialization.jsonObject(with: publicData) as? [String: Any])
+            let rows = try #require(json["friends"] as? [[String: Any]])
+            let outfit = try #require(rows.first?["outfit"] as? [String: [String: String]])
+            #expect(outfit == ["worn": worn.worn])
+
+            try await server.database.writer.write {
+                try $0.execute(sql: "UPDATE bag_item SET worn_slot = NULL WHERE user_id = 'rowan'")
+            }
+            #expect(try await server.payload(of: Self.sandy).friends.last?.outfit?.worn == ["weapon": "ironbound_barbell"])
+            #expect(try await server.call(.put, route, #"{"shared":false}"#, as: Self.rowan).status == .ok)
+            #expect(try await server.payload(of: Self.alex).friends.first?.outfit == nil)
         }
     }
 

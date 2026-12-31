@@ -314,6 +314,19 @@ public struct LiveWorkoutScorer: Sendable {
         }, at: instant).xpBySkill
     }
 
+    /// Both ledgers use the same opening figures and workout rules. Never grants XP.
+    func rivalXP(_ scheduled: [(String, LoggedSet)]) throws -> Int {
+        let lifts = try scheduled.map { id, set in
+            guard set.kind == "normal", exercises[id]?.entryKind == .weighted,
+                  exercises[id]?.rollingBest != nil, let value = input(set, of: id) else {
+                throw LoggedWorkoutError.invalid("rival")
+            }
+            return LiftSet(templateID: id, input: value, step: 0)
+        }
+        guard !lifts.isEmpty else { return 0 }
+        return Int(try credited(lifts, context(totalsBefore), at: player.instant).total.rounded())
+    }
+
     // MARK: Runs, rows and rides
 
     /// An award of its own for each, which the server grades before the lifting

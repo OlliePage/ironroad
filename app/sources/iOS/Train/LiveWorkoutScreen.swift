@@ -48,6 +48,7 @@ struct SmithWorkoutProgress: View {
 /// hand, and what is still to come. One tap on a count logs a set, and the next
 /// one stands ready in its place.
 struct LiveWorkoutScreen: View {
+    @State private var showingRival = false
     let store: LiveWorkoutStore
     let place: TrainPlace
     let workout: LiveWorkout
@@ -90,6 +91,37 @@ struct LiveWorkoutScreen: View {
             } else {
             if !isPad { header }
             SmithWorkoutProgress(workout: workout, mode: .sets)
+            if let match = workout.rivalMatch {
+                Button { showingRival = true } label: {
+                    let text = workout.hasLoggedSets ? "Match XP" : "View stakes"
+                    Text(verbatim: "\(match.name)  ·  Rival     \(text)  ›")
+                        .font(IronroadStyle.gameFont(size: 20)).foregroundStyle(Color(hex: 0xE5C3FF))
+                        .padding(.horizontal, 14).padding(.vertical, 5)
+                        .background(Color(hex: 0x362442), in: Capsule())
+                }
+                .accessibilityIdentifier("train.rival.match")
+                .sheet(isPresented: $showingRival) {
+                    ScrollView {
+                        VStack(spacing: 14) {
+                            Button("Done") { showingRival = false }
+                            Text(verbatim: match.name + "  ·  Rival")
+                            Text("Each comparable set gets a roll. Higher rolls always earn more match XP. See the lift during rest.")
+                            if let logged = workout.submission(finishedAt: store.now, keepBoth: false),
+                               let score = try? match.scores(logged.exercises, finished: false) {
+                                Text(verbatim: "You  \(score.player) XP    \(match.name)  \(score.rival) XP")
+                            }
+                            Text("Most match XP wins. Only comparable working sets count. Skipped sets still count for your rival.")
+                            if !workout.hasLoggedSets, let client = store.rivalClient, let profile = store.rivalProfile {
+                                RivalWagerView(client: client, profile: profile, workoutID: workout.id) { answer in
+                                    store.acceptRival(answer, for: workout.id)
+                                    if answer.wager?.locked?.workoutID == workout.id { showingRival = false }
+                                }
+                            }
+                        }.padding(20)
+                        .font(IronroadStyle.gameFont(size: 22)).foregroundStyle(IronroadStyle.cream)
+                    }.background(IronroadStyle.background)
+                }
+            }
             GeometryReader { proxy in
                 let layout = TrainPageLayout.make(size: proxy.size)
                 let sizes = SetTableSizes.make(isPad: isPad, columns: layout.columns, work: layout.work.width)

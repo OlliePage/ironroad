@@ -165,6 +165,7 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
     public var restFace: RestFace?
     /// The line for the rest that is running (`chooseRestLine`).
     public internal(set) var restLine: RestLine?
+    public internal(set) var rivalMatch: RivalMatch?
     var rookLifts: [String: RookLift]?
     /// Every line this workout has shown, by its ID, so that none comes twice.
     /// One of the player's past is here by its words too.
