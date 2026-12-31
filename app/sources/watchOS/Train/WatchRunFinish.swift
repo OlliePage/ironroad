@@ -126,7 +126,13 @@ struct WatchRunFinish: View {
     }
 
     /// Distance, time, average pace and last time, two by two.
+    @ViewBuilder
     private func four(_ finish: RunFinish, _ scale: WatchBoardScale) -> some View {
+        if let body = run.live.ending ?? run.live.body, body.activity != .rowing, let result = body.rivalResult(at: run.time(.now)) {
+            WatchTrainLine(words: result.roadFinish, sizes: [16, 14, 12], scale: scale)
+                .foregroundStyle(WatchTrainColour.cream)
+                .placed(scale, 10, 12, 130, 18, alignment: .leading)
+        }
         ForEach(Array(finish.figures.enumerated()), id: \.offset) { index, figure in
             cell(figure, finish, scale)
                 .placed(scale, index % 2 == 0 ? 14 : 108, index < 2 ? 34 : 84, 90, 46, alignment: .topLeading)
