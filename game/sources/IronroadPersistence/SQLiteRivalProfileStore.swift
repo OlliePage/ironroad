@@ -98,7 +98,8 @@ public struct SQLiteRivalProfileStore: RivalProfileStore {
         }
     }
 
-    public func meet(_ request: RivalMeetingRequest, start: TrainStartPayload? = nil, at now: Date, for user: UserID) async throws -> RivalProfile {
+    public func meet(_ request: RivalMeetingRequest, start: TrainStartPayload? = nil, activity: ActivityType? = nil,
+                     at now: Date, for user: UserID) async throws -> RivalProfile {
         try validate(occurredAt: now)
         return try await database.writer.write { db in
             var profile = try read(db, now, user)
@@ -133,7 +134,7 @@ public struct SQLiteRivalProfileStore: RivalProfileStore {
                 let latest = try row.map { try readRandomEvent($0, in: db, for: user) }
                 if let event = latest, event.completedAt == nil, !event.hasDeparted(at: now) {
                     if let visit = event.rook {
-                        if roadVisits, visit.scene == .road, request.routineID == nil,
+                        if roadVisits, let race = visit.race, race.kind == activity, request.routineID == nil,
                            try randomEventCapability(in: db, for: user) != nil { throw RivalError.unavailable }
                         if liftingVisits != nil, let lift = visit.templateID,
                            start?.exercises.contains(where: { $0.templateID == lift }) == true { throw RivalError.unavailable }

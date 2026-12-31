@@ -84,11 +84,13 @@ struct RookVisitTests {
         try await health(54, kind: .walking, duration: 1800, metres: 2100, end: now.addingTimeInterval(3 * day), in: db)
         let tied = try #require(try await board.events(at: now.addingTimeInterval(3 * day), for: .owner).active)
         #expect(tied.rook?.attempt?.seconds == 1800 && tied.lampGrade == visit.lampGrade)
-        let next = now.addingTimeInterval(7 * day - 1800)
+        let next = now.addingTimeInterval(7 * day - 3600)
         let profile = try await rival.profile(at: next, for: .owner)
         #expect(profile.meetingsThisWeek == 0 && profile.effectiveLimit > 0)
         let meeting = RivalMeetingRequest(workoutID: UUID(), revision: profile.settings.revision, weekStart: profile.weekStart)
-        await #expect(throws: RivalError.unavailable) { try await rival.meet(meeting, at: next, for: .owner) }
+        await #expect(throws: RivalError.unavailable) { try await rival.meet(meeting, activity: .walking, at: next, for: .owner) }
+        let swim = try await rival.meet(meeting, activity: .swimming, at: next, for: .owner)
+        #expect(swim.meetingsThisWeek == 1)
         for _ in 0...1 {
             try await health(55, kind: .walking, duration: 1780, metres: 2000, end: now.addingTimeInterval(7 * day), in: db)
         }
@@ -209,6 +211,9 @@ struct RookVisitTests {
             try await profiles.meet(request, start: start, at: following, for: .owner)
         }
         let expiry = try #require(accepted.departsAt)
+        // Turning off the compatible reader's draws must not extend a visit.
+        let switchedOff = try await recovery.events(at: expiry, for: .owner)
+        #expect(switchedOff.active == nil && switchedOff.departed.isEmpty && switchedOff.completed.count == 1)
         try await lift("late", at: expiry, loads: [140,140,140], in: db)
         let final = try await board.events(at: expiry, for: .owner)
         let oldBoard = final.forClient(rookVisits: false)

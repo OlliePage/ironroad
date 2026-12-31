@@ -8,7 +8,7 @@ public protocol RivalProfileStore: Sendable {
     func profile(at now: Date, for user: UserID) async throws -> RivalProfile
     func save(_ settings: RivalSettings, at now: Date, for user: UserID) async throws -> RivalProfile
     func wager(_ request: RivalWagerRequest, at now: Date, for user: UserID) async throws -> RivalProfile
-    func meet(_ request: RivalMeetingRequest, start: TrainStartPayload?, at now: Date, for user: UserID) async throws -> RivalProfile
+    func meet(_ request: RivalMeetingRequest, start: TrainStartPayload?, activity: ActivityType?, at now: Date, for user: UserID) async throws -> RivalProfile
 }
 
 public enum RivalError: Error, Equatable { case invalid, stale, unavailable }
@@ -78,7 +78,10 @@ extension WebhookRouter {
                     guard !id.isEmpty, let train else { throw RivalError.unavailable }
                     start = try await train.start(routineID: id, energy: nil, for: caller.user)
                 }
-                return try await store.meet(input, start: start, at: now(), for: caller.user)
+                // An optional hint for scheduling practice. It is never evidence
+                // for a score. Keep the strict request body readable on older servers.
+                let activity = request.headers[.init("X-Ironroad-Rival-Activity")!].flatMap(ActivityType.init(rawValue:))
+                return try await store.meet(input, start: start, activity: activity, at: now(), for: caller.user)
             }
         }
     }
