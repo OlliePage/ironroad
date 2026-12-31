@@ -197,7 +197,9 @@ public struct SQLiteStoreSet: Sendable {
         self.workoutSources = SQLiteWorkoutSourceStore(database: database)
         self.hevyConnections = SQLiteHevyConnectionStore(database: database)
         self.friends = SQLiteFriendStore(database: database, liveDecay: decayDigestEnabled, bodyMassResolver: datedBodyMassResolver)
-        self.rival = SQLiteRivalProfileStore(database: database, friends: friends, rowReturnsEnabled: rowReturnsEnabled)
+        self.rival = SQLiteRivalProfileStore(database: database, friends: friends, rowReturnsEnabled: rowReturnsEnabled,
+            roadVisits: randomEventRules.rookVisitsEnabled && randomEventsEnabled,
+            liftingVisits: randomEventRules.rookVisitsEnabled && liftingVisitorsEnabled ? randomEventRules : nil)
         self.mixing = SQLiteItemMixStore(database: database)
         self.drinking = SQLiteItemDrinkStore(database: database)
         self.lamps = SQLiteLampStore(database: database, rules: lampRules, liveDecay: decayDigestEnabled,
@@ -318,7 +320,8 @@ public struct SQLiteStoreSet: Sendable {
             healthVisitorsEnabled: healthVisitorsEnabled, content: workoutOutcomeContent, deliveryCreationEnabled: deliveryCreationEnabled,
             clueScrollRules: clueScrollRules, mixingEnabled: mixingEnabled, bodyMassResolver: datedBodyMassResolver)
         self.randomEvents = SQLiteRandomEventStore(database: database, enabled: randomEventsEnabled,
-            liftingVisitorsEnabled: liftingVisitorsEnabled, healthVisitorsEnabled: healthVisitorsEnabled)
+            liftingVisitorsEnabled: liftingVisitorsEnabled, healthVisitorsEnabled: healthVisitorsEnabled,
+            rookVisitsEnabled: randomEventRules.rookVisitsEnabled)
         self.skillPets = SQLiteSkillPetStore(database: database)
         self.itemLog = SQLiteItemLogStore(database: database, mixingEnabled: mixingEnabled)
         self.sessionDrops = SQLiteSessionDropStore(database: database)

@@ -42,9 +42,20 @@ struct WatchQuestsScreen: View {
     }
     private func notice(_ visitor: RandomEventGlance) -> some View {
         WatchMasterPanel {
+            if let rival = visitor.rook {
+                RookPortrait(size: 42)
+                Text(rival.title).font(IronroadStyle.gameFont(size: 17)).foregroundStyle(WatchMasterStyle.gold)
+                Text(rival.visitTerms).foregroundStyle(WatchMasterStyle.muted)
+            }
             Text(visitor.name).font(IronroadStyle.gameFont(size: 19)).foregroundStyle(WatchMasterStyle.gold)
                 .fixedSize(horizontal: false, vertical: true)
             Text(visitor.words).fixedSize(horizontal: false, vertical: true)
+            if let rival = visitor.rook {
+                Text(rival.resultLine).fixedSize(horizontal: false, vertical: true)
+                ForEach(Array(rival.roundLines.enumerated()), id: \.offset) { _, line in
+                    Text(line).fixedSize(horizontal: false, vertical: true)
+                }
+            }
             if let progress = visitor.progress {
                 WatchMasterProgress(fraction: progress.fraction)
                 Text(progress.label).frame(maxWidth: .infinity, alignment: .trailing)

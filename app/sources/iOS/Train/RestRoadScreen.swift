@@ -155,6 +155,7 @@ struct RookRestTurn {
 /// The one line of a rest, across the foot of the road. Its words slide in once
 /// and stand still. With nothing to say there is no strip.
 struct RestLineStrip: View {
+    @Environment(\.freeVisitor) private var visitor
     let workout: LiveWorkout
     let rest: LiveWorkout.Rest
     let now: Date
@@ -170,6 +171,20 @@ struct RestLineStrip: View {
         if let turn {
             rival(turn)
                 .allowsHitTesting(false)
+        } else if let visitor, let line = visitor.freeRound(in: workout, after: rest.after, now: now) {
+            HStack(spacing: 10) {
+                RookPortrait(size: 35)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(line.heading).font(IronroadStyle.gameFont(size: 16))
+                    Text(line.mark).font(IronroadStyle.gameFont(size: 18))
+                }
+            }
+            .lineLimit(1).minimumScaleFactor(0.75)
+            .foregroundStyle(IronroadStyle.cream)
+            .padding(.horizontal, 12)
+            .frame(maxWidth: .infinity, minHeight: isPad ? 82 : Self.turnHeight, alignment: .leading)
+            .background(Color(hex: 0x231921))
+            .allowsHitTesting(false)
         } else if let line = workout.restLine {
             let isShown = RestRoad.showsLine(rest, now: now)
             let isToCome = now < rest.startedAt.addingTimeInterval(RestRoad.lineAfter)
@@ -318,4 +333,8 @@ extension LiveWorkoutStore {
         guard panel == nil, workout?.reopened == nil, let rest = workout?.rest, rest.endsAt <= now, let next = workout?.next else { return }
         change { $0.bringForward(next) }
     }
+}
+
+extension EnvironmentValues {
+    @Entry var freeVisitor: RandomEventPayload? = nil
 }

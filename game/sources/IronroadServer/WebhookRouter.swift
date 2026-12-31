@@ -822,11 +822,11 @@ public enum WebhookRouter {
                 return apiError(.serviceUnavailable, code: "service_unavailable", message: "Visitors are temporarily unavailable.")
             }
         }
-        players.get("/events", .read) { _, _, caller -> Response in
+        players.get("/events", .read) { request, _, caller -> Response in
             guard let randomEvents else { return eventFailure(RandomEventStoreError.unavailable) }
             do {
-                return try apiJSONResponse(.ok, try await randomEvents.events(at: now(),
-                    for: caller.user))
+                let board = try await randomEvents.events(at: now(), for: caller.user)
+                return try apiJSONResponse(.ok, board.forClient(rookVisits: request.headers[.init("X-Ironroad-Rook-Visits")!] == "1"))
             } catch { return eventFailure(error) }
         }
         players.post("/events/capability", .appWrite) { request, _, caller -> Response in
@@ -836,15 +836,31 @@ public enum WebhookRouter {
                 let capability = try decodeExactJSON(RandomEventCapabilityRequest.self, from: data, keys: [],
                     optionalKeys: RandomEventCapabilityRequest.keys)
                 // An empty request answers for nobody, and a null is not an answer.
-                guard !capability.answers.isEmpty || capability.smithWager != nil else { throw StrictJSONError.invalid }
+                guard !capability.answers.isEmpty || capability.smithWager != nil || capability.rookVisits != nil else {
+                    throw StrictJSONError.invalid
+                }
                 let user = caller.user
                 let date = now()
                 try await randomEvents.setCapability(capability, at: date, for: user)
-                return try apiJSONResponse(.ok, try await randomEvents.events(at: date, for: user))
+                let board = try await randomEvents.events(at: date, for: user)
+                return try apiJSONResponse(.ok, board.forClient(rookVisits: request.headers[.init("X-Ironroad-Rook-Visits")!] == "1"))
             } catch StrictJSONError.tooLarge {
                 return apiError(.contentTooLarge, code: "payload_too_large", message: "The visitor request is too large.")
             } catch is DecodingError, StrictJSONError.invalid {
                 return apiError(.badRequest, code: "invalid_request", message: "The request does not match the visitor contract.")
+            } catch { return eventFailure(error) }
+        }
+        players.post("/events/rook/reply", .appWrite) { request, _, caller -> Response in
+            guard let randomEvents else { return eventFailure(RandomEventStoreError.unavailable) }
+            do {
+                let data = try await collectDerivedAwardBody(request, constants: .default)
+                let reply = try decodeExactJSON(RookVisitReply.self, from: data, keys: ["id", "stretch"])
+                guard reply.id > 0 else { throw StrictJSONError.invalid }
+                return try apiJSONResponse(.ok, try await randomEvents.replyToRook(reply, at: now(), for: caller.user))
+            } catch StrictJSONError.tooLarge {
+                return apiError(.contentTooLarge, code: "payload_too_large", message: "The visitor request is too large.")
+            } catch is DecodingError, StrictJSONError.invalid {
+                return apiError(.badRequest, code: "invalid_request", message: "Choose a rematch or a stretch.")
             } catch { return eventFailure(error) }
         }
         players.post("/events/wager", .appWrite) { request, _, caller -> Response in

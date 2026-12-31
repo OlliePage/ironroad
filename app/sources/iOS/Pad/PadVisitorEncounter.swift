@@ -295,7 +295,10 @@ private struct PadVisitorNote: View {
     }
 
     @ViewBuilder private var content: some View {
-        if notice.isDeparture {
+        if let rival = notice.rook {
+            RookVisitPaper(notice: notice, rival: rival, stage: stage, now: now)
+                .id(notice.eventID)
+        } else if notice.isDeparture {
             VStack(alignment: .leading, spacing: isRoomy ? 24 : 16) {
                 name
                 RandomEventFailure(notice: notice, isPad: true)

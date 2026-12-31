@@ -24,6 +24,9 @@ struct RandomEventRouteTests {
         }
     }
     private actor EventStub: RandomEventStore {
+        func replyToRook(_ request: RookVisitReply, at date: Date, for user: UserID) throws -> RandomEventPayload {
+            throw RandomEventStoreError.conflict
+        }
         func markSmithFarewell(_ request: SmithFarewellRequest, at date: Date, for user: UserID) -> SmithFarewellRequest {
             request
         }
@@ -34,7 +37,7 @@ struct RandomEventRouteTests {
         }
         private(set) var completions = 0
         func events(at date: Date, for user: UserID) -> RandomEventsPayload {
-            RandomEventsPayload(enabled: false, active: nil, completed: [], serverNow: date)
+            RandomEventsPayload(enabled: false, active: nil, completed: [], serverNow: date, rookEnabled: answers.last?.rookVisits ?? false)
         }
         private(set) var answers: [RandomEventCapabilityRequest] = []
         func setCapability(_ request: RandomEventCapabilityRequest, at date: Date, for user: UserID) { answers.append(request) }
@@ -57,6 +60,47 @@ struct RandomEventRouteTests {
         return Application(router: WebhookRouter.build(
             ingest: ingest, webhookPath: "/webhook", xpStore: InMemorySkillXPStore(), readAPIKey: "read-key",
             appWriteAPIKey: "write-key", randomEvents: store))
+    }
+
+    @Test("One writer registers. Older devices on the same account still receive the old board.")
+    func rookCompatibility() async throws {
+        let store = EventStub()
+        try await application(store: store).test(.router) { client in
+            try await client.execute(uri: "/events/capability", method: .post,
+                                     headers: [.authorization: "write-key", .init("X-Ironroad-Rook-Visits")!: "1"],
+                                     body: ByteBuffer(string: #"{"rookVisits":true}"#)) { response in
+                #expect(response.status == .ok)
+                let board = try APIJSONCoding.decode(RandomEventsPayload.self, from: Data(response.body.readableBytesView))
+                #expect(board.rookEnabled == true)
+            }
+            try await client.execute(uri: "/events", method: .get, headers: [.authorization: "read-key"]) { response in
+                let board = try APIJSONCoding.decode(RandomEventsPayload.self, from: Data(response.body.readableBytesView))
+                #expect(board.rookEnabled == nil)
+            }
+            try await client.execute(uri: "/events", method: .get,
+                                     headers: [.authorization: "read-key", .init("X-Ironroad-Rook-Visits")!: "1"]) { response in
+                let board = try APIJSONCoding.decode(RandomEventsPayload.self, from: Data(response.body.readableBytesView))
+                #expect(board.rookEnabled == true)
+            }
+        }
+        #expect(await store.answers == [.init([:], rookVisits: true)])
+    }
+
+    @Test("A reply cannot set its own marks or lamp")
+    func rookReply() async throws {
+        let valid = #"{"id":1,"stretch":true}"#
+        let cases: [(String, String, HTTPResponse.Status)] = [
+            ("read-key", valid, .unauthorized), ("write-key", valid, .conflict),
+            ("write-key", #"{"id":1,"stretch":true,"lampGrade":3}"#, .badRequest)
+        ]
+        try await application(store: EventStub()).test(.router) { client in
+            for (key, body, expected) in cases {
+                try await client.execute(uri: "/events/rook/reply", method: .post, headers: [.authorization: key],
+                                         body: ByteBuffer(string: body)) { response in
+                    #expect(response.status == expected)
+                }
+            }
+        }
     }
 
     @Test("Only a signed-in writer can decide, and the player cannot set the wager's terms")

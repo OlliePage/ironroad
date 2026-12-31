@@ -234,6 +234,7 @@ public struct ServerConfiguration: Sendable, Equatable {
     /// means off: an app that cannot show them must not be sent them, since
     /// one visit may be live at a time and a hidden one blocks the Roadwarden.
     public let liftingVisitorsEnabled: Bool
+    public let rookVisitsEnabled: Bool
     /// `IRONROAD_LIFT_HISTORY_IMPORT` (plan 2026-09-27). Unset means **on**:
     /// Ollie's 27 Sep decision is the full Hevy history with no setting, so
     /// the counting-only importer runs by default rather than needing to be
@@ -374,6 +375,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         diariesEnabled: Bool = false,
         diaryPushEnabled: Bool = false,
         liftingVisitorsEnabled: Bool = false,
+        rookVisitsEnabled: Bool = false,
         liftHistoryImportEnabled: Bool = true,
         outfits: OutfitLadder? = nil,
         xpForecastEnabled: Bool = false,
@@ -434,6 +436,7 @@ public struct ServerConfiguration: Sendable, Equatable {
         self.diariesEnabled = diariesEnabled
         self.diaryPushEnabled = diaryPushEnabled
         self.liftingVisitorsEnabled = liftingVisitorsEnabled
+        self.rookVisitsEnabled = rookVisitsEnabled
         self.liftHistoryImportEnabled = liftHistoryImportEnabled
         self.outfits = outfits
         self.mixingEnabled = mixingEnabled
@@ -763,6 +766,13 @@ public struct ServerConfiguration: Sendable, Equatable {
         case "false", "0": activityScoringEnabled = false
         default:
             throw ConfigurationError.invalid(variable: "ACTIVITY_SCORING_ENABLED", reason: "Use true, false, 1 or 0.")
+        }
+        let rookVisitsEnabled: Bool
+        switch environment["ROOK_VISITS_ENABLED"]?.lowercased() ?? "false" {
+        case "true", "1": rookVisitsEnabled = true
+        case "false", "0": rookVisitsEnabled = false
+        default:
+            throw ConfigurationError.invalid(variable: "ROOK_VISITS_ENABLED", reason: "Use true, false, 1 or 0.")
         }
         let liftingVisitorsEnabled: Bool
         switch environment["LIFTING_VISITORS_ENABLED"]?.lowercased() ?? "false" {
@@ -1140,6 +1150,7 @@ public struct ServerConfiguration: Sendable, Equatable {
             diariesEnabled: diariesEnabled,
             diaryPushEnabled: diaryPushEnabled,
             liftingVisitorsEnabled: liftingVisitorsEnabled,
+            rookVisitsEnabled: rookVisitsEnabled,
             liftHistoryImportEnabled: liftHistoryImportEnabled,
             outfits: outfits,
             xpForecastEnabled: xpForecastEnabled,

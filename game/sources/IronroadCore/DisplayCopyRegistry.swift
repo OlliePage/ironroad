@@ -333,6 +333,7 @@ public enum DisplayCopyRegistry {
             (.strengthGoal, RandomEventParameters(skill: .chest, target: 700, reps: 5)),
             (.effortsOnSkill, RandomEventParameters(skill: .core, target: 10)),
             (.effortsAcrossGroup, RandomEventParameters(skills: RandomEventLiftingGroup.lower.skills, target: 22)),
+            (.rookMatch, RandomEventParameters(target: 2)),
             (.coreHold, RandomEventParameters(skill: .core, target: 240))
         ]
         return cases.map { id, params in

@@ -628,7 +628,8 @@ extension PhoneRandomEventStoreTests {
             params: .init(skill: visitor.skills[0], target: 5), conditionText: "An agreed challenge",
             pitch: .atLevel, targetLevel: 20, lampGrade: .greater, cosmeticAlreadyOwned: false,
             arrivedAt: instant.addingTimeInterval(-100), departsAt: instant.addingTimeInterval(100),
-            completedAt: nil, reward: [], rewardWorkoutID: nil)
+            completedAt: nil, reward: [], rewardWorkoutID: nil,
+            rook: visitorID == .rook ? RookVisit(name: "Pip", race: .init(kind: .walking, metres: 500, seconds: 300)) : nil)
         let store = PhoneRandomEventStore(settings: settings,
             cardioAwards: CardioAwardStore(settings: settings, healthKit: NoEventHealth()),
             persistence: .init(rootOverride: root),
@@ -702,7 +703,8 @@ extension PhoneRandomEventStoreTests {
             pitch: .atLevel, targetLevel: 20, lampGrade: .greater, cosmeticAlreadyOwned: false,
             arrivedAt: instant.addingTimeInterval(-200), departsAt: instant.addingTimeInterval(-100),
             completedAt: instant.addingTimeInterval(-50), reward: [.init(itemID: "lamp_greater", quantity: 1)],
-            rewardWorkoutID: "authoritative-grant")
+            rewardWorkoutID: "authoritative-grant",
+            rook: visitorID == .rook ? RookVisit(name: "Pip", race: .init(kind: .walking, metres: 500, seconds: 300)) : nil)
         let store = PhoneRandomEventStore(settings: settings,
             cardioAwards: CardioAwardStore(settings: settings, healthKit: NoEventHealth()),
             persistence: .init(rootOverride: root),
@@ -883,5 +885,90 @@ extension PhoneRandomEventStoreTests {
         let next = await read(stake("second").resolved(state: .expired, at: deadline))
         #expect(next.smithFarewell?.id == "second")
         next.setActive(false)
+    }
+}
+
+private actor InnReplyFixture {
+    let now = Date(timeIntervalSince1970: 1_800_000_000)
+    private(set) var replies: [RookVisitReply] = []
+    private var rival = RookVisit(name: "Pip", templateID: "bench", lift: "Bench press",
+        rounds: Array(repeating: .init(kilograms: 60, reps: 5, roll: 3, sides: 10, xp: 100), count: 3),
+        usual: 310, callback: "I scored 300 XP.")
+
+    func board() -> RandomEventsPayload {
+        let grade: RandomEventLampGrade = rival.stretch ? .greater : .standard
+        let event = RandomEventPayload(id: 77, visitorID: .rook, templateID: .rookMatch,
+            params: .init(target: rival.target), conditionText: rival.task,
+            pitch: rival.stretch ? .stretch : .atLevel, targetLevel: 1, lampGrade: grade,
+            cosmeticAlreadyOwned: false, arrivedAt: now.addingTimeInterval(-100), departsAt: now.addingTimeInterval(3600),
+            completedAt: nil, reward: [.init(itemID: grade.itemID.rawValue, quantity: 1)], rewardWorkoutID: nil, rook: rival)
+        return .init(enabled: false, active: event, completed: [], serverNow: now, liftingEnabled: true)
+    }
+
+    func loseReceipt(_ reply: RookVisitReply) throws -> RandomEventPayload {
+        replies.append(reply)
+        rival.reply(stretch: reply.stretch, at: now)
+        throw SkillsAPIError.transport
+    }
+}
+
+extension PhoneRandomEventStoreTests {
+    @Test func aCapablePhoneRegistersWithItsOwnWriteKey() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let settings = ConnectionSettings.preview()
+        settings.serverURLString = "https://visitors.example.test"
+        settings.readKey = "account-a"
+        settings.appWriteKey = "write-a"
+        let server = InnReplyFixture()
+        let store = PhoneRandomEventStore(settings: settings,
+            cardioAwards: CardioAwardStore(settings: settings, healthKit: NoEventHealth()),
+            persistence: .init(rootOverride: root),
+            fetchEvents: { _, key in
+                #expect(key == "account-a")
+                return .init(enabled: false, active: nil, completed: [], liftingEnabled: true, rookEnabled: false)
+            },
+            enableRook: { _, key in
+                #expect(key == "write-a")
+                return await server.board()
+            })
+        defer { store.setActive(false) }
+        await store.refresh()
+        #expect(store.currentEvent?.rook?.needsReply == true)
+    }
+
+    @Test func aLostInnReplyReadsTheFrozenChoiceWithoutOpeningAWagerOrClaimingALamp() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let settings = ConnectionSettings.preview()
+        settings.serverURLString = "https://visitors.example.test"
+        settings.readKey = "account-a"
+        settings.appWriteKey = "write-a"
+        let server = InnReplyFixture()
+        let store = PhoneRandomEventStore(settings: settings,
+            cardioAwards: CardioAwardStore(settings: settings, healthKit: NoEventHealth()),
+            persistence: .init(rootOverride: root),
+            fetchEvents: { _, _ in await server.board() },
+            submitCompletion: { _, _, _, _ in Issue.record("Only the server judges it"); throw SkillsAPIError.invalidRequest },
+            decideWager: { _, _, _ in Issue.record("This visit is free"); throw SkillsAPIError.invalidRequest },
+            replyToRook: { _, key, reply in
+                #expect(key == "write-a")
+                return try await server.loseReceipt(reply)
+            })
+        defer { store.setActive(false) }
+        await store.refresh()
+        settings.readKey = "account-b"
+        #expect(!(await store.answerRook(77, stretch: false)))
+        settings.readKey = "account-a"
+        #expect(!(await store.answerRook(78, stretch: false)))
+        #expect(await store.answerRook(77, stretch: true))
+        #expect(!(await store.answerRook(77, stretch: false)))
+        #expect(await server.replies == [RookVisitReply(id: 77, stretch: true)])
+        let event = try #require(store.currentEvent)
+        let notice = RandomEventNotice(event: event, bestMetres: 0, checking: false, isDeparture: false)
+        #expect(notice.title == "Pip" && notice.rook?.needsReply == false)
+        #expect(notice.lampGrade == .greater && !notice.cosmeticAwarded && !notice.verified)
+        #expect(notice.artwork.backdropSlot == "VisitorRookInn" && !notice.artwork.hasScene)
+        #expect(!(await store.setPresentationStage("lamp")))
     }
 }
