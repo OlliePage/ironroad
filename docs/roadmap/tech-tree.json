@@ -12389,16 +12389,18 @@
       "id": "sh-rook-unified",
       "area": "shell",
       "title": "One rival across the gym and cardio",
-      "status": "active",
+      "status": "branch",
       "size": "L",
       "summary": "Combine the Rook profile, races, workout scoring and results in a single review build. Leave production transfers off.",
-      "session": "Codex/sh-rook-unified — Sweep all nine rivalry branches and integrate the player journey",
       "depends": [
         "sh-rook-work-in",
         "sh-rook-boat"
       ],
-      "evidence": [],
-      "updated": "2026-12-31"
+      "evidence": [
+        "docs/operations/2026-12-31-rook-unified.md"
+      ],
+      "updated": "2026-12-31",
+      "branch": "Codex/sh-rook-unified"
     },
     {
       "id": "sh-rook-visitors",
