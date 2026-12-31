@@ -5270,6 +5270,7 @@
         "go-friends",
         "qa-release-rehearsal",
         "sh-power-forge-feedback",
+        "sh-rook-rivalry",
         "sh-rook-asides",
         "sh-rook-work-in",
         "sh-rook-match",
@@ -12420,6 +12421,21 @@
         "game/tests/IronroadPersistenceTests/SQLiteRowRivalEvidenceTests.swift",
         "teardown 2026-12-31: kept resources — Release owner is using the merged checkout for version 71 rehearsal, deployment and receipts. Recheck after upload."
       ],
+      "updated": "2026-12-31"
+    },
+    {
+      "id": "sh-rook-rivalry",
+      "area": "shell",
+      "title": "Rook remembers the season",
+      "status": "active",
+      "size": "M",
+      "summary": "Let Rook recall settled encounters and keepsakes, vary his stories locally and keep authored dialogue ready.",
+      "session": "Codex/sh-rook-rivalry — Build and verify the next round of Rook’s dialogue",
+      "depends": [
+        "sh-rook-asides",
+        "sh-rook-keepsakes"
+      ],
+      "evidence": [],
       "updated": "2026-12-31"
     },
     {
