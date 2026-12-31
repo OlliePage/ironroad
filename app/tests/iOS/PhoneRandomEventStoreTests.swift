@@ -913,6 +913,30 @@ private actor InnReplyFixture {
 }
 
 extension PhoneRandomEventStoreTests {
+    @Test func aCapablePhoneRegistersWithItsOwnWriteKey() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let settings = ConnectionSettings.preview()
+        settings.serverURLString = "https://visitors.example.test"
+        settings.readKey = "account-a"
+        settings.appWriteKey = "write-a"
+        let server = InnReplyFixture()
+        let store = PhoneRandomEventStore(settings: settings,
+            cardioAwards: CardioAwardStore(settings: settings, healthKit: NoEventHealth()),
+            persistence: .init(rootOverride: root),
+            fetchEvents: { _, key in
+                #expect(key == "account-a")
+                return .init(enabled: false, active: nil, completed: [], liftingEnabled: true, rookEnabled: false)
+            },
+            enableRook: { _, key in
+                #expect(key == "write-a")
+                return await server.board()
+            })
+        defer { store.setActive(false) }
+        await store.refresh()
+        #expect(store.currentEvent?.rook?.needsReply == true)
+    }
+
     @Test func aLostInnReplyReadsTheFrozenChoiceWithoutOpeningAWagerOrClaimingALamp() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }

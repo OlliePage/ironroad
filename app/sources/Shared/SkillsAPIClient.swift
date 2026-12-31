@@ -980,7 +980,9 @@ struct SkillsAPIClient: Sendable {
 
     /// `GET /events`: who is visiting now, and who has been.
     func randomEvents() async throws -> RandomEventsPayload {
-        try await sendAPI(readRequest(path: ["events"]), as: RandomEventsPayload.self)
+        var request = readRequest(path: ["events"])
+        request.setValue("1", forHTTPHeaderField: "X-Ironroad-Rook-Visits")
+        return try await sendAPI(request, as: RandomEventsPayload.self)
     }
 
     /// `POST /events/{id}/complete`, with exactly the bytes kept for it, so that

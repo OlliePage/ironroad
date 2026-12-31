@@ -316,7 +316,8 @@ public struct SQLiteStoreSet: Sendable {
             healthVisitorsEnabled: healthVisitorsEnabled, content: workoutOutcomeContent, deliveryCreationEnabled: deliveryCreationEnabled,
             clueScrollRules: clueScrollRules, mixingEnabled: mixingEnabled, bodyMassResolver: datedBodyMassResolver)
         self.randomEvents = SQLiteRandomEventStore(database: database, enabled: randomEventsEnabled,
-            liftingVisitorsEnabled: liftingVisitorsEnabled, healthVisitorsEnabled: healthVisitorsEnabled)
+            liftingVisitorsEnabled: liftingVisitorsEnabled, healthVisitorsEnabled: healthVisitorsEnabled,
+            rookVisitsEnabled: randomEventRules.rookVisitsEnabled)
         self.skillPets = SQLiteSkillPetStore(database: database)
         self.itemLog = SQLiteItemLogStore(database: database, mixingEnabled: mixingEnabled)
         self.sessionDrops = SQLiteSessionDropStore(database: database)

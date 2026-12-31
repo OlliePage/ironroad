@@ -11,8 +11,14 @@ struct RookVisitPool {
     private let choices: [Choice]
     private let previous: RookVisit.Scene?
 
+    static func registered(in db: Database, for user: UserID) throws -> Bool {
+        try Bool.fetchOne(db, sql: """
+            SELECT enabled FROM random_event_visitor_capability WHERE user_id = ? AND visitor_id = ?
+            """, arguments: [user.rawValue, RandomEventVisitorID.rook.rawValue]) == true
+    }
+
     static func available(at now: Date, in db: Database, for user: UserID) throws -> RivalProfile? {
-        guard try SQLiteRivalProfileStore.settings(db, user).state == .active else { return nil }
+        guard try registered(in: db, for: user), try SQLiteRivalProfileStore.settings(db, user).state == .active else { return nil }
         let profile = try SQLiteRivalProfileStore.allowance(db, now, user)
         guard profile.meetingsThisWeek < profile.effectiveLimit,
               RivalSettings.keptName(profile.settings.name) != nil else { return nil }
@@ -62,7 +68,7 @@ struct RookVisitPool {
                 SELECT 1 FROM rook_wager WHERE user_id = ? AND workout_id = ? AND accepted_at IS NOT NULL
                 UNION ALL SELECT 1 FROM rival_meeting WHERE user_id = ? AND workout_id = ? AND staked = 1
             )
-            """, arguments: [user.rawValue, id.lowercased(), user.rawValue, id.uppercased()]) == true
+            """, arguments: [user.rawValue, workoutID, user.rawValue, id.uppercased()]) == true
     }
 
     /// Keep the first three normal working sets from one occurrence. A fourth
@@ -168,7 +174,8 @@ extension RookVisit {
 }
 
 func judgeRookVisit(proof: String, workout: WorkoutDetailPayload? = nil, now: Date, in db: Database, for user: UserID) throws {
-    guard try SQLiteRivalProfileStore.settings(db, user).state == .active,
+    guard try RookVisitPool.registered(in: db, for: user),
+          try SQLiteRivalProfileStore.settings(db, user).state == .active,
           let row = try Row.fetchOne(db, sql: """
               SELECT * FROM random_event WHERE user_id = ? AND completed_at IS NULL
               ORDER BY arrived_at DESC, id DESC LIMIT 1

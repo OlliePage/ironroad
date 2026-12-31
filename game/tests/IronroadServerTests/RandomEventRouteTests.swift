@@ -37,7 +37,7 @@ struct RandomEventRouteTests {
         }
         private(set) var completions = 0
         func events(at date: Date, for user: UserID) -> RandomEventsPayload {
-            RandomEventsPayload(enabled: false, active: nil, completed: [], serverNow: date)
+            RandomEventsPayload(enabled: false, active: nil, completed: [], serverNow: date, rookEnabled: answers.last?.rookVisits ?? false)
         }
         private(set) var answers: [RandomEventCapabilityRequest] = []
         func setCapability(_ request: RandomEventCapabilityRequest, at date: Date, for user: UserID) { answers.append(request) }
@@ -60,6 +60,30 @@ struct RandomEventRouteTests {
         return Application(router: WebhookRouter.build(
             ingest: ingest, webhookPath: "/webhook", xpStore: InMemorySkillXPStore(), readAPIKey: "read-key",
             appWriteAPIKey: "write-key", randomEvents: store))
+    }
+
+    @Test("One writer registers. Older devices on the same account still receive the old board.")
+    func rookCompatibility() async throws {
+        let store = EventStub()
+        try await application(store: store).test(.router) { client in
+            try await client.execute(uri: "/events/capability", method: .post,
+                                     headers: [.authorization: "write-key", .init("X-Ironroad-Rook-Visits")!: "1"],
+                                     body: ByteBuffer(string: #"{"rookVisits":true}"#)) { response in
+                #expect(response.status == .ok)
+                let board = try APIJSONCoding.decode(RandomEventsPayload.self, from: Data(response.body.readableBytesView))
+                #expect(board.rookEnabled == true)
+            }
+            try await client.execute(uri: "/events", method: .get, headers: [.authorization: "read-key"]) { response in
+                let board = try APIJSONCoding.decode(RandomEventsPayload.self, from: Data(response.body.readableBytesView))
+                #expect(board.rookEnabled == nil)
+            }
+            try await client.execute(uri: "/events", method: .get,
+                                     headers: [.authorization: "read-key", .init("X-Ironroad-Rook-Visits")!: "1"]) { response in
+                let board = try APIJSONCoding.decode(RandomEventsPayload.self, from: Data(response.body.readableBytesView))
+                #expect(board.rookEnabled == true)
+            }
+        }
+        #expect(await store.answers == [.init([:], rookVisits: true)])
     }
 
     @Test("A reply cannot set its own marks or lamp")

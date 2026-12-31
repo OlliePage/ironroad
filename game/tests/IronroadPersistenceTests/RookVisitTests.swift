@@ -55,7 +55,7 @@ struct RookVisitTests {
         let db = try IronroadDatabase.inMemory(), now = Self.now, day = Self.day
         let rival = SQLiteRivalProfileStore(database: db), board = events(db)
         _ = try await rival.save(.init(state: .active, name: "Pip"), at: now, for: .owner)
-        try await board.setCapability(.init(roadwardenHealth: true), at: now.addingTimeInterval(-day), for: .owner)
+        try await board.setCapability(.init([.roadwarden: true], rookVisits: true), at: now.addingTimeInterval(-day), for: .owner)
         let n = try #require((1...50).first { chosen(String(format: "derived-00000000-0000-4000-8000-%012d", $0)) })
         try await health(n, kind: .walking, duration: 1800, metres: 2000, end: now, in: db)
         let visit = try #require(try await board.events(at: now, for: .owner).active)
@@ -80,6 +80,10 @@ struct RookVisitTests {
         }
         let win = try #require(try await board.events(at: now.addingTimeInterval(7 * day), for: .owner).completed.first)
         #expect(win.id == visit.id && win.reward == visit.reward && win.rook?.won == true)
+        let old = try await board.events(at: now.addingTimeInterval(7 * day), for: .owner).forClient(rookVisits: false)
+        #expect(old.completed.isEmpty && old.records?.isEmpty == true && old.enabled && old.rookEnabled == nil)
+        let off = SQLiteRandomEventStore(database: db)
+        #expect(try await off.events(at: now.addingTimeInterval(7 * day), for: .owner).completed.first == win)
         #expect(try await db.writer.read { try Int.fetchOne($0, sql: "SELECT COUNT(*) FROM random_event_reward") } == 1)
     }
 
@@ -110,6 +114,10 @@ struct RookVisitTests {
         let db = try IronroadDatabase.inMemory(), now = Self.now, day = Self.day
         let board = events(db)
         _ = try await SQLiteRivalProfileStore(database: db).save(.init(state: .active, name: "Finn"), at: now, for: .owner)
+        #expect(try await board.events(at: now, for: .owner).rookEnabled == false)
+        #expect(try await db.writer.read { try RookVisitPool.available(at: now, in: $0, for: .owner) } == nil)
+        try await board.setCapability(.init([:], rookVisits: true), at: now, for: .owner)
+        #expect(try await board.events(at: now, for: .owner).rookEnabled == true)
         let ids = (1...80).map { "lift-\($0)" }.filter(chosen)
         try await lift("baseline", at: now.addingTimeInterval(-day), loads: [100,100,100], in: db, enabled: false)
         try await lift(ids[0], at: now, loads: [100,100,100], in: db)
@@ -127,9 +135,13 @@ struct RookVisitTests {
         try await lift(ids[1], at: next, loads: [100,100,100], in: db)
         let offer = try #require(try await board.events(at: next, for: .owner).active)
         #expect(offer.rook?.needsReply == true && offer.rook?.rounds == yard.rounds)
+        #expect(try await board.events(at: next, for: .owner).forClient(rookVisits: false).active == nil)
         let choice = RookVisitReply(id: offer.id, stretch: true)
         let other = try UserID("another")
         await #expect(throws: RandomEventStoreError.notFound) { try await board.replyToRook(choice, at: next, for: other) }
+        try await board.setCapability(.init([:], rookVisits: false), at: next, for: .owner)
+        await #expect(throws: RandomEventStoreError.notFound) { try await board.replyToRook(choice, at: next, for: .owner) }
+        try await board.setCapability(.init([:], rookVisits: true), at: next, for: .owner)
         let accepted = try await board.replyToRook(choice, at: next, for: .owner)
         #expect(accepted.lampGrade == offer.lampGrade.next && accepted.pitch == .stretch)
         #expect(try await board.replyToRook(choice, at: next, for: .owner) == accepted)
@@ -139,6 +151,8 @@ struct RookVisitTests {
         let expiry = try #require(accepted.departsAt)
         try await lift("late", at: expiry, loads: [140,140,140], in: db)
         let final = try await board.events(at: expiry, for: .owner)
+        let oldBoard = final.forClient(rookVisits: false)
+        #expect(oldBoard.departed.isEmpty && oldBoard.completed.isEmpty && oldBoard.records?.isEmpty == true)
         #expect(final.departed.first?.lampGrade == accepted.lampGrade && final.completed.count == 1)
         #expect(try await db.writer.read { try Int.fetchOne($0, sql: "SELECT COUNT(*) FROM random_event_reward") } == 1)
     }
@@ -149,6 +163,7 @@ extension RookVisitTests {
     func ineligible() async throws {
         let db = try IronroadDatabase.inMemory(), now = Self.now
         let profiles = SQLiteRivalProfileStore(database: db)
+        try await events(db).setCapability(.init([:], rookVisits: true), at: now, for: .owner)
         #expect(try await db.writer.read { try RookVisitPool.available(at: now, in: $0, for: .owner) } == nil)
         _ = try await profiles.save(.init(state: .deferred), at: now, for: .owner)
         #expect(try await db.writer.read { try RookVisitPool.available(at: now, in: $0, for: .owner) } == nil)
@@ -161,7 +176,7 @@ extension RookVisitTests {
             try db.execute(sql: """
                 INSERT INTO rook_wager(user_id, id, workout_id, state, expires_at, accepted_at, stake)
                 VALUES (?, 'wager', ?, 'accepted', ?, ?, 4)
-                """, arguments: [UserID.owner.rawValue, id, now.timeIntervalSince1970 + 600, now.timeIntervalSince1970])
+                """, arguments: [UserID.owner.rawValue, key, now.timeIntervalSince1970 + 600, now.timeIntervalSince1970])
             #expect(try !RookVisitPool.unpaid(key, in: db, for: .owner))
             #expect(try RookVisitPool.unpaid(key, in: db, for: UserID("someone-else")))
         }

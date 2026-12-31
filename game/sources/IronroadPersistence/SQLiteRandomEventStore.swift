@@ -97,7 +97,8 @@ public struct SQLiteRandomEventStore: RandomEventStore {
             // capability or flag was off, or still is) must not surface
             // later either as active or as a farewell — the same gate
             // `active` already applies.
-            let rivalActive = try rookVisitsEnabled && SQLiteRivalProfileStore.settings(db, user).state == .active
+            let registered = try rookVisitsEnabled ? RookVisitPool.registered(in: db, for: user) : nil
+            let rivalActive = try registered == true && SQLiteRivalProfileStore.settings(db, user).state == .active
             func visible(_ event: RandomEventPayload) -> Bool {
                 if event.visitorID == .rook {
                     guard rivalActive, let visit = event.rook else { return false }
@@ -121,12 +122,12 @@ public struct SQLiteRandomEventStore: RandomEventStore {
             }
             let smithEnabled: Bool? = liftingVisitorsEnabled ? try smithEnabledSince(in: db, for: user) != nil : nil
             return RandomEventsPayload(enabled: judged[.roadwarden] != nil, active: active,
-                completed: payloads.filter { $0.completedAt != nil && ($0.visitorID != .rook || visible($0)) }, departed: departed, serverNow: date,
+                completed: payloads.filter { $0.completedAt != nil }, departed: departed, serverNow: date,
                 liftingEnabled: liftingVisitorsEnabled, healthVisitors: healthVisitorsEnabled
                     ? Dictionary(uniqueKeysWithValues: RandomEventVisitors.healthMinutes.map { ($0, judged[$0] != nil) }) : nil,
                 records: RandomEventVisitorRecord.all(in: past),
                 smithWager: smithEnabled == true ? try latestSmithWager(at: date, hidingSeen: true, in: db, for: user) : nil,
-                smithEnabled: smithEnabled)
+                smithEnabled: smithEnabled, rookEnabled: registered)
         }
     }
 
@@ -135,7 +136,9 @@ public struct SQLiteRandomEventStore: RandomEventStore {
         let others = request.answers.filter { $0.key != .roadwarden }
         // Switched off, the new visitors are refused as an older server refuses them.
         guard healthVisitorsEnabled || others.isEmpty,
-              liftingVisitorsEnabled || request.smithWager == nil else { throw RandomEventStoreError.unavailable }
+              liftingVisitorsEnabled || request.smithWager == nil,
+              rookVisitsEnabled || request.rookVisits == nil else { throw RandomEventStoreError.unavailable }
+        let capabilities = request.rookVisits.map { others.merging([.rook: $0]) { _, value in value } } ?? others
         try await database.writer.write { db in
             if let smith = request.smithWager {
                 try db.execute(sql: """
@@ -152,7 +155,7 @@ public struct SQLiteRandomEventStore: RandomEventStore {
                             THEN random_event_capability.enabled_at ELSE excluded.enabled_at END
                     """, arguments: [user.rawValue, roadwardenHealth, date.timeIntervalSince1970])
             }
-            for (visitorID, isJudged) in others {
+            for (visitorID, isJudged) in capabilities {
                 try db.execute(sql: """
                     INSERT INTO random_event_visitor_capability(user_id, visitor_id, enabled, enabled_at) VALUES (?, ?, ?, ?)
                     ON CONFLICT(user_id, visitor_id) DO UPDATE SET enabled = excluded.enabled,
@@ -167,7 +170,8 @@ public struct SQLiteRandomEventStore: RandomEventStore {
         try validateEventDate(date)
         guard rookVisitsEnabled, liftingVisitorsEnabled else { throw RandomEventStoreError.unavailable }
         return try await database.writer.write { db in
-            guard try SQLiteRivalProfileStore.settings(db, user).state == .active,
+            guard try RookVisitPool.registered(in: db, for: user),
+                  try SQLiteRivalProfileStore.settings(db, user).state == .active,
                   let row = try Row.fetchOne(db, sql: "SELECT * FROM random_event WHERE id = ? AND user_id = ?",
                                              arguments: [request.id, user.rawValue]) else { throw RandomEventStoreError.notFound }
             let event = try readRandomEvent(row, in: db, for: user)

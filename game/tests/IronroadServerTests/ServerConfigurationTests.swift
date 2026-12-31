@@ -243,6 +243,16 @@ struct ServerConfigurationTests {
         #expect(store.prefix(250).contains("mixingEnabled: configuration.mixingEnabled"))
     }
 
+    @Test("The rival visitor is independent of the lifting and Health switches")
+    func rookVisitFlag() throws {
+        #expect(try !ServerConfiguration.fromEnvironment(environment()).rookVisitsEnabled)
+        let on = try ServerConfiguration.fromEnvironment(environment(extra: ["ROOK_VISITS_ENABLED": "true"]))
+        #expect(on.rookVisitsEnabled && !on.liftingVisitorsEnabled && !on.roadwardenEnabled)
+        #expect(throws: ServerConfiguration.ConfigurationError.self) {
+            try ServerConfiguration.fromEnvironment(environment(extra: ["ROOK_VISITS_ENABLED": "yes"]))
+        }
+    }
+
     @Test("Roadwarden requires a valid explicit opt-in independent of lifting visitors")
     func roadwardenGate() throws {
         let defaults = try ServerConfiguration.fromEnvironment(environment())

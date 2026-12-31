@@ -434,9 +434,9 @@ public struct RandomEventRules: Sendable, Equatable {
         }
     }
 
-    /// Chance, per scored session, that a visitor arrives when one may.
-    /// Opt in only on a compatible practice server. No production composition enables this.
+    /// A capable phone must also have registered on this account.
     public var rookVisitsEnabled = false
+    /// Chance, per scored session, that a visitor arrives when one may.
     public var arrivalChancePercent: Int
     /// No visitor arrives within this many days of the last arrival.
     public var minimumDaysBetweenArrivals: Double

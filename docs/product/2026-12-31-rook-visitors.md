@@ -1,12 +1,18 @@
 # A free visit from your rival
 
-31 December 2026 · Review only
+31 December 2026
 
 [Encounter studies](https://chatgpt.com/space/page_738c30f2922c8191a489144e69c71e60) · [Existing visitors](2026-09-14-random-events.md) · [Integration](../operations/2026-12-31-rook-unified.md)
 
-## What to try on a practice account
+## Who can receive a visit
 
-Opt in on a compatible practice fixture with `RandomEventRules.rookVisitsEnabled` for the score stores and `rookVisitsEnabled` for the event store. Both default to false. Production has no switch wired to turn them on. The existing lifting or Health switches still apply. A rollout needs a client compatibility gate first. Old readers cannot decode new visitor IDs.
+Fly sets `ROOK_VISITS_ENABLED=true`. The server passes this to the scoring rules and the event store. Health and lifting retain their separate gates. A capable iPhone or iPad registers through the signed visitor capability route before the first draw. No migration is needed. Registration uses the existing per-account visitor capability table.
+
+The phone, iPad and Watch ask for the new format with `X-Ironroad-Rook-Visits: 1`. For older devices both board reads and capability answers exclude all rival IDs from active, completed, departed and historical entries. Older servers omit the prompt to register. A pause stops visits and scoring. A lamp already won remains available on compatible devices.
+
+To stop visits after the first arrival, turn off `ROOK_VISITS_ENABLED` on this server and keep the compatible reader. A binary from before this change cannot decode saved rival visits. For a wider rollback, carry the reader forward into the recovery image and rehearse on a copy that includes a rival visit. Preserve awards and all other visits.
+
+## What to try on a practice account
 
 Name the private rival in Friends. Paused, deferred or absent rivals get no tickets. Each arrival counts towards the same London week as practice. The normal chance, five-day gap, single slot and fourteen-day deadline stay. Each eligible ordinary visitor gets one ticket and the rival gets two. After two consecutive rival visits an ordinary visitor takes the next turn if possible. The smith keeps his own check. A weekly player can try the challenge in one sitting the following week.
 

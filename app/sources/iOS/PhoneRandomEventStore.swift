@@ -35,7 +35,7 @@ final class PhoneRandomEventStore: ObservableObject {
     typealias SubmitCompletion = @Sendable (URL, String, Int64, Data) async throws -> RandomEventCompletionReceipt
     typealias RegisterCapability = @Sendable (URL, String, Bool) async throws -> RandomEventsPayload
     typealias DeclareVisitors = @Sendable (URL, String, [RandomEventVisitorID: Bool]) async throws -> RandomEventsPayload
-    typealias EnableSmith = @Sendable (URL, String) async throws -> RandomEventsPayload
+    typealias EnableVisitor = @Sendable (URL, String) async throws -> RandomEventsPayload
     typealias ReplyToRook = @Sendable (URL, String, RookVisitReply) async throws -> RandomEventPayload
     typealias DecideWager = @Sendable (URL, String, SmithWagerDecision) async throws -> SmithWager
     typealias MarkSmithSeen = @Sendable (URL, String, SmithFarewellRequest) async throws -> SmithFarewellRequest
@@ -144,7 +144,8 @@ final class PhoneRandomEventStore: ObservableObject {
     private let submitCompletion: SubmitCompletion
     private let registerCapability: RegisterCapability
     private let declareVisitors: DeclareVisitors
-    private let enableSmith: EnableSmith
+    private let enableSmith: EnableVisitor
+    private let enableRook: EnableVisitor
     private let replyToRook: ReplyToRook
     private let decideWager: DecideWager
     private let markSmithSeen: MarkSmithSeen
@@ -174,9 +175,9 @@ final class PhoneRandomEventStore: ObservableObject {
         persistence: PhoneRandomEventPersistence = .init(),
         fetchEvents: FetchEvents? = nil, submitCompletion: SubmitCompletion? = nil,
         registerCapability: RegisterCapability? = nil, declareVisitors: DeclareVisitors? = nil,
-        markSeen: MarkSeen? = nil, enableSmith: EnableSmith? = nil, decideWager: DecideWager? = nil,
+        markSeen: MarkSeen? = nil, enableSmith: EnableVisitor? = nil, decideWager: DecideWager? = nil,
         markSmithSeen: MarkSmithSeen? = nil, replyToRook: ReplyToRook? = nil,
-        now: @escaping @Sendable () -> Date = Date.init
+        enableRook: EnableVisitor? = nil, now: @escaping @Sendable () -> Date = Date.init
     ) {
         self.settings = settings
         self.cardioAwards = cardioAwards
@@ -203,6 +204,10 @@ final class PhoneRandomEventStore: ObservableObject {
         self.enableSmith = enableSmith ?? { url, key in
             try await Self.request(url: url.appendingPathComponent("events/capability"), key: key,
                 body: APIJSONCoding.encode(RandomEventCapabilityRequest([:], smithWager: true)))
+        }
+        self.enableRook = enableRook ?? { url, key in
+            try await Self.request(url: url.appendingPathComponent("events/capability"), key: key,
+                                   body: APIJSONCoding.encode(RandomEventCapabilityRequest([:], rookVisits: true)))
         }
         self.replyToRook = replyToRook ?? { url, key, reply in
             try await Self.request(url: url.appendingPathComponent("events/rook/reply"), key: key,
@@ -353,6 +358,10 @@ final class PhoneRandomEventStore: ObservableObject {
             if fetched.smithEnabled == false, let write = settings.writeConfiguration, read.url == write.url {
                 // A lifting visitor needs no Health grant. Older servers omit the switch.
                 fetched = (try? await enableSmith(write.url, write.key)) ?? fetched
+                guard permits(scope) else { return }
+            }
+            if fetched.rookEnabled == false, let write = settings.writeConfiguration, read.url == write.url {
+                fetched = (try? await enableRook(write.url, write.key)) ?? fetched
                 guard permits(scope) else { return }
             }
             try await reconcile(fetched, scope: scope)
@@ -884,6 +893,7 @@ final class PhoneRandomEventStore: ObservableObject {
 
     private nonisolated static func request<Response: Decodable>(url: URL, key: String, body: Data?) async throws -> Response {
         var request = URLRequest(url: url)
+        request.setValue("1", forHTTPHeaderField: "X-Ironroad-Rook-Visits")
         request.httpMethod = body == nil ? "GET" : "POST"
         request.httpBody = body
         request.setValue(key, forHTTPHeaderField: "Authorization")

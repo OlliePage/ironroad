@@ -174,15 +174,18 @@ public struct RandomEventsPayload: Codable, Equatable, Sendable {
     public var smithWager: SmithWager?
     /// Missing on older servers. False asks a capable phone to opt in.
     public let smithEnabled: Bool?
+    /// Omitted by earlier servers and for devices that cannot decode a rival.
+    public let rookEnabled: Bool?
     public init(
         enabled: Bool, active: RandomEventPayload?, completed: [RandomEventPayload],
         departed: [RandomEventPayload] = [], serverNow: Date? = nil, liftingEnabled: Bool = false,
         healthVisitors: [RandomEventVisitorID: Bool]? = nil, records: [RandomEventVisitorRecord]? = nil,
-        smithWager: SmithWager? = nil, smithEnabled: Bool? = nil
+        smithWager: SmithWager? = nil, smithEnabled: Bool? = nil, rookEnabled: Bool? = nil
     ) {
         self.records = records
         self.smithWager = smithWager
         self.smithEnabled = smithEnabled
+        self.rookEnabled = rookEnabled
         self.serverNow = serverNow
         self.healthVisitors = healthVisitors.map { Dictionary(uniqueKeysWithValues: $0.map { ($0.key.rawValue, $0.value) }) }
         self.enabled = enabled
@@ -193,7 +196,7 @@ public struct RandomEventsPayload: Codable, Equatable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case enabled, active, completed, departed, serverNow, liftingEnabled, healthVisitors, records, smithWager, smithEnabled
+        case enabled, active, completed, departed, serverNow, liftingEnabled, healthVisitors, records, smithWager, smithEnabled, rookEnabled
     }
 
     public init(from decoder: Decoder) throws {
@@ -206,8 +209,24 @@ public struct RandomEventsPayload: Codable, Equatable, Sendable {
         serverNow = try c.decodeIfPresent(Date.self, forKey: .serverNow)
         healthVisitors = try c.decodeIfPresent([String: Bool].self, forKey: .healthVisitors)
         smithWager = try c.decodeIfPresent(SmithWager.self, forKey: .smithWager)
+        rookEnabled = try c.decodeIfPresent(Bool.self, forKey: .rookEnabled)
         smithEnabled = try c.decodeIfPresent(Bool.self, forKey: .smithEnabled)
         records = try c.decodeIfPresent([RandomEventVisitorRecord].self, forKey: .records)
+    }
+
+    /// An account may have a current phone and an older Watch. Keep unknown
+    /// visitor and template IDs out of every collection on older readers.
+    public func forClient(rookVisits: Bool) -> Self {
+        guard !rookVisits else { return self }
+        return Self(enabled: enabled, active: active?.visitorID == .rook ? nil : active,
+                    completed: completed.filter { $0.visitorID != .rook },
+                    departed: departed.filter { $0.visitorID != .rook }, serverNow: serverNow,
+                    liftingEnabled: liftingEnabled, healthVisitors: healthVisitors.map { flags in
+                        Dictionary(uniqueKeysWithValues: RandomEventVisitors.healthMinutes.compactMap { id in
+                            flags[id.rawValue].map { (id, $0) }
+                        })
+                    }, records: records?.filter { $0.visitorID != .rook },
+                    smithWager: smithWager, smithEnabled: smithEnabled)
     }
 
     /// Whether the server has this visitor switched on and needs the phone's
@@ -251,10 +270,12 @@ public struct RandomEventCapabilityRequest: Codable, Equatable, Sendable {
     public let stokerHealth: Bool?
     public let willowHealth: Bool?
     public let smithWager: Bool?
+    public let rookVisits: Bool?
 
     public init(roadwardenHealth: Bool) { self.init([.roadwarden: roadwardenHealth]) }
 
-    public init(_ answers: [RandomEventVisitorID: Bool], smithWager: Bool? = nil) {
+    public init(_ answers: [RandomEventVisitorID: Bool], smithWager: Bool? = nil, rookVisits: Bool? = nil) {
+        self.rookVisits = rookVisits
         self.smithWager = smithWager
         roadwardenHealth = answers[.roadwarden]
         floatingLlamaHealth = answers[.floatingLlama]
@@ -263,7 +284,7 @@ public struct RandomEventCapabilityRequest: Codable, Equatable, Sendable {
     }
 
     /// The request's keys, as `POST /events/capability` accepts them.
-    public static let keys: Set<String> = ["roadwardenHealth", "floatingLlamaHealth", "stokerHealth", "willowHealth", "smithWager"]
+    public static let keys: Set<String> = ["roadwardenHealth", "floatingLlamaHealth", "stokerHealth", "willowHealth", "smithWager", "rookVisits"]
 
     /// What was said, visitor by visitor.
     public var answers: [RandomEventVisitorID: Bool] {
