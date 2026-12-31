@@ -12263,7 +12263,7 @@
       "id": "sh-rook-return",
       "area": "shell",
       "title": "Win back a cosmetic from Rook on the river",
-      "status": "branch",
+      "status": "active",
       "size": "M",
       "summary": "Link a recorded race to a prior stake and show the confirmed return on the paired Watch. Off by default.",
       "depends": [
@@ -12279,7 +12279,8 @@
         "game/tests/IronroadPersistenceTests/SQLiteRowRivalEvidenceTests.swift"
       ],
       "updated": "2026-12-31",
-      "branch": "Codex/sh-rook-return"
+      "branch": "Codex/sh-rook-return",
+      "session": "Codex/sh-rook-return — Integrate the rowing and rival drafts for version 71 and check the Linux migrations"
     },
     {
       "id": "sh-rook-river",
