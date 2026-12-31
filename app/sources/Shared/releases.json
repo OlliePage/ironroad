@@ -2,6 +2,13 @@
   "version": 1,
   "releases": [
     {
+      "date": "2026-12-31",
+      "label": "Version 71",
+      "notes": [
+        "Your traveller now wears your equipped kit and holds your weapon in the large Skills widget."
+      ]
+    },
+    {
       "date": "2026-12-30",
       "label": "Version 70",
       "notes": [

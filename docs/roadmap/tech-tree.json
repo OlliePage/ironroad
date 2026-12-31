@@ -11626,15 +11626,17 @@
       "id": "sh-widget-gear",
       "area": "shell",
       "title": "Fit equipment to the large Skills widget",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Show equipped gear at the scale of each front portrait, with the Ironbound weapon held in the hand.",
-      "session": "Codex/sh-widget-gear — Fit equipped gear to the traveller in the large Skills widget.",
       "depends": [
         "sh-widget-avatar-persistence"
       ],
-      "evidence": [],
-      "updated": "2026-12-31"
+      "evidence": [
+        "design/reviews/2026-12-31-widget-gear/README.md"
+      ],
+      "updated": "2026-12-31",
+      "branch": "Codex/sh-widget-gear"
     },
     {
       "id": "sh-ephemeral-visitors",
@@ -11681,7 +11683,6 @@
       "summary": "Pin the skills widget's extension identity and kind, and make the direct installer verify the widget is embedded, so a placed Home Screen widget is never silently orphaned again.",
       "depends": [
         "sh-widget",
-        "sh-widget-gear",
         "pl-testflight-validation"
       ],
       "evidence": [
