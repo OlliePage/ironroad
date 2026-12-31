@@ -16,8 +16,8 @@
       "report": "docs/roadmap/2026-09-09-active-work-audit.md"
     },
     "release": {
-      "label": "Version 74.1, TestFlight build 3689",
-      "commit": "5cff0767a / abd42e3c2",
+      "label": "Version 75, TestFlight build 3691",
+      "commit": "58a085d64 / 4f9f28650",
       "date": "2026-12-31"
     }
   },
@@ -12261,7 +12261,7 @@
       "id": "sh-rook-career-play",
       "area": "shell",
       "title": "Rook earns his own kit and trains alongside you",
-      "status": "merged",
+      "status": "live",
       "size": "L",
       "summary": "Shared training rules, independent equipment and progression, clear profiles and forecast.",
       "depends": [
