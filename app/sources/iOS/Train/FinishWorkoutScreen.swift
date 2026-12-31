@@ -43,6 +43,20 @@ struct FinishWorkoutScreen: View {
     var body: some View {
         VStack(spacing: 0) {
             SmithWorkoutProgress(workout: finish.workout, mode: .finish)
+            if let match = finish.workout.rivalMatch,
+               let sent = finish.workout.submission(finishedAt: finish.workout.finishedAt ?? store.now, keepBoth: false),
+               let score = try? match.scores(sent.exercises, finished: true) {
+                let lead = score.player == score.rival ? "Draw" : score.player > score.rival ? "You win" : match.name + " wins"
+                Text(verbatim: "\(lead)  ·  You \(score.player) XP   \(match.name) \(score.rival) XP")
+                    .font(IronroadStyle.gameFont(size: 19)).foregroundStyle(Color(hex: 0xE5C3FF))
+                    .lineLimit(1).minimumScaleFactor(0.7).padding(.vertical, 4)
+                    .task(id: result != nil) {
+                        guard result != nil, let client = store.rivalClient,
+                              let profile = try? await client.rivalProfile(),
+                              profile.wager?.last?.workoutID == finish.workout.id else { return }
+                        NotificationCenter.default.post(name: .rivalGearChanged, object: nil)
+                    }
+            }
             if let result, store.isSaved {
                 // In the place of what was here, line for line.
                 FinishPour(result: result, summary: WorkoutFinishSummary(finish.workout, finishedAt: finish.workout.finishedAt ?? store.now,

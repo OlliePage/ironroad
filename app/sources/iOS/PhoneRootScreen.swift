@@ -875,6 +875,13 @@ struct PhoneRootScreen: View {
             guard runsLiveRefreshes else { return }
             Task { await equipmentModel.refresh(); await bagStore.refresh() }
         }
+        .onReceive(NotificationCenter.default.publisher(for: .rivalGearChanged)) { _ in
+            guard runsLiveRefreshes else { return }
+            Task {
+                await equipmentModel.refresh()
+                await bagStore.refresh()
+            }
+        }
         .onChange(of: cardioStore.pendingWorkoutCount) { _, _ in
             guard runsLiveRefreshes else { return }
             Task { await randomEvents.refresh() }

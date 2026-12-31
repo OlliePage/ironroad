@@ -1063,3 +1063,21 @@ struct SkillsAPIClient: Sendable {
 }
 
 struct ItemMixRefusal: Error, Sendable { let code: String; let message: String }
+
+extension SkillsAPIClient {
+    func rivalProfile() async throws -> RivalProfile {
+        try await sendAPI(readRequest(path: ["rival"]), as: RivalProfile.self)
+    }
+
+    func saveRival(_ settings: RivalSettings) async throws -> RivalProfile {
+        try await sendAPI(writeRequest(path: ["rival"], method: "PUT", body: settings), as: RivalProfile.self)
+    }
+
+    func meetRival(_ request: RivalMeetingRequest) async throws -> RivalProfile {
+        try await sendAPI(writeRequest(path: ["rival", "meet"], method: "POST", body: request), as: RivalProfile.self)
+    }
+
+    func wagerRival(_ request: RivalWagerRequest) async throws -> RivalProfile {
+        try await sendAPI(writeRequest(path: ["rival", "wager"], method: "POST", body: request), as: RivalProfile.self)
+    }
+}

@@ -281,10 +281,16 @@ final class LiveRun {
         // With no distance the road still moves, and there is nobody on it.
         if kind.hasRoad {
             started.race = RaceState(activity: kind.activity, plannedMetres: target.metres, ghost: distance == nil ? nil : ghost,
-                                     medals: distance == nil ? [] : medals,
-                                     allowsRowRival: kind.activity == .rowing && started.distanceSource == .machine)
+                                     medals: distance == nil ? [] : medals)
         }
         body = started
+        if distance != nil, kind.activity == .running || kind.activity == .cycling ||
+            (kind.activity == .rowing && started.distanceSource == .machine && ghost?.runID != nil && (target.metres ?? 0) >= 500) {
+            Task { await inviteRival(runID) }
+        }
+        #if os(iOS)
+        if started.race != nil, kind.activity != .swimming { Task { await readCompanion(for: runID) } }
+        #endif
         write()
         services.hearts?.begin(scope: scope)
         setTimeAlert()
@@ -913,6 +919,34 @@ final class LiveRun {
     }
 
     /// The figures it is paid by, now or at Finish. With no answer the ones from before stand.
+    #if os(iOS)
+    /// Keep "Stop showing" from Collections. The choice alone cannot prove ownership.
+    private func readCompanion(for id: UUID) async {
+        let asked = scope
+        let key = "ironroad.activePet." + asked
+        guard body?.runID == id, services.scope() == asked,
+              let skill = services.defaults.string(forKey: key).flatMap(Skill.init(rawValue:)),
+              PetModels.approved[skill] != nil, let client = services.client(),
+              let pets = try? await client.pets(),
+              pets.pets.contains(where: { $0.skill == skill.rawValue && $0.owned }),
+              services.defaults.string(forKey: key) == skill.rawValue,
+              !Task.isCancelled, !isFinishing, asked == scope, services.scope() == asked, body?.runID == id else { return }
+        body?.race?.pet = skill
+        write()
+    }
+    #endif
+
+    private func inviteRival(_ id: UUID) async {
+        let asked = scope
+        guard let client = services.client(), let profile = try? await client.rivalProfile(),
+              profile.settings.state == .active, asked == services.scope(), body?.runID == id,
+              let reply = try? await client.meetRival(.init(workoutID: id, revision: profile.settings.revision,
+                                                           weekStart: profile.weekStart)),
+              !isFinishing, asked == scope, asked == services.scope(), body?.runID == id else { return }
+        body?.race?.meetRival(reply.settings, id: id)
+        write()
+    }
+
     private func readFigures() async {
         guard let run = body, let client = services.client() else { return }
         let asked = scope

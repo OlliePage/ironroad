@@ -58,9 +58,9 @@ struct RowRival: Codable, Sendable, Equatable {
     private var finish: Double { joined + line / 2 / speed }
     private func metres(at seconds: Double) -> Double { min(line, line / 2 + (seconds - joined) * speed) }
 
-    init?(runID: UUID, line: Double, joined: Double, active: Double, ghost: Ghost?) {
+    init?(runID: UUID, line: Double, joined: Double, active: Double, ghost: Ghost?, factor: Double? = nil) {
         // One in four fresh UUIDs. The same run takes the same branch on every device.
-        guard runID.uuid.15 < 64, line.isFinite, line >= 500, joined > 0, active > 0,
+        guard factor != nil || runID.uuid.15 < 64, line.isFinite, line >= 500, joined > 0, active > 0,
               let ghost, ghost.runID != nil, (0.9...1.1).contains(ghost.distanceMetres / line),
               PaceUnit.per500Metres.range.contains(ghost.secondsPerKilometre) else { return nil }
         switch ghost.kind {
@@ -70,7 +70,7 @@ struct RowRival: Codable, Sendable, Equatable {
         self.line = line
         self.joined = joined
         // Up to 5% quicker than the earlier row. A much faster old best never puts him out of reach today.
-        speed = min(ghost.distanceMetres / ghost.raceSeconds, line / 2 / active) * 1.05
+        speed = min(ghost.distanceMetres / ghost.raceSeconds, line / 2 / active) * (factor ?? 1.05)
     }
 
     mutating func reach(_ you: Double, seconds: Double, crossing: Double?) {
@@ -105,7 +105,7 @@ extension RunBody {
         if from < line / 2, to < line, race?.rival == nil {
             let joined = crossed(line / 2)
             // The race clock never stops. A rest before halfway should not slow Rook down.
-            let rival = RowRival(runID: runID, line: line, joined: joined, active: active - (seconds - joined), ghost: race?.race.first)
+            let rival = RowRival(runID: runID, line: line, joined: joined, active: active - (seconds - joined), ghost: race?.race.first, factor: race?.rivalFactor)
             race?.rival = rival
         }
         let crossing = from < line && to >= line ? crossed(line) : nil

@@ -677,6 +677,7 @@ private struct Step: Sendable {
         }),
         // What the others see them as.
         Step("PUT /friends/name", body: { mine, _ in try json(["name": "Called \(mine.user)"]) }),
+        Step("PUT /friends/outfit", body: { _, _ in try wire(FriendOutfitSharing(shared: false)) }),
         Step("DELETE /watch/key"), Step("POST /watch/key")
     ]
 
@@ -771,6 +772,14 @@ private struct Step: Sendable {
         Step("DELETE /my-data/{kind}/{item}", or: [409], query: "stamp=none", parts: { ["workouts", "latest-\($0.user)"] }),
         Step("POST /decay/pause", or: [409]), Step("POST /decay/pause/end"),
         Step("PUT /decay/speed", body: { _, _ in try json(["speed": "easy"]) }),
+        Step("PUT /rival", or: [409], body: { _, _ in try wire(RivalSettings(state: .active)) }),
+        Step("POST /rival/meet", body: { mine, _ in
+            try wire(RivalMeetingRequest(workoutID: UUID(uuidString: mine.uuid(35))!, revision: 1,
+                                         weekStart: SkillWeeklyXP.weekStarts(containing: start).last!))
+        }),
+        Step("POST /rival/wager", or: [409], body: { _, _ in
+            try json(["revision": 1, "season": 1, "yourItem": "leather_jerkin", "rivalItem": "blackiron_cuirass"])
+        }),
         Step("POST /awards/derived", meetsTheOthers: true, body: { mine, _ in
             try wire(DerivedAwardRequest(
                 awardID: "derived-\(mine.uuid(26))", source: "healthkit.mindful-minutes", skill: .prayer, xp: 10,
@@ -862,7 +871,7 @@ private struct Step: Sendable {
 
     private static let reads: [Step] = [
         "/account", "/activities/history?kind=running", "/bag", "/bag/whetstones", "/body-mass", "/collection-log", "/decay/pause",
-        "/decay/speed", "/diaries", "/drops", "/energy/reading", "/energy/workout-cost-revisions", "/energy/workout-debits", "/energy/xp-challenges", "/equipment",
+        "/decay/speed", "/rival", "/diaries", "/drops", "/energy/reading", "/energy/workout-cost-revisions", "/energy/workout-debits", "/energy/xp-challenges", "/equipment",
         "/equipment-discoveries", "/events", "/fights/open", "/fights/records", "/forecast/holding?timeZone=Europe/London", "/forecast/plans",
         "/hevy/connection",
         "/forecast/exercise?activity=running&indoor=false&metres=5000", "/forecast/past-sessions?timeZone=Europe/London",

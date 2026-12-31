@@ -22,9 +22,11 @@ then the only gate. Before the app can be had without one, who sees whom has to 
 - **Everybody at once.** The moment Ollie lets somebody in, they and everybody else see each other. Nobody invites,
   accepts or removes anybody. Letting a person in is the only gate, and Ollie holds it.
 - **No switch.** It is on from the release that carries it. The way back is the release before.
-- **Three things are seen:** the name a player goes by, their total level, and their fifteen skill levels. No workout,
-  weight, place, date, XP, progress towards a level, email address or account id. `TwoPlayersEveryRouteTests` fails if a
-  fourth thing appears.
+- **Three things are always seen** by others. These are the name a player goes by, their total level and their fifteen
+  skill levels. Workout, weight, place, date, XP, progress towards a level, email address and account id stay private.
+- **Worn gear is optional** from 30 December. The player can show it on their avatar to everyone in Friends.
+  Only occupied slots and their catalogue ids are shared. Sharing starts switched off. A player's computer rival
+  appears in their own list alone.
 - **Who counts as everybody:** each account that is not closed. Somebody waiting to be let in has no account yet. Somebody
   signed out still shows. A closed or deleted account is gone from the next read.
 - **Ranked on the total level now,** as Skills shows it, so it can fall. Equal totals share a place: 1, 2, 2, 4. In a tie
@@ -58,7 +60,7 @@ then the only gate. Before the app can be had without one, who sees whom has to 
 |---|---|
 | Who sees whom: the one rule | `SQLiteFriendStore.everybody(in:)` |
 | What is told of a player | `FriendPayload` in `Sources/IronroadCore/Friends/Friends.swift` |
-| `GET /friends`, `PUT /friends/name` | `Sources/IronroadServer/FriendRoutes.swift` |
+| `GET /friends`, `PUT /friends/name`, `PUT /friends/outfit` | `game/sources/IronroadServer/FriendRoutes.swift` |
 | The names (migration v103, table `player_name`) | `Sources/IronroadPersistence/Database.swift` |
 | Order, places and words | `FriendsPresentation.swift` and `FriendsCopy.swift` in `Apps/Shared/Orchestration` |
 | The pages | `Apps/iOS/Friends`, and `Apps/iOS/Pad/PadFriendsPage.swift` |

@@ -271,7 +271,7 @@ struct TrainRunFinish: View {
             }
             .overlay(alignment: .top) {
                 if let rival {
-                    RowRivalFinishWords(result: rival, isPad: isPad)
+                    RowRivalFinishWords(rivalName: reading.body.race?.rivalName ?? RowRivalInstant.name, result: rival, isPad: isPad)
                         .padding(.horizontal, sizes.side)
                         .padding(.top, isPad ? 36 : 60)
                 }
@@ -297,7 +297,7 @@ struct TrainRunFinish: View {
     /// The figures of the run, and once it is saved who won its race.
     @ViewBuilder
     private func told(_ sizes: RunFinishSizes) -> some View {
-        if let raced { RaceEndWords(page: raced, sizes: sizes, rival: rival) } else { facts(sizes) }
+        if let raced { RaceEndWords(page: raced, sizes: sizes, rival: rival, rivalName: reading.body.race?.rivalName ?? RowRivalInstant.name) } else { facts(sizes) }
     }
 
     private func facts(_ sizes: RunFinishSizes) -> some View {

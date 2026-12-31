@@ -5,6 +5,10 @@ import IronroadCore
 extension SkillsAPIClient {
     func friends() async throws -> FriendsPayload { try await friends(readRequest(path: ["friends"])) }
 
+    func shareOutfit(_ shared: Bool) async throws -> FriendOutfitSharing {
+        try await friends(writeRequest(path: ["friends", "outfit"], method: "PUT", body: FriendOutfitSharing(shared: shared)))
+    }
+
     /// The name as the server kept it.
     func setFriendName(_ name: String) async throws -> FriendNamePayload {
         try await friends(writeRequest(path: ["friends", "name"], method: "PUT", body: FriendNamePayload(name: name)))

@@ -125,6 +125,7 @@ public struct ServerStores: Sendable {
     public let decayPause: (any DecayPauseStore)?
     /// `GET /decay/speed` and `PUT /decay/speed`, optional for the same reason.
     public let decaySpeed: (any DecaySpeedStore)?
+    public let rival: (any RivalProfileStore)?
     /// `GET /diaries`, `POST /diaries/outings`, `POST /diaries/seen` and
     /// `POST /diaries/{diary}/{tier}/claim`. Same reason again: optional so a
     /// router built without it serves all four routes as 503.
@@ -222,6 +223,7 @@ public struct ServerStores: Sendable {
         bodyMassProvider: (any BodyMassProviding)? = nil,
         decayPause: (any DecayPauseStore)? = nil,
         decaySpeed: (any DecaySpeedStore)? = nil,
+        rival: (any RivalProfileStore)? = nil,
         diaries: (any DiaryStore)? = nil,
         content: (any ContentStore)? = nil,
         lamps: (any LampStore)? = nil,
@@ -248,6 +250,7 @@ public struct ServerStores: Sendable {
         self.bodyMassProvider = bodyMassProvider
         self.decayPause = decayPause
         self.decaySpeed = decaySpeed
+        self.rival = rival
         self.diaries = diaries
         self.content = content
         self.lamps = lamps

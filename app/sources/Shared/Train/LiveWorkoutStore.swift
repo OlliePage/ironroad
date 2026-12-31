@@ -942,8 +942,11 @@ final class LiveWorkoutStore {
     }
 
     func begin(_ initial: LiveWorkout) {
-        var started = initial
-        started.inviteRook()
+        let started = initial
+        rivalProfile = nil
+        if started.planID == nil, started.routineID != nil {
+            Task { await meetRival(in: initial) }
+        }
         write(started)
         note([(at: started.startedAt, event: .session(.started))], of: started)
         showFigures(started)
@@ -951,6 +954,26 @@ final class LiveWorkoutStore {
         onWrite?()
         // Over the workout, which has begun whatever the answer is.
         if let toHealth { Task { await toHealth.askOnce() } }
+    }
+
+    private(set) var rivalProfile: RivalProfile?
+    var rivalClient: SkillsAPIClient? { services.scope() == scope ? services.client() : nil }
+
+    private func meetRival(in draft: LiveWorkout) async {
+        let asked = scope
+        guard let client = rivalClient, let routine = draft.routineID,
+              let profile = try? await client.rivalProfile(), profile.settings.state == .active,
+              services.scope() == asked, workout?.id == draft.id,
+              let joined = try? await client.meetRival(.init(workoutID: draft.id, revision: profile.settings.revision,
+                                                            weekStart: profile.weekStart, routineID: routine)),
+              services.scope() == asked, scope == asked else { return }
+        acceptRival(joined, for: draft.id)
+    }
+
+    func acceptRival(_ profile: RivalProfile, for id: UUID) {
+        guard services.scope() == scope, workout?.id == id, profile.settings.state == .active else { return }
+        rivalProfile = profile
+        if let match = profile.match { change(isNews: false) { $0.join(match) } }
     }
 
     // MARK: - A routine's own page
@@ -1021,6 +1044,7 @@ final class LiveWorkoutStore {
     /// own player, and is there when they come back.
     func accountChanged() {
         let next = services.scope()
+        if next != scope { rivalProfile = nil }
         guard next != scope else { return }
         if problem == .couldNotWrite, let workout { write(workout) }
         scope = next

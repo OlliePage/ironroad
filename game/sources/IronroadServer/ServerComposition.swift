@@ -483,6 +483,7 @@ public struct ServerComposition {
             bodyMass: stores.bodyMass,
             decayPause: stores.decayPause,
             decaySpeed: stores.decaySpeed,
+            rival: stores.rival,
             derivedAwards: stores.derivedAwards,
             healthActivities: stores.healthActivities,
             activityScoringEnabled: settings.activityScoringEnabled,

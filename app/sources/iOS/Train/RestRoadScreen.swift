@@ -122,6 +122,13 @@ struct RestLineStrip: View {
     @State private var width: CGFloat = 0
 
     private var message: (heading: String, text: String)? {
+        if let match = workout.rivalMatch, let turn = workout.rivalTurn(rest.after),
+           now.timeIntervalSince(rest.startedAt) < RestRoad.lineAfter + 12 {
+            let lift = WorkoutLogCopy.rookSet(turn.lift, compact: true)
+            let text = now.timeIntervalSince(rest.startedAt) < RestRoad.lineAfter + 1.5
+                ? "Rolling..." : "\(turn.roll)/\(turn.sides)   \(lift)   +\(turn.xp) XP"
+            return (match.name, text)
+        }
         let line = workout.restLine
         if line?.kind != .note, now.timeIntervalSince(rest.startedAt) < RestRoad.lineAfter + 12,
            let reply = WorkoutLogCopy.rookReply(workout, after: rest.after) {
