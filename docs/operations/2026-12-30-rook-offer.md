@@ -57,3 +57,16 @@ On a landscape iPad the test accepted four against six and logged five
 squat sets and four bench sets. After nine pairs the estimated scores
 were 33,253 and 34,228 XP. The two columns aligned. Rook’s subtotals
 listed Squat first and Bench Press second. The timer stayed visible.
+
+## Paired progress on iPad
+
+The two columns use the same scale. When every logged set counts towards
+the match and the displayed totals agree, the player can see last time’s
+XP and the usual skill markers. If Rook passes the end of that line, both
+scales extend to his score. The amounts beside each name still come from
+the match. A wager shows an estimate until the server returns the result.
+
+A warm-up or extra set belongs to the workout alone. In that case both
+bars show the share of agreed sets complete. The same fallback applies
+without a previous workout total, a usable forecast or agreement between
+the two XP totals. Tap You for the paired set count and full workout XP.
