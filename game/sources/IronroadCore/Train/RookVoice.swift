@@ -73,6 +73,7 @@ public struct RookLine: Codable, Equatable, Sendable {
 
     fileprivate enum Beat: String, Codable, Sendable {
         case tune, notebook, ink, duet, spared, hummed, applause, payback, encore, tie, narrow, beaten, won
+        case star, spider
     }
     fileprivate let beat: Beat
 
@@ -84,6 +85,27 @@ public struct RookLine: Codable, Equatable, Sendable {
 /// One small value per player. A session's independent UUID bytes choose
 /// quiet visits and lines. Re-opening a result never rerolls a conversation.
 public struct RookVoice: Codable, Equatable, Sendable {
+    /// A finish prompt is a separate decision from an encounter or its result.
+    var finishAsideID: UUID?
+
+    /// Keep only the facts needed for the next meeting. In particular, a
+    /// custom exercise title and the player's notes stay out of the voice file.
+    private struct Star: Codable, Equatable, Sendable {
+        let templateID: String
+        let rival: String
+        let lift: RookLift
+
+        func stillApplies(to workout: LiveWorkout, row: LiveWorkout.RowReference, since started: Date) -> Bool {
+            guard rival == workout.rookName, workout.block(row.block)?.templateID == templateID,
+                  workout.row(row)?.set.weightKilograms == lift.kilograms,
+                  let figures = workout.rookMatch?.figures.exercises.first(where: { $0.templateID == templateID }),
+                  let date = figures.lastDoneAt, date >= started.addingTimeInterval(-1), date < workout.startedAt else { return false }
+            return figures.lastSets.contains {
+                $0.kind == "normal" && $0.weightKilograms == lift.kilograms && $0.repetitions == lift.reps
+            }
+        }
+    }
+
     private struct Visit: Codable, Equatable, Sendable {
         let id: String
         let started: Date
@@ -92,6 +114,7 @@ public struct RookVoice: Codable, Equatable, Sendable {
         var finished = false
         var reply: RookReply?
         var tuneLoad: Double?
+        var star: Star?
     }
 
     private var visits: [Visit] = []
@@ -112,8 +135,21 @@ public struct RookVoice: Codable, Equatable, Sendable {
         visits.suffix(4).contains { $0.offer?.beat == beat || $0.result?.beat == beat }
     }
 
-    public mutating func offer(for workout: LiveWorkout) -> RookLine? {
-        guard let invitation = workout.rookInvitation(at: workout.current) else { return nil }
+    public mutating func offer(for workout: LiveWorkout, previewWager: Bool = false) -> RookLine? {
+        let invitation: RookInvitation
+        let row: LiveWorkout.RowReference
+        if previewWager {
+            // A quote precedes even the warm-up. Use the player's first agreed
+            // working row, without advancing to it or reading any opponent roll.
+            guard let offer = workout.rookWagerInvitation, let slot = workout.rookMatch?.scheduled?.first,
+                  let block = workout.blocks.first(where: { $0.rows.contains { $0.id == slot.row } }) else { return nil }
+            invitation = offer
+            row = .init(block: block.id, row: slot.row)
+        } else {
+            guard let current = workout.current, let offer = workout.rookInvitation(at: current) else { return nil }
+            invitation = offer
+            row = current
+        }
         let id = LoggedWorkouts.workoutID(for: workout.id.uuidString.lowercased())
         if let previous = visits.first(where: { $0.id == id }) { return previous.offer }
         var visit = Visit(id: id, started: workout.startedAt)
@@ -123,10 +159,15 @@ public struct RookVoice: Codable, Equatable, Sendable {
                      replies: [], benchKilograms: nil, beat: beat)
         }
         if draw < 90, !visits.contains(where: { $0.offer?.beat == .tune }),
-           let weight = tuneWeight(workout) {
+           let weight = tuneWeight(workout, block: row.block) {
             visit.tuneLoad = weight
             visit.offer = line(.tune, "Five, five, five, five… four.",
                                "Sorry. I’ve had your last bench session stuck in my head all week.")
+        } else if draw < 180, !recent(.spider), let last = lastFinish,
+                  last.started < workout.startedAt, let star = last.star,
+                  star.stillApplies(to: workout, row: row, since: last.started) {
+            visit.offer = line(.spider, "That star I drew by your \(Self.kg(star.lift.kilograms)) × \(star.lift.reps)?",
+                               "The lads at the inn reckon it’s a spider.")
         } else if draw < 180 {
             let lift = "\(Self.kg(invitation.last.kilograms)) × \(invitation.last.reps)"
             let previous = lastFinish.flatMap { $0.started < workout.startedAt ? $0.reply : nil }
@@ -141,7 +182,7 @@ public struct RookVoice: Codable, Equatable, Sendable {
                 visit.offer = line(.applause, "You said ‘well played’.", "I’ve written it in the margin. In ink.")
             default:
                 if draw.isMultiple(of: 2), !recent(.notebook) {
-                    visit.offer = line(.notebook, "\(lift) last time.", "You left your book open. I did the decent thing and counted.")
+                    visit.offer = line(.notebook, "\(lift) last time.", "I’ve left room underneath for my victory speech.")
                 } else if !recent(.ink) {
                     visit.offer = line(.ink, "Is that a new pen?", "You’ll want it handy. There’s a \(lift) in here to beat.")
                 }
@@ -151,8 +192,8 @@ public struct RookVoice: Codable, Equatable, Sendable {
         return visit.offer
     }
 
-    private func tuneWeight(_ workout: LiveWorkout) -> Double? {
-        guard let block = workout.current?.block, workout.block(block)?.templateID == RookStory.bench,
+    private func tuneWeight(_ workout: LiveWorkout, block: UUID) -> Double? {
+        guard workout.block(block)?.templateID == RookStory.bench,
               let rows = RookStory.benchRows(workout), let weight = rows.first?.set.weightKilograms,
               let match = workout.rookMatch, rows.allSatisfy({ match.previous[$0.id.uuidString] != nil }),
               let known = match.figures.exercises.first(where: { $0.templateID == RookStory.bench }),
@@ -168,6 +209,7 @@ public struct RookVoice: Codable, Equatable, Sendable {
     /// from the score. A plain match can earn a joke but never a coin.
     public mutating func afterForge(_ summary: WorkoutFinishSummary) -> RookLine? {
         guard let score = summary.rook, score.count > 0, score.you >= 0, score.rook >= 0,
+              (summary.rookWagerID == nil) == (score.transfer == nil),
               let story = summary.rookStory else { return nil }
         let id = summary.workoutID
         var visit = visits.first { $0.id == id } ?? Visit(id: id, started: story.started)
@@ -203,9 +245,14 @@ public struct RookVoice: Codable, Equatable, Sendable {
                                 "I was going to tell you first.\nBut the pub was on the way.",
                                 replies: [.wellPlayed, .sing], kg: kg)
             visit.result?.daysSincePayback = Int(exactly: (story.started.timeIntervalSince(prior.started) / 86_400).rounded(.down))
+        } else if story.draw < 180, !recent(.star), let lift = summary.improvedLift {
+            visit.star = Star(templateID: lift.templateID, rival: score.rookName,
+                              lift: RookLift(kilograms: lift.kilograms, reps: lift.reps))
+            visit.result = line(.star, .offer, "\(Self.kg(lift.kilograms)) × \(lift.reps).",
+                                "I’ve put a star by that set. Don’t get used to it.")
         } else if story.draw < 180 {
             if score.you == score.rook, !recent(.tie) {
-                visit.result = line(.tie, .offer, "Exactly level.", "I’ve checked the sums twice. Your turn.")
+                visit.result = line(.tie, .offer, "Exactly level.", "I suppose we’ll have to share the applause.")
             } else if score.you > score.rook {
                 let margin = score.you - score.rook
                 if margin < 250, !recent(.narrow) {

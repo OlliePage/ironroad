@@ -75,6 +75,7 @@ struct WatchRestScreen: View {
         WatchTrainPage(hasStone: false) { scale in
             let start = rest.endsAt.addingTimeInterval(-3_600)
             if let workout = train.workout, let row = train.shown, row == workout.current,
+               workout.rookWagerID == nil, !workout.rookGearLocked, workout.rookAgreement == nil,
                let lift = workout.rookLift(row) {
                 RookBenchScene()
                     .frame(width: scale.size.width, height: scale.size.height)
