@@ -8981,6 +8981,7 @@
       "evidence": [
         "app/sources/iOS/Train/WorkoutPourPieces.swift",
         "app/sources/iOS/Train/WorkoutPourScreen.swift",
+        "app/sources/iOS/TrainAssets.xcassets/WorkoutParchment.imageset/WorkoutParchment.png",
         "app/tests/iOSUITests/IronroadTrainTests.swift"
       ],
       "updated": "2026-12-31",
