@@ -6562,6 +6562,18 @@
       "session": "claude/qa-economy-balance — Whole careers in weeks: lifting, outings and quiet sittings together, over five years"
     },
     {
+      "id": "qa-feedback-design-20261231",
+      "area": "quality",
+      "title": "TestFlight design review, 31 December",
+      "status": "active",
+      "size": "S",
+      "summary": "Separate visual fixes from new features and check older reports against released builds.",
+      "session": "Codex/qa-feedback-design-20261231 — Design and check the proposed changes for Skills, Rook and the forecast.",
+      "depends": [],
+      "evidence": [],
+      "updated": "2026-12-31"
+    },
+    {
       "id": "qa-content-complete",
       "area": "quality",
       "title": "Shippable content inventory and rights",
