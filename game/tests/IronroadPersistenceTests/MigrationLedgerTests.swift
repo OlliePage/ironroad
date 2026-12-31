@@ -140,7 +140,8 @@ struct MigrationLedgerTests {
         "v126-row-rival-outcome",
         "v127-row-rival-return",
         "v124-rook-wagers",
-        "v128-rook-positive-ev"
+        "v128-rook-positive-ev",
+        "v129-rook-keepsakes"
     ]
 
     @Test("The combined store upgrades the profile release and the isolated workout-wager schema without replacing either ledger",

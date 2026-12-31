@@ -29,6 +29,12 @@ class ItemArt(unittest.TestCase):
             expected = f"Item_{key}.imageset/Item_{key}@3x.png"
             self.assertTrue(by_id[key]["phone"].endswith(expected))
             self.assertEqual(by_id[key]["watch"], by_id[key]["phone"])
+        keepsakes = {r["id"] for r in rows if r["origin"] == "rook-visitor"}
+        self.assertEqual(keepsakes, {"rook_plum_knot", "rook_missing_page", "rook_last_laugh"})
+        for key in keepsakes:
+            self.assertTrue(by_id[key]["phone"].endswith(f"Item_{key}.imageset/Item_{key}@3x.png"))
+            self.assertEqual(by_id[key]["watch"], by_id[key]["phone"])
+            self.assertFalse(by_id[key]["slot"])
         self.assertGreater(by_id["leather_jerkin"]["poses"], 0)
         approved = audit.exports(audit.ROOT, rows)
         # Some approved manifests lack a game_item_id even after registration.

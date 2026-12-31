@@ -116,9 +116,14 @@ enum SQLiteRowRivalLedger {
             WHERE user_id = ? AND run_id = ? AND outcome IS NULL
               AND NOT EXISTS (SELECT 1 FROM row_rival_outcome WHERE user_id = ? AND activity_id = ?)
             """, arguments: [pair.row.activityID, result.rawValue, user.rawValue, run, user.rawValue, pair.row.activityID])
-        guard db.changesCount == 1, result == .won, let meetingID,
-              meetingID.uuidString == (meeting["meeting_id"] as String?),
-              let token: String = meeting["drop_candidate"],
+        guard db.changesCount == 1, result != .uncertain, let meetingID,
+              meetingID.uuidString == (meeting["meeting_id"] as String?) else { return }
+        // The crossing test establishes the result, not an exact finish time.
+        try saveRookResult(workoutID: pair.row.activityID, mode: "row", player: 0, rival: 0, won: result == .won,
+                           at: now, in: db, for: user)
+        guard result == .won else { return }
+        try grantPlumKnot(workoutID: pair.row.activityID, at: now, in: db, for: user)
+        guard let token: String = meeting["drop_candidate"],
               let item = try SQLiteRowRivalDrop.transfer(in: db, for: user, candidate: token, at: now) else { return }
         try db.execute(sql: """
             UPDATE row_rival_outcome SET drop_item = ?

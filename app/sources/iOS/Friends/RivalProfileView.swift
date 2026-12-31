@@ -246,6 +246,9 @@ private struct RivalDiary: View {
         }
         RivalWords("Usual training days per week   \(season.daysPerWeek)")
         RivalWords("Meetings this week   \(profile.meetingsThisWeek) of \(profile.effectiveLimit)")
+        if let collection = profile.keepsakes {
+            RivalKeepsakeShelf(collection: collection)
+        }
         if profile.settings.state == .active {
             VStack(spacing: 6) {
                 FriendsHeading("Workout wagers", size: 20)
@@ -527,4 +530,86 @@ struct GearStakeForm: View {
     }
 
     private func item(_ id: String) -> String { ItemCatalog.name(of: ItemID(rawValue: id)) }
+}
+
+private struct RivalKeepsakeShelf: View {
+    let collection: RookCollection
+    @State private var selected: RookKeepsake?
+    @State private var reading = false
+
+    var body: some View {
+        let available = collection.owned
+        let choice = selected ?? available.last ?? .plumKnot
+        VStack(spacing: 10) {
+            FriendsHeading("Rival keepsakes · \(available.count) of 3", size: 20)
+            HStack(spacing: 8) {
+                ForEach(RookKeepsake.allCases, id: \.self) { item in
+                    Button {
+                        selected = item
+                        reading = false
+                    } label: {
+                        ItemArtwork(itemID: item.itemID, fit: .slot)
+                            .frame(width: 58, height: 58)
+                            .opacity(available.contains(item) ? 1 : 0.45)
+                            .padding(6)
+                            .frame(maxWidth: .infinity)
+                            .background(TrainPalette.quiet, in: RoundedRectangle(cornerRadius: 8))
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 8)
+                                    .strokeBorder(choice == item ? IronroadStyle.figure : TrainPalette.quietEdge)
+                            }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("friends.keepsake.\(item.rawValue)")
+                }
+            }
+            FriendsHeading(ItemCatalog.name(of: choice.itemID), size: 19)
+            if !available.contains(choice) {
+                RivalWords(choice.unlock, colour: IronroadStyle.figure)
+            }
+            RivalWords(choice.benefit)
+            if let scores = collection.scores {
+                Button(reading ? "Close scorebook" : "Open scorebook") {
+                    selected = .missingPage
+                    reading.toggle()
+                }
+                .buttonStyle(TrainQuietButtonStyle(height: 44, text: 18, colour: IronroadStyle.figure))
+                .accessibilityIdentifier("friends.rival.scorebook")
+                if reading { scorebook(scores) }
+            }
+        }
+        .padding(12)
+        .modifier(PhonePanelCell())
+    }
+
+    @ViewBuilder private func scorebook(_ scores: [RookScorebookEntry]) -> some View {
+        if let record = collection.record {
+            RivalWords(record, colour: IronroadStyle.figure)
+            if let best = collection.bestXP { RivalWords("Best match · \(best) XP") }
+            if let close = collection.closestDefeat(timed: false) {
+                RivalWords("Closest defeat · \(close.line)")
+            }
+            if let close = collection.closestDefeat(timed: true) {
+                RivalWords("Closest race lost · \(close.line)")
+            }
+            FriendsHeading("Your matches", size: 20)
+            RivalWords("Your score comes first. Targets show what it takes to beat that performance.", colour: IronroadStyle.muted)
+            LazyVStack(spacing: 10) {
+                ForEach(scores.indices, id: \.self) { index in
+                    let score = scores[index]
+                    VStack(spacing: 4) {
+                        let day = score.playedAt.formatted(date: .abbreviated, time: .omitted)
+                        RivalWords("\(day) · \(score.result)", colour: score.outcome == .won ? IronroadStyle.progress : IronroadStyle.figure)
+                        RivalWords(score.line)
+                        if let target = score.targetLine { RivalWords("Target · \(target)", colour: IronroadStyle.muted) }
+                    }
+                    .padding(.vertical, 6)
+                    .frame(maxWidth: .infinity)
+                    .background(TrainPalette.quiet, in: RoundedRectangle(cornerRadius: 8))
+                }
+            }
+        } else {
+            RivalWords("Your next verified match will be written here.")
+        }
+    }
 }

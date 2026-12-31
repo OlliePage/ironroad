@@ -112,6 +112,7 @@ enum DeletedSessions {
         "random_event_reward": "What a visitor gave.",
         "recovery_energy_debit_revision": "What it cost in Energy.",
         "rival_meeting": "An Ironroad invitation by client UUID. A live stake still needs its rival plan to settle or expire.",
+        "rook_result": "A concluded match and its one-time bonus decision, without any exercise or set history.",
         "row_rival_outcome": "The game result and unique claim on the row, so deleting a session cannot award its prize twice.",
         "session_drop": "Loot that was won.",
         "session_drop_roll": "The draw for it.",
@@ -140,7 +141,7 @@ enum DeletedSessions {
     /// Those that stay even then: its id, that it was counted, and what it cost.
     static let leftByOne: Set<String> = [
         "data_left_out", "diary_notice", "hevy_workout_left_out", "item_drink_source", "projection_run", "random_event", "random_event_reward",
-        "recovery_energy_debit_revision", "rival_meeting", "row_rival_outcome", "smith_wager", "workout_import_queue", "workout_import_state", "xp_award", "xp_event"
+        "recovery_energy_debit_revision", "rival_meeting", "rook_result", "row_rival_outcome", "smith_wager", "workout_import_queue", "workout_import_state", "xp_award", "xp_event"
     ]
 
     /// Every column that can hold a session's id.

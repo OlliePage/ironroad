@@ -37,9 +37,9 @@ struct RookVisitPool {
     /// Apple Health can assign a different UUID. Exclude a rival meeting
     /// during that outing even before the separate track arrives.
     static func roadEvidence(proof: String, in db: Database, for user: UserID) throws
-        -> (race: RookVisit.Race, start: Date, end: Date)? {
+        -> (race: RookVisit.Race, start: Date, end: Date, activityID: String)? {
         guard let row = try Row.fetchOne(db, sql: """
-            SELECT r.activity_type, r.window_start, r.window_end, r.distance_metres,
+            SELECT a.activity_id, r.activity_type, r.window_start, r.window_end, r.distance_metres,
                    COALESCE(r.active_seconds, r.elapsed_seconds, r.window_end - r.window_start) AS seconds
             FROM activity_record r
             JOIN activity a ON a.user_id = r.user_id AND a.activity_id = r.activity_id
@@ -59,7 +59,7 @@ struct RookVisitPool {
         let start = Date(timeIntervalSince1970: row["window_start"])
         let end = Date(timeIntervalSince1970: row["window_end"])
         guard Double(seconds) <= end.timeIntervalSince(start) + 1 else { return nil }
-        return (.init(kind: type, metres: metres, seconds: seconds), start, end)
+        return (.init(kind: type, metres: metres, seconds: seconds), start, end, row["activity_id"])
     }
 
     /// A separate practice meeting also takes the workout, even without a stake.
@@ -69,8 +69,10 @@ struct RookVisitPool {
         // The meeting ledger is pruned after the retry window. A paid
         // submission retains its slot bindings even after that receipt goes.
         if let body = try Data.fetchOne(db, sql: "SELECT body FROM logged_workout WHERE user_id = ? AND workout_id = ?",
-                                        arguments: [user.rawValue, workoutID]),
-           try APIJSONCoding.decode(LoggedWorkoutSubmission.self, from: body).rookSlots != nil { return false }
+                                        arguments: [user.rawValue, workoutID]) {
+            let submission = try APIJSONCoding.decode(LoggedWorkoutSubmission.self, from: body)
+            if submission.rookSlots != nil || submission.rookPracticeSlots != nil { return false }
+        }
         return try Bool.fetchOne(db, sql: """
             SELECT NOT EXISTS(
                 SELECT 1 FROM rook_wager WHERE user_id = ? AND workout_id = ? AND accepted_at IS NOT NULL
@@ -149,7 +151,9 @@ struct RookVisitPool {
         let chosen = candidates[stream.draw(0, candidates.count - 1)]
         let arrival = Date(timeIntervalSince1970: floor(now.timeIntervalSince1970 * 1_000) / 1_000)
         let deadline = RandomEventGenerator.departure(arrivedAt: arrival, rules: rules)
-        let payload = chosen.visit.payload(id: 0, grade: grade, arrival: arrival, deadline: deadline)
+        // Resolve the cloak once on arrival. An inn stretch can still add a grade.
+        let lamp = try rookLamp(grade, source: proof, in: db, for: user)
+        let payload = chosen.visit.payload(id: 0, grade: lamp, arrival: arrival, deadline: deadline)
         // claim_json is private. Ordinary visits keep the phone proof here.
         // A rival never accepts a client proof, so keep the server reference here instead.
         let reference = try chosen.figures.map { String(decoding: try APIJSONCoding.encode($0), as: UTF8.self) }
@@ -191,17 +195,24 @@ func judgeRookVisit(proof: String, workout: WorkoutDetailPayload? = nil, now: Da
     let event = try readRandomEvent(row, in: db, for: user)
     guard var visit = event.rook, !visit.needsReply, event.arrivedAt <= now, !event.hasDeparted(at: now) else { return }
     let start = visit.repliedAt ?? event.arrivedAt
+    let workoutID: String
     if let workout {
         guard let began = workout.startedAt, began >= start, workout.endedAt > began, workout.endedAt <= now,
               try RookVisitPool.availableForVisit(workout.id, in: db, for: user),
               let exercise = workout.exercises.first(where: { $0.templateID == visit.templateID }),
               let lifts = RookVisitPool.workingSets(exercise), let json: String = row["claim_json"] else { return }
-        visit.record(lifts, using: try APIJSONCoding.decode(TrainFiguresPayload.self, from: Data(json.utf8)))
+        workoutID = workout.id
+        let figures = try APIJSONCoding.decode(TrainFiguresPayload.self, from: Data(json.utf8))
+        guard visit.record(lifts, using: figures) else { return }
     } else {
         guard visit.scene == .road, let effort = try RookVisitPool.roadEvidence(proof: proof, in: db, for: user),
               effort.start >= start, effort.end <= now else { return }
-        visit.record(effort.race)
+        workoutID = effort.activityID
+        guard visit.record(effort.race) else { return }
     }
+    // Equal scores on different days are separate efforts. Repeated
+    // deliveries of one effort share a single key.
+    try visit.recordResult(workoutID: workoutID, at: now, in: db, for: user)
     guard visit != event.rook else { return }
     let updated = try visit.save(event, grade: event.lampGrade, in: db, for: user)
     guard visit.won else { return }
@@ -210,6 +221,8 @@ func judgeRookVisit(proof: String, workout: WorkoutDetailPayload? = nil, now: Da
         WHERE id = ? AND user_id = ? AND completed_at IS NULL
         """, arguments: [now.timeIntervalSince1970, proof, event.id, user.rawValue])
     guard db.changesCount == 1 else { throw RandomEventStoreError.conflict }
+    try grantPlumKnot(workoutID: workoutID, at: now, in: db, for: user)
+    try awardVisitKeepsake(eventID: event.id, proof: proof, at: now, in: db, for: user)
     let lamp = updated.lampGrade.itemID
     try bagAdjust(db, item: lamp, by: 1, at: now, for: user)
     try db.execute(sql: """

@@ -12263,16 +12263,23 @@
       "id": "sh-rook-keepsakes",
       "area": "shell",
       "title": "Rook’s three keepsakes",
-      "status": "active",
+      "status": "branch",
       "size": "L",
       "summary": "Win a plum ribbon, unlock your private scorebook and find a patched cloak when your rival visits.",
-      "session": "Codex/sh-rook-keepsakes — Implement the approved keepsakes, win-only XP, scorebook and lamp upgrade with encounter art",
       "depends": [
         "sh-rook-visitors",
         "sh-rook-unified"
       ],
-      "evidence": [],
-      "updated": "2026-12-31"
+      "evidence": [
+        "app/tests/iOS/PhoneRandomEventStoreTests.swift",
+        "docs/art/2026-12-31-rook-keepsakes.md",
+        "docs/product/2026-12-31-rook-visitors.md",
+        "game/tests/IronroadPersistenceTests/RookKeepsakeTests.swift",
+        "game/tests/IronroadPersistenceTests/RookVisitTests.swift",
+        "game/tests/IronroadPersistenceTests/RookWagerTests.swift"
+      ],
+      "updated": "2026-12-31",
+      "branch": "Codex/sh-rook-keepsakes"
     },
     {
       "id": "sh-rook-match",

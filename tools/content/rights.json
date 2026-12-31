@@ -37,11 +37,78 @@
       ]
     },
     {
+      "what": "Rook at practice and at the bench",
+      "paths": [
+        "app/sources/watchOS/WatchArt.xcassets/RookAtPractice.imageset/*",
+        "app/sources/watchOS/WatchArt.xcassets/RookAtBench.imageset/*"
+      ],
+      "right": "made for us",
+      "from": "Codex image tool, 30 December 2026. Both portraits match the original review files.",
+      "evidence": [
+        "docs/art/2026-12-31-rook-keepsakes.md"
+      ],
+      "hashes": [
+        "docs/art/2026-12-31-rook-keepsakes.md"
+      ]
+    },
+    {
+      "what": "Rook’s encounters and three keepsakes",
+      "paths": [
+        "app/sources/Shared/SkillAssets.xcassets/VisitorRook*.imageset/*",
+        "app/sources/Shared/SkillAssets.xcassets/Items/Item_rook_*.imageset/*"
+      ],
+      "right": "made for us",
+      "from": "OpenAI ImageGen with the project’s Rook and visitor references, 30 December 2026. Ollie chose these paintings and collection pictures on 31 December (AD-084).",
+      "evidence": [
+        "docs/art/2026-12-31-rook-keepsakes.md",
+        "docs/art/decision-log.md"
+      ],
+      "hashes": [
+        "docs/art/2026-12-31-rook-keepsakes.md"
+      ]
+    },
+    {
+      "what": "Silver Stag and Golden Stag",
+      "paths": [
+        "app/sources/Shared/SkillAssets.xcassets/Items/Item_silver_stag_cuirass.imageset/*",
+        "app/sources/Shared/SkillAssets.xcassets/Items/Item_golden_stag_cuirass.imageset/*"
+      ],
+      "right": "made for us",
+      "from": "OpenAI ImageGen with the Plate and Blackiron cuirasses, 30 December 2026.",
+      "evidence": [
+        "docs/art/2026-12-31-inventory-sources.md",
+        "docs/product/2026-12-30-blacksmiths-wager.md",
+        "docs/art/wardrobe.md"
+      ],
+      "hashes": [
+        "docs/art/2026-12-31-inventory-sources.md"
+      ]
+    },
+    {
+      "what": "Eight front portraits",
+      "paths": [
+        "app/sources/watchOS/WatchArt.xcassets/TravellerFront*.imageset/*"
+      ],
+      "right": "made for us",
+      "from": "Front growth study, 30 December 2026. The wardrobe script extracts each stage.",
+      "evidence": [
+        "docs/art/2026-12-31-inventory-sources.md",
+        "design/concepts/character/2026-12-30-front/growth.prompt.txt",
+        "tools/art/wardrobe/front.cjs"
+      ],
+      "hashes": [
+        "docs/art/2026-12-31-inventory-sources.md"
+      ]
+    },
+    {
       "what": "Pictures of items",
       "paths": [
         "app/sources/Shared/SkillAssets.xcassets/Items/*"
       ],
       "except": [
+        "app/sources/Shared/SkillAssets.xcassets/Items/Item_rook_*.imageset/*",
+        "app/sources/Shared/SkillAssets.xcassets/Items/Item_silver_stag_cuirass.imageset/*",
+        "app/sources/Shared/SkillAssets.xcassets/Items/Item_golden_stag_cuirass.imageset/*",
         "app/sources/Shared/SkillAssets.xcassets/Items/Item_leather_jerkin.imageset/*",
         "app/sources/Shared/SkillAssets.xcassets/Items/Item_leather_leggings.imageset/*",
         "app/sources/Shared/SkillAssets.xcassets/Items/Item_plate_helm.imageset/*",
@@ -184,13 +251,16 @@
     {
       "what": "The Ironbound Barbell",
       "paths": [
-        "app/sources/Shared/SkillAssets.xcassets/*EquipmentIronboundBarbell.imageset/*"
+        "app/sources/Shared/SkillAssets.xcassets/*EquipmentIronboundBarbell.imageset/*",
+        "app/sources/watchOS/WatchArt.xcassets/FrontBarbell.imageset/*"
       ],
       "right": "supplied",
       "from": "cut from the icon Ollie gave us on 2 September 2026",
       "evidence": [
         "design/items/ironbound-barbell-source.png",
-        "app/sources/Shared/SkillAssets.md"
+        "app/sources/Shared/SkillAssets.md",
+        "tools/art/wardrobe/front.cjs",
+        "docs/art/2026-12-31-inventory-sources.md"
       ],
       "ask": "The notes say Ollie supplied the icon it was cut from, not how that icon was made. One line from Ollie settles it."
     },

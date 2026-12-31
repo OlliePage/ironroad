@@ -656,7 +656,10 @@ the player gained a separate choice to show worn items.
   opponent’s pace, the race result and any returned wager copy in `row_rival_outcome`. A receipt read is
   scoped to the caller and recorder ID. Training credits are stored per event in `rook_training`.
   The offer, decision, workout link, stakes and settlement belong to `rook_wager`.
-  All five tables belong to the account erasure manifest.
+  The private scorebook keeps confirmed scores, the workout key, result, date, target and bonus decision in
+  `rook_result`. A settled result survives a single session deletion to prevent duplicate rewards. The three
+  permanent visitor items use the existing `random_event_reward` ledger. Only the player can read the book.
+  All six rival tables belong to the account erasure manifest.
   None of them is read by `GET /friends`.
 - **Without a name** a player shows as "New player". The owner's label is sent to nobody but the player it is about.
 - **On the iPhone and iPad:** the levels are kept only while the app is open. The names are written down in the order they

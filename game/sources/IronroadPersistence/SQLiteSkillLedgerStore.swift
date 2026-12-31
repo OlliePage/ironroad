@@ -465,6 +465,7 @@ private func fallbackTitle(for kind: String, workoutID: String) -> String {
 /// names the stone, so the row reads as the item rather than as anonymous
 /// granted XP.
 func grantTitle(forAwardID id: String) -> String {
+    if id.hasPrefix("plum-knot-") { return "Plum Knot" }
     let itemID = LampSpend.grade(fromAwardID: id)?.itemID ?? Whetstone.parse(awardID: id).map { _ in Whetstone.itemID }
     return itemID.flatMap { ItemCatalog.item($0)?.name } ?? "Granted XP"
 }
