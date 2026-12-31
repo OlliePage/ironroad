@@ -55,6 +55,7 @@ struct PadMatchTitle: View {
                 }
                 .font(IronroadStyle.gameFont(size: 20))
                 .frame(height: 24)
+                .offset(y: -5)
                 if let previous {
                     // The split column has room for the smaller iPad rings.
                     SessionRoad(total: workout.shownXP, last: previous, road: road, sizes: .upright, comparisonEnd: sharedXPEnd)
@@ -122,6 +123,7 @@ struct PadRookHeader: View {
                     .layoutPriority(1)
             }
             .frame(height: 24)
+            .offset(y: -5)
             MatchProgress(score: score, colour: plum, rivalEnd: sharedXPEnd)
         }
         .padding(.horizontal, 14)
