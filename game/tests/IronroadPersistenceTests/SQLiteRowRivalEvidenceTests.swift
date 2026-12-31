@@ -143,8 +143,14 @@ extension SQLiteRowRivalEvidenceTests {
         }
     }
 
+    // Use the stores built by both server entry points. No QA switches or direct grants.
+    private func stores(_ world: World) -> SQLiteStoreSet {
+        SQLiteStoreSet(database: world.database, user: .owner, energyXPDeadlinePolicy: .default,
+                       now: { Fixture.now }, refreshExerciseTemplates: nil)
+    }
+
     private func record(_ world: World, half: Double, number: Int = 2, line: Double = 5_000,
-                        meeting: UUID? = nil, enabled: Bool = false) async throws -> ActivityTrackSubmission {
+                        meeting: UUID? = nil) async throws -> ActivityTrackSubmission {
         _ = try await world.run(number, hoursAgo: 1, .rowing, recordedHere: true)
         let start = Fixture.now.addingTimeInterval(-3_600)
         var points = [Double]()
@@ -159,7 +165,7 @@ extension SQLiteRowRivalEvidenceTests {
         // The ordinary ghost result is never proof of a Rook win.
         track.wonBy = half > 950 ? .ghost : .you
         track.rowMeetingID = meeting
-        let tracks = SQLiteActivityTrackStore(database: world.database, rowReturnsEnabled: enabled)
+        let tracks = stores(world).activityTracks
         let saved = try await tracks.save(track, body: APIJSONCoding.encode(track), receivedAt: Fixture.now, for: .owner)
         #expect(saved == .recorded)
         return track
@@ -251,7 +257,7 @@ extension SQLiteRowRivalEvidenceTests {
 extension SQLiteRowRivalEvidenceTests {
     private func visit(_ world: World, _ ghost: String) async throws -> (SQLiteRivalProfileStore, RivalRowMeeting) {
         let at = Fixture.now.addingTimeInterval(-3_598)
-        let store = SQLiteRivalProfileStore(database: world.database, rowReturnsEnabled: true)
+        let store = stores(world).rival
         let profile = try await store.profile(at: at, for: .owner)
         #expect(profile.rowReturnsEnabled == true)
         let id = runID(2)
@@ -259,8 +265,6 @@ extension SQLiteRowRivalEvidenceTests {
             .init(workoutID: id, revision: profile.settings.revision, weekStart: profile.weekStart,
                   rowGhostID: ghost, rowMetres: line)
         }
-        let disabled = SQLiteRivalProfileStore(database: world.database)
-        await #expect(throws: RivalError.unavailable) { _ = try await disabled.meet(request(5_000), at: at, for: .owner) }
         await #expect(throws: RivalError.unavailable) { _ = try await store.meet(request(1_000), at: at, for: .owner) }
         let payload = try APIJSONCoding.encode(request(5_000))
         let accepted = try await Application(router: router(store, at: at)).test(.router) { client in
@@ -312,28 +316,47 @@ extension SQLiteRowRivalEvidenceTests {
         _ = try await RivalWagerTests.loseGauntlets(in: world.database)
         let ghost = try await prepared(world)
         let (store, meeting) = try await visit(world, ghost)
-        let sent = try await record(world, half: 1_150, meeting: meeting.meetingID, enabled: true)
-        let tracks = SQLiteActivityTrackStore(database: world.database, rowReturnsEnabled: true)
+        let sent = try await record(world, half: 1_150, meeting: meeting.meetingID)
+        let tracks = stores(world).activityTracks
         #expect(try await tracks.save(sent, body: APIJSONCoding.encode(sent), receivedAt: Fixture.now, for: .owner) == .duplicate)
         let reopened = SQLiteRivalProfileStore(database: world.database)
         let receipt = try await reopened.rowReceipt(runID: meeting.runID, for: .owner)
         try await checkReadRoute(reopened, receipt)
         #expect(receipt == RivalRowReceipt(runID: meeting.runID, settled: true, itemID: "stoker_gauntlets"))
         #expect(try await store.rowReceipt(runID: meeting.runID, for: Fixture.friend).itemID == nil)
-        #expect(try await store.profile(at: Fixture.now, for: .owner).season?.equipped.contains("stoker_gauntlets") == false)
+        let after = try await store.profile(at: Fixture.now, for: .owner)
+        #expect(after.season?.equipped.contains("stoker_gauntlets") == false)
+        #expect(after.rowReturnsEnabled == nil)
         #expect(try await world.database.writer.read { try Int.fetchOne($0, sql:
             "SELECT quantity FROM bag_item WHERE user_id = 'owner' AND item_id = 'stoker_gauntlets'") } == 1)
     }
 
-    @Test("Loss, missed meeting, wrong receipt, disabled settlement and offline save leave the wager untouched",
-          arguments: ["loss", "missed", "wrong", "disabled", "offline"])
+    @Test("An ordinary row stays available without a stake loss. A prize request cannot consume the visit")
+    func ordinaryRow() async throws {
+        let world = try World()
+        let ghost = try await prepared(world)
+        let store = stores(world).rival
+        let at = Fixture.now.addingTimeInterval(-3_598)
+        let profile = try await store.save(.init(revision: 0, state: .active), at: at, for: .owner)
+        #expect(profile.rowReturnsEnabled == nil)
+        let request = RivalMeetingRequest(workoutID: runID(2), revision: profile.settings.revision,
+                                          weekStart: profile.weekStart, rowGhostID: ghost, rowMetres: 5_000)
+        await #expect(throws: RivalError.unavailable) { _ = try await store.meet(request, at: at, for: .owner) }
+        let plain = try await store.meet(.init(workoutID: runID(2), revision: profile.settings.revision,
+            weekStart: profile.weekStart), activity: .rowing, at: at, for: .owner)
+        #expect(plain.rowMeeting == nil)
+        #expect(plain.meetingsThisWeek == profile.meetingsThisWeek + 1)
+    }
+
+    @Test("Loss, missed meeting, wrong receipt and offline save leave the wager untouched",
+          arguments: ["loss", "missed", "wrong", "offline"])
     func cannotReturn(_ reason: String) async throws {
         let world = try World()
         let token = try await RivalWagerTests.loseGauntlets(in: world.database)
         let ghost = try await prepared(world)
         let meeting = reason == "offline" ? nil : try await visit(world, ghost).1
         let echo = reason == "missed" ? nil : reason == "wrong" ? UUID() : meeting?.meetingID
-        _ = try await record(world, half: reason == "loss" ? 600 : 1_150, meeting: echo, enabled: reason != "disabled")
+        _ = try await record(world, half: reason == "loss" ? 600 : 1_150, meeting: echo)
         let store = SQLiteRivalProfileStore(database: world.database)
         #expect(try await store.rowReceipt(runID: runID(2), for: .owner) == RivalRowReceipt(runID: runID(2), settled: true))
         #expect(try await world.database.writer.read { try SQLiteRowRivalDrop.candidate(in: $0, for: .owner) } == token)

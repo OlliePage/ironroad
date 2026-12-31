@@ -35,15 +35,13 @@ public struct SQLiteRivalProfileStore: RivalProfileStore {
 
     private let friends: SQLiteFriendStore
 
-    private let rowReturnsEnabled: Bool
     private let roadVisits: Bool
     private let liftingVisits: RandomEventRules?
 
-    public init(database: IronroadDatabase, friends: SQLiteFriendStore? = nil, rowReturnsEnabled: Bool = false,
+    public init(database: IronroadDatabase, friends: SQLiteFriendStore? = nil,
                 roadVisits: Bool = false, liftingVisits: RandomEventRules? = nil) {
         self.roadVisits = roadVisits
         self.liftingVisits = liftingVisits
-        self.rowReturnsEnabled = rowReturnsEnabled
         self.database = database
         self.friends = friends ?? SQLiteFriendStore(database: database)
     }
@@ -109,7 +107,7 @@ public struct SQLiteRivalProfileStore: RivalProfileStore {
             }
             guard profile.settings.state == .active else { throw RivalError.unavailable }
             if request.rowGhostID != nil || request.rowMetres != nil {
-                guard rowReturnsEnabled, request.routineID == nil, request.rowGhostID != nil, request.rowMetres != nil,
+                guard request.routineID == nil, request.rowGhostID != nil, request.rowMetres != nil,
                       request.workoutID.uuid.15 < 64 else { throw RivalError.unavailable }
             }
             let week = profile.weekStart.timeIntervalSince1970
@@ -122,6 +120,8 @@ public struct SQLiteRivalProfileStore: RivalProfileStore {
                 profile.rowMeeting = try SQLiteRowRivalLedger.retry(in: db, for: user, request: request)
                 return profile
             }
+            // Preserve a reserved visit on retry, but never start a prize race on a stale offer.
+            if request.rowGhostID != nil, profile.rowReturnsEnabled != true { throw RivalError.unavailable }
             guard profile.meetingsThisWeek < profile.effectiveLimit else { throw RivalError.unavailable }
             // The first workout of a new week might be the only chance to
             // answer last week's visitor. Keep existing meeting retries above.
@@ -225,7 +225,12 @@ public struct SQLiteRivalProfileStore: RivalProfileStore {
                                               baseline: first..<week, days: trainingDays.reduce(0, +), friends: friends, wager: wager)
         var profile = RivalProfile(settings: settings, weekStart: week, trainingDays: trainingDays,
                                    meetingsThisWeek: count, season: result?.season, wager: result?.wager)
-        profile.rowReturnsEnabled = rowReturnsEnabled ? true : nil
+        // Older clients understand this optional field. Keep ordinary races for everyone
+        // except the owner of a specific, unlocked loss that Rook is still wearing.
+        if profile.season?.equipped.contains(RivalWardrobe.riverItem) == true,
+           try SQLiteRowRivalDrop.candidate(in: db, for: user) != nil {
+            profile.rowReturnsEnabled = true
+        }
         let lockedID = result?.wager.locked?.workoutID
         if let id = lockedID {
             profile.match = try lockedMatch(id, in: db, for: user)

@@ -8,10 +8,7 @@ import IronroadServer
 public struct SQLiteActivityTrackStore: ActivityTrackStore {
     let database: IronroadDatabase
 
-    private let rowReturnsEnabled: Bool
-
-    public init(database: IronroadDatabase, rowReturnsEnabled: Bool = false) {
-        self.rowReturnsEnabled = rowReturnsEnabled
+    public init(database: IronroadDatabase) {
         self.database = database
     }
 
@@ -55,7 +52,7 @@ public struct SQLiteActivityTrackStore: ActivityTrackStore {
             if submission.activity == .rowing, submission.distanceSource == .machine,
                let id = UUID(uuidString: submission.runID) {
                 try SQLiteRowRivalLedger.settle(in: db, for: user, runID: id, at: receivedAt,
-                                               meetingID: rowReturnsEnabled ? submission.rowMeetingID : nil)
+                                               meetingID: submission.rowMeetingID)
             }
             return .recorded
         }

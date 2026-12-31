@@ -3,8 +3,9 @@
   "releases": [
     {
       "date": "2026-12-31",
-      "label": "Version 72",
+      "label": "Version 73",
       "notes": [
+        "Beat your rival in a surprise row to win back Stoker’s Gauntlets lost in a wager.",
         "Your rival can visit for a free race, an arm-wrestle or a rematch at the inn.",
         "The privacy page now lists rival wagers alongside training and meetings.",
         "If the connection drops during a gear wager, retry it or keep your sets in a solo workout.",

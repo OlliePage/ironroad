@@ -64,10 +64,20 @@ On the Watch simulator, check both the 40 mm and 46 mm screens. Use `--ironroad-
 
 ## Returning a lost pair of gauntlets
 
-The 31 December draft joins the profile, the river and the race evidence in one review branch.
-Only the QA server can opt in by setting `IRONROAD_QA_ROW_RETURNS` to `1`. Production leaves it off.
-No new item, extra XP or random loot roll is part of this test. A clear win returns the qualifying pair.
-The one-in-four invitation and the need for a previous wager loss make this uncommon.
+QA and production use the same stores. No environment switch is required. A clear qualifying win
+returns the original pair. There is no second loot roll or extra XP. The usual one-in-four invitation,
+weekly limit and previous wager loss make this uncommon. Other players keep ordinary rowing encounters.
+
+### Repeatable QA check
+
+Run the `SQLiteRowRivalEvidenceTests` suite in the normal package tests. Its `rowReturn` case starts
+with an isolated player, accepts a wager, settles the loss and records a previous row. It reserves
+a visit through the authenticated meeting route, saves a winning machine track twice and reads the
+receipt with a fresh router. Expect exactly one pair in the bag, none on Rook and no new return offer.
+The same suite covers a normal race without a loss, a lost race, an offline save, a mismatched
+meeting and another account. No live player data or random wait for an invitation is necessary.
+
+### What to check on a device
 
 - Start with a private active rival and an available weekly visit. The player must have lost Stoker’s Gauntlets
   through an accepted equipment wager. Rook must still have that exact pair, with no stake in progress and
@@ -84,9 +94,11 @@ The one-in-four invitation and the need for a previous wager loss make this unco
   and retries on wake or reconnection. It reads `GET /rival/rowing/{runID}/receipt` with its read credential.
   A return is shown only for that player and row. Discarded finishes expire from the queue after seven days.
 
-### Limits to check before release
+### Physical checks and evidence limits
 
 The server compares the app’s saved evidence. The PM5 does not sign it. The recorder is still an iPhone or iPad.
 A Watch that missed the finish message has no queued receipt to read, though the bag keeps any confirmed return.
-Test pairing, disconnection during save, identity changes and reconnection with a physical rower before enabling this.
-Agree the reward frequency and reconcile the parent drafts and migration order before any release.
+Test pairing, disconnection during save, identity changes and reconnection with a physical rower.
+Record the recorder, Watch size and app build alongside the result. A simulator or a local receipt replay
+does not establish a physical pairing. Check the bag after reconnecting and confirm that a repeated
+save cannot return a second pair.

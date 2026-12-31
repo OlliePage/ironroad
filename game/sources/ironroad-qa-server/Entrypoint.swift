@@ -296,7 +296,6 @@ struct Entrypoint {
             user: user,
             energyXPDeadlinePolicy: energyXPDeadlinePolicy,
             workoutXPFinalizationPolicy: configuration.workoutXPFinalizationPolicy,
-            rowReturnsEnabled: ProcessInfo.processInfo.environment["IRONROAD_QA_ROW_RETURNS"] == "1",
             energyChecksEnabled: configuration.energyChecksEnabled,
             now: now,
             exerciseTemplateTimeToLive: 0,
