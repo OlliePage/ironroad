@@ -14483,6 +14483,20 @@
       "updated": "2026-12-27"
     },
     {
+      "id": "qa-journey-ownership",
+      "area": "quality",
+      "title": "Give each practice run its own Simulator",
+      "status": "active",
+      "size": "M",
+      "summary": "Select journeys when their test changes, including those outside the UI test folder. Verify the run owns its Simulator before resetting anything and retire that Simulator when the journey ends.",
+      "session": "Codex/qa-journey-ownership — Check test selection and protect practice runs from using another run's Simulator.",
+      "depends": [
+        "qa-practice-server-command"
+      ],
+      "evidence": [],
+      "updated": "2026-12-31"
+    },
+    {
       "id": "qa-journeys-after-69",
       "area": "quality",
       "title": "The full check passes again after version 69",
