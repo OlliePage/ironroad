@@ -1,8 +1,37 @@
 # Ironroad — handover
 
-> **Building Train (workouts inside Ironroad)?** Start with
-> [the handover of 28 December 2026](handover/2026-12-28-train/README.md): what is designed and not built, the
-> plans, the designs and the worktrees. Players have **build 3640 and Server v54** ([the record](operations/2026-12-28-train-v54-release.md)).
+## Playtesting, 31 December 2026
+
+Start with [one workout](playtesting.md) and the [app guide](../app/README.md).
+The version 74 receipt names `abd42e3c2`. Check `meta.release` in
+[the tree](roadmap/tech-tree.json) for later builds. TestFlight controls installation.
+[The server configuration](../game/deploy/fly.toml) allows Apple sign-in and disables shared
+keys. The welcome opens on a new install. Find account controls under Settings → Connectors.
+
+The [previous front page](https://github.com/OlliePage/ironroad/blob/156bdf09d/README.md)
+covered version 70.2. These are the changes recorded since then.
+
+| Release receipt | What to check in playtesting |
+|---|---|
+| [Version 71](https://github.com/OlliePage/ironroad/commit/7671cca91) | Look for the recording app and best lift in history, equipped kit in the large widget, the rival in Friends and races, and machine connections in Train. |
+| [Version 72](https://github.com/OlliePage/ironroad/commit/54044fbd7) | Follow one rival from an offer through the workout to the verdict after forging. Check free visits separately. |
+| [Version 73](https://github.com/OlliePage/ironroad/commit/4fd4054e8) | When a row qualifies, check that the lost gauntlets come back once. |
+| [Version 73.1](https://github.com/OlliePage/ironroad/commit/81355e725) | Check that Rook remembers an improved lift between sets. |
+| [Version 74](https://github.com/OlliePage/ironroad/commit/48c0eafa6) | Check the keepsakes from visitor wins and the private scorebook. A rest day should leave the Knot alone. |
+
+The [new pictures](images/playtest) use Debug sample data on an iPhone 17 Pro,
+11-inch iPad Pro and 46 mm Apple Watch Series 11. The app and game at
+`a923c7897` match version 74. The subsequent [dialogue change](product/rook-soul.md)
+in `5cff0767a` lets Rook recall old matches and the Knot across visits.
+It came after this playtest build.
+
+For the rules behind those checks, read
+[the integrated rival flow](operations/2026-12-31-rook-unified.md),
+[workout wagers](operations/2026-12-31-rook-positive-ev.md) and
+[visits, keepsakes and the scorebook](product/2026-12-31-rook-visitors.md).
+Keep a free visitor challenge separate from practice and a paid match.
+The [28 December Train handover](handover/2026-12-28-train/README.md) and
+the entries below describe their own dates, including earlier sign-in and rollout limits.
 
 **A SHORT TARGET MAY BE FINISHED LATE, 2026-12-29 (`pr-late-finish-conditioning`).** A row set for ten minutes showed five
 Conditioning levels at 9:55 and lost them all at 10:16, because anything over 600 seconds is Endurance. From scoring version

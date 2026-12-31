@@ -11,51 +11,29 @@ for prerequisites, upload and safe recovery.
 
 [Watch design, visual master and completion tracker](../design/concepts/watch/README.md)
 
-An iPhone and Apple Watch game whose only input is the training you already do.
-You finish a workout in your logging app; before you have left the gym your phone
-tells you Chest is now level 61. Fifteen skills on a RuneScape level curve. A
-character whose body is a pure function of those levels. A world generated from
-what you actually trained, so a swimmer's Ironroad does not look like a lifter's.
-And a game you play on rest days: loot, fights, pets, quests, a shop, a road to walk.
-
-It never tells you what to train. It has no streaks. Workout import is automatic. Levels
-fall if you stop, and come back faster when you return, because that is what
-bodies do. The gym is the game controller, and the game is the receipt.
-
 ## What we are building
 
-```
-Hevy workout ──webhook──▶ server scores it ──▶ XP appended to 15 skills ──▶ push: "Chest 61"
-                                    │
-                                    ├─▶ Energy debited (recovery), restored by rest and sleep
-                                    ├─▶ Move Points banked (1 per 1,000 base XP)
-                                    ├─▶ loot rolled: lamps, potions, fragments, a pet, a clue scroll
-                                    └─▶ the character's body, the world and the camp state re-derive
+The [playtest guide](playtesting.md) follows one workout from the welcome to the Log.
+The [app guide](../app/README.md) maps those screens to the SwiftUI targets.
 
-Rest day ──▶ walk the road ──▶ campfire, merchant, treasure, den ──▶ fight on a hand of cards
-                                                                       └─▶ spoils to the bag, never XP
-```
+| Where training starts | What Ironroad does |
+|---|---|
+| Train on iPhone, iPad or Watch | Keeps the session on the device while you log sets or record an outing. Shows estimates until the server scores the saved workout. |
+| Hevy | Imports completed lifts from a connected account. The webhook does not stream sets to the Lock Screen. |
+| Apple Health | Reads the categories the player enables. Mindful minutes train Prayer. Sleep contributes to Energy recovery. |
 
-Seven commitments hold it together, each enforced by a test rather than a
-sentence: training is the only way to earn; no screen ever names a training
-action; rest is designed in, not punished; the formulas follow physiology;
-nothing is ever taken from training that actually happened; nothing interlocks,
-so hoarding and combining are yours; and delight is unannounced.
+The server records the award, skill changes and any drops. Clients read the saved
+result back in the Log. A [rival workout](operations/2026-12-31-rook-positive-ev.md)
+can also settle a stake. A [free visit](product/2026-12-31-rook-visitors.md) has its
+own conditions for a lamp and a keepsake. The scorebook is private. In Friends,
+everyone sees the chosen name, total level and skill levels. Worn gear is optional.
 
-The full pitch, the systems and where each stands, every idea had and every idea
-rejected, and the map of all of it onto the tech tree, is
-[`docs/product/2026-09-06-ironroad-pitch.md`](product/2026-09-06-ironroad-pitch.md).
-The tree itself is `docs/roadmap/tech-tree.json`, published at the URL in its
-`meta.pagesUrl`.
-
-Today it serves one person. Friends are decided: everybody with an account sees
-everybody else's total level and skill levels, and is ranked on the total
-([the decision](product/2026-12-28-friends-everybody.md)). Letting a second
-person in still needs per-user Hevy keys and a published privacy policy.
-
-`ironroad-app-spec.md` is the authority on mechanics, formulas and constants.
-The Claude Design bundle is the authority on appearance. Where they disagree,
-the spec wins on behaviour and the design wins on appearance.
+**Behind the gate.** The sections on travel, the shop and fights describe game
+systems that players cannot enter from Map in this playtest. The
+[original pitch](product/2026-09-06-ironroad-pitch.md) describes the wider game.
+Check the [roadmap](roadmap/README.md) for release status, the
+[spec](ironroad-app-spec.md) for rules and the [visual standard](art/visual-standard.md)
+for approved artwork.
 
 ## Running it
 
@@ -78,7 +56,7 @@ which Xcode does not install by default:
 
 ```sh
 xcodebuild -downloadPlatform iOS
-xcodegen generate
+xcodebuild -downloadPlatform watchOS
 xcodebuild -project app/Ironroad.xcodeproj -scheme Ironroad \
     -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
 xcodebuild -project app/Ironroad.xcodeproj -scheme IronroadWatch \
@@ -114,7 +92,23 @@ container mounts), pass `--scratch-path` somewhere local:
 swift test --package-path game --scratch-path /tmp/fx-build
 ```
 
+### Following a playtest session
+
+| Player action | Server entry point | What to check |
+|---|---|---|
+| Open Train and save lifts | [TrainRoutes](../game/sources/IronroadServer/TrainRoutes.swift) | `GET /train` supplies the chooser. `POST /train/workouts` takes the finished session, including retries from Watch. |
+| Save a measured outing | [WebhookRouter](../game/sources/IronroadServer/WebhookRouter.swift) and [ActivityTrackRoutes](../game/sources/IronroadServer/ActivityTrackRoutes.swift) | `POST /activities/health` submits the activity. The track arrives separately. Check the saved time target on the activity itself. |
+| Accept a Kinetics offer | [RookWagerStore](../game/sources/IronroadServer/RookWagerStore.swift) | `POST /train/rook/offer` and `/train/rook/decision` are separate. Recover the decision for the same account and workout before offering another stake. |
+| Check the season or a returned item | [RivalRoutes](../game/sources/IronroadServer/RivalRoutes.swift) | Read `GET /rival` and the rowing receipt for that run. The race animation alone cannot establish an equipment return. |
+
+The [integration notes](operations/2026-12-31-rook-unified.md) cover interrupted
+replies, two-player checks and which earlier server versions can read a saved visit.
+
 ### Running the webhook receiver
+
+The examples below use a private server with the default shared keys. The
+[playtest configuration](../game/deploy/fly.toml) uses Apple sign-in with
+shared keys disabled. Use [the setup guide](setup.md) for a private copy.
 
 ```sh
 HEVY_API_KEY=… \
@@ -123,12 +117,10 @@ BODY_MASS_KG=… \
 READ_API_KEY=… \
 APP_WRITE_API_KEY=… \
 NOTIFICATION_WRITE_API_KEY=… \
-swift run ironroad-server
+swift run --package-path game ironroad-server
 ```
 
-All six variables are required and the server refuses to boot without them — a
-receiver that starts without a Hevy key would answer 200 to every delivery and
-score nothing. The last three stop being required once `IRONROAD_SHARED_KEYS`
+With the default owner Hevy connection and shared keys, all six are required. The last three stop being required once `IRONROAD_SHARED_KEYS`
 is `false`. The webhook secret and read key must be distinct, strong values of
 at least 32 characters; the app write key must be equally strong and different
 from both. The notification write key must be equally strong and different from
@@ -143,12 +135,14 @@ marks a player's own key, or `irw1_`, which marks a Watch's.
 | `HEVY_WEBHOOK_SECRET` | *required* | Exact authorization header value configured alongside the webhook URL in Hevy |
 | `BODY_MASS_KG` | *required* | Positive configured fallback when no dated reading precedes a workout. The shared dated provider resolves both bodyweight loads and relative strength. |
 | `READ_API_KEY` | *required* | Separate credential sent by the app to authenticated read endpoints |
-| `APP_WRITE_API_KEY` | *required* | iPhone-only credential for body-mass readings, Energy finalisation and existing app mutations |
+| `APP_WRITE_API_KEY` | *required* | Shared app credential for body-mass readings, Energy finalisation and existing app mutations |
 | `NOTIFICATION_WRITE_API_KEY` | *required* | Scoped iPhone/Watch credential accepted only for push registration/disable, reading that registration back, the device's time zone, and seen receipts |
 | `CONTENT_PUBLISH_API_KEY` | *unset* | Optional. Accepted only by `POST /content` (`tools/content/content.py publish`). Unset means publishing answers `503 content_publishing_unavailable`; the diary list still serves whatever was last published, or the built-in list. |
 | `OPERATOR_API_KEY` | *unset* | Optional. Opens `GET /operator/summary`, `GET /health/report` and `GET /reconciliation`, and nothing else. At least 32 random characters, different from every other key. Unset means the summary answers `503 operator_unavailable`; the other two still open to `READ_API_KEY` until the shared keys are turned off. Setting it: section 4 of the [production runbook](operations/production-runbook.md). |
 | `HEVY_KEY_ENCRYPTION_KEY_BASE64` | *unset* | Optional. What each player's own Hevy key is sealed with in the database: exactly 32 random bytes, in base64. Unset means the server takes nobody's key and `/hevy/connection` answers `503 hevy_keys_unavailable`; the owner's Hevy is read with `HEVY_API_KEY` either way. The practice server ignores it. Setting or changing it: section 10 of the [production runbook](operations/production-runbook.md). |
-| `IRONROAD_SIGN_IN` | `off` | Whose own keys work, beside the shared ones: `off` nobody's, `owner` only the owner's, `friends` everyone's who has been let in, `closed` everyone's who already has one while nobody can sign in. Nothing hands out a key yet. Anything but `off` needs `IRONROAD_PUBLIC_URL`, and `friends` is refused while the shared keys are on. See section 4 of the [sign-in design](superpowers/specs/2026-12-22-sign-in-design.md). |
+| `IRONROAD_TRAIN_PARTS` | *empty* | Comma-separated features. The playtest enables `lift,run,lockScreen,watch,watchRun,machines,stretch`. |
+| `ROOK_VISITS_ENABLED` | `false` | Enables free rival challenges on a compatible server. Lifting and Health visits also depend on their own switches. |
+| `IRONROAD_SIGN_IN` | `off` | `open` creates an account on first Apple sign-in. `friends` admits existing accounts, `owner` restricts entry to the owner and `closed` stops new sign-ins. All four require `IRONROAD_PUBLIC_URL`. Both `open` and `friends` require shared keys off on the release server. |
 | `IRONROAD_SHARED_KEYS` | `true` | `false` turns off `READ_API_KEY`, `APP_WRITE_API_KEY` and `NOTIFICATION_WRITE_API_KEY`: they are no longer required and open nothing. Refused while `IRONROAD_SIGN_IN` is `off`, because nobody could get in. `READ_API_KEY` is then only used to make the owner's account in a database that has none, and must still be strong and different from every other credential if it is set. |
 | `WATCH_KEYS_ENABLED` | `true` | Whether a Watch may have a narrow key of its own, so that it can open loot, use a lamp, change gear, answer a question and send an outing without the iPhone. `true`, `1`, `false` or `0`; anything else refuses to boot. `false` stops every Watch key at once without ending any: no new ones are made, and the ones there are get "try later". See section 10 of the [production runbook](operations/production-runbook.md) and [the design](superpowers/specs/2026-12-26-watch-key-design.md). |
 | `IRONROAD_PUBLIC_URL` | *unset* | This server's own address, exactly as the app has it, such as `https://ironroad.fly.dev`. Not a secret. Needed once sign-in is on. |
@@ -778,8 +772,8 @@ evidence stays pending for the configured grace period, then becomes neutral
 
 Apple Health sleep recovery is optional and enabled explicitly in Settings.
 For this the iPhone or iPad requests read access only to `sleepAnalysis`; it
-requests no Health writes. The Watch reads finished workouts and cycling power, to send the
-outings recorded on it, and never sleep or heart rate. Raw sleep intervals, stages,
+requests no Health writes for sleep. Workout recording has its own permissions,
+including live heart rate on Watch and saving workouts to Health. Raw sleep intervals, stages,
 source identifiers, sample UUIDs and the anchored-query cursor remain on that
 device and are never sent to the server or Watch. When sleep recovery is
 enabled, missing, denied, revoked, stale or late sleep data is never read as
@@ -935,11 +929,11 @@ fly secrets import --app ironroad --stage < '<mode-600-secrets-file>'
 fly deploy --config game/deploy/fly.toml
 ```
 
-The current production deployment is `https://ironroad.fly.dev`: app
+An earlier deployment check covered `https://ironroad.fly.dev`, app
 `ironroad` in `lhr`, configured for one always-on `shared-cpu-1x` 256 MB
 machine, and an encrypted 1 GB `ironroad_data` volume mounted at `/data`. Its
-health check is passing, unauthenticated skill reads return 401, the authenticated per-skill
-ledger is live, and posting a real Hevy workout to the production webhook moved
+health check passed, unauthenticated skill reads returned 401, the authenticated per-skill
+ledger responded, and posting a real Hevy workout to the production webhook moved
 `totalLevel` from 15 to 96.
 
 The Energy, workout-result and notification routes are live there too. What each
@@ -958,8 +952,8 @@ the canonical store: a single database file has one writer, and a cold start
 would consume Hevy's five-second webhook acknowledgement budget. Register the
 deployed `https://ironroad.fly.dev/webhooks/hevy` URL and the exact
 `HEVY_WEBHOOK_SECRET` from the ignored local `.env` manually in Hevy's developer
-settings. The app never pulls workouts: Hevy calls this server webhook, the
-server fetches the workout details, and the app reads the scored result from
+settings. For a Hevy import, the server receives the webhook, fetches the
+workout details and scores the session. The app reads the result from
 `/skills`, `/skills/{skill}/ledger`, `/workouts` and—after Energy
 terminalisation—the authenticated `/outcomes` path.
 
@@ -967,7 +961,7 @@ terminalisation—the authenticated `/outcomes` path.
 
 | Target | Runs on | Holds |
 |---|---|---|
-| `HevyKit` | Server only | Hevy API models and client. Server-side because the server holds the API key, so it never reaches the device. |
+| `HevyKit` | Server only | Hevy API models and client. Players can submit a personal key through Connectors. The server makes the Hevy requests. |
 | `IronroadCore` | Server and app | Shared maths plus skill, workout-history, skill-ledger and Recovery Energy contracts, deterministic ledger replay and sleep reconciliation. |
 | `IronroadServer` | Server only | Hummingbird receiver, scoring processor, persistence protocols, authenticated skills, ledger, workout and Energy-debit read routes, and configuration. |
 | `IronroadPersistence` | Server only | GRDB-backed SQLite ingest, rolling-best, exercise-template, append-only XP, immutable workout-history, per-skill ledger and atomic workout-Energy debit stores. |
@@ -988,20 +982,20 @@ These were argued through. They are not open for relitigation.
 - **The earn rate is a five-year max.** Base 250, `P` to ten, cardio 50 a
   point flat, prayer 136 a minute with `P` and a steep decay (decisions 27 to
   30).
-- **Lifting XP is computed server-side**, triggered by Hevy webhooks, so a
-  level-up push arrives while you are still in the gym with the app closed.
-  There is no sync button anywhere in the app.
-- **HealthKit XP is computed on-device**, because Health data cannot leave the
-  phone. Cardio, flexibility and prayer catch up when the app or a background
-  task runs. This asymmetry is intended.
+- **The server scores saved lifts** from Train and Hevy. The player sees
+  estimates in Train before a save. A completed workout can produce a push
+  notification after scoring.
+- **Health inputs depend on the activity.** The device reads authorised
+  samples. For measured outings, shared scoring rules drive the preview and
+  the server scores the submitted evidence. Sleep contributes to Energy.
 - **Webhook ingest is idempotent on workout ID.** Hevy expects HTTP 200 within
   5 seconds and resends otherwise, so acknowledge immediately and process async.
 - **Fail loudly.** If the Hevy API is down or the key has expired, surface an
   error. Silent failure means levels quietly stop moving.
 - **Skills cap at 99.** Nothing beyond that is in scope.
-- **The speech rule.** No screen names a training action: no exercise, load,
-  rep count, frequency or session. The world may state requirements about
-  itself; the user draws the inference.
+- **Training choices belong to the player.** Train names the exercises,
+  loads and reps the player is logging. The game can explain a requirement
+  or a visitor's challenge without prescribing a training programme.
 - **Energy is recovery, not progression.** Workouts spend the golden-boot
   balance; elapsed rest and optional sleep restore it. The moon is a restoration
   source, never a skill, XP source or second balance.
@@ -1009,8 +1003,8 @@ These were argued through. They are not open for relitigation.
 ## Architecture decisions taken here
 
 **Swift end to end, one artifact, hosted on Fly.io.** The dominant maintenance
-risk is that XP is a projection replayed on the server and read on two
-devices: two implementations of the level curve or the decay maths would
+risk is that XP is a projection replayed on the server and read on three
+device types: two implementations of the level curve or the decay maths would
 disagree the moment one changed. One language removes that risk — the shared
 maths lives in `IronroadCore`, compiled into both the server and the app.
 
