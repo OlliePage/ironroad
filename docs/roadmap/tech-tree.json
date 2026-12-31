@@ -8964,7 +8964,7 @@
       "id": "pr-chest-spotlight",
       "area": "progression",
       "title": "Centre the workout chest",
-      "status": "branch",
+      "status": "active",
       "size": "M",
       "summary": "Group workout highlights in one strip and let light spill from the chest when it opens.",
       "depends": [
@@ -8976,7 +8976,8 @@
         "app/tests/iOSUITests/IronroadTrainTests.swift"
       ],
       "updated": "2026-12-31",
-      "branch": "Codex/pr-chest-spotlight"
+      "branch": "Codex/pr-chest-spotlight",
+      "session": "Codex/pr-chest-spotlight — Apply the chosen parchment and painted reward icons to the workout highlights."
     },
     {
       "id": "pr-activity-calibration",
