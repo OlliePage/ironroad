@@ -11630,7 +11630,7 @@
       "id": "sh-widget-gear",
       "area": "shell",
       "title": "Fit equipment to the large Skills widget",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Show equipped gear at the scale of each front portrait, with the Ironbound weapon held in the hand.",
       "depends": [
@@ -11638,10 +11638,10 @@
       ],
       "evidence": [
         "app/Ironroad.xcodeproj/project.pbxproj",
-        "design/reviews/2026-12-31-widget-gear/README.md"
+        "design/reviews/2026-12-31-widget-gear/README.md",
+        "teardown 2026-12-31: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2026-12-31",
-      "branch": "Codex/sh-widget-gear"
+      "updated": "2026-12-31"
     },
     {
       "id": "sh-ephemeral-visitors",
