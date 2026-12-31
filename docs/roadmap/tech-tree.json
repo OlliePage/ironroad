@@ -16,9 +16,9 @@
       "report": "docs/roadmap/2026-09-09-active-work-audit.md"
     },
     "release": {
-      "label": "Version 70.1, TestFlight build 3678",
-      "commit": "e039e79c9 / 5db18565d",
-      "date": "2026-12-30"
+      "label": "Version 70.2, TestFlight build 3681",
+      "commit": "5e6a72b51 / 5db18565d",
+      "date": "2026-12-31"
     }
   },
   "statuses": [
@@ -18331,18 +18331,19 @@
       "id": "in-train-heart-trace",
       "area": "ingest",
       "title": "A ride's heart rate is kept on the iPhone",
-      "status": "branch",
+      "status": "dark",
       "size": "S",
       "summary": "Every heart-rate reading of a ride is kept, on the iPhone alone, and becomes a road that a ghost can be raced on.",
       "depends": [
         "sh-train-watch-beside"
       ],
       "evidence": [
+        "Version 70.2, TestFlight build 3681",
         "https://github.com/OlliePage/ironroad/pull/802"
       ],
-      "updated": "2026-12-29",
+      "updated": "2026-12-31",
       "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it.",
-      "branch": "claude/in-train-heart-trace"
+      "switchedOffBy": "nothing races it until sh-train-heart-race"
     },
     {
       "id": "pl-open-sign-up",
