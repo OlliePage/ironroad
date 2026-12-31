@@ -3976,6 +3976,21 @@
       "pauseReason": "Signed builds installed and verified on both devices (0.1.0 (2290), 24 Sep); 77 Watch tests pass on the real Ultra. Ollie 24 Sep: the maximum heart rate shown is right; inventory dragging works on iPhone and Watch; the real-device accessibility check is dropped in favour of the Simulator tests. Manual interaction checks, phone-away use and HealthKit background delivery remain; they are postponed questions for Ollie."
     },
     {
+      "id": "pl-playtest-guide",
+      "releaseExemption": "The guides and screenshots ship in the repository independently of the apps and server.",
+      "area": "platform",
+      "title": "A first workout for playtesters",
+      "status": "active",
+      "size": "M",
+      "summary": "Refresh the public and app guides with new simulator pictures and a first playtest through training, rewards and rival visits.",
+      "session": "Codex/pl-playtest-guide — Check the released game, capture fresh screens and update the guides",
+      "depends": [
+        "pl-readme-rivals"
+      ],
+      "evidence": [],
+      "updated": "2026-12-31"
+    },
+    {
       "id": "pl-backups",
       "area": "platform",
       "title": "Backups and restore rehearsal",
