@@ -16,9 +16,9 @@
       "report": "docs/roadmap/2026-09-09-active-work-audit.md"
     },
     "release": {
-      "label": "Version 70.1, TestFlight build 3678",
-      "commit": "e039e79c9 / 5db18565d",
-      "date": "2026-12-30"
+      "label": "Version 70.2, TestFlight build 3681",
+      "commit": "5e6a72b51 / 5db18565d",
+      "date": "2026-12-31"
     }
   },
   "statuses": [
@@ -4998,6 +4998,7 @@
         "fi-open-fight-kept",
         "sh-rook-road",
         "sh-rook-river",
+        "sh-rook-return",
         "sh-rook-evidence"
       ],
       "evidence": [],
@@ -12216,7 +12217,7 @@
         "docs/superpowers/specs/2026-12-30-rook-workout-match.md",
         "game/tests/IronroadCoreTests/LiveWorkoutScorerTests.swift"
       ],
-      "updated": "2026-12-30",
+      "updated": "2026-12-31",
       "branch": "Codex/sh-rook-match"
     },
     {
@@ -12257,6 +12258,28 @@
       "updated": "2026-12-30",
       "branch": "Codex/sh-rook-profile",
       "pauseReason": "Ordered rolls and seasons implemented. Rerun the corrected rival persistence cases within the next branch test window before marking verified."
+    },
+    {
+      "id": "sh-rook-return",
+      "area": "shell",
+      "title": "Win back a cosmetic from Rook on the river",
+      "status": "branch",
+      "size": "M",
+      "summary": "Link a recorded race to a prior stake and show the confirmed return on the paired Watch. Off by default.",
+      "depends": [
+        "sh-rook-evidence",
+        "sh-rook-profile",
+        "sh-rook-river"
+      ],
+      "evidence": [
+        "app/tests/iOS/MachineSessionTests.swift",
+        "app/tests/watchOS/WatchBesideSessionTests.swift",
+        "docs/operations/2026-12-30-rook-river.md",
+        "game/sources/IronroadPersistence/SQLiteRowRivalDrop.swift",
+        "game/tests/IronroadPersistenceTests/SQLiteRowRivalEvidenceTests.swift"
+      ],
+      "updated": "2026-12-31",
+      "branch": "Codex/sh-rook-return"
     },
     {
       "id": "sh-rook-river",
@@ -18331,18 +18354,19 @@
       "id": "in-train-heart-trace",
       "area": "ingest",
       "title": "A ride's heart rate is kept on the iPhone",
-      "status": "branch",
+      "status": "dark",
       "size": "S",
       "summary": "Every heart-rate reading of a ride is kept, on the iPhone alone, and becomes a road that a ghost can be raced on.",
       "depends": [
         "sh-train-watch-beside"
       ],
       "evidence": [
+        "Version 70.2, TestFlight build 3681",
         "https://github.com/OlliePage/ironroad/pull/802"
       ],
-      "updated": "2026-12-29",
+      "updated": "2026-12-31",
       "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it.",
-      "branch": "claude/in-train-heart-trace"
+      "switchedOffBy": "nothing races it until sh-train-heart-race"
     },
     {
       "id": "pl-open-sign-up",
