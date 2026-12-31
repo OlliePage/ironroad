@@ -277,6 +277,7 @@ enum TrainBoards {
         /// Whether the weight of the set in hand is open, or the kind of the
         /// second one.
         var panel: TrainPlace.Panel?
+        var rivalProfile: RivalProfile?
     }
 
     /// One set done, at its planned weight or another.
@@ -322,7 +323,41 @@ enum TrainBoards {
         return workout
     }
 
+    /// A settled visit and an accepted practice match on the ordinary bench road.
+    static func plumKnotScene() -> Scene? {
+        var press = bench
+        press.targets = sets(4, 60, 8)
+        press.last = press.targets
+        press.rest = 90
+        press.hasMarks = false
+        // Use the local practice encounter. Keep the first visit eligible
+        // and each row in the middle of Rook’s range, for a draw at 60 × 8.
+        var bytes = UUID().uuid
+        bytes.0 = 0
+        bytes.1 = 0
+        bytes.15 = 0
+        var workout = LiveWorkout(payload([press]), id: UUID(uuid: bytes),
+                                  at: TrainFixture.instant.addingTimeInterval(-130)) {
+            var row = UUID().uuid
+            row.15 = 128
+            return UUID(uuid: row)
+        }
+        workout.offerRookMatch()
+        workout.acceptRookMatch()
+        do {
+            try workout.log(.repetitions(8), at: TrainFixture.instant.addingTimeInterval(-10))
+        } catch { return nil }
+        workout.restFace = .road
+        var profile = RivalProfile(settings: .init(state: .active), weekStart: workout.startedAt, trainingDays: [], meetingsThisWeek: 1)
+        profile.keepsakes = RookCollection(owned: [.plumKnot], visitorWins: 1, scores: nil, plumKnot: .rival)
+        return Scene(workout: workout, rivalProfile: profile)
+    }
+
     private static func restScene(for board: TrainFixture.Board) -> Scene? {
+        if [.restStart, .padRestStart].contains(board),
+           ProcessInfo.processInfo.arguments.contains("--ironroad-rook-knot") {
+            return plumKnotScene()
+        }
         if [.restStart, .padRestStart].contains(board),
            ProcessInfo.processInfo.arguments.contains("--ironroad-rook-rest") {
             return Scene(workout: rivalBench())
