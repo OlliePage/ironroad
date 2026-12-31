@@ -53,7 +53,7 @@ struct RookVisitTests {
     @Test("A walk needs a real, faster walk on this account. Pausing hides it and blocks payment.")
     func measuredRace() async throws {
         let db = try IronroadDatabase.inMemory(), now = Self.now, day = Self.day
-        let rival = SQLiteRivalProfileStore(database: db), board = events(db)
+        let rival = SQLiteRivalProfileStore(database: db, roadVisits: true), board = events(db)
         _ = try await rival.save(.init(state: .active, name: "Pip"), at: now, for: .owner)
         try await board.setCapability(.init([.roadwarden: true], rookVisits: true), at: now.addingTimeInterval(-day), for: .owner)
         let n = try #require((1...50).first { chosen(String(format: "derived-00000000-0000-4000-8000-%012d", $0)) })
@@ -84,6 +84,11 @@ struct RookVisitTests {
         try await health(54, kind: .walking, duration: 1800, metres: 2100, end: now.addingTimeInterval(3 * day), in: db)
         let tied = try #require(try await board.events(at: now.addingTimeInterval(3 * day), for: .owner).active)
         #expect(tied.rook?.attempt?.seconds == 1800 && tied.lampGrade == visit.lampGrade)
+        let next = now.addingTimeInterval(7 * day - 1800)
+        let profile = try await rival.profile(at: next, for: .owner)
+        #expect(profile.meetingsThisWeek == 0 && profile.effectiveLimit > 0)
+        let meeting = RivalMeetingRequest(workoutID: UUID(), revision: profile.settings.revision, weekStart: profile.weekStart)
+        await #expect(throws: RivalError.unavailable) { try await rival.meet(meeting, at: next, for: .owner) }
         for _ in 0...1 {
             try await health(55, kind: .walking, duration: 1780, metres: 2000, end: now.addingTimeInterval(7 * day), in: db)
         }
@@ -129,8 +134,28 @@ struct RookVisitTests {
         #expect(try await db.writer.read { try RookVisitPool.available(at: now, in: $0, for: .owner) } == nil)
         try await board.setCapability(.init([:], rookVisits: true), at: now, for: .owner)
         #expect(try await board.events(at: now, for: .owner).rookEnabled == true)
-        let ids = (1...80).map { "lift-\($0)" }.filter(chosen)
+        let profiles = SQLiteRivalProfileStore(database: db, liftingVisits: Self.rules)
+        let sets = Array(repeating: LoggedSet(kind: "normal", weightKilograms: 100, repetitions: 5), count: 3)
+        let start = TrainStartPayload(schemaVersion: 1, routineID: "a", title: "A", exercises: [
+            .init(templateID: "bench", title: "Bench", notes: nil, supersetID: nil, restSeconds: 180, targets: sets)
+        ], figures: .init(player: .init(schemaVersion: 1, scoringVersion: ScoringVersion.current.id, instant: now,
+            bodyMassKilograms: 80, energyMultiplier: 1, trainingMultiplier: nil, comebackMultiplier: nil,
+            drinkMultiplier: nil, totalsBefore: []), exercises: [
+                .init(templateID: "bench", title: "Bench", entryKind: .weighted, needsWeight: true,
+                      shares: [.init(skill: "chest", share: 1)],
+                      rollingBest: .init(exerciseID: "bench", peak: 115, referenceValue: 115,
+                                         lastObservation: now.addingTimeInterval(-day)), lastSets: sets)
+            ]), lastXP: nil)
+        let ids = (1...80).map { String(format: "00000000-0000-4000-8000-%012d", $0) }
+            .map { LoggedWorkouts.workoutID(for: $0) }.filter(chosen)
         try await lift("baseline", at: now.addingTimeInterval(-day), loads: [100,100,100], in: db, enabled: false)
+        let initial = try await profiles.profile(at: now, for: .owner)
+        #expect(RivalMatch(start, settings: initial.settings) != nil)
+        let firstID = try #require(UUID(uuidString: String(ids[0].dropFirst(LoggedWorkouts.idPrefix.count))))
+        let automatic = RivalMeetingRequest(workoutID: firstID, revision: initial.settings.revision,
+                                             weekStart: initial.weekStart, routineID: start.routineID)
+        await #expect(throws: RivalError.unavailable) { try await profiles.meet(automatic, start: start, at: now, for: .owner) }
+        #expect(try await profiles.profile(at: now, for: .owner).meetingsThisWeek == 0)
         try await lift(ids[0], at: now, loads: [100,100,100], in: db)
         let event = try #require(try await board.events(at: now, for: .owner).active)
         let yard = try #require(event.rook)
@@ -174,6 +199,14 @@ struct RookVisitTests {
         #expect(try await board.replyToRook(choice, at: next, for: .owner) == accepted)
         await #expect(throws: RandomEventStoreError.conflict) {
             try await board.replyToRook(.init(id: offer.id, stretch: false), at: next, for: .owner)
+        }
+        let following = next.addingTimeInterval(7 * day)
+        let free = try await profiles.profile(at: following, for: .owner)
+        #expect(free.meetingsThisWeek == 0)
+        let request = RivalMeetingRequest(workoutID: UUID(), revision: free.settings.revision,
+                                           weekStart: free.weekStart, routineID: start.routineID)
+        await #expect(throws: RivalError.unavailable) {
+            try await profiles.meet(request, start: start, at: following, for: .owner)
         }
         let expiry = try #require(accepted.departsAt)
         try await lift("late", at: expiry, loads: [140,140,140], in: db)

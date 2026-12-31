@@ -36,8 +36,13 @@ public struct SQLiteRivalProfileStore: RivalProfileStore {
     private let friends: SQLiteFriendStore
 
     private let rowReturnsEnabled: Bool
+    private let roadVisits: Bool
+    private let liftingVisits: RandomEventRules?
 
-    public init(database: IronroadDatabase, friends: SQLiteFriendStore? = nil, rowReturnsEnabled: Bool = false) {
+    public init(database: IronroadDatabase, friends: SQLiteFriendStore? = nil, rowReturnsEnabled: Bool = false,
+                roadVisits: Bool = false, liftingVisits: RandomEventRules? = nil) {
+        self.roadVisits = roadVisits
+        self.liftingVisits = liftingVisits
         self.rowReturnsEnabled = rowReturnsEnabled
         self.database = database
         self.friends = friends ?? SQLiteFriendStore(database: database)
@@ -117,6 +122,36 @@ public struct SQLiteRivalProfileStore: RivalProfileStore {
                 return profile
             }
             guard profile.meetingsThisWeek < profile.effectiveLimit else { throw RivalError.unavailable }
+            // The first workout of a new week might be the only chance to
+            // answer last week's visitor. Keep existing meeting retries above.
+            if (roadVisits || liftingVisits != nil), request.rowGhostID == nil,
+               try RookVisitPool.registered(in: db, for: user) {
+                let row = try Row.fetchOne(db, sql: """
+                    SELECT * FROM random_event WHERE user_id = ?
+                    ORDER BY arrived_at DESC, id DESC LIMIT 1
+                    """, arguments: [user.rawValue])
+                let latest = try row.map { try readRandomEvent($0, in: db, for: user) }
+                if let event = latest, event.completedAt == nil, !event.hasDeparted(at: now) {
+                    if let visit = event.rook {
+                        if roadVisits, visit.scene == .road, request.routineID == nil,
+                           try randomEventCapability(in: db, for: user) != nil { throw RivalError.unavailable }
+                        if liftingVisits != nil, let lift = visit.templateID,
+                           start?.exercises.contains(where: { $0.templateID == lift }) == true { throw RivalError.unavailable }
+                    }
+                } else if let rules = liftingVisits, let start,
+                          start.exercises.contains(where: { $0.targets.filter { $0.kind == "normal" }.count >= 3 }) {
+                    // Check the same seeded arrival gate the score commit uses.
+                    // Otherwise automatic practice takes every eligible routine.
+                    // Only the completed workout can draw a visitor or a prize.
+                    let id = LoggedWorkouts.workoutID(for: request.workoutID.uuidString.lowercased())
+                    var stream = RandomEventGenerator.stream(seed: FNV1a64.hash(user.rawValue.utf8), sourceRef: id)
+                    if RandomEventGenerator.arrives(stream: &stream, liveEventCount: 0,
+                        lastArrivalAt: latest?.arrivedAt, now: now, rules: rules),
+                       try smithAllowsArrival(at: now, rules: rules, in: db, for: user) {
+                        throw RivalError.unavailable
+                    }
+                }
+            }
             var data: Data?
             if let id = request.routineID {
                 guard let start, start.routineID == id, start.planID == nil,

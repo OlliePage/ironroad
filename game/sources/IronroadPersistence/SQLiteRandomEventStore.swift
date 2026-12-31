@@ -534,7 +534,7 @@ private func validateEventDate(_ date: Date) throws {
     guard date.timeIntervalSince1970.isFinite else { throw RandomEventStoreError.invalidEvidence }
 }
 
-private func randomEventCapability(in db: Database, for user: UserID) throws -> Double? {
+func randomEventCapability(in db: Database, for user: UserID) throws -> Double? {
     try Double.fetchOne(db, sql: "SELECT enabled_at FROM random_event_capability WHERE user_id = ? AND enabled = 1",
         arguments: [user.rawValue])
 }

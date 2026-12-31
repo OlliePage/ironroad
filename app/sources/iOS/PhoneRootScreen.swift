@@ -629,7 +629,7 @@ struct PhoneRootScreen: View {
         .modifier(PlanExerciseHost(store: xpForecast, live: liveWorkout, place: place, isPhone: shellLayout.style == .phone))
         .modifier(LiveWorkoutHost(store: liveWorkout, place: place.train, layout: shellLayout, isInFront: workoutIsInFront,
                                   inbox: outcomeInbox, services: pourServices, openTrain: openTrain, finishClosed: finishClosed))
-        .environment(\.freeVisitor, liveWorkout.rivalClient == nil ? nil : randomEvents.trainingVisit)
+        .environment(\.freeVisitor, liveWorkout.rivalClient == nil || liveWorkout.rivalProfile?.match != nil ? nil : randomEvents.trainingVisit)
         .modifier(TrainRunHost(desk: place.train.run, isPad: shellLayout.style == .pad, inbox: outcomeInbox, services: pourServices,
                                client: { [settings] in
                                    settings.configuration.map { SkillsAPIClient(baseURL: $0.url, readKey: $0.key, appWriteKey: settings.appWriteKey) }
