@@ -197,6 +197,7 @@ final class WatchTrain {
 
     func becameActive() async {
         store.isAway = false
+        if beside?.isHelping != true { beside?.rowReturns?.check() }
         pad?.open(true)
         store.load()
         // One left open as the app closed. Its page is not on the screen any more.
@@ -221,12 +222,15 @@ final class WatchTrain {
 
     func wentAway() {
         store.isAway = true
+        beside?.rowReturns?.stop()
         pad?.open(false)
         run?.wentAway()
     }
 
     /// Another account, or the same one with another key.
     func connectionChanged() async {
+        beside?.rowReturns?.stop()
+        if store.isAway != true, beside?.isHelping != true { beside?.rowReturns?.check() }
         let before = store.workout?.id, isAnother = services.scope() != account
         account = services.scope()
         store.accountChanged()

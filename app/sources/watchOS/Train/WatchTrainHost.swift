@@ -9,7 +9,14 @@ struct WatchTrainHost: View {
 
     var body: some View {
         ZStack {
-            if let helper { WatchBesideScreen(train: train, helper: helper) } else if let run = train.run, let page = run.page { WatchRunHost(run: run, page: page, leave: leave) } else { switch train.page {
+            if let helper {
+                WatchBesideScreen(train: train, helper: helper)
+            } else if let run = train.run, let page = run.page {
+                WatchRunHost(run: run, page: page, leave: leave)
+            } else if !train.isBusy, train.beside?.isHelping != true,
+                      let returns = train.beside?.rowReturns, let drop = returns.drop {
+                WatchRowDrop(item: drop.item) { returns.dismiss(drop) }
+            } else { switch train.page {
             case .routines: WatchRoutineListScreen(train: train)
             case .overview: WatchOverviewScreen(train: train)
             case .set(let row): WatchSetScreen(train: train, row: row).transition(.move(edge: .bottom))

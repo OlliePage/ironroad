@@ -52,6 +52,7 @@ final class WatchBesideSession: BesideHelping {
     /// Since when the iPhone cannot be heard, as Apple says. Silence alone is
     /// nothing: a locked iPhone has nothing to say during a set.
     private(set) var lostAt: Date?
+    var rowReturns: WatchRowReturns?
     private var reader = BesideReader()
     private(set) var beganAt = Date.distantPast
     /// What the iPhone asked for help with. Nil is a lift.
@@ -175,6 +176,7 @@ final class WatchBesideSession: BesideHelping {
         listening?.cancel()
         clock?.cancel()
         leaving = Task { [session] in await session.discard() }
+        rowReturns?.check()
         return leaving
     }
 
@@ -211,6 +213,7 @@ final class WatchBesideSession: BesideHelping {
         isOnWire = onWire
         let before = reader.state, isFirst = before == nil
         let taps = reader.take(data)
+        if let accepted = reader.state, accepted != before { rowReturns?.observe(accepted) }
         if let tap = rivalTap(before: before, after: reader.state) {
             // Two boats passed in one stroke should feel like one pass.
             services.haptic(tap)
@@ -413,5 +416,125 @@ extension WatchTrain {
     func throwAwayHelper() async {
         guard await isFree(), run?.live.unsent.isEmpty != false else { return }
         await beside?.openedAgain()
+    }
+}
+
+/// The helper disappears as soon as the recorder ends the session. The verified
+/// result may arrive much later, especially if the saved row was offline.
+/// Keep only the run IDs and acknowledgements locally. A win, a save command
+/// and even a matching item in the bag are never proof of a return.
+@MainActor @Observable
+final class WatchRowReturns {
+    private struct Entry: Codable {
+        let runID: UUID
+        let at: Date
+        var done = false
+    }
+
+    struct Drop: Equatable {
+        let runID: UUID
+        let item: ItemDefinition
+        fileprivate let owner: ReadRequestIdentity
+    }
+
+    private let identity: () -> ReadRequestIdentity?
+    private let read: (UUID) async throws -> RivalRowReceipt
+    private let received: () -> Void
+    private let defaults: UserDefaults
+    private let now: () -> Date
+    private let sleep: (Duration) async throws -> Void
+    @ObservationIgnored private var retry: Task<Void, Never>?
+    private var shown: Drop?
+    var drop: Drop? { shown?.owner == identity() ? shown : nil }
+
+    init(defaults: UserDefaults = .standard, now: @escaping () -> Date = Date.init,
+         sleep: @escaping (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
+         identity: @escaping () -> ReadRequestIdentity?, read: @escaping (UUID) async throws -> RivalRowReceipt,
+         received: @escaping () -> Void = {}) {
+        self.defaults = defaults
+        self.now = now
+        self.sleep = sleep
+        self.identity = identity
+        self.read = read
+        self.received = received
+    }
+
+    private func key(_ owner: ReadRequestIdentity) -> String { "ironroad.watch.rowReturns." + owner.scope }
+
+    private func entries(_ owner: ReadRequestIdentity) -> [Entry] {
+        guard let data = defaults.data(forKey: key(owner)),
+              let saved = try? JSONDecoder().decode([Entry].self, from: data) else { return [] }
+        // A discarded finish never settles. Bound how long it can cause reads.
+        let cutoff = now().addingTimeInterval(-7 * 86400)
+        return saved.filter { $0.at > cutoff }
+    }
+
+    private func save(_ entries: [Entry], for owner: ReadRequestIdentity) {
+        guard owner == identity(), let data = try? JSONEncoder().encode(Array(entries.prefix(16))) else { return }
+        defaults.set(data, forKey: key(owner))
+    }
+
+    func observe(_ state: BesideState) {
+        guard !state.ended, state.kind == .row, state.row?.phase == .finish,
+              state.row?.canReceiveDrop == true, state.rivalResult?.youWon == true,
+              let id = UUID(uuidString: state.workoutID), let owner = identity() else { return }
+        let queue = entries(owner)
+        guard !queue.contains(where: { $0.runID == id }) else { return }
+        save([Entry(runID: id, at: now())] + queue, for: owner)
+    }
+
+    func stop() {
+        retry?.cancel()
+        retry = nil
+        if shown?.owner != identity() { shown = nil }
+    }
+
+    /// Called when the helper leaves, when the wrist wakes and on reconnection.
+    /// The recorder sends the track after saving, so allow the two writes to land.
+    @discardableResult
+    func check() -> Task<Void, Never>? {
+        guard let owner = identity(), drop == nil, entries(owner).contains(where: { !$0.done }) else { return nil }
+        if let retry { return retry }
+        let task = Task { [weak self] in
+            guard let self else { return }
+            defer { if !Task.isCancelled { retry = nil } }
+            for delay in [0, 2, 8, 20] {
+                if delay > 0 {
+                    do { try await sleep(.seconds(delay)) } catch { return }
+                }
+                guard !Task.isCancelled, owner == identity() else { return }
+                for entry in entries(owner) where !entry.done {
+                    let receipt = try? await read(entry.runID)
+                    guard !Task.isCancelled, owner == identity() else { return }
+                    guard let receipt, receipt.runID == entry.runID, receipt.settled else { continue }
+                    guard let id = receipt.itemID else {
+                        acknowledge(entry.runID, for: owner)
+                        continue
+                    }
+                    guard id == "stoker_gauntlets", let item = ItemCatalog.item(ItemID(rawValue: id)),
+                          item.kind == .cosmetic, item.slot == .hands else { continue }
+                    shown = Drop(runID: entry.runID, item: item, owner: owner)
+                    received()
+                    return
+                }
+                if !entries(owner).contains(where: { !$0.done }) { return }
+            }
+        }
+        retry = task
+        return task
+    }
+
+    private func acknowledge(_ id: UUID, for owner: ReadRequestIdentity) {
+        var queue = entries(owner)
+        guard let index = queue.firstIndex(where: { $0.runID == id }) else { return }
+        queue[index].done = true
+        save(queue, for: owner)
+    }
+
+    func dismiss(_ result: Drop) {
+        guard result == drop else { return }
+        acknowledge(result.runID, for: result.owner)
+        shown = nil
+        check()
     }
 }

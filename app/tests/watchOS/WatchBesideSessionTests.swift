@@ -391,6 +391,92 @@ struct WatchBesideSessionTests {
         #expect(!bench.helper.isHelping && bench.session.finished == 0)
     }
 
+    @Test("Only a linked win whose receipt has settled returns the exact item once", arguments: [false, true])
+    func rowReturn(onPad: Bool) async throws {
+        let suite = "row-return." + UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let id = try #require(UUID(uuidString: HelpingBench.id))
+        let bench = HelpingBench(hasWire: true)
+        let owner = ReadRequestIdentity(scope: "wrist", configurationVersion: 1)
+        var reads = 0
+        let returns = WatchRowReturns(defaults: defaults, sleep: { _ in }, identity: { owner }, read: { requested in
+            #expect(requested == id)
+            reads += 1
+            if reads == 1 { throw SkillsAPIError.transport }
+            if reads == 2 { return RivalRowReceipt(runID: id, settled: false) }
+            return RivalRowReceipt(runID: id, settled: true, itemID: "stoker_gauntlets")
+        })
+        bench.helper.rowReturns = returns
+        let active = await bench.helper.asked(.init(activity: .rowing, isIndoor: true), byPad: onPad)
+        try #require(active)
+        let result = RowRivalResult(yourSeconds: 1324, rivalSeconds: 1328)
+        let finish = BesideState(workoutID: HelpingBench.id, revision: 1, kind: .row, startedAt: bench.now - 1324,
+                                 pausedAt: bench.now, metres: 5000, rivalResult: result, row: .init(phase: .finish, canReceiveDrop: true))
+        func hear(_ state: BesideState) {
+            if onPad { bench.pad.say(state) } else { bench.session.hear(state) }
+        }
+        hear(finish)
+        await bench.settle()
+        #expect(returns.drop == nil && reads == 0)
+        hear(finish.numbered(2).over)
+        await bench.settle()
+        let drop = try #require(returns.drop)
+        #expect(reads == 3 && drop.runID == id && drop.item.assetName == "Item_stoker_gauntlets")
+        returns.dismiss(drop)
+        returns.observe(finish)
+        await returns.check()?.value
+        #expect(returns.drop == nil && reads == 3)
+    }
+
+    @Test("A late receipt cannot cross players and the original player can retry after relaunch")
+    func rowReturnIsolation() async throws {
+        let suite = "row-return." + UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let id = UUID()
+        let one = ReadRequestIdentity(scope: "one", configurationVersion: 1)
+        let two = ReadRequestIdentity(scope: "two", configurationVersion: 2)
+        var owner = one
+        let finish = BesideState(workoutID: id.uuidString, kind: .row, startedAt: .now,
+                                 rivalResult: .init(yourSeconds: 100, rivalSeconds: 104), row: .init(phase: .finish, canReceiveDrop: true))
+        let late = WatchRowReturns(defaults: defaults, identity: { owner }, read: { requested in
+            owner = two
+            return RivalRowReceipt(runID: requested, settled: true, itemID: "stoker_gauntlets")
+        })
+        late.observe(finish)
+        await late.check()?.value
+        #expect(late.drop == nil && late.check() == nil)
+        let fresh = WatchRowReturns(defaults: defaults, identity: { one }, read: { requested in
+            RivalRowReceipt(runID: requested, settled: true, itemID: "stoker_gauntlets")
+        })
+        await fresh.check()?.value
+        #expect(fresh.drop?.runID == id)
+    }
+
+    @Test("An ordinary race is silent and a settled no-drop stops further reads")
+    func rowReturnSilent() async throws {
+        let suite = "row-return." + UUID().uuidString
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        var reads = 0
+        let store = WatchRowReturns(defaults: defaults, sleep: { _ in }, identity: { .init(scope: "one", configurationVersion: 1) },
+                                    read: { id in reads += 1; return RivalRowReceipt(runID: id, settled: true) })
+        func row(_ won: Bool, enabled: Bool?) -> BesideState {
+            BesideState(workoutID: UUID().uuidString, kind: .row, startedAt: .now,
+                        rivalResult: .init(yourSeconds: 1200, rivalSeconds: won ? 1204 : 1196),
+                        row: .init(phase: .finish, canReceiveDrop: enabled))
+        }
+        store.observe(row(true, enabled: nil))
+        store.observe(row(false, enabled: true))
+        await store.check()?.value
+        #expect(reads == 0)
+        store.observe(row(true, enabled: true))
+        await store.check()?.value
+        await store.check()?.value
+        #expect(reads == 1 && store.drop == nil)
+    }
+
     @Test("A row is controlled on the recording device. A stale confirmation cannot discard a later finish", arguments: [false, true])
     func rowingControls(onPad: Bool) async throws {
         let bench = HelpingBench(hasWire: true)

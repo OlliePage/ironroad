@@ -1,5 +1,6 @@
 import IronroadCore
 import SwiftUI
+import UIKit
 
 /// A row or a ride that goes on the iPhone, on the wrist: the river or the road over the whole screen, and on it
 /// what the wrist knows best. How far and how fast are the iPhone's to show
@@ -156,12 +157,12 @@ struct WatchBesideGap {
     }
 
     /// Make it clear who is ahead, even with no room for a second line.
-    static func rivalWords(_ metres: Double, size: CGFloat, dimmed: Bool = false) -> Text {
+    static func rivalWords(_ metres: Double, size: CGFloat, name: String = RowRivalInstant.name, dimmed: Bool = false) -> Text {
         let gap = metres.rounded()
         let opacity = dimmed ? 0.65 : 1.0
-        guard gap != 0 else { return Text(verbatim: "Level with \(RowRivalInstant.name)").foregroundStyle(WatchTrainColour.cream.opacity(opacity)) }
+        guard gap != 0 else { return Text(verbatim: "Level with \(name)").foregroundStyle(WatchTrainColour.cream.opacity(opacity)) }
         let distance = IronroadStyle.numberText(RaceWords.distance(abs(gap), .rowing), size: size)
-        let words = gap > 0 ? Text("\(distance) ahead of \(RowRivalInstant.name)") : Text("\(RowRivalInstant.name) \(distance) ahead")
+        let words = gap > 0 ? Text("\(distance) ahead of \(name)") : Text("\(name) \(distance) ahead")
         return words.foregroundStyle((gap > 0 ? WatchTrainColour.done : WatchTrainColour.amber).opacity(opacity))
     }
 }
@@ -200,6 +201,7 @@ struct WatchRowRace: View {
     @State private var discardRequest: BesideState?
     @State private var showsDetails = false
 
+    private var rivalName: String { row.rivalName ?? RowRivalInstant.name }
     private var face: WatchBesideFace { train.besideFace }
     private var clock: String { WorkoutLogCopy.clock(state.activeSeconds(at: now)) }
     private var metres: String { state.metres.map { RunCopy.distance($0, .rowing) } ?? RunCopy.noPace }
@@ -288,7 +290,7 @@ struct WatchRowRace: View {
             let ahead = rival.gap > 0
             line(RaceWords.distance(abs(rival.gap), .rowing), 55, ahead ? WatchTrainColour.done : WatchTrainColour.amber)
                 .placed(scale, 14, 35, 180, 56).accessibilityIdentifier("watch.beside.turn")
-            line((ahead ? "ahead of " : "behind ") + RowRivalInstant.name, 24, WatchTrainColour.cream)
+            line((ahead ? "ahead of " : "behind ") + rivalName, 24, WatchTrainColour.cream)
                 .placed(scale, 14, 91, 180, 26)
         } else {
             WatchBesideScene(train: train, helper: helper, activity: .rowing, art: art, dusk: isPaused ? 0.8 : 0, scale: scale, height: 140)
@@ -316,9 +318,9 @@ struct WatchRowRace: View {
                 line("Waiting for rower", 20, WatchTrainColour.amber)
             } else if let rival {
                 if rival.joinedFor < RowRivalInstant.momentSeconds {
-                    line("\(RowRivalInstant.name) joined!", 25, WatchTrainColour.figure)
+                    line("\(rivalName) joined!", 25, WatchTrainColour.figure)
                 } else {
-                    WatchBesideGap.rivalWords(rival.gap, size: scale(22)).font(IronroadStyle.gameFont(size: scale(22)))
+                    WatchBesideGap.rivalWords(rival.gap, size: scale(22), name: rivalName).font(IronroadStyle.gameFont(size: scale(22)))
                         .lineLimit(1).minimumScaleFactor(0.65)
                 }
             } else if let ghost = WatchBesideGap(helper.road.instant(at: now)) {
@@ -456,7 +458,7 @@ struct WatchRowRace: View {
         cell(figures?.pace ?? RunCopy.noPace, RunCopy.rowPace, 12, 110, figures?.paceColour ?? WatchTrainColour.cream)
         cell(figures?.cadence ?? RunCopy.noPace, RunCopy.strokes, 116, 110, WatchTrainColour.cream)
         Color(hex: 0x72562B).placed(scale, 12.5, 154.5, 183, 1)
-        if let rival { lead(RowRivalInstant.name, rival.gap, 176, WatchTrainColour.cream) }
+        if let rival { lead(rivalName, rival.gap, 176, WatchTrainColour.cream) }
         if let ghost = WatchBesideGap(helper.road.instant(at: now)) { lead(ghost.name, ghost.gap, 205, JourneyScene.ghostName) }
         dots
     }
@@ -491,8 +493,8 @@ struct WatchRowRace: View {
 
     private var verdict: String {
         guard let result = state.rivalResult else { return "Row complete" }
-        if abs(result.gapSeconds) < 0.05 { return "Rook wins the tie" }
-        return result.youWon ? "You beat Rook" : "Rook won"
+        if abs(result.gapSeconds) < 0.05 { return "\(rivalName) wins the tie" }
+        return result.youWon ? "You beat \(rivalName)" : "\(rivalName) won"
     }
 
     @ViewBuilder
@@ -700,12 +702,12 @@ struct WatchBesideNight: View {
     private var foot: Text {
         guard let state = helper.state else { return Text(verbatim: RaceWords.finding).foregroundStyle(Self.pale) }
         if let result = state.rivalResult {
-            return Text(verbatim: result.youWon ? "You beat \(RowRivalInstant.name)" : "\(RowRivalInstant.name) won").foregroundStyle(Self.pale)
+            return Text(verbatim: result.youWon ? "You beat \(state.row?.rivalName ?? RowRivalInstant.name)" : "\(state.row?.rivalName ?? RowRivalInstant.name) won").foregroundStyle(Self.pale)
         }
         if state.pausedAt != nil { return Text(verbatim: RunCopy.pausedHead).foregroundStyle(WatchTrainColour.amber.opacity(0.75)) }
         let instant = helper.road.instant(at: now)
         if isEverySecond, helper.lostAt == nil, let rival = instant?.rival {
-            return WatchBesideGap.rivalWords(rival.gap, size: scale(20), dimmed: true)
+            return WatchBesideGap.rivalWords(rival.gap, size: scale(20), name: state.row?.rivalName ?? RowRivalInstant.name, dimmed: true)
         }
         if isEverySecond, let race = WatchBesideGap(instant) {
             let gap = IronroadStyle.numberText(RaceWords.gap(race.gap), size: scale(20))
@@ -730,5 +732,48 @@ private struct WatchMoon: Shape {
                 }
             }
         }
+    }
+}
+
+/// The recorder has saved the row and the server has put this exact piece back.
+struct WatchRowDrop: View {
+    let item: ItemDefinition
+    let done: () -> Void
+
+    var body: some View {
+        WatchTrainPage(hasStone: false) { scale in
+            IronroadStyle.background
+            Text(verbatim: "Rare drop")
+                .font(IronroadStyle.gameFont(size: scale(20))).foregroundStyle(WatchTrainColour.amber)
+                .placed(scale, 22, 7, 110, 23, alignment: .leading)
+            let tile = RoundedRectangle(cornerRadius: scale(16))
+            tile.fill(WatchTrainColour.well)
+                .overlay { tile.strokeBorder(WatchTrainColour.line, lineWidth: scale(1.5)) }
+                .overlay {
+                    // The Watch build packs item art as loose PNGs. Use the same
+                    // cropped CGImage as the bag when UIKit can find it by name.
+                    if UIImage(named: item.assetName)?.cgImage != nil {
+                        ItemSlotArtwork(assetName: item.assetName).frame(width: scale(82), height: scale(82))
+                    } else if let path = Bundle.main.path(forResource: item.assetName, ofType: "png"),
+                              let art = UIImage(contentsOfFile: path)?.cgImage {
+                        Image(decorative: art, scale: 1).resizable().interpolation(.high).scaledToFit()
+                            .frame(width: scale(86), height: scale(86))
+                    }
+                }
+                .placed(scale, 60, 40, 88, 88)
+            Text(verbatim: item.name)
+                .font(IronroadStyle.gameFont(size: scale(26))).foregroundStyle(WatchTrainColour.figure)
+                .lineLimit(1).minimumScaleFactor(0.6)
+                .placed(scale, 7, 131, 194, 30)
+            Text(verbatim: "Back in your bag")
+                .font(IronroadStyle.gameFont(size: scale(19))).foregroundStyle(WatchTrainColour.cream)
+                .lineLimit(1).minimumScaleFactor(0.8)
+                .placed(scale, 10, 161, 188, 23)
+            Button("Done", action: done)
+                .buttonStyle(WatchTrainButtonStyle(look: .gold, scale: scale, width: 166, height: 44, corner: 18, text: 24))
+                .placed(scale, 21, 193, 166, 44)
+                .accessibilityIdentifier("watch.row.drop.done")
+        }
+        .containerIdentifier("watch.row.drop")
     }
 }
