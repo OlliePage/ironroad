@@ -128,6 +128,11 @@ struct RivalProfileTests {
         #expect(reopened.season?.rivalXP == rival.rivalXP)
         #expect(reopened.season?.recent == rival.recent)
         #expect(reopened.season?.levels == rival.levels)
+        let balances = try await database.writer.read { db in
+            try (rookBalance(in: db, for: .owner), rookBalance(in: db, for: Self.friend))
+        }
+        #expect(balances.0 == Int64(rival.rivalXP / Kinetics.xpPerCoin) * Kinetics.thousandthsPerCoin)
+        #expect(balances.1 == 0)
         #expect(try await store.profile(at: after, for: Self.friend).season == nil)
     }
 

@@ -23,15 +23,19 @@ struct WatchSetScreen: View {
                 }
             }
         } else if let page = train.presentation(), let block = page.workout.block(row.block), let set = page.workout.row(row) {
-            WatchTrainPage { scale in
-                head(page, block, set, scale)
+            let rival = comparison(page.workout)
+            WatchTrainPage(hasStone: rival.marker == nil && rival.separate == nil) { scale in
+                if rival.marker != nil || rival.separate != nil {
+                    Color(hex: 0x15110B)
+                }
+                head(page, block, set, scale, separate: rival.separate)
                 if page.kind(block) == .distance, train.isTiming {
                     // The clock moves by itself, so nothing here waits for a touch.
                     TimelineView(.periodic(from: page.workout.distanceClock?.startedAt ?? .now, by: 1)) { moment in
                         drums(page, block, set, scale, clocked: page.workout.distanceClock.map { train.time(moment.date).timeIntervalSince($0.startedAt) })
                     }
                 } else {
-                    drums(page, block, set, scale, clocked: nil)
+                    drums(page, block, set, scale, clocked: nil, rook: rival.marker)
                 }
                 foot(page.kind(block), set, scale)
                 if let rest = page.workout.rest {
@@ -62,7 +66,18 @@ struct WatchSetScreen: View {
         }
     }
 
-    private func head(_ page: LiveWorkoutPresentation, _ block: LiveWorkout.Block, _ set: LiveWorkout.SetRow, _ scale: WatchBoardScale) -> some View {
+    /// An adjacent rep can carry his portrait. A different weight, a count off
+    /// the drum needs his actual figures instead.
+    private func comparison(_ workout: LiveWorkout) -> (marker: Double?, separate: RookLift?) {
+        guard let lift = workout.rookLift(row), let drum = train.drum(.second, row) else { return (nil, nil) }
+        let count = Double(lift.reps)
+        guard train.figures(row).weight == lift.kilograms,
+              drum.value == count || drum.above == count || drum.below == count else { return (nil, lift) }
+        return (count, nil)
+    }
+
+    private func head(_ page: LiveWorkoutPresentation, _ block: LiveWorkout.Block, _ set: LiveWorkout.SetRow,
+                      _ scale: WatchBoardScale, separate: RookLift?) -> some View {
         ZStack(alignment: .topLeading) {
             Button { train.showOverview() } label: { arrow(isForward: false, scale, 9, 14, 2.8) }
                 .buttonStyle(WatchTrainButtonStyle(look: .plain, scale: scale, width: 30, height: 30, corner: 15))
@@ -81,7 +96,23 @@ struct WatchSetScreen: View {
             .buttonStyle(.plain)
             .placed(scale, 52, 6.5, 96, 34, alignment: .leading)
             .accessibilityIdentifier("watch.train.set.kind")
-            name(page.name(block), scale)
+            if let separate {
+                Text(page.name(block))
+                    .font(IronroadStyle.gameFont(size: scale(18)))
+                    .foregroundStyle(WatchTrainColour.cream)
+                    .lineLimit(1).minimumScaleFactor(0.75)
+                    .placed(scale, 14, 40, page.workout.rest == nil ? 180 : 132, 20, alignment: .leading)
+                HStack(spacing: scale(5)) {
+                    RookPortrait(size: scale(18))
+                    Text(train.workout?.rookName ?? RowRivalInstant.name).lineLimit(1).minimumScaleFactor(0.7).foregroundStyle(Color(hex: 0xEEC1FA))
+                    Text(WorkoutLogCopy.rookSet(separate)).foregroundStyle(WatchTrainColour.figure)
+                }
+                .font(IronroadStyle.gameFont(size: scale(17)))
+                .lineLimit(1).minimumScaleFactor(0.8)
+                .placed(scale, 14, 60, 176, 21, alignment: .leading)
+            } else {
+                name(page.name(block), scale)
+            }
         }
     }
 
@@ -144,26 +175,29 @@ struct WatchSetScreen: View {
 
     @ViewBuilder
     private func drums(_ page: LiveWorkoutPresentation, _ block: LiveWorkout.Block, _ set: LiveWorkout.SetRow, _ scale: WatchBoardScale,
-                       clocked: TimeInterval?) -> some View {
+                       clocked: TimeInterval?, rook: Double? = nil) -> some View {
         let kind = page.kind(block), figures = train.figures(row), isOpen = train.isOpen(row)
+        let aligned = rook != nil
+        let top: CGFloat = aligned ? 79 : 84
+        let height: CGFloat = aligned ? 92 : 88
         if let first = train.drum(.first, row) {
-            WatchDrum(drum: first, isLit: isOpen && train.lit == .first, scale: scale) { value, isChosen in
+            WatchDrum(drum: first, isLit: isOpen && train.lit == .first, scale: scale, aligned: aligned) { value, isChosen in
                 kind == .distance ? WorkoutLogCopy.number(value) + (isChosen ? " m" : "")
                     : (WorkoutLogCopy.weight(value, kind: kind) ?? "") + (isChosen ? " kg" : "")
             }
             .onTapGesture { if isOpen { train.lit = .first } }
-            .placed(scale, 9, 84, 92, 88)
+            .placed(scale, 9, top, 92, height)
             .accessibilityIdentifier("watch.train.drum.weight")
         }
         if let second = train.drum(.second, row) {
             let hasOne = train.drum(.first, row) == nil
             let running = clocked.map { CrownDrum(value: max(0, $0.rounded(.down)), step: 1, range: 0...LoggedWorkoutLimits.length) }
             WatchDrum(drum: figures.hasOwnTime ? second : running ?? second, isLit: isOpen && train.lit == .second, scale: scale,
-                      record: train.recordRepetitions(row).map(Double.init)) { value, _ in
+                      aligned: aligned, record: train.recordRepetitions(row).map(Double.init), rook: rook) { value, _ in
                 kind == .timed || kind == .distance ? WorkoutLogCopy.clock(value) : "× \(Int(value))"
             }
             .onTapGesture { if isOpen { train.lit = .second } }
-            .placed(scale, hasOne ? 38 : 107, 84, hasOne ? 132 : 92, 88)
+            .placed(scale, hasOne ? 38 : 107, top, hasOne ? 132 : 92, height)
             .accessibilityIdentifier("watch.train.drum.count")
         }
     }
@@ -213,31 +247,41 @@ struct WatchDrum: View {
     let drum: CrownDrum
     let isLit: Bool
     let scale: WatchBoardScale
-    /// The figure that would be a record, which has the rosette beside it wherever it stands.
+    var aligned = false
+    /// The record marker returns when there is no rival on this drum.
     var record: Double?
+    var rook: Double? = nil
     let words: (_ value: Double, _ isChosen: Bool) -> String
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: scale(12))
         VStack(spacing: 0) {
-            side(drum.above, faint: 0.6).frame(height: scale(27))
-            WatchTrainColour.line.frame(height: 1)
+            side(drum.above, faint: aligned ? 1 : 0.6).frame(height: scale(aligned ? 29 : 27))
+            if !aligned { WatchTrainColour.line.frame(height: 1) }
             HStack(spacing: scale(3)) {
-                IronroadStyle.numberText(words(drum.value, true), size: scale(33))
-                    .foregroundStyle(isLit ? WatchTrainColour.figure : WatchTrainColour.cream)
+                IronroadStyle.numberText(words(drum.value, true), size: scale(aligned ? 28 : 33))
+                    .foregroundStyle(isLit && !aligned ? WatchTrainColour.figure : WatchTrainColour.cream)
                     .lineLimit(1).minimumScaleFactor(0.55)
-                if drum.value == record { WatchRosette(side: scale(21)) }
+                if rook == nil, drum.value == record { WatchRosette(side: scale(21)) }
+                if drum.value == rook { RookPortrait(size: scale(23)) }
             }
             .padding(.horizontal, scale(4))
-                .frame(maxWidth: .infinity).frame(height: scale(33))
-            WatchTrainColour.line.frame(height: 1)
-            side(drum.below).frame(height: scale(26))
+            .frame(maxWidth: .infinity).frame(height: scale(aligned ? 34 : 33))
+            .background(aligned ? Color(hex: 0x302416) : Color.clear)
+            if !aligned { WatchTrainColour.line.frame(height: 1) }
+            side(drum.below).frame(height: scale(aligned ? 29 : 26))
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(LinearGradient(stops: [
-            .init(color: Color(hex: 0x070503), location: 0), .init(color: Color(hex: 0x241C11), location: 0.32),
-            .init(color: Color(hex: 0x33291A), location: 0.5), .init(color: Color(hex: 0x241C11), location: 0.68),
-            .init(color: Color(hex: 0x070503), location: 1)], startPoint: .top, endPoint: .bottom))
+        .background {
+            if aligned {
+                WatchTrainColour.well
+            } else {
+                LinearGradient(stops: [
+                    .init(color: Color(hex: 0x070503), location: 0), .init(color: Color(hex: 0x241C11), location: 0.32),
+                    .init(color: Color(hex: 0x33291A), location: 0.5), .init(color: Color(hex: 0x241C11), location: 0.68),
+                    .init(color: Color(hex: 0x070503), location: 1)], startPoint: .top, endPoint: .bottom)
+            }
+        }
         .clipShape(shape)
         .overlay { shape.strokeBorder(isLit ? WatchTrainColour.figure : Color(hex: 0x6D5A38), lineWidth: isLit ? 2 : 1) }
         .contentShape(shape)
@@ -247,7 +291,8 @@ struct WatchDrum: View {
         HStack(spacing: scale(4)) {
             IronroadStyle.numberText(value.map { words($0, false) } ?? "", size: scale(18))
                 .foregroundStyle(WatchTrainColour.quiet).opacity(faint).lineLimit(1).minimumScaleFactor(0.6)
-            if let value, value == record { WatchRosette(side: scale(16)) }
+            if rook == nil, let value, value == record { WatchRosette(side: scale(16)) }
+            if let value, value == rook { RookPortrait(size: scale(19)) }
         }
     }
 }

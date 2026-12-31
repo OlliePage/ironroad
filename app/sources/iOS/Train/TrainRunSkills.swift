@@ -4,6 +4,7 @@ import SwiftUI
 /// From one level to another.
 struct LevelArrow: View {
     var scale: CGFloat = 1
+    var colour: Color = TrainPalette.good
 
     var body: some View {
         Path { path in
@@ -11,7 +12,7 @@ struct LevelArrow: View {
             path.addLines([CGPoint(x: 6, y: 1), CGPoint(x: 10.5, y: 5.5), CGPoint(x: 6, y: 10)])
         }
         .applying(CGAffineTransform(scaleX: scale, y: scale))
-        .stroke(TrainPalette.good, lineWidth: 2.4 * scale)
+        .stroke(colour, lineWidth: 2.4 * scale)
         .frame(width: 13 * scale, height: 11 * scale)
     }
 }

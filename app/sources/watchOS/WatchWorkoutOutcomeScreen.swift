@@ -220,7 +220,7 @@ struct WatchWorkoutOutcomeScreen: View {
             switch presentation {
             case .canonical(let accepted):
                 switch accepted.item {
-                case .outcome(let outcome): canonical(outcome)
+                case .outcome(let outcome): canonical(outcome, match: accepted.match)
                 case .correction(let correction): correctionSummary(correction)
                 case .decayDigest(let digest): decayDigestSummary(digest)
                 }
@@ -291,16 +291,30 @@ struct WatchWorkoutOutcomeScreen: View {
         hub?.boxes.box(for: outcome) ?? WatchResultBox(outcome: outcome, drops: .none)
     }
 
-    private func canonical(_ outcome: WorkoutOutcomePayload) -> some View {
+    private func canonical(_ outcome: WorkoutOutcomePayload, match: RookResult?) -> some View {
         let result = box(for: outcome)
         return ScrollView {
             VStack(spacing: 10) {
-                if let receipt = outcome.kinetics { KineticsRewardView(receipt: receipt, animate: outcome.seenAt == nil) }
+                if match == nil, let receipt = outcome.kinetics {
+                    KineticsRewardView(receipt: receipt, animate: outcome.seenAt == nil)
+                }
                 ForEach(WatchLevelUpGain.gains(in: .outcome(outcome)), id: \.subject) { gain in
                     WatchLevelUpDialog(gain: gain)
                 }
                 BrokenGearPanel(items: outcome.brokenGear, picture: 40, size: 16)
                 finalSummary(outcome)
+                if let match {
+                    if let receipt = outcome.kinetics, receipt.eligibleUnits > 0 {
+                        KineticsRewardView(receipt: receipt, animate: outcome.seenAt == nil)
+                    }
+                    VStack(spacing: 5) {
+                        Text(WorkoutLogCopy.matchXP)
+                            .font(IronroadStyle.gameFont(size: 16))
+                            .foregroundStyle(IronroadStyle.cream)
+                        WatchRookScore(result: match, unit: 0.85)
+                    }
+                    .containerIdentifier("watch.outcome.rook")
+                }
                 if let opened = result.opened, let casket = result.reveal?.casket {
                     WatchResultBoxPlate(casket: casket, opened: opened)
                 }

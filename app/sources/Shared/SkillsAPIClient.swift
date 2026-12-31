@@ -980,7 +980,9 @@ struct SkillsAPIClient: Sendable {
 
     /// `GET /events`: who is visiting now, and who has been.
     func randomEvents() async throws -> RandomEventsPayload {
-        try await sendAPI(readRequest(path: ["events"]), as: RandomEventsPayload.self)
+        var request = readRequest(path: ["events"])
+        request.setValue("1", forHTTPHeaderField: "X-Ironroad-Rook-Visits")
+        return try await sendAPI(request, as: RandomEventsPayload.self)
     }
 
     /// `POST /events/{id}/complete`, with exactly the bytes kept for it, so that
@@ -1080,8 +1082,10 @@ extension SkillsAPIClient {
         try await sendAPI(writeRequest(path: ["rival"], method: "PUT", body: settings), as: RivalProfile.self)
     }
 
-    func meetRival(_ request: RivalMeetingRequest) async throws -> RivalProfile {
-        try await sendAPI(writeRequest(path: ["rival", "meet"], method: "POST", body: request), as: RivalProfile.self)
+    func meetRival(_ request: RivalMeetingRequest, activity: ActivityType? = nil) async throws -> RivalProfile {
+        var call = try writeRequest(path: ["rival", "meet"], method: "POST", body: request)
+        if let activity { call.setValue(activity.rawValue, forHTTPHeaderField: "X-Ironroad-Rival-Activity") }
+        return try await sendAPI(call, as: RivalProfile.self)
     }
 
     func wagerRival(_ request: RivalWagerRequest) async throws -> RivalProfile {

@@ -20,6 +20,7 @@ struct PhoneKineticsForgeView: View {
     let isWide: Bool
     /// The page before has counted the XP, so the hammer starts by itself.
     let startsAtFirstBlow: Bool
+    let isMatch: Bool
     let close: () -> Void
     let skip: () -> Void
     @Environment(\.scenePhase) private var scenePhase
@@ -28,11 +29,13 @@ struct PhoneKineticsForgeView: View {
     @State private var feedback = ForgeFeedback()
     @State private var art: ForgeArt?
     @State private var visible = false
+    @State private var showsMatchReceipt = false
     @GestureState private var isPressing = false
 
     init(awards: [WorkoutOutcomeSkillAward], totalXP: Double, receipt: KineticsForgeReceipt, onContinue: @escaping () -> Void,
          doneTitle: String = "View rewards", previewTime: Double? = nil, isWide: Bool = false,
-         startsAtFirstBlow: Bool = false, close: @escaping () -> Void = {}, skip: @escaping () -> Void = {}) {
+         startsAtFirstBlow: Bool = false, isMatch: Bool = false,
+         close: @escaping () -> Void = {}, skip: @escaping () -> Void = {}) {
         self.awards = awards
         self.totalXP = totalXP
         self.receipt = receipt
@@ -41,6 +44,7 @@ struct PhoneKineticsForgeView: View {
         self.previewTime = previewTime
         self.isWide = isWide
         self.startsAtFirstBlow = startsAtFirstBlow
+        self.isMatch = isMatch
         self.close = close
         self.skip = skip
         _forge = StateObject(wrappedValue: ForgeEngine(blows: ForgeBlow.blows(xp: awards.map(\.xpAwarded), receipt: receipt),
@@ -62,8 +66,15 @@ struct PhoneKineticsForgeView: View {
         }
         .background(isWide ? .clear : IronroadStyle.background)
         .toolbar {
+            if isMatch && !isWide && !showsMatchReceipt {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Skip", action: skip).accessibilityIdentifier("phone.forge.skip")
+                }
+            }
             ToolbarItem(placement: .principal) {
-                Text(Self.title).font(IronroadStyle.gameFont(size: 20)).foregroundStyle(IronroadStyle.muted)
+                Text(showsMatchReceipt ? "The forge" : Self.title)
+                    .font(IronroadStyle.gameFont(size: showsMatchReceipt ? 26 : 20))
+                    .foregroundStyle(showsMatchReceipt ? IronroadStyle.cream : IronroadStyle.muted)
             }
         }
         .task {
@@ -104,7 +115,16 @@ struct PhoneKineticsForgeView: View {
         if let layout { forge.places = layout.places }
         if let previewTime { forge.show(at: previewTime) } else if isRunning { forge.advance(to: date) }
         return Group {
-            if let layout { phone(layout, moment: forge.realTime) } else { padComposition(window: size) }
+            if let layout {
+                if isMatch, forge.phase == .done, UIDevice.current.userInterfaceIdiom == .phone {
+                    MatchForgeReceipt(size: size, totalXP: totalXP, receipt: receipt, title: actionTitle, advance: advance)
+                        .onAppear { showsMatchReceipt = true }
+                } else {
+                    phone(layout, moment: forge.realTime)
+                }
+            } else {
+                padComposition(window: size)
+            }
         }
     }
 
@@ -301,6 +321,133 @@ struct PhoneKineticsForgeView: View {
         .position(x: place.x + (82 + 105) * scale, y: place.y + 17 * scale)
         .opacity(forge.pouch.alpha)
         .allowsHitTesting(false)
+    }
+}
+
+/// The hammer has stopped. Keep this workout's personal earnings on the
+/// anvil until Continue opens the separate match with Rook.
+private struct MatchForgeReceipt: View {
+    let size: CGSize
+    let totalXP: Double
+    let receipt: KineticsForgeReceipt
+    let title: String
+    let advance: () -> Void
+
+    private var scale: CGFloat { min(size.width / 402, size.height / 720) }
+    private var centre: CGFloat { size.width / 2 }
+    private var anvil: CGFloat { size.height * 0.51 }
+    private var wallet: KineticsWallet { receipt.walletAfter }
+
+    var body: some View {
+        ZStack {
+            // In the 494 × 741 painting the face of the anvil is at y = 484.
+            // Keep it under the coins on short phones as well as tall ones.
+            let artScale = max(scale, size.width / 494)
+            Image("KineticsForge").resizable()
+                .frame(width: 494 * artScale, height: 741 * artScale)
+                .position(x: centre, y: anvil - 113.5 * artScale)
+            LinearGradient(colors: [.clear, IronroadStyle.background], startPoint: .top, endPoint: .bottom)
+                .frame(height: 133 * artScale)
+                .position(x: centre, y: anvil + 192 * artScale)
+            IronroadStyle.numberText("\(XPFormat.whole(totalXP)) XP", size: 42 * scale)
+                .foregroundStyle(IronroadStyle.figure)
+                .frame(width: max(0, size.width - 36))
+                .position(x: centre, y: size.height * 0.052)
+            IronroadStyle.numberText(caption, size: 36 * scale)
+                .foregroundStyle(IronroadStyle.cream)
+                .frame(width: max(0, size.width - 32))
+                .position(x: centre, y: size.height * 0.16)
+            coins.position(x: centre, y: size.height * 0.267)
+            progress.position(x: centre, y: size.height * 0.398)
+            if receipt.forged >= 3 {
+                Image("KineticsThreeCoins").resizable().scaledToFit()
+                    .frame(width: 140 * scale, height: 140 * scale)
+                    .position(x: centre, y: anvil)
+            } else if receipt.forged > 0 {
+                HStack(spacing: -17 * scale) {
+                    KineticCoin().frame(width: 58 * scale)
+                    if receipt.forged == 2 { KineticCoin().frame(width: 58 * scale) }
+                }
+                .frame(height: 58 * scale)
+                .fixedSize(horizontal: true, vertical: false)
+                .position(x: centre, y: anvil)
+            }
+            balance.position(x: centre, y: size.height * 0.805)
+            Button(title, action: advance)
+                .buttonStyle(TrainStartButtonStyle(height: max(50, 60 * scale), text: max(22, 26 * scale)))
+                .accessibilityIdentifier("phone.forge.advance")
+                .padding(.horizontal, 16)
+                .frame(maxHeight: .infinity, alignment: .bottom)
+                .padding(.bottom, 12)
+        }
+        .lineLimit(1).minimumScaleFactor(0.65)
+        // The full-screen phone painting extends above the safe region.
+        // Clipping here cuts off the banners behind the transparent title.
+        .frame(width: size.width, height: size.height)
+    }
+
+    private var caption: String {
+        guard receipt.forged > 0 else { return PhoneKineticsForgeView.nothingForged }
+        return "\(RunCopy.kinetics(receipt.forged)) forged"
+    }
+
+    @ViewBuilder
+    private var coins: some View {
+        if receipt.forged == 0 {
+            let left = Kinetics.xpPerCoin - wallet.wholeXP
+            IronroadStyle.numberText("\(XPFormat.whole(left)) XP to your next Kinetic", size: 24 * scale)
+                .foregroundStyle(IronroadStyle.figure)
+        } else {
+            // Keep even an exceptionally large award to a single row.
+            let count = Int(min(4, receipt.forged))
+            let side = (receipt.forged > 4 ? 48 : 72) * scale
+            HStack(spacing: 9 * scale) {
+                ForEach(0..<count, id: \.self) { _ in
+                    KineticCoin().frame(width: side, height: side)
+                }
+                if receipt.forged > 4 {
+                    IronroadStyle.numberText("+\(CountFormat.whole(receipt.forged - 4))", size: 28 * scale)
+                        .foregroundStyle(IronroadStyle.figure)
+                }
+            }
+            .frame(maxWidth: max(0, size.width - 32))
+        }
+    }
+
+    private var progress: some View {
+        VStack(spacing: 9 * scale) {
+            IronroadStyle.numberText(KineticsWalletView.progress(wallet), size: max(16, 20 * scale))
+                .foregroundStyle(IronroadStyle.cream)
+            Capsule().fill(Color(hex: 0x473118))
+                .overlay(alignment: .leading) {
+                    Capsule().fill(IronroadStyle.figure).frame(width: 230 * scale * wallet.progress)
+                }
+                .frame(width: 230 * scale, height: 9 * scale)
+        }
+    }
+
+    private var balance: some View {
+        // Both fields on the forge receipt are whole coins, before any wager.
+        let before = receipt.balanceAfter - receipt.forged
+        return HStack(spacing: 10 * scale) {
+            KineticCoin().frame(width: 35 * scale, height: 35 * scale)
+            Text("Your balance").font(IronroadStyle.gameFont(size: max(17, 22 * scale)))
+                .foregroundStyle(IronroadStyle.cream)
+            Spacer(minLength: 0)
+            HStack(spacing: 6 * scale) {
+                IronroadStyle.numberText(CountFormat.whole(before), size: 24 * scale)
+                LevelArrow(scale: 1.3 * scale, colour: IronroadStyle.figure)
+                IronroadStyle.numberText(CountFormat.whole(receipt.balanceAfter), size: 24 * scale)
+            }
+            .foregroundStyle(IronroadStyle.figure)
+        }
+        .padding(.horizontal, 14 * scale)
+        .frame(width: size.width - 74 * scale, height: 68 * scale)
+        .background {
+            RoundedRectangle(cornerRadius: 10)
+                .fill(Color(hex: 0x211A0F).opacity(0.95)).strokeBorder(TrainPalette.quietEdge)
+        }
+        .containerIdentifier("kinetics.wallet")
     }
 }
 

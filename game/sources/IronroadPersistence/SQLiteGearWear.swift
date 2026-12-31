@@ -147,7 +147,7 @@ func repairGear(_ request: GearRepairRequest, at date: Date, in db: Database, fo
         return .refused(.nothingToRepair)
     }
     guard price == request.thousandths else { return .refused(.priceChanged) }
-    guard try kineticsBalanceThousandths(in: db, for: user) >= price else { return .refused(.notEnoughKinetics) }
+    guard try spendableKinetics(at: date, in: db, for: user) >= price else { return .refused(.notEnoughKinetics) }
     try recordKinetics(KineticsLedgerEntry(kind: .repair, itemID: request.itemID, quantity: 1, thousandths: -price),
                        transactionID: request.transactionID, at: date, in: db, for: user)
     try startGearWearAgain(piece, transactionID: request.transactionID, at: date, in: db, for: user)

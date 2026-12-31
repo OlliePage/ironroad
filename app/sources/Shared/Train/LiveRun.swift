@@ -988,7 +988,7 @@ final class LiveRun {
                   body?.acceptRowRival(reply, for: request) == true else { return }
         } else {
             guard let reply = try? await client.meetRival(.init(workoutID: id, revision: profile.settings.revision,
-                                                               weekStart: profile.weekStart)),
+                                                               weekStart: profile.weekStart), activity: run.activity),
                   stillRecording(id, player: player), body?.canInviteRaceRival == true,
                   profile.confirmsCardioVisit(reply) else { return }
             body?.race?.meetRival(reply.settings, id: id)
@@ -1008,7 +1008,7 @@ final class LiveRun {
         guard isCurrent(), let client = services.client(), let profile = try? await client.rivalProfile(),
               isCurrent(), profile.canMeetForCardio,
               let reply = try? await client.meetRival(.init(workoutID: id, revision: profile.settings.revision,
-                                                          weekStart: profile.weekStart)),
+                                                          weekStart: profile.weekStart), activity: .swimming),
               isCurrent(), profile.confirmsCardioVisit(reply) else { return }
         body?.swimRivalName = reply.settings.name
         write()

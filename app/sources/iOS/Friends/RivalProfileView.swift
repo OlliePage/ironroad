@@ -246,6 +246,15 @@ private struct RivalDiary: View {
         }
         RivalWords("Usual training days per week   \(season.daysPerWeek)")
         RivalWords("Meetings this week   \(profile.meetingsThisWeek) of \(profile.effectiveLimit)")
+        if profile.settings.state == .active {
+            VStack(spacing: 6) {
+                FriendsHeading("Workout wagers", size: 20)
+                RivalWords("\(name) earns one Kinetic for every 4,000 XP. You both need enough to cover the stakes.")
+                RivalWords("Try a saved routine with three recent, similar sessions for each lift. Look for the offer before your first warm-up or working set.", colour: IronroadStyle.muted)
+            }
+            .padding(12)
+            .modifier(PhonePanelCell())
+        }
         FriendsHeading("Training diary", size: 20)
         if season.recent.isEmpty { RivalWords("The first entry arrives after a full day.") }
         ForEach(season.recent.reversed(), id: \.day) { day in
@@ -402,36 +411,8 @@ private struct RivalForm: View {
     }
 }
 
-/// The live workout owns its client and recording ID. The Friends page submits
-/// the same two-item confirmation without a recording ID for a season wager.
-struct RivalWagerView: View {
-    let client: SkillsAPIClient
-    let profile: RivalProfile
-    let workoutID: UUID
-    let callback: (RivalProfile) -> Void
-
-    var body: some View {
-        GearStakeForm(profile: profile, workoutID: workoutID) { terms in
-            do {
-                let kept = try await client.wagerRival(terms)
-                NotificationCenter.default.post(name: .rivalGearChanged, object: nil)
-                callback(kept)
-                return true
-            } catch {
-                if let current = try? await client.rivalProfile() {
-                    if current.wager?.locked != profile.wager?.locked {
-                        NotificationCenter.default.post(name: .rivalGearChanged, object: nil)
-                    }
-                    callback(current)
-                }
-                return false
-            }
-        }
-        .id(workoutID)
-    }
-}
-
-private struct GearStakeForm: View {
+/// Friends submits season stakes. The workout store persists and retries workout stakes.
+struct GearStakeForm: View {
     let profile: RivalProfile
     let workoutID: UUID?
     let submit: @MainActor (RivalWagerRequest) async -> Bool

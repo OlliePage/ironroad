@@ -2882,6 +2882,14 @@ public struct IronroadDatabase: Sendable {
                 ALTER TABLE row_rival_outcome ADD COLUMN drop_item TEXT;
                 """)
         }
+        // The profile and river schema can ship before the separate workout
+        // wager draft. Append the draft's stable ID so either database upgrades.
+        migrator.registerMigration("v124-rook-wagers") { db in
+            try migrateRookWagers(in: db)
+        }
+        migrator.registerMigration("v128-rook-positive-ev") { db in
+            try migratePositiveRookWagers(in: db)
+        }
         return migrator
     }
 }

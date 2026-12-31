@@ -3,12 +3,21 @@
   "releases": [
     {
       "date": "2026-12-31",
-      "label": "Version 71",
+      "label": "Version 72",
       "notes": [
+        "Your rival can visit for a free race, an arm-wrestle or a rematch at the inn.",
+        "The privacy page now lists rival wagers alongside training and meetings.",
+        "If the connection drops during a gear wager, retry it or keep your sets in a solo workout.",
         "Your traveller now wears your equipped kit and holds your weapon in the large Skills widget.",
         "Rook can join a run, walk or ride, or set a time to beat from your last swim.",
         "Meet your rival in Friends, compare gear and choose whether to wager a piece when you train.",
-        "Start, pause and save a connected row from your Watch, with separate gaps to Rook and your ghost."
+        "Wager Kinetics on familiar lifts and win extra for beating your last match XP.",
+        "Start, pause and save a connected row from your Watch, with separate gaps to Rook and your ghost.",
+        "On iPad, see last time’s XP and skill progress when all your sets count against Rook.",
+        "On iPad you can see all five sets beside Rook’s as you move to the next lift.",
+        "After forging your Kinetics, see who won the workout and answer Rook.",
+        "You can match Rook on familiar lifts and see how many reps would put you ahead.",
+        "Your rival keeps the same name from the workout invitation to the result after the forge."
       ]
     },
     {

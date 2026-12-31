@@ -23,11 +23,13 @@ struct FinishWorkoutScreen: View {
     /// The question put away with a tap beside it. SAVE WORKOUT brings it back.
     @State private var isPutAway = false
     @State private var questionHeight = AlreadyInLogQuestion.cardSize.height
+    @State private var wagerQuestionHeight = DiscardQuestion.cardSize.height + 80
     @Environment(\.workoutMoment) private var moment
     @Environment(\.openBodyWeight) private var openBodyWeight
     @Environment(LiveRun.self) private var run: LiveRun?
 
     private var sizes: FinishSizes { isPad ? .pad : .phone }
+    private var hasWager: Bool { finish.workout.rookWagerID != nil }
     private var page: FinishPresentation {
         FinishPresentation(finish: finish, saved: store.saved, isSaved: store.isSaved, hasWaited: hasWaited, device: DeviceWords.kind,
                            unsent: max(1, NotSentYetNotice.count(store, run)))
@@ -43,30 +45,11 @@ struct FinishWorkoutScreen: View {
     var body: some View {
         VStack(spacing: 0) {
             SmithWorkoutProgress(workout: finish.workout, mode: .finish)
-            if let match = finish.workout.rivalMatch,
-               let sent = finish.workout.submission(finishedAt: finish.workout.finishedAt ?? store.now, keepBoth: false),
-               let score = try? match.scores(sent.exercises, finished: true) {
-                let lead = score.player == score.rival ? "Draw" : score.player > score.rival ? "You win" : match.name + " wins"
-                let resultLine = "\(lead)  ·  You \(score.player) XP   \(match.name) \(score.rival) XP"
-                ViewThatFits(in: .horizontal) {
-                    IronroadStyle.wordsText(resultLine, size: 19).fixedSize()
-                    IronroadStyle.wordsText(resultLine, size: 16).fixedSize()
-                    IronroadStyle.wordsText(resultLine, size: 14).multilineTextAlignment(.center)
-                }
-                .foregroundStyle(Color(hex: 0xE5C3FF))
-                .padding(.vertical, 4)
-                .task(id: result != nil) {
-                    guard result != nil, let client = store.rivalClient,
-                          let profile = try? await client.rivalProfile(),
-                          profile.wager?.last?.workoutID == finish.workout.id else { return }
-                    NotificationCenter.default.post(name: .rivalGearChanged, object: nil)
-                }
-            }
             if let result, store.isSaved {
                 // In the place of what was here, line for line.
                 FinishPour(result: result, summary: WorkoutFinishSummary(finish.workout, finishedAt: finish.workout.finishedAt ?? store.now,
                                                                          figures: finish.figures),
-                           inbox: inbox, services: services, isPad: isPad, contentPadding: contentPadding, words: words,
+                           inbox: inbox, services: services, training: store.services, isPad: isPad, contentPadding: contentPadding, words: words,
                            leave: leave, list: exercises)
                     .id(result.outcome.id)
             } else {
@@ -80,6 +63,12 @@ struct FinishWorkoutScreen: View {
             guard result != nil, let route = smithRoute, route.wager.state == .accepted,
                   route.wager.routineID == finish.workout.routineID else { return }
             await route.refresh()
+        }
+        .task(id: result?.outcome.id) {
+            guard result != nil, finish.workout.rookGearLocked, let client = store.rivalClient,
+                  let profile = try? await client.rivalProfile(),
+                  profile.wager?.last?.workoutID == finish.workout.id else { return }
+            NotificationCenter.default.post(name: .rivalGearChanged, object: nil)
         }
         .task(id: store.isSaved) {
             #if DEBUG
@@ -157,8 +146,8 @@ struct FinishWorkoutScreen: View {
                 Button(WorkoutLogCopy.keepGoingAlone, action: keepGoing)
                     .buttonStyle(TrainStartButtonStyle(height: sizes.save, text: sizes.saveText))
                     .accessibilityIdentifier("train.finish.keep-going")
-                // With no set to lose there is nothing to ask.
-                discardButton(discard)
+                // The server may already hold the stake before the first set.
+                if hasWager { askToDiscard } else { discardButton(discard) }
             }
         case .ask:
             VStack(spacing: 12) {
@@ -169,13 +158,11 @@ struct FinishWorkoutScreen: View {
                 let keep = Button(WorkoutLogCopy.keepGoing, action: keepGoing)
                     .buttonStyle(TrainQuietButtonStyle(height: sizes.keep, text: sizes.keepText))
                     .accessibilityIdentifier("train.finish.keep-going")
-                let discard = discardButton { place.panel = .discard }
-                    .anchorPreference(key: PanelAnchorKey.self, value: .bounds) { place.panel == .discard ? PanelAnchors(button: $0) : nil }
                 if isPad {
-                    HStack(spacing: 12) { keep; discard }
+                    HStack(spacing: 12) { keep; askToDiscard }
                 } else {
                     keep
-                    discard
+                    askToDiscard
                 }
             }
         case .waiting:
@@ -233,6 +220,11 @@ struct FinishWorkoutScreen: View {
         .padding(.bottom, isPad ? 0 : 4)
     }
 
+    private var askToDiscard: some View {
+        discardButton { place.panel = .discard }
+            .anchorPreference(key: PanelAnchorKey.self, value: .bounds) { place.panel == .discard ? PanelAnchors(button: $0) : nil }
+    }
+
     @ViewBuilder
     private func discardButton(_ action: @escaping () -> Void) -> some View {
         let button = Button(WorkoutLogCopy.discard, action: action).accessibilityIdentifier("train.finish.discard")
@@ -287,7 +279,8 @@ struct FinishWorkoutScreen: View {
     @ViewBuilder
     private var asked: some View {
         if place.panel == .discard {
-            DiscardQuestion(count: finish.workout.setsDone, xp: page.total, isCard: isPad, keep: { place.panel = nil }, discard: discard)
+            DiscardQuestion(count: finish.workout.setsDone, xp: page.total, isCard: isPad, hasWager: hasWager,
+                            keep: { place.panel = nil }, discard: discard)
         } else if let question {
             AlreadyInLogQuestion(there: question, now: store.now, isCard: isPad, answer: answer)
         }
@@ -302,14 +295,17 @@ struct FinishWorkoutScreen: View {
                     Color.black.opacity(0.6).padding(-2_000).contentShape(Rectangle()).onTapGesture(perform: putAway)
                         .accessibilityIdentifier("train.panel.scrim")
                     let isDiscard = place.panel == .discard
+                    let discardSize = hasWager ? CGSize(width: min(DiscardQuestion.cardSize.width, proxy.size.width - 16),
+                                                       height: wagerQuestionHeight) : DiscardQuestion.cardSize
                     PadPanelCard(anchor: proxy[anchor], page: proxy.size,
-                                 size: isDiscard ? DiscardQuestion.cardSize
+                                 size: isDiscard ? discardSize
                                      : CGSize(width: min(AlreadyInLogQuestion.cardSize.width, proxy.size.width - 16), height: questionHeight),
                                  side: .above, gap: isDiscard ? 16 : 14) {
                         asked.fixedSize(horizontal: false, vertical: true)
                             // A long name is never cut, so it makes the card taller.
                             .onGeometryChange(for: CGFloat.self, of: \.size.height) { height in
                                 if !isDiscard { questionHeight = max(AlreadyInLogQuestion.cardSize.height, height) }
+                                else if hasWager { wagerQuestionHeight = height + 26 }
                             }
                     }
                 }
@@ -330,24 +326,34 @@ private struct FinishPour<List: View>: View {
     let words: String?
     let leave: () -> Void
     let list: (Bool) -> List
+    let training: LiveWorkoutStore.Services
     @State private var model: WorkoutPourModel
+    @State private var renderIdentity: PhoneOutcomePresentationIdentity
 
-    init(result: PhoneClaimedResult, summary: WorkoutFinishSummary, inbox: PhoneOutcomeInbox, services: WorkoutPourServices, isPad: Bool,
+    init(result: PhoneClaimedResult, summary: WorkoutFinishSummary, inbox: PhoneOutcomeInbox, services: WorkoutPourServices,
+         training: LiveWorkoutStore.Services, isPad: Bool,
          contentPadding: CGFloat, words: String?, leave: @escaping () -> Void, list: @escaping (Bool) -> List) {
         self.inbox = inbox
         self.services = services
+        self.training = training
         self.isPad = isPad
         self.contentPadding = contentPadding
         self.words = words
         self.leave = leave
         self.list = list
         _model = State(initialValue: WorkoutPourModel(outcome: result.outcome, summary: summary, pours: result.pours))
+        _renderIdentity = State(initialValue: inbox.presentationIdentity)
     }
 
     var body: some View {
         WorkoutPourScreen(model: model, services: services, isPad: isPad, contentPadding: contentPadding, words: words, hasList: true,
-                          ended: { inbox.finishPour(model.outcome.id, identity: inbox.presentationIdentity) }, close: leave, list: list)
-            .task { await inbox.didRenderCanonical(.init(outcome: model.outcome, identity: inbox.presentationIdentity)) }
+                          wagerSource: .init(inbox: inbox, identity: renderIdentity, files: training.files,
+                                             scope: training.scope, client: training.client),
+                          ended: { inbox.finishPour(model.outcome.id, identity: renderIdentity) }, close: leave, list: list)
+            .task {
+                await inbox.didRenderFinish(.init(outcome: model.outcome, identity: renderIdentity),
+                                            hasMatch: model.summary?.hasRookMatch == true, funded: model.summary?.rookWagerID != nil)
+            }
     }
 }
 
@@ -400,6 +406,7 @@ struct DiscardQuestion: View {
     let detail: String
     let keepWords: String
     let isCard: Bool
+    private var hasWager = false
     /// A run's buttons are flat, as `RunDoneDiscard` draws them.
     let isFlat: Bool
     let keep: () -> Void
@@ -412,9 +419,12 @@ struct DiscardQuestion: View {
     }
 
     /// - Parameter xp: what they would have paid, as it is written. Nil where nobody can say.
-    init(count: Int, xp: String?, isCard: Bool, keep: @escaping () -> Void, discard: @escaping () -> Void) {
-        self.init(title: WorkoutLogCopy.discard(sets: count), detail: WorkoutLogCopy.goes(count, xp: xp), keepWords: WorkoutLogCopy.keep(count),
+    init(count: Int, xp: String?, isCard: Bool, hasWager: Bool = false, keep: @escaping () -> Void, discard: @escaping () -> Void) {
+        self.init(title: count == 0 ? WorkoutLogCopy.discardThis : WorkoutLogCopy.discard(sets: count),
+                  detail: count == 0 ? WorkoutLogCopy.noSetsYet : WorkoutLogCopy.goes(count, xp: xp),
+                  keepWords: count == 0 ? WorkoutLogCopy.keepGoing : WorkoutLogCopy.keep(count),
                   isCard: isCard, keep: keep, discard: discard)
+        self.hasWager = hasWager
     }
 
     static let cardSize = CGSize(width: 380, height: 206)
@@ -431,6 +441,14 @@ struct DiscardQuestion: View {
                 .foregroundStyle(IronroadStyle.muted)
                 .frame(height: 24)
                 .padding(.top, isCard ? 8 : 4)
+            if hasWager {
+                Text("Discarding transfers no Kinetics. Your stake may stay on hold for up to 24 hours after you accepted the wager.")
+                    .font(IronroadStyle.gameFont(size: isCard ? 21 : 20))
+                    .foregroundStyle(IronroadStyle.cream)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 12)
+            }
             Group {
                 if isCard {
                     HStack(spacing: 12) {

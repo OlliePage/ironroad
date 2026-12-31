@@ -654,7 +654,9 @@ the player gained a separate choice to show worn items.
 - **The rival** is private. The server keeps settings and simulated training in `rival_profile`, plus
   meeting reservations in `rival_meeting`. The rowing pilot links a recorder ID and an earlier activity to the
   opponent’s pace, the race result and any returned wager copy in `row_rival_outcome`. A receipt read is
-  scoped to the caller and recorder ID. All three tables belong to the account erasure manifest.
+  scoped to the caller and recorder ID. Training credits are stored per event in `rook_training`.
+  The offer, decision, workout link, stakes and settlement belong to `rook_wager`.
+  All five tables belong to the account erasure manifest.
   None of them is read by `GET /friends`.
 - **Without a name** a player shows as "New player". The owner's label is sent to nobody but the player it is about.
 - **On the iPhone and iPad:** the levels are kept only while the app is open. The names are written down in the order they

@@ -29,6 +29,31 @@ struct FinishSizes {
         smallRow: 38, smallRowGap: 12, smallIcon: 32, smallName: 21, smallNameWidth: 138, smallBar: 13, smallGain: 66,
         save: 68, saveText: 28, keep: 56, keepText: 24, discard: 48,
         bookRise: 0, book: 100, saved: 26, savedTop: 12, note: 20, noteTop: 7, done: 60, doneText: 24, ending: 256, foot: 34)
+
+    /// The matched iPhone pour, measured inside FinishColumns. Leave room
+    /// for one highlight above the forge button. Longer lists still scroll.
+    static func phoneMatch(page: CGSize, skills: Int) -> FinishSizes {
+        let base = phone
+        let narrow = page.width > 0 && page.width < 340
+        let short = page.height > 0 && page.height < 680
+        let head: CGFloat = short ? 148 : 172
+        let foot: CGFloat = 10
+        // The button has 8 points above it and the page adds 4 below the foot.
+        let room = page.height - head - base.done - foot - 12 - 116
+        let pitch = page.height > 0 ? (room / CGFloat(max(1, skills))).rounded(.down) : 56
+        return FinishSizes(
+            size: narrow ? 18 : base.size, total: short ? 76 : 84, totalLine: short ? 66 : 74,
+            totalTop: short ? 6 : 10, noSets: base.noSets, caption: narrow ? 22 : 24, captionTop: 6,
+            head: head, smallHead: head,
+            row: base.row, rowGap: base.rowGap, icon: base.icon, name: base.name, bar: base.bar, light: base.light, barTop: base.barTop,
+            smallRow: min(56, max(base.smallRow, pitch)), smallRowGap: narrow ? 6 : 10, smallIcon: narrow ? 28 : 34,
+            smallName: narrow ? 19 : base.smallName, smallNameWidth: narrow ? 112 : 126,
+            smallBar: base.smallBar, smallGain: narrow ? 60 : 72,
+            save: base.save, saveText: base.saveText, keep: base.keep, keepText: base.keepText, discard: base.discard,
+            bookRise: base.bookRise, book: base.book, saved: base.saved, savedTop: base.savedTop, note: base.note, noteTop: base.noteTop,
+            done: base.done, doneText: base.doneText, ending: base.ending, foot: foot)
+    }
+
     static let pad = FinishSizes(
         size: 26, total: 112, totalLine: 92, totalTop: 16, noSets: 64, caption: 30, captionTop: 6, head: 180, smallHead: 180,
         row: 92, rowGap: 18, icon: 66, name: 31, bar: 18, light: 6, barTop: 7,

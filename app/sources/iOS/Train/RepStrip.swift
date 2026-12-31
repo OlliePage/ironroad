@@ -10,6 +10,8 @@ struct RepStrip: View {
     let aim: Int
     /// The fewest repetitions that beat the best one-rep max.
     var record: Int?
+    /// Rook's actual count, independent of the selected weight and aim.
+    var rook: Int?
     let sizes: SetTableSizes
     let log: (Int) -> Void
 
@@ -19,7 +21,7 @@ struct RepStrip: View {
     var body: some View {
         GeometryReader { proxy in
             if proxy.size.width > 0 {
-                Cells(xp: xp, step: step, aim: aim, record: record, sizes: sizes, width: proxy.size.width,
+                Cells(xp: xp, step: step, aim: aim, record: record, rook: rook, sizes: sizes, width: proxy.size.width,
                       shift: 150 * (moment.map(SetHitMotion.roll) ?? (hasRolledIn ? 0 : 1)), log: log)
                     // Another width is another strip, open on the aim: one that
                     // is only resized stops between two cells.
@@ -38,6 +40,7 @@ struct RepStrip: View {
         let step: Int
         let aim: Int
         let record: Int?
+        let rook: Int?
         let sizes: SetTableSizes
         let width: CGFloat
         /// How far it still has to slide in.
@@ -51,12 +54,13 @@ struct RepStrip: View {
             let isBefore: Bool, isAfter: Bool
         }
 
-        init(xp: [SetXP], step: Int, aim: Int, record: Int?, sizes: SetTableSizes, width: CGFloat, shift: CGFloat,
+        init(xp: [SetXP], step: Int, aim: Int, record: Int?, rook: Int?, sizes: SetTableSizes, width: CGFloat, shift: CGFloat,
              log: @escaping (Int) -> Void) {
             self.xp = xp
             self.step = step
             self.aim = aim
             self.record = record
+            self.rook = rook
             self.sizes = sizes
             self.width = width
             self.shift = shift
@@ -77,12 +81,7 @@ struct RepStrip: View {
                             .buttonStyle(.plain)
                             .accessibilityIdentifier("train.rep.\(count * step)")
                             .overlay(alignment: .top) {
-                                if count == record {
-                                    RecordRosette(size: sizes.rosette.strip)
-                                        .offset(y: -sizes.rosette.over)
-                                        .allowsHitTesting(false)
-                                        .accessibilityIdentifier("train.rep.\(count * step).rosette")
-                                }
+                                marks(count)
                             }
                     }
                 }
@@ -108,10 +107,28 @@ struct RepStrip: View {
             } action: { _, now in cut = now }
         }
 
+        /// One target above the picker. Record awards still appear on the logged set.
+        @ViewBuilder
+        private func marks(_ count: Int) -> some View {
+            if count == rook {
+                let size = min(sizes.stripTop * 2, sizes.rosette.strip + 2)
+                RookPortrait(size: size)
+                    .background(Circle().fill(Color(hex: 0x2D1F2B)).padding(-1))
+                    .accessibilityIdentifier("train.rep.\(count).rook")
+                    .offset(y: -size / 2)
+                    .allowsHitTesting(false)
+            } else if rook == nil, count == record {
+                RecordRosette(size: sizes.rosette.strip)
+                    .accessibilityIdentifier("train.rep.\(count * step).rosette")
+                    .offset(y: -sizes.rosette.over)
+                    .allowsHitTesting(false)
+            }
+        }
+
         private func cell(_ count: Int) -> some View {
             let isAim = count == aim
             let paid: Double? = if xp.indices.contains(count - 1), case .xp(let xp) = xp[count - 1] { xp } else { nil }
-            return VStack(spacing: -2) {
+            return VStack(spacing: rook == nil ? -2 : 3) {
                 Text(verbatim: "\(count * step)")
                     .font(IronroadStyle.gameFont(size: sizes.cellText))
                     .foregroundStyle(isAim ? IronroadStyle.figure : IronroadStyle.cream)
@@ -125,7 +142,7 @@ struct RepStrip: View {
             }
             .fixedSize()
             // Under its count a cell has its XP; without one the count is in the middle.
-            .padding(.bottom, paid == nil ? 0 : sizes.cellFoot + (isAim ? sizes.aimLift : 0))
+            .padding(.bottom, paid == nil ? 0 : sizes.cellFoot + (isAim ? sizes.aimLift : 0) + (rook == nil ? 0 : 3))
             .frame(width: sizes.cell.width, height: sizes.cell.height, alignment: paid == nil ? .center : .bottom)
             .background {
                 let shape = RoundedRectangle(cornerRadius: sizes.cellCorner)

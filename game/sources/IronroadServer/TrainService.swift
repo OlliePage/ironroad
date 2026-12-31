@@ -13,6 +13,7 @@ public struct TrainService: Sendable {
 
     private let forecasts: XPForecastService
     let workouts: any LoggedWorkoutStore
+    let rookWagers: (any RookWagerStore)?
     let ownRoutines: (any OwnRoutineStore)?
     let ownExercises: (any OwnExerciseStore)?
     let history: any WorkoutHistoryStore
@@ -31,9 +32,10 @@ public struct TrainService: Sendable {
                 templates: PlayerExerciseTemplates, library: (any TrainExerciseStore)? = nil, countsHistory: Bool = false,
                 parts: Set<TrainPart>, ownRoutines: (any OwnRoutineStore)? = nil, ownExercises: (any OwnExerciseStore)? = nil,
                 records: (any LiftRecordsStore)? = nil, historyEnabled: Bool = false, others: OthersLifts? = nil,
-                now: @escaping @Sendable () -> Date = Date.init) {
+                rookWagers: (any RookWagerStore)? = nil, now: @escaping @Sendable () -> Date = Date.init) {
         self.forecasts = forecasts
         self.workouts = workouts
+        self.rookWagers = rookWagers
         self.ownRoutines = ownRoutines
         self.ownExercises = ownExercises
         self.history = history

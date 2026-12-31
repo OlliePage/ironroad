@@ -48,7 +48,6 @@ struct SmithWorkoutProgress: View {
 /// hand, and what is still to come. One tap on a count logs a set, and the next
 /// one stands ready in its place.
 struct LiveWorkoutScreen: View {
-    @State private var showingRival = false
     let store: LiveWorkoutStore
     let place: TrainPlace
     let workout: LiveWorkout
@@ -63,6 +62,9 @@ struct LiveWorkoutScreen: View {
     @State private var keyboardRoom: CGFloat = 0
     /// How high the place for the sets is.
     @State private var setsHeight: CGFloat = 0
+    @State private var showingGear = false
+    @State private var checkedOffer: UUID?
+    @State private var expiredOffer: String?
     @Environment(\.workoutMoment) private var moment
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.displayScale) private var displayScale
@@ -77,13 +79,33 @@ struct LiveWorkoutScreen: View {
     private var showsRoad: Bool { place.showsRoad(workout) }
     /// A road of either kind covers the sets.
     private var isUnderRoad: Bool { showsRoad || !isPad && roadClock != nil }
+
+    /// Show the offer on the active workout before the first set, including a warm-up.
+    private var offerID: UUID? {
+        if isInFront, scenePhase == .active, !isUnderRoad, place.panel == nil, workout.hold == nil,
+           workout.routineID != nil, workout.planID == nil,
+           workout.rookWagerID == nil, !store.rookUncertain, workout.current?.block == workout.inHand,
+           workout.rookWagerInvitation != nil, store.rookWagersEnabled {
+            return workout.id
+        }
+        return nil
+    }
+
+    private var wager: RookWager? {
+        guard let id = offerID, let quote = store.rookQuote, quote.state == .offered,
+              quote.id != expiredOffer, store.rookQuoteDeadline(quote) > store.now,
+              quote.workoutID == id.uuidString.lowercased(), workout.canBindRookWager(quote),
+              quote.validTerms != nil
+        else { return nil }
+        return quote
+    }
     /// The clock of a run or a walk that is open on its moving road.
     /// None while a finished exercise is open again: its sets are what the player asked to see.
     private var roadClock: LiveWorkout.DistanceClock? {
         workout.distanceClock.flatMap { page.setRoad == nil || place.isShrunk($0) || workout.reopened != nil ? nil : $0 }
     }
 
-    var body: some View {
+    private var workoutLog: some View {
         VStack(spacing: 0) {
             // On iPad the page's own title says both, and any tab shrinks it.
             if !isPad, let list = openList {
@@ -91,19 +113,8 @@ struct LiveWorkoutScreen: View {
             } else {
             if !isPad { header }
             SmithWorkoutProgress(workout: workout, mode: .sets)
-            if let match = workout.rivalMatch {
-                Button { showingRival = true } label: {
-                    let text = workout.hasLoggedSets ? "Match XP" : "View stakes"
-                    IronroadStyle.wordsText("\(match.name)  ·  Rival     \(text)  ›", size: 20)
-                        .foregroundStyle(Color(hex: 0xE5C3FF))
-                        .padding(.horizontal, 14).padding(.vertical, 5)
-                        .background(Color(hex: 0x362442), in: Capsule())
-                }
-                .accessibilityIdentifier("train.rival.match")
-            }
             GeometryReader { proxy in
-                let layout = TrainPageLayout.make(size: proxy.size)
-                let sizes = SetTableSizes.make(isPad: isPad, columns: layout.columns, work: layout.work.width)
+                let (layout, sizes) = workoutLayout(proxy.size)
                 HStack(alignment: .top, spacing: layout.work.minX - (layout.exercises?.maxX ?? 0)) {
                     if let list = layout.exercises { exercises(isUpright: list.width < 300).frame(width: list.width) }
                     if isPad, let list = openList {
@@ -116,11 +127,29 @@ struct LiveWorkoutScreen: View {
                         work(sizes, showsHead: layout.exercises == nil)
                     }
                 }
+                .background {
+                    if sizes.rookColumn > 0 {
+                        LinearGradient(colors: [Color(hex: 0x1D1B15), Color(hex: 0x12160F)],
+                                       startPoint: .top, endPoint: .bottom)
+                            .padding(.horizontal, -contentPadding)
+                    }
+                }
             }
             .padding(.horizontal, isPad ? contentPadding : 6)
             }
             DraftProblemNotice(store: store).padding(.horizontal, 16).padding(.vertical, 8)
             foot
+        }
+    }
+
+    var body: some View {
+        Group {
+            if !isPad, let quote = wager {
+                RookMatchStrip(showGear: { showingGear = true }, store: store, workout: workout, text: 20, quote: quote,
+                               checking: false, phonePage: page)
+            } else {
+                workoutLog
+            }
         }
         .contentShape(Rectangle())
         // Only what is not itself a button closes the panel, so the strip goes on logging.
@@ -134,12 +163,30 @@ struct LiveWorkoutScreen: View {
         .overlay { holdScreen }
         .overlay { setRoadScreen }
         .inFrameDetail(item: Binding(
-            get: { showingRival ? workout.rivalMatch : nil },
-            set: { showingRival = $0 != nil }
-        ), identifier: "train.rival.details", title: { $0.name + "  ·  Rival" }) { match in
-            rivalDetails(match)
+            get: { showingGear ? workout.rivalMatch : nil },
+            set: { showingGear = $0 != nil }
+        ), identifier: "train.rival.details", title: { $0.name + "  ·  Gear wager" }) { _ in
+            if let profile = store.rivalProfile {
+                ScrollView {
+                    GearStakeForm(profile: profile, workoutID: workout.id) { terms in
+                        let confirmed = await store.lockGear(terms)
+                        if confirmed || store.rookUncertain { showingGear = false }
+                        return confirmed
+                    }
+                    .id(workout.id)
+                    .padding(20)
+                    .font(IronroadStyle.gameFont(size: 22)).foregroundStyle(IronroadStyle.cream)
+                }
+            }
         }
         .overlayPreferenceValue(PanelAnchorKey.self) { anchors in panels(anchors) }
+        .disabled(store.rookDeciding || store.rookUncertain)
+        .overlay {
+            // An acceptance can still be in flight after relaunch or opt-out.
+            if store.rookDeciding || store.rookUncertain {
+                RookDecisionStatus(store: store)
+            }
+        }
         // Shrunk, it is still there to come back to, so it must not be found as open.
         .containerIdentifier(isInFront ? "train.workout" : "train.workout.shrunk")
         .task(id: store.hit?.id) { await followHit() }
@@ -147,32 +194,24 @@ struct LiveWorkoutScreen: View {
         .task(id: restEnd) { await goOnWhenRestEnds() }
         .task(id: workout.hold) { await followHold() }
         .task(id: workout.unpriced) { await priceNew() }
+        .task(id: offerID) {
+            guard let id = offerID, checkedOffer != id else { return }
+            await store.requestRookQuote(for: id)
+            if !Task.isCancelled { checkedOffer = id }
+        }
+        .task(id: wager) {
+            guard let quote = wager else { return }
+            do {
+                try await Task.sleep(for: .seconds(max(0, store.rookQuoteDeadline(quote).timeIntervalSince(store.now))))
+                expiredOffer = quote.id
+            } catch { /* The offer has already left the screen. */ }
+        }
         .onChange(of: isInFront && scenePhase == .active, initial: true) { _, isLooking in
             // A phone on the bench must not go dark between two sets.
             UIApplication.shared.isIdleTimerDisabled = isLooking
             if !isLooking, moment == nil { store.endAnnouncements() }
         }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
-    }
-
-    private func rivalDetails(_ match: RivalMatch) -> some View {
-        ScrollView {
-            VStack(spacing: 14) {
-                Text("Each comparable set gets a roll. Higher rolls always earn more match XP. See the lift during rest.")
-                if let logged = workout.submission(finishedAt: store.now, keepBoth: false),
-                   let score = try? match.scores(logged.exercises, finished: false) {
-                    IronroadStyle.wordsText("You  \(score.player) XP    \(match.name)  \(score.rival) XP", size: 22)
-                }
-                Text("Most match XP wins. Only comparable working sets count. Skipped sets still count for your rival.")
-                if !workout.hasLoggedSets, let client = store.rivalClient, let profile = store.rivalProfile {
-                    RivalWagerView(client: client, profile: profile, workoutID: workout.id) { answer in
-                        store.acceptRival(answer, for: workout.id)
-                        if answer.wager?.locked?.workoutID == workout.id { showingRival = false }
-                    }
-                }
-            }.padding(20)
-            .font(IronroadStyle.gameFont(size: 22)).foregroundStyle(IronroadStyle.cream)
-        }
     }
 
     // MARK: - What happens by itself
@@ -191,7 +230,12 @@ struct LiveWorkoutScreen: View {
 
     /// Nothing opens over a panel, nor over a finished exercise the player has open again, nor over an Undo.
     private var isRoadBlocked: Bool { place.panel != nil || isKeptToSets }
-    private var isKeptToSets: Bool { workout.reopened != nil || store.removed != nil }
+    private var isKeptToSets: Bool {
+        // After a warm-up the rest road can log the first working set directly.
+        // Leave the invitation in view before that tap would opt out.
+        workout.reopened != nil || store.removed != nil
+            || (!isPad && workout.rookInvitation(at: workout.current) != nil)
+    }
 
     /// What the road opens or closes by, but for the time.
     private struct RoadTurn: Equatable {
@@ -280,27 +324,83 @@ struct LiveWorkoutScreen: View {
         }
     }
 
+    /// Keep the player's log at least 396 points wide, even in a resized window.
+    /// Use the upright exercise list to make space before narrowing the set controls.
+    private func workoutLayout(_ size: CGSize) -> (TrainPageLayout, SetTableSizes) {
+        let comparing = inHand.map { block in
+            block.rows.contains { workout.rookLift(.init(block: block.id, row: $0.id)) != nil }
+        } == true
+        if isPad, comparing, store.rookScore != nil, size.width >= 940 {
+            let layout = TrainPageLayout.make(size: size, widestList: 250)
+            let available = layout.work.width - 10
+            let rival = min(336, (available * 0.42).rounded(.down), available - 396)
+            let sizes = SetTableSizes.make(isPad: true, columns: layout.columns, work: available - rival)
+            return (layout, sizes.withRookColumn(width: rival))
+        }
+        let layout = TrainPageLayout.make(size: size)
+        let sizes = SetTableSizes.make(isPad: isPad, columns: layout.columns, work: layout.work.width)
+        return (layout, comparing ? sizes.withRook() : sizes)
+    }
+
+    private func heads(_ block: LiveWorkout.Block, sizes: SetTableSizes) -> some View {
+        HStack(spacing: 10) {
+            SetTableHeads(heads: page.heads(block), sizes: sizes, store: store, workout: workout)
+            if sizes.rookColumn > 0 {
+                PadRookHeads(size: sizes.headText).frame(width: sizes.rookColumn)
+            }
+        }
+    }
+
     private func work(_ sizes: SetTableSizes, showsHead: Bool) -> some View {
         let page = page, inset = isPad ? sizes.inset : 10
-        let sizes = inHand.map { block in
-            block.rows.contains { workout.rookLift(.init(block: block.id, row: $0.id)) != nil }
-        } == true ? sizes.withRook() : sizes
-        // Beside the list there is nothing over the sets to scroll away.
-        let fitted = showsHead ? sizes : sizes.fitting(finished: finishedAbove, in: setsHeight)
+        let quote = wager
         return VStack(spacing: 0) {
-            WorkoutTotals(workout: workout, road: store.road, hit: hit, hasLanded: hasLanded, sizes: sizes)
-                .padding(.horizontal, inset)
-                .padding(.top, isPad ? 0 : 6)
-                // Its rings stand taller than its line.
-                .padding(.bottom, sizes.marker / 2)
-            // The name and the columns' heads stay as the sets go up under them.
+            HStack(spacing: 10) {
+                if sizes.rookColumn > 0, let score = store.rookScore, let block = inHand {
+                    let end = score.sharedXPEnd(workout: workout, road: store.road)
+                    PadMatchTitle(exercise: page.name(block), score: score, sharedXPEnd: end, workout: workout,
+                                  road: store.road, sizes: sizes)
+                        .padding(.horizontal, inset)
+                    PadRookHeader(store: store, score: score, sharedXPEnd: end, exercise: page.name(block))
+                        .frame(width: sizes.rookColumn)
+                } else {
+                    WorkoutTotals(workout: workout, road: store.road, hit: hit, hasLanded: hasLanded, sizes: sizes)
+                        .padding(.horizontal, inset)
+                        .padding(.top, isPad ? 0 : 6)
+                        // Its rings stand taller than its line.
+                        .padding(.bottom, sizes.marker / 2)
+                }
+            }
+            // Keep the choice and the column headings still as the sets scroll.
             VStack(spacing: 0) {
                 if let block = inHand {
                     if showsHead { name(block, page: page, sizes: sizes).padding(.horizontal, inset) }
-                    if note(block) == nil { SetTableHeads(heads: page.heads(block), sizes: sizes) }
+                    if place.panel == nil, sizes.rookColumn == 0, !sizes.inlineRook {
+                        RookMatchStrip(showGear: { showingGear = true }, store: store, workout: workout, text: sizes.headText, quote: quote,
+                                       checking: offerID != nil && checkedOffer != workout.id)
+                            .padding(.horizontal, isPad ? inset : 2)
+                    }
+                    if quote == nil, note(block) == nil { heads(block, sizes: sizes) }
                 }
             }
             .padding(.top, max(0, sizes.roadGaps.below - sizes.marker / 2 + sizes.road / 2))
+            if quote == nil { setLog(sizes, page: page, showsHead: showsHead, inset: inset) }
+        }
+        .background(alignment: .trailing) {
+            if sizes.rookColumn > 0 {
+                RoundedRectangle(cornerRadius: 12)
+                    .fill(Color(hex: 0x231A22))
+                    .strokeBorder(Color(hex: 0x78566B), lineWidth: 1.5)
+                    .frame(width: sizes.rookColumn)
+            }
+        }
+        .padKeyboardRoom($keyboardRoom)
+    }
+
+    private func setLog(_ sizes: SetTableSizes, page: LiveWorkoutPresentation, showsHead: Bool, inset: CGFloat) -> some View {
+        // Beside the list there is nothing over the sets to scroll away.
+        let fitted = showsHead ? sizes : logSizes(sizes)
+        return VStack(spacing: 0) {
             ScrollViewReader { reader in
                 ScrollView {
                     VStack(spacing: 0) {
@@ -314,8 +414,9 @@ struct LiveWorkoutScreen: View {
                                     .fixedSize(horizontal: false, vertical: true)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                     .padding(.horizontal, inset)
+                                    .padding(.trailing, sizes.rookSpace)
                                     .padding(.bottom, 8)
-                                SetTableHeads(heads: page.heads(block), sizes: sizes)
+                                heads(block, sizes: sizes)
                             }
                             LiveSetTable(store: store, place: place, page: page, block: block, hit: hit, sizes: fitted, finish: finish)
                         }
@@ -331,11 +432,17 @@ struct LiveWorkoutScreen: View {
                 .onChange(of: place.panel) { _, panel in if panel != nil { show(reader, sizes, in: setsHeight) } }
                 // A window that turns, or a keyboard, takes room from the sets.
                 .onGeometryChange(for: CGFloat.self, of: \.size.height) {
+                    let shrinking = $0 < setsHeight
                     setsHeight = $0
-                    if place.panel != nil { show(reader, sizes, in: $0) }
+                    if place.panel != nil || (shrinking && sizes.rookColumn > 0 && workout.next != nil) {
+                        show(reader, sizes, in: $0)
+                    }
                 }
                 .onChange(of: fitted.row) {
-                    if fitted.row < sizes.row {
+                    // A note or a wrapped next lift can exceed the space reserved
+                    // for a paired log. Keep the action visible when that happens.
+                    let flexible = sizes.rookColumn > 0 && (workout.next != nil || inHand.flatMap(note) != nil)
+                    if fitted.row < sizes.row && !flexible {
                         reader.scrollTo(Self.topID, anchor: .top)
                     } else {
                         reader.scrollTo(shownID, anchor: anchor(sizes, in: setsHeight))
@@ -354,7 +461,6 @@ struct LiveWorkoutScreen: View {
                 .padding(.vertical, 10)
             }
         }
-        .padKeyboardRoom($keyboardRoom)
     }
 
     /// A set that was done has just been taken out, and here is the way back,
@@ -366,10 +472,15 @@ struct LiveWorkoutScreen: View {
         })
     }
 
-    /// The finished sets over the one in hand.
-    private var finishedAbove: Int {
-        guard let block = inHand else { return 0 }
-        return page.rows(block).firstIndex { $0.state == .current } ?? 0
+    private func logSizes(_ sizes: SetTableSizes) -> SetTableSizes {
+        guard let block = inHand else { return sizes }
+        let rows = page.rows(block)
+        if let index = rows.firstIndex(where: { $0.state == .current }) {
+            return sizes.fitting(finished: index, in: setsHeight)
+        }
+        // Between lifts the active row belongs to the next block.
+        guard sizes.rookColumn > 0, workout.next != nil else { return sizes }
+        return sizes.fitting(finished: rows.count, in: setsHeight, showingNext: true)
     }
 
     private static let topID = "train.top", afterNextID = "train.after-next"
@@ -411,7 +522,7 @@ struct LiveWorkoutScreen: View {
             if !isPad { ZStack { swapButton(block, height: 40, width: 66, text: 20) }.frame(minWidth: 66) }
         }
         .frame(minHeight: sizes.picture)
-        .padding(.bottom, 8)
+        .padding(.bottom, sizes.inlineRook && !isPad ? 2 : 8)
     }
 
     /// A name of two lines stands closer than the face's own line height, and
@@ -423,8 +534,7 @@ struct LiveWorkoutScreen: View {
                 .foregroundStyle(IronroadStyle.cream)
                 .accessibilityIdentifier("train.exercise.name")
             if block.restSeconds > 0 {
-                Text(WorkoutLogCopy.rest(WorkoutLogCopy.clock(Double(block.restSeconds))))
-                    .font(IronroadStyle.gameFont(size: sizes.rest))
+                IronroadStyle.wordsText(WorkoutLogCopy.rest(WorkoutLogCopy.clock(Double(block.restSeconds))), size: sizes.rest)
                     .foregroundStyle(IronroadStyle.muted)
             }
         }
@@ -536,6 +646,9 @@ struct LiveWorkoutScreen: View {
                 }
             }
             .scrollIndicators(.hidden)
+            if isPad, let id = workout.rookWagerID {
+                PadRookWager(id: id, quote: workout.rookAgreement ?? store.rookQuote)
+            }
             if !isAllDone {
                 HStack(spacing: 12) {
                     swapButton(inHand, height: 76, width: isUpright ? nil : 154)
@@ -807,7 +920,7 @@ struct LiveWorkoutScreen: View {
     private var recordPopUp: some View {
         if let record = store.announcements.first {
             GeometryReader { proxy in
-                let layout = TrainPageLayout.make(size: CGSize(width: proxy.size.width - 2 * (isPad ? contentPadding : 6), height: proxy.size.height))
+                let (layout, _) = workoutLayout(CGSize(width: proxy.size.width - 2 * (isPad ? contentPadding : 6), height: proxy.size.height))
                 let width = min(RecordPopUp.size.width, proxy.size.width - 24)
                 let column = contentPadding + layout.work.minX - 10, middle = (proxy.size.width - width) / 2
                 RecordPopUp(announcement: record, width: width) { store.announcementEnded(record.id) }
@@ -820,8 +933,197 @@ struct LiveWorkoutScreen: View {
     }
 
     private func plateSizes(_ size: CGSize) -> SetTableSizes {
-        let layout = TrainPageLayout.make(size: CGSize(width: size.width - 2 * (isPad ? contentPadding : 6), height: size.height))
-        return .make(isPad: isPad, columns: layout.columns, work: layout.work.width)
+        workoutLayout(CGSize(width: size.width - 2 * (isPad ? contentPadding : 6), height: size.height)).1
+    }
+}
+
+private struct RookMatchStrip: View {
+    @State private var line: RookLine?
+    @State private var voiceWorkout: UUID?
+    let showGear: () -> Void
+    let store: LiveWorkoutStore
+    let workout: LiveWorkout
+    let text: CGFloat
+    let quote: RookWager?
+    let checking: Bool
+    var phonePage: LiveWorkoutPresentation? = nil
+    private let plum = Color(hex: 0xF1CBFA)
+    var body: some View {
+        if workout.current?.block == workout.inHand,
+           let offer = (quote == nil ? workout.rookInvitation(at: workout.current) : workout.rookWagerInvitation) {
+            Group {
+                if quote != nil, voiceWorkout != workout.id {
+                    ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else if let quote, let price = quote.validTerms {
+                    let card = RookWagerCard(price: price, name: workout.rookName, sets: quote.sets.count,
+                                             line: line, isPending: store.rookDeciding,
+                                             accept: { answer(quote, accept: true) },
+                                             decline: { answer(quote, accept: false) }, page: phonePage)
+                    if phonePage != nil {
+                        card
+                    } else {
+                        ScrollView {
+                            card.padding(.vertical, 8).frame(maxWidth: .infinity)
+                        }
+                        .scrollBounceBehavior(.basedOnSize)
+                    }
+                } else if checking {
+                    HStack(spacing: 10) {
+                        RookPortrait(size: 32)
+                        Text("Checking the stakes…").font(IronroadStyle.gameFont(size: text + 3))
+                            .foregroundStyle(plum)
+                        ProgressView().tint(IronroadStyle.figure)
+                    }
+                    .frame(height: 48)
+                } else {
+                    invitation(offer)
+                }
+            }
+            .task(id: workout.id) {
+                line = store.rookInvitationLine(for: workout.id)
+                voiceWorkout = workout.id
+            }
+        } else if let id = workout.rookWagerID, store.rookScore == nil, phonePage == nil {
+            RookStakes(id: id, quote: workout.rookAgreement ?? store.rookQuote)
+        } else if let score = store.rookScore {
+            // A warm-up or a different exercise has no comparison column.
+            RookScoreButton(store: store, workout: workout, score: score, text: text) {
+                HStack(spacing: 6) {
+                    RookPortrait(size: 22)
+                    if workout.rookWagerID != nil {
+                        Text("Est.").font(IronroadStyle.gameFont(size: text + 1))
+                    }
+                    IronroadStyle.numberText(WorkoutLogCopy.rookMargin(score, name: workout.rookName), size: text + 1)
+                    TrainChevron().stroke(lineWidth: 1.5).frame(width: 10, height: 5)
+                    Spacer(minLength: 0)
+                }
+                .foregroundStyle(plum)
+                .frame(height: 34)
+            }
+        }
+    }
+
+    private func answer(_ quote: RookWager, accept: Bool) {
+        Task {
+            guard store.rookQuote == quote, !store.rookDeciding, !store.rookUncertain else { return }
+            await store.answerRookQuote(accept: accept)
+        }
+    }
+
+    private func invitation(_ offer: RookInvitation) -> some View {
+        let border = RoundedRectangle(cornerRadius: 11)
+        return VStack(alignment: .leading, spacing: 12) {
+            if let line {
+                RookConversation(line: line, pictureHeight: 160, name: workout.rookName)
+            } else {
+                HStack(spacing: 12) {
+                    RookPortrait(size: text * 3.45)
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("\(workout.rookName) wants to work in")
+                            .font(IronroadStyle.gameFont(size: text + 7))
+                            .foregroundStyle(plum)
+                            .lineLimit(1).minimumScaleFactor(0.8)
+                        Text("“\(WorkoutLogCopy.rookChallenge(offer))”")
+                            .font(IronroadStyle.gameFont(size: text + 4))
+                            .foregroundStyle(IronroadStyle.cream)
+                            .lineLimit(2).minimumScaleFactor(0.8)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+            // A warm-up is not a turn. The server still checks the exact invitation deadline.
+            if workout.rivalMatch != nil, !workout.rookGearLocked, workout.rookWagerID == nil,
+               store.now.timeIntervalSince(workout.startedAt) < 300,
+               let wager = store.rivalProfile?.wager, wager.locked == nil, store.rivalClient != nil {
+                Button("View gear wager", action: showGear)
+                    .foregroundStyle(plum)
+                    .font(IronroadStyle.gameFont(size: text + 2))
+                    .accessibilityIdentifier("train.rival.match")
+            }
+            Text("Most match XP over \(WorkoutLogCopy.sets(offer.count)) wins.")
+                .font(IronroadStyle.gameFont(size: text + 2))
+                .foregroundStyle(IronroadStyle.figure)
+            HStack(spacing: 10) {
+                Button(WorkoutLogCopy.trainSolo) { store.change(isNews: false) { $0.trainSolo() } }
+                    .buttonStyle(TrainQuietButtonStyle(height: 44, text: text + 6))
+                    .frame(maxWidth: text * 7)
+                    .accessibilityIdentifier("train.rook.solo")
+                Button("Take the challenge") { store.change(isNews: false) { $0.acceptRookMatch() } }
+                    .buttonStyle(TrainStartButtonStyle(height: 44, text: text + 8))
+                    .accessibilityIdentifier("train.rook.accept")
+            }
+            .lineLimit(1).minimumScaleFactor(0.75)
+        }
+        .padding(12)
+        .background(Color(hex: 0x291D24), in: border)
+        .overlay(border.strokeBorder(Color(hex: 0xB38969), lineWidth: 1.5))
+        .padding(.vertical, 6)
+    }
+}
+
+/// Open the score from the Rook column without moving the set under the player's thumb.
+struct RookScoreButton<Label: View>: View {
+    let store: LiveWorkoutStore
+    let workout: LiveWorkout
+    let score: RookScore
+    let text: CGFloat
+    @ViewBuilder let label: Label
+    @State private var showsScore = false
+    private let plum = Color(hex: 0xF1CBFA)
+
+    var body: some View {
+        Button { showsScore = true } label: {
+            label.contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("train.rook.score")
+        .popover(isPresented: $showsScore) {
+            VStack(spacing: 12) {
+                let label = workout.rookWagerID == nil ? WorkoutLogCopy.matchXP : "Est. match XP"
+                Text("\(label) · \(WorkoutLogCopy.sets(score.count, of: score.total))")
+                    .foregroundStyle(IronroadStyle.muted)
+                    .lineLimit(1).minimumScaleFactor(0.75)
+                HStack {
+                    Text("You")
+                    Spacer()
+                    IronroadStyle.numberText(XPFormat.whole(score.you), size: text + 4)
+                        .foregroundStyle(IronroadStyle.figure)
+                }
+                HStack {
+                    RookPortrait(size: 28)
+                    Text(workout.rookName).foregroundStyle(plum)
+                    Spacer()
+                    IronroadStyle.numberText(XPFormat.whole(score.rook), size: text + 4)
+                }
+                IronroadStyle.numberText(WorkoutLogCopy.rookMargin(score, name: workout.rookName), size: text + 3)
+                    .foregroundStyle(score.you > score.rook ? TrainPalette.good : plum)
+                if let row = workout.current, row.block == workout.inHand, workout.correcting == nil,
+                   let lift = workout.rookLift(row) {
+                    Text("\(workout.rookName) · \(WorkoutLogCopy.rookSet(lift))")
+                    if let reps = score.leadAt {
+                        Text(WorkoutLogCopy.repsForLead(reps)).foregroundStyle(IronroadStyle.figure)
+                    }
+                }
+                if let id = workout.rookWagerID {
+                    RookStakes(id: id, quote: workout.rookAgreement ?? store.rookQuote)
+                } else if workout.rookGearLocked {
+                    Text("Gear wager accepted").foregroundStyle(plum)
+                } else {
+                    Button(WorkoutLogCopy.trainSolo) {
+                        showsScore = false
+                        store.change(isNews: false) { $0.trainSolo() }
+                    }
+                    .buttonStyle(TrainQuietButtonStyle(height: 44, text: text + 2))
+                    .accessibilityIdentifier("train.rook")
+                }
+            }
+            .font(IronroadStyle.gameFont(size: text + 4))
+            .foregroundStyle(IronroadStyle.cream)
+            .padding(16)
+            .frame(width: 258)
+            .presentationBackground(Color(hex: 0x291D24))
+            .presentationCompactAdaptation(.popover)
+        }
     }
 }
 
@@ -870,5 +1172,19 @@ struct WorkoutHeader<End: View>: View {
         }
         .frame(minHeight: 44)
         .padding(.horizontal, 16)
+    }
+}
+
+extension WorkoutPourServices {
+    /// Keep the identity captured when the result was opened, including on replay.
+    func withRook(files: LiveWorkoutFiles, scope: String) -> Self {
+        var copy = self
+        copy.rookLine = { summary in
+            files.withVoice(scope: scope) { $0.afterForge(summary) } ?? nil
+        }
+        copy.rookReply = { reply, line in
+            _ = files.withVoice(scope: scope) { $0.reply(reply, to: line) }
+        }
+        return copy
     }
 }

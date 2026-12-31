@@ -120,6 +120,217 @@ struct LiveWorkoutStoreTests {
         return .init(block: block.id, row: block.rows[row].id)
     }
 
+    #if os(iOS)
+    /// The server records acceptance, but the connection drops before the phone hears it.
+    @MainActor private final class RookEndpoint {
+        let device: Device
+        let workoutID: String
+        let wagerID = UUID().uuidString.lowercased()
+        var calls: [String] = []
+        var acceptedAt: Date?
+        var accepted: Bool { acceptedAt != nil }
+
+        init(_ device: Device, workoutID: String) {
+            self.device = device
+            self.workoutID = workoutID
+        }
+
+        func open(secure: Bool = true) -> LiveWorkoutStore {
+            let url = URL(string: secure ? "https://example.invalid" : "http://example.invalid")!
+            let client = SkillsAPIClient(baseURL: url, readKey: "read", appWriteKey: "write",
+                                         transport: { request in try await self.answer(request) })
+            let device = self.device
+            return LiveWorkoutStore(.init(client: { client }, scope: { device.scope }, energy: { nil }, now: { device.now },
+                                          defaults: device.defaults, files: device.files))
+        }
+
+        func answer(_ request: URLRequest) throws -> (Data, URLResponse) {
+            let url = try #require(request.url)
+            let call = "\(request.httpMethod ?? "") \(url.path)"
+            calls.append(call)
+            try #require(url.host == "example.invalid" && url.scheme == "https" && device.scope == "one")
+            let key = request.value(forHTTPHeaderField: "Authorization")
+            switch call {
+            case "POST /train/rook/offer":
+                let offer = try APIJSONCoding.decode(RookOfferRequest.self, from: #require(request.httpBody))
+                try #require(key == "write" && offer == RookOfferRequest(workoutID: workoutID, routineID: "push-a"))
+            case "POST /train/rook/decision":
+                let decision = try APIJSONCoding.decode(RookDecisionRequest.self, from: #require(request.httpBody))
+                try #require(key == "write" && decision == RookDecisionRequest(id: wagerID, accept: true))
+                let saved = try device.draft().body
+                try #require(saved.pendingRookDecision == wagerID && !accepted)
+                acceptedAt = device.now
+                throw URLError(.networkConnectionLost)
+            case "GET /train/rook/\(workoutID)":
+                try #require(key == "read" && accepted)
+            default:
+                Issue.record("Unexpected request \(call)")
+                throw URLError(.badURL)
+            }
+            let slots = (0..<3).map { index in
+                RookWager.Set(templateID: "press", index: index, lift: nil)
+            }
+            let answer = RookWager(id: wagerID, workoutID: workoutID, routineID: "push-a",
+                                   state: accepted ? .accepted : .offered, winChance: 40, yourStake: 4, rookStake: 9,
+                                   expiresAt: acceptedAt.map { $0 + 86_400 } ?? (device.now + 300), sets: slots, receipt: nil,
+                                   terms: .init(baseline: 201, chance: 40))
+            return (try APIJSONCoding.encode(answer), HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+        }
+    }
+
+    private func rookStart() -> TrainStartPayload {
+        let sample = Self.start("push-a")
+        let press = sample.exercises[0], figures = sample.figures.exercises[0]
+        return TrainStartPayload(schemaVersion: 1, routineID: "push-a", title: "Push A", exercises: [press],
+            figures: .init(player: sample.figures.player, exercises: [
+                .init(templateID: press.templateID, title: press.title, entryKind: .weighted, shares: figures.shares,
+                      rollingBest: figures.rollingBest, lastSets: press.targets)
+            ]), lastXP: sample.lastXP)
+    }
+
+    @Test("Gear acceptance survives an empty profile and reopens only for the same workout", arguments: [false, true])
+    func gearWagerRecovery(expired: Bool) async throws {
+        let device = Device(), start = rookStart(), id = UUID()
+        let settings = RivalSettings(revision: 7, state: .active, name: "Ash")
+        let preview = try #require(RivalMatch(start, settings: settings))
+        var workout = LiveWorkout(start, id: id, at: device.now)
+        workout.join(preview)
+        try device.files.write(LiveWorkoutDraft(deviceID: "phone", revision: 1, updatedAt: device.now, body: workout), scope: device.scope)
+        let terms = RivalWagerRequest(revision: 7, season: 1, yourItem: "coat", rivalItem: "hat", workoutID: id)
+        let held = preview.redrawn(difficulty: settings.difficulty)
+        let client = SkillsAPIClient(baseURL: URL(string: "https://example.invalid")!, readKey: "read", appWriteKey: "write",
+                                     transport: { request in
+            try await MainActor.run {
+                let url = try #require(request.url)
+                try #require(device.scope == "one")
+                var profile = RivalProfile(settings: settings, weekStart: Self.six, trainingDays: [], meetingsThisWeek: 1)
+                if request.httpMethod == "POST" {
+                    let sent = try APIJSONCoding.decode(RivalWagerRequest.self, from: #require(request.httpBody))
+                    let saved = try device.draft().body
+                    try #require(sent == terms && saved.pendingGearDecision == terms)
+                    if device.now == Self.six { throw URLError(.networkConnectionLost) }
+                    let stake = RivalStake(season: 1, yourItem: "coat", rivalItem: "hat", status: expired ? "draw" : "locked", workoutID: id)
+                    let wager = RivalWager(available: [], locked: expired ? nil : stake, last: expired ? stake : nil)
+                    profile = RivalProfile(settings: settings, weekStart: Self.six, trainingDays: [], meetingsThisWeek: 1, wager: wager)
+                    if !expired { profile.match = held }
+                }
+                return (try APIJSONCoding.encode(profile), HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+            }
+        })
+        func open() -> LiveWorkoutStore {
+            LiveWorkoutStore(.init(client: { client }, scope: { device.scope }, energy: { nil }, now: { device.now },
+                                   defaults: device.defaults, files: device.files))
+        }
+        let confirmed = await open().lockGear(terms)
+        #expect(!confirmed)
+        let resumed = open()
+        await resumed.requestRookQuote(for: id)
+        #expect(resumed.rookQuote == nil && resumed.workout?.rookWagerInvitation == nil)
+        resumed.change { $0.trainSolo() }
+        resumed.log(.repetitions(8))
+        #expect(resumed.rookUncertain && resumed.workout?.hasLoggedSets == false)
+        device.now = Self.six + (expired ? 86_401 : 60)
+        device.scope = "two"
+        await resumed.retryRookDecision()
+        #expect(resumed.rookUncertain)
+        device.scope = "one"
+        await resumed.retryRookDecision()
+        let saved = try device.draft().body
+        #expect(saved.id == id && saved.pendingGearDecision == nil)
+        #expect(saved.rookGearLocked == !expired)
+        #expect(saved.rivalMatch == (expired ? preview : held))
+    }
+
+    private func rookDraft() throws -> (Device, UUID, LiveWorkout.RowReference, RookEndpoint) {
+        let device = Device(), start = rookStart()
+        let id = try #require(UUID(uuidString: "8D060726-1111-4111-8111-000000000001"))
+        var workout = LiveWorkout(start, id: id, at: device.now)
+        workout.join(try #require(RivalMatch(start, settings: .init(state: .active))))
+        let first = try #require(workout.current)
+        try device.files.write(LiveWorkoutDraft(deviceID: "phone", revision: 1, updatedAt: device.now, body: workout), scope: device.scope)
+        let server = RookEndpoint(device, workoutID: id.uuidString.lowercased())
+        return (device, id, first, server)
+    }
+
+    @Test("A late offer cannot strand a workout that started before the wager window")
+    func rookWagerWindow() async throws {
+        let (device, id, _, server) = try rookDraft()
+        let store = server.open()
+        device.now = Self.six + 240
+        await store.requestRookQuote(for: id)
+        let quote = try #require(store.rookQuote)
+        #expect(store.rookQuoteDeadline(quote) == Self.six + 300)
+        device.now = Self.six + 421
+        try #require(device.now < quote.expiresAt)
+        await store.answerRookQuote(accept: true)
+        #expect(store.rookQuote == nil && !store.rookUncertain)
+        let resumed = server.open()
+        await resumed.requestRookQuote(for: id)
+        #expect(server.calls == ["POST /train/rook/offer"])
+        resumed.log(.repetitions(8))
+        let sent = try #require(try device.draft().body.submission(finishedAt: device.now + 60, keepBoth: false))
+        #expect(sent.rookSlots == nil && sent.startedAt == Self.six)
+    }
+
+    @Test("Leaving an unreachable wager keeps a separate solo draft only on the original account")
+    func rookWagerOffline() async throws {
+        let (device, id, _, server) = try rookDraft()
+        let store = server.open()
+        await store.requestRookQuote(for: id)
+        await store.answerRookQuote(accept: true)
+        try #require(store.rookUncertain && server.accepted)
+        let offline = server.open(secure: false)
+        device.scope = "two"
+        offline.continueWithoutWager()
+        #expect(offline.rookUncertain)
+        device.scope = "one"
+        offline.continueWithoutWager()
+        let solo = try device.draft().body
+        #expect(solo.id != id && solo.pendingRookDecision == nil && solo.rookWagerID == nil)
+        let resumed = server.open()
+        resumed.log(.repetitions(8))
+        let sent = try #require(try device.draft().body.submission(finishedAt: device.now + 60, keepBoth: false))
+        #expect(sent.id == solo.id.uuidString.lowercased() && sent.rookSlots == nil)
+        #expect(server.calls == ["POST /train/rook/offer", "POST /train/rook/decision"])
+    }
+
+    @Test("A lost Rook acceptance locks logging until the same account recovers it without a second stake")
+    func rookWagerRecovery() async throws {
+        let (device, id, first, server) = try rookDraft()
+        await server.open(secure: false).requestRookQuote(for: id)
+        #expect(server.calls.isEmpty)
+        do {
+            let store = server.open()
+            await store.requestRookQuote(for: id)
+            try #require(store.rookQuote?.id == server.wagerID)
+            await store.answerRookQuote(accept: true)
+            #expect(server.accepted && store.rookUncertain)
+            store.log(.repetitions(8))
+            let kept = try device.draft().body
+            #expect(kept.pendingRookDecision == server.wagerID && kept.rookWagerID == nil && !kept.hasLoggedSets)
+            device.scope = "two"
+            await store.retryRookDecision()
+            #expect(server.open().workout == nil)
+        }
+        device.scope = "one"
+        device.now = Self.six + 421
+        let recovered = server.open()
+        try #require(recovered.rookUncertain)
+        await recovered.requestRookQuote(for: id)
+        #expect(server.calls == ["POST /train/rook/offer", "POST /train/rook/decision"])
+        await recovered.retryRookDecision()
+        await recovered.retryRookDecision()
+        let bound = try device.draft().body
+        #expect(!recovered.rookUncertain && bound.pendingRookDecision == nil)
+        #expect(bound.rookWagerID == server.wagerID && bound.id == id && bound.current == first)
+        #expect(bound.rookLift(first) == nil && bound.rookScore() == nil)
+        recovered.log(.repetitions(8))
+        let sent = try #require(try device.draft().body.submission(finishedAt: device.now + 60, keepBoth: false))
+        #expect(sent.rookSlots == [0])
+        #expect(server.calls == ["POST /train/rook/offer", "POST /train/rook/decision", "GET /train/rook/\(server.workoutID)"])
+    }
+    #endif
+
     // MARK: - A hold
 
     /// The hold of 45 seconds in hand, its START tapped at 18:00:00.

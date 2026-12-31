@@ -86,6 +86,21 @@ public struct LiveWorkoutScorer: Sendable {
         try reading(gains(workout, at: instant, isFinishing: isFinishing))
     }
 
+    typealias MatchSet = (templateID: String, set: LoggedSet)
+
+    /// Credit the whole list together, with the same lifting rules and muscle
+    /// memory for both sides. A missing price must never become a zero.
+    func matchXP(_ sets: [MatchSet], at instant: Date) -> Int? {
+        var lifts: [LiftSet] = []
+        for (id, set) in sets {
+            guard let exercise = exercises[id], exercise.entryKind == .weighted, exercise.activity == nil,
+                  exercise.rollingBest != nil, let input = input(set, of: id) else { return nil }
+            lifts.append(LiftSet(templateID: id, input: input, step: lifts.count))
+        }
+        guard let xp = try? credited(lifts, context(totalsBefore), at: instant).total else { return nil }
+        return Int(exactly: xp.rounded(.toNearestOrEven))
+    }
+
     /// What the row, not logged yet, would add with each count from one up:
     /// repetitions, or fives of seconds for a hold.
     public func strip(_ workout: LiveWorkout, row: LiveWorkout.RowReference, through: Int, at instant: Date) throws -> [SetXP] {
@@ -314,17 +329,22 @@ public struct LiveWorkoutScorer: Sendable {
         }, at: instant).xpBySkill
     }
 
-    /// Both ledgers use the same opening figures and workout rules. Never grants XP.
-    func rivalXP(_ scheduled: [(String, LoggedSet)]) throws -> Int {
+    /// A profile roll is priced as one set at the same reference instant as a wager.
+    public func rivalXP(_ scheduled: [(String, LoggedSet)]) throws -> Int {
+        Int(try wagerXP(scheduled).rounded())
+    }
+
+    /// Price a locked, ordered list in one pass through the workout scoring engine.
+    /// Both sides use the same reference instant, history, multipliers and rounding.
+    public func wagerXP(_ scheduled: [(String, LoggedSet)]) throws -> Double {
         let lifts = try scheduled.map { id, set in
             guard set.kind == "normal", exercises[id]?.entryKind == .weighted,
                   exercises[id]?.rollingBest != nil, let value = input(set, of: id) else {
-                throw LoggedWorkoutError.invalid("rival")
+                throw LoggedWorkoutError.invalid("rookSlots")
             }
             return LiftSet(templateID: id, input: value, step: 0)
         }
-        guard !lifts.isEmpty else { return 0 }
-        return Int(try credited(lifts, context(totalsBefore), at: player.instant).total.rounded())
+        return try credited(lifts, context(totalsBefore), at: player.instant).total
     }
 
     // MARK: Runs, rows and rides

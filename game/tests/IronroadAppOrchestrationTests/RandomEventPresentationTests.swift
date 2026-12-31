@@ -211,3 +211,49 @@ extension RandomEventPresentationTests {
         #expect(glance(nil, [visit(.stoker, finished: 4 * 86_400)]) == nil)
     }
 }
+
+extension RandomEventPresentationTests {
+    @Test func theWatchAndRecordKeepTheNamedRivalAndServerResult() throws {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        var race = RookVisit(name: "Pip", race: .init(kind: .walking, metres: 500, seconds: 300))
+        race.record(.init(kind: .walking, metres: 510, seconds: 301))
+        func visit(_ rival: RookVisit, won: Bool = false) -> RandomEventPayload {
+            .init(id: 7, visitorID: .rook, templateID: .rookMatch,
+                  params: .init(target: rival.target), conditionText: rival.task,
+                  pitch: .atLevel, targetLevel: 1, lampGrade: .standard, cosmeticAlreadyOwned: false,
+                  arrivedAt: now.addingTimeInterval(-3600), departsAt: now.addingTimeInterval(3600),
+                  completedAt: won ? now : nil, reward: [.init(itemID: "lamp_standard", quantity: 1)],
+                  rewardWorkoutID: won ? "race" : nil, progress: rival.progress, rook: rival)
+        }
+        let active = RandomEventsPayload(enabled: true, active: visit(race), completed: [])
+        let glance = try #require(RandomEventGlance(active, at: now))
+        #expect(glance.name == "Pip")
+        #expect(glance.words.contains(race.task))
+        // Distance alone cannot make a race look won.
+        #expect(glance.progress == nil && glance.rook?.resultLine == race.resultLine)
+        #expect(glance.status.contains("Try again"))
+        let later = now.addingTimeInterval(3700)
+        let missed = try #require(RandomEventGlance(active, at: later))
+        #expect(missed.status.contains(RandomEventPresentationCopy.missedLamp(.standard)))
+        #expect(missed.status.contains(race.farewellLine))
+        #expect(missed.lamp == nil)
+        let past = try #require(RandomEventPastVisit(visit(race), at: later))
+        let page = RandomEventRecordPage(RandomEventVisitorRecord.all(in: [past]))
+        #expect(page.tallies.first?.name == "Pip")
+        #expect(page.visits.first?.name == "Pip")
+        #expect(page.visits.first?.howFar?.contains(race.resultLine) == true)
+
+        race.record(.init(kind: .walking, metres: 510, seconds: 290))
+        let won = RandomEventsPayload(enabled: false, active: nil, completed: [visit(race, won: true)])
+        let reward = try #require(RandomEventGlance(won, at: now))
+        #expect(reward.words.contains(race.winLine))
+        #expect(reward.lamp == "lamp_standard" && reward.status == RandomEventPresentationCopy.casketOnPhone)
+        let inn = RookVisit(name: "Pip", templateID: "bench", lift: "Bench press", rounds: (1...3).map { _ in
+            .init(kilograms: 60, reps: 5, roll: 3, sides: 10, xp: 100)
+        }, usual: 310, callback: "I scored 300 XP.")
+        let offer = RandomEventsPayload(enabled: false, active: visit(inn), completed: [], liftingEnabled: true)
+        let reply = try #require(RandomEventGlance(offer, at: now))
+        #expect(reply.status.contains(RandomEventPresentationCopy.replyOnPhone))
+        #expect(reply.status.contains(inn.stretchText))
+    }
+}

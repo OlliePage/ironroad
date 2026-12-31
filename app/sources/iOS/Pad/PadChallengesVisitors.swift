@@ -18,7 +18,7 @@ struct PadVisitorsBoard: View {
     private static let widestPainting: CGFloat = 690
 
     private var artwork: RandomEventArtwork {
-        notice.map { RandomEventArtwork(visitorID: $0.visitorID) } ?? RandomEventArtwork()
+        notice?.artwork ?? RandomEventArtwork()
     }
 
     var body: some View {
@@ -92,7 +92,14 @@ struct PadVisitorsBoard: View {
     @ViewBuilder private func words(widest: CGFloat, picture: CGFloat, spread: CGFloat, isShort: Bool) -> some View {
         VStack(spacing: 14) {
             if let notice {
-                if notice.isDeparture {
+                if let rival = notice.rook {
+                    PadNoticePaper(isShort: isShort) {
+                        ScrollView {
+                            RookVisitPaper(notice: notice, rival: rival, stage: .board, now: Date())
+                                .id(notice.eventID)
+                        }
+                    }
+                } else if notice.isDeparture {
                     PadNoticePaper {
                         ViewThatFits(in: .vertical) {
                             departure(notice)

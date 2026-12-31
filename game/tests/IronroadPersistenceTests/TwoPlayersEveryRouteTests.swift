@@ -372,10 +372,12 @@ struct TwoPlayersEveryRouteTests {
     ) async throws {
         let database = try IronroadDatabase(path: path), clock = Clock(date)
         let logger = Logger(label: "two-players") { _ in SwiftLogNoOpLogHandler() }
+        var visitorRules = RandomEventRules.default
+        visitorRules.rookVisitsEnabled = true
         let set = SQLiteStoreSet(
             database: database, user: .owner, energyXPDeadlinePolicy: .default, now: { clock.now },
             exerciseTemplateTimeToLive: 400 * 86_400, deliveryCreationEnabled: true, decayDigestEnabled: true,
-            randomEventsEnabled: true, liftingVisitorsEnabled: true, projectionBodyMassResolver: { _, _, _ in 80 },
+            randomEventsEnabled: true, randomEventRules: visitorRules, liftingVisitorsEnabled: true, projectionBodyMassResolver: { _, _, _ in 80 },
             diariesEnabled: true, diaryPushEnabled: true, mixingEnabled: true, refreshExerciseTemplates: { AccountDataFixture.templates })
         let settings = ServerSettings(
             webhookSecret: "Bearer 6f2a9c31d84b47e5af0c8b1e5d3746a29e7c05b8", webhookPath: "/webhooks/hevy", readAPIKey: nil,
@@ -683,6 +685,7 @@ private struct Step: Sendable {
 
     private static let game: [Step] = [
         Step("POST /outcomes/{eventID}/seen", parts: outcome, body: { _, _ in try json(["schemaVersion": 1]) }),
+        Step("POST /events/rook/reply", or: [404], body: { _, _ in try wire(RookVisitReply(id: 1, stretch: true)) }),
         Step("POST /events/wager", or: [404], body: { _, _ in try wire(SmithWagerDecision(id: "absent", accept: true)) }),
         Step("POST /events/wager/seen", or: [404], body: { _, _ in try wire(SmithFarewellRequest(id: "absent")) }),
         Step("POST /events/capability", body: { _, _ in try json(["roadwardenHealth": true]) }),
