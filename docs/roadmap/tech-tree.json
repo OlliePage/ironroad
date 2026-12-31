@@ -13440,15 +13440,29 @@
       "id": "pl-route-groups",
       "area": "platform",
       "title": "Group server inputs and separate device and diary routes",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Group dependencies around the features they serve, check readiness by group, and separate notification, device and diary handlers without changing who may use them.",
-      "session": "Codex/pl-inventory-routes — Simplify production wiring and move six notification and six diary endpoints into their own modules.",
       "depends": [
         "pl-inventory-routes"
       ],
-      "evidence": [],
-      "updated": "2026-12-31"
+      "evidence": [
+        "game/sources/IronroadServer/DiaryRoutes.swift",
+        "game/sources/IronroadServer/NotificationRoutes.swift",
+        "game/sources/IronroadServer/ServerComposition.swift",
+        "game/sources/IronroadServer/WebhookRouter+Build.swift",
+        "game/sources/IronroadServer/WebhookRouter+Inputs.swift",
+        "game/sources/IronroadServer/WebhookRouter.swift",
+        "game/tests/IronroadPersistenceTests/OperatorSummaryTests.swift",
+        "game/tests/IronroadPersistenceTests/SQLiteDiaryStoreTests.swift",
+        "game/tests/IronroadPersistenceTests/SignInServerTests.swift",
+        "game/tests/IronroadServerTests/DevicePushRouteTests.swift",
+        "game/tests/IronroadServerTests/DiaryRouteTests.swift",
+        "game/tests/IronroadServerTests/NotificationPreferenceRouteTests.swift",
+        "game/tests/IronroadServerTests/WatchKeyRouteTests.swift"
+      ],
+      "updated": "2026-12-31",
+      "branch": "Codex/pl-inventory-routes"
     },
     {
       "id": "sh-welcome-frames",
