@@ -12469,7 +12469,7 @@
       "id": "sh-rook-visitors",
       "area": "shell",
       "title": "Rook visits the road, yard and inn",
-      "status": "active",
+      "status": "branch",
       "size": "L",
       "summary": "Free recurring visitor matches from measured efforts and real working sets, with fixed lamps and private rival settings.",
       "depends": [
@@ -12478,11 +12478,11 @@
       ],
       "evidence": [
         "docs/product/2026-12-31-rook-visitors.md",
-        "game/tests/IronroadPersistenceTests/RookVisitTests.swift"
+        "game/tests/IronroadPersistenceTests/RookVisitTests.swift",
+        "game/tests/IronroadServerTests/RandomEventRouteTests.swift"
       ],
       "updated": "2026-12-31",
-      "branch": "Codex/sh-rook-visitors",
-      "session": "Codex/sh-rook-visitors — Enable compatible free visits and verify the integrated release"
+      "branch": "Codex/sh-rook-visitors"
     },
     {
       "id": "sh-row-report-fixes",
