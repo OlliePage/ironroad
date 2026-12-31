@@ -29,11 +29,12 @@ class TableTests(unittest.TestCase):
             self.assertEqual(sorted(journeys.unlisted()), sorted(journey.test for journey in gone))
 
     def test_every_row_is_of_something_there_is(self):
-        swift = {path.stem: path for folder in ('app/tests/iOSUITests', 'app/tests/iOS') for path in (REPOSITORY / folder).glob('**/*.swift')}
+        swift = {path.stem: path for folder in journeys.TEST_FOLDERS for path in (REPOSITORY / folder).glob('**/*.swift')}
         code = [str(path.relative_to(REPOSITORY)) for folder in ('app/sources', 'game/sources') for path in (REPOSITORY / folder).glob('**/*.swift')]
         for journey in JOURNEYS:
             with self.subTest(journeys.label(journey)):
                 suite, name = journey.test.split('/')
+                self.assertTrue(journeys.touched(journey, [str(swift[suite].relative_to(REPOSITORY))]), 'its own test change was missed')
                 self.assertRegex(swift[suite].read_text(), rf'func {name}\(')
                 self.assertTrue(any(journeys.touched(journey, [path]) for path in code), 'no change would ever choose it')
                 self.assertTrue(Path(journeys.__file__).with_name(journey.script).is_file())
@@ -79,10 +80,13 @@ class RunTests(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.folder = Path(folder.name)
         self.run_ = journeys.Run('qa-a-card', Path('server'), Path('built'), self.folder, self.folder)
-        self.simctl = Mock(return_value='{"devices": {"iOS": [{"name": "qa-a-card QA iPhone", "udid": "ONE", "isAvailable": true},'
-                                        ' {"name": "qa-a-card QA iPhone 2", "udid": "TWO", "isAvailable": true}]}}')
-        for name in ('simctl', 'running'):
-            patcher = patch.object(journeys.app_check, name, self.simctl if name == 'simctl' else lambda _: contextlib.nullcontext())
+        @contextlib.contextmanager
+        def fresh(output, name, model):
+            with tempfile.TemporaryFile() as receipt:
+                yield Mock(udid=name, fd=receipt.fileno())
+
+        self.simctl = Mock()
+        for patcher in (patch.object(journeys.app_check, 'simctl', self.simctl), patch.object(journeys, 'fresh', fresh)):
             patcher.start()
             self.addCleanup(patcher.stop)
 
@@ -112,7 +116,7 @@ class RunTests(unittest.TestCase):
         started = (self.folder / 'T-hung.txt').read_text().strip()
         state = subprocess.run(['ps', '-o', 'state=', '-p', started], capture_output=True, text=True).stdout.strip()
         self.assertIn(state[:1], ('', 'Z'), 'what the journey started is still running')
-        self.simctl.assert_any_call('shutdown', 'ONE')
+        self.simctl.assert_any_call('shutdown', 'qa-a-card QA iPhone 1')
 
     def test_two_at_a_time_but_those_by_a_clock_in_turn(self):
         together, running, most = threading.Barrier(2, timeout=10), [], []
@@ -129,6 +133,14 @@ class RunTests(unittest.TestCase):
         with patch.object(self.run_, '_one', one):
             self.run_.all([Journey('T/a', 'x'), Journey('T/b', 'x'), Journey('T/c', 'x', alone=True), Journey('T/d', 'x', alone=True)], 2)
         self.assertEqual(most, [1, 1])
+
+    def test_notifications_begin_on_their_own_device_for_a_new_permission_prompt(self):
+        leases = []
+        notification, = named('testSeparateSkillBannersExpandParchmentAndOpenApp')
+        with patch.object(self.run_, '_one', lambda journey, lease: leases.append(lease)):
+            self.run_.all([Journey('T/other', 'x', alone=True), notification], 1)
+        self.assertEqual(len(leases), 2)
+        self.assertIsNot(leases[0], leases[1])
 
     def test_being_asked_to_stop_ends_the_journeys_under_way(self):
         before = signal.signal(signal.SIGALRM, check_train.asked_to_stop)

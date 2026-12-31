@@ -136,13 +136,15 @@ class PhoneTests(unittest.TestCase):
             with self.subTest(summary=summary, tree=tree), self.assertRaises(SystemExit):
                 check_train.require_one_pass(summary, tree, TEST)
 
-    def test_only_a_cards_own_simulator_is_used(self):
-        """The app on it is removed and its keychain emptied, so it must be one a roadmap card made for itself."""
-        for name in ('qa-train-routines iPhone', 'sh-train-run iPad', 'qa-practice-server-command QA iPhone 2'):
-            check_train.require_own_simulator(name)
-        for name in ('iPhone 17 Pro', 'Ironroad sign-in iPhone', 'my qa-train-routines iPhone'):
-            with self.subTest(name=name), self.assertRaises(SystemExit):
-                check_train.require_own_simulator(name)
+    def test_bundled_worlds_are_refused_before_touching_a_device(self):
+        with tempfile.TemporaryDirectory() as folder, patch('check_train.for_test') as use:
+            app = Path(folder) / 'Build/Products/Debug-iphonesimulator/Ironroad.app'
+            app.mkdir(parents=True)
+            (app / 'BundledWorlds.json').touch()
+            options = Mock(derived_data=Path(folder), output_prefix=Path(folder) / 'run')
+            with self.assertRaisesRegex(SystemExit, 'keys of a real server'):
+                check_train.phone(Mock(), options)
+            use.assert_not_called()
 
     def test_the_routines_of_another_file_are_the_ones_sent(self):
         short = REPOSITORY / 'tools/qa/practice/short-rests.json'
@@ -150,9 +152,10 @@ class PhoneTests(unittest.TestCase):
         world.put_routines = lambda library: practice_world.PracticeWorld.put_routines(world, library)
         world.seed = lambda **asked: practice_world.PracticeWorld.seed(world, weeks=0, **asked)
         options = Mock(routines=short, routine=None, player='trained', walking=False, before=None)
-        with patch('check_train.prepare_simulator'), patch('check_train.Control', MagicMock()), patch('check_train.Lifts'), patch('check_train.run_test') as run, \
+        with patch('check_train.for_test'), patch('check_train.Control', MagicMock()), patch('check_train.Lifts'), patch('check_train.run_test') as run, \
                 tempfile.TemporaryDirectory() as folder:
             options.output_prefix, options.derived_data = Path(folder) / 'run', Path(folder)
+            (Path(folder) / "Build/Products/Debug-iphonesimulator/Ironroad.app").mkdir(parents=True)
             check_train.phone(world, options)
         library = json.loads(short.read_text())
         world.expect.assert_any_call('/dev/hevy/routines', 'PUT', library, key='webhook')
@@ -182,13 +185,13 @@ class PhoneTests(unittest.TestCase):
         lifts.check.assert_called_once_with(ironroad=1, hevy=0)
 
     def test_an_update_keeps_what_the_app_before_it_kept(self):
-        world, lifts, more = Mock(), Mock(), check_train.installs('ONE', Path('old.app'), Path('new.app'))
+        world, lifts, more = Mock(), Mock(), check_train.installs(Mock(udid='ONE'), Path('old.app'), Path('new.app'))
         with patch('subprocess.run') as run:
             for path in ('/app/before', '/app/update'):
                 self.assertEqual(check_train.control_status(world, lifts, 'right', 'right', path, {}, more), 204)
         self.assertEqual([call.args[0][2:] for call in run.call_args_list],
                          [['uninstall', 'ONE', check_train.APP], ['install', 'ONE', 'old.app'], ['install', 'ONE', 'new.app']])
-        self.assertEqual(check_train.installs('ONE', None, Path('new.app')), {})
+        self.assertEqual(check_train.installs(Mock(udid='ONE'), None, Path('new.app')), {})
 
     def test_a_workout_paid_twice_or_not_as_shown_is_refused(self):
         world, rows = Mock(), [dict(id='h1-r')]

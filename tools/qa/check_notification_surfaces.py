@@ -2,7 +2,7 @@
 """Exercise native iPhone notification UI on a disposable QA Simulator.
 
 Build for testing with embedded notification extensions and no bundled world
-credentials first. Trust the supplied localhost certificate on the chosen device.
+credentials first. The runner trusts the supplied localhost certificate only on its own device.
 The runner creates a fresh Simulator with the reference device's model/runtime,
 grants notification permission through normal Settings UI, injects two checked-in
 per-skill APNs fixtures locally, and proves their separate SpringBoard banners,
@@ -19,6 +19,8 @@ import ssl
 import subprocess
 import threading
 import uuid
+
+from practice_simulator import for_test
 
 CASE = 'IronroadUITests/IronroadNotificationSurfaceAcceptanceTests/testSeparateSkillBannersExpandParchmentAndOpenApp'
 
@@ -47,33 +49,8 @@ def main():
     require(not (root / 'Secrets/worlds.json').exists()
         and not (derived / 'Build/Products/Debug-iphonesimulator/Ironroad.app/BundledWorlds.json').exists(),
         'Build without bundled world credentials.')
-    devices = json.loads(subprocess.check_output(['xcrun', 'simctl', 'list', 'devices', '--json']))
-    entry = next(((runtime, device) for runtime, group in devices['devices'].items() for device in group
-                  if device['udid'] == args.template_simulator), None)
-    require(entry is not None and 'qa' in entry[1]['name'].lower(), 'Select a QA Simulator as the model/runtime reference.')
-    runtime, reference = entry
-    require(reference.get('isAvailable') is True and 'iPhone' in reference['deviceTypeIdentifier'],
-            'The reference must be an available iPhone Simulator.')
-    # App uninstall preserves Keychain. Creating a new device guarantees this
-    # test's unconfigured profile without clearing any existing device's data.
-    simulator = subprocess.check_output(['xcrun', 'simctl', 'create',
-        'Ironroad notification QA ' + uuid.uuid4().hex[:8], reference['deviceTypeIdentifier'], runtime],
-        text=True, timeout=30).strip()
-    require(str(uuid.UUID(simulator)).lower() == simulator.lower(), 'Simulator creation returned no valid UUID.')
-    try:
-        subprocess.run(['xcrun', 'simctl', 'boot', simulator], check=True, timeout=30)
-        subprocess.run(['xcrun', 'simctl', 'bootstatus', simulator, '-b'],
-                       check=True, timeout=60, stdout=subprocess.DEVNULL)
-        subprocess.run(['xcrun', 'simctl', 'keychain', simulator, 'add-root-cert',
-                        str(args.certificate.resolve(strict=True))], check=True, timeout=30)
-        exercise(args, root, derived, log, bundle, receipt, simulator)
-    finally:
-        try:
-            subprocess.run(['xcrun', 'simctl', 'shutdown', simulator], timeout=30,
-                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        finally:
-            subprocess.run(['xcrun', 'simctl', 'delete', simulator], check=True, timeout=30,
-                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    with for_test(args.template_simulator, output.parent, args.certificate.resolve(strict=True), phone_only=True) as device:
+        exercise(args, root, derived, log, bundle, receipt, device.udid)
 
 
 def exercise(args, root, derived, log, bundle, receipt, simulator):

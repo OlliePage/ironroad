@@ -1,14 +1,10 @@
 #!/usr/bin/env python3
 """Prove Ironroad's workout loop against a disposable HTTPS QA server.
 
-Build for testing first, without Secrets/worlds.json, and trust the supplied
-localhost certificate on a dedicated disposable Simulator whose name contains
-QA and has held only disposable local QA profiles. This command uninstalls
-that Simulator's Ironroad app container, replays the
-captured full-body-a training inputs under a fresh ID/current dates, and runs
-normal Settings/import/level-up/weigh-in/correction UI actions. Uninstalling an
-app does not prove its Keychain is empty: normal launch may read surviving
-settings before the UI saves local QA, so the isolated-device premise matters.
+Build for testing first, without Secrets/worlds.json. The named Simulator supplies
+the model and runtime for a fresh device. Replay the captured full-body-a inputs
+under a fresh ID and current dates, then use normal Settings, import, level-up,
+weigh-in and correction actions.
 The QA server uses only stashed fixtures, with push delivery disabled. Neither
 source nor built bundled-world credentials are allowed. Xcode logs contain
 disposable setup input and remain mode 0600.
@@ -32,6 +28,8 @@ import time
 import urllib.error
 import urllib.request
 import uuid
+
+from practice_simulator import for_test
 
 TEST_IDENTIFIER = 'IronroadUITests/IronroadWorkoutOutcomeAcceptanceTests/testRealWorkoutSkipAndStoredLevelActionReachStats'
 
@@ -103,13 +101,12 @@ parser = argparse.ArgumentParser(description=__doc__)
 for option in ('server', 'certificate', 'key', 'derived-data', 'output-prefix'):
     parser.add_argument('--' + option, required=True, type=Path)
 parser.add_argument('--simulator', required=True,
-    help='Isolated QA Simulator UUID; boots it and uninstalls its Ironroad app container. Keychain may survive.')
+    help='Simulator UUID for the model and runtime of a disposable iPhone.')
 args = parser.parse_args()
 repository = Path(__file__).resolve().parents[2]
 server_binary = args.server.resolve(strict=True)
 certificate = args.certificate.resolve(strict=True)
 private_key = args.key.resolve(strict=True)
-simulator = args.simulator
 derived_data = str(args.derived_data.resolve(strict=True))
 output_base = args.output_prefix.resolve()
 output_base.parent.mkdir(parents=True, exist_ok=True)
@@ -120,35 +117,12 @@ require(not any(path.exists() or path.is_symlink() for path in
     'Use a fresh label so prior evidence is preserved.')
 require(server_binary.is_file() and certificate.is_file() and private_key.is_file(),
     'Server binary and TLS files must exist.')
-# The caller supplies a dedicated QA Simulator. Refuse an ordinary personal
-# device name or an app artifact carrying bundled world credentials.
-devices = json.loads(subprocess.check_output(['xcrun', 'simctl', 'list', 'devices', '--json']))
-device = next(d for group in devices['devices'].values() for d in group if d['udid'] == simulator)
-require('qa' in device['name'].lower(), 'Use a dedicated disposable QA Simulator.')
-if device['state'] == 'Shutdown':
-    subprocess.run(['xcrun', 'simctl', 'boot', simulator], check=True, timeout=30)
-    subprocess.run(['xcrun', 'simctl', 'bootstatus', simulator, '-b'], check=True, timeout=60,
-                   stdout=subprocess.DEVNULL)
-else:
-    require(device['state'] == 'Booted', 'The QA Simulator must be booted.')
 require(not (repository / 'Secrets/worlds.json').exists(), 'Build without bundled world credentials.')
 require(not (Path(derived_data) / 'Build/Products/Debug-iphonesimulator/Ironroad.app/BundledWorlds.json').exists(),
     'The built app must not contain bundled world credentials.')
-# listapps uses Apple's text plist format. A fresh Simulator needs no uninstall;
-# remove an existing app container before normal launch. Keychain may survive,
-# so the caller must still supply a Simulator with only disposable QA profiles.
-try:
-    installed = json.loads(subprocess.check_output(['plutil', '-convert', 'json', '-o', '-', '-'],
-        input=subprocess.check_output(['xcrun', 'simctl', 'listapps', simulator],
-            stderr=subprocess.DEVNULL, timeout=30), stderr=subprocess.DEVNULL, timeout=30))
-    require(isinstance(installed, dict), 'Could not verify the Simulator app profiles.')
-    if 'uk.co.ollie.ironroad' in installed:
-        subprocess.run(['xcrun', 'simctl', 'uninstall', simulator, 'uk.co.ollie.ironroad'],
-            check=True, timeout=30, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-except (OSError, ValueError, subprocess.SubprocessError):
-    raise SystemExit('Phone acceptance refused: could not remove the existing Ironroad profile.') from None
-
-with tempfile.TemporaryDirectory(prefix='ironroad-w7-phone-data-') as directory:
+with for_test(args.simulator, output_base.parent, certificate, phone_only=True) as device, \
+        tempfile.TemporaryDirectory(prefix='ironroad-w7-phone-data-') as directory:
+    simulator = device.udid
     root = Path(directory)
     fixtures = root / 'fixtures'
     fixtures.mkdir()
