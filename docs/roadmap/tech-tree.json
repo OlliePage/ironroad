@@ -13440,7 +13440,7 @@
       "id": "pl-route-groups",
       "area": "platform",
       "title": "Group server inputs and separate device and diary routes",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Group dependencies around the features they serve, check readiness by group, and separate notification, device and diary handlers without changing who may use them.",
       "depends": [
@@ -13459,10 +13459,11 @@
         "game/tests/IronroadServerTests/DevicePushRouteTests.swift",
         "game/tests/IronroadServerTests/DiaryRouteTests.swift",
         "game/tests/IronroadServerTests/NotificationPreferenceRouteTests.swift",
-        "game/tests/IronroadServerTests/WatchKeyRouteTests.swift"
+        "game/tests/IronroadServerTests/WatchKeyRouteTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/869",
+        "teardown 2026-12-31: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
-      "updated": "2026-12-31",
-      "branch": "Codex/pl-inventory-routes"
+      "updated": "2026-12-31"
     },
     {
       "id": "sh-welcome-frames",
@@ -16438,7 +16439,7 @@
       "id": "pl-inventory-routes",
       "area": "platform",
       "title": "Separate the Bag and shop server routes",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Move inventory and trading handlers out of the main router. Keep one caller check, Watch permissions, response formats and settlement order.",
       "depends": [
@@ -16449,10 +16450,11 @@
         "game/sources/IronroadServer/BagRoutes.swift",
         "game/sources/IronroadServer/ShopRoutes.swift",
         "game/tests/IronroadPersistenceTests/SQLiteOpenFightTests.swift",
-        "game/tests/IronroadServerTests/PlayerRouteAccessTests.swift"
+        "game/tests/IronroadServerTests/PlayerRouteAccessTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/869",
+        "teardown 2026-12-31: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2026-12-31",
-      "branch": "Codex/pl-inventory-routes"
+      "updated": "2026-12-31"
     },
     {
       "id": "pl-smaller-app",
