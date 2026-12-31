@@ -62,13 +62,31 @@ On the Watch simulator, check both the 40 mm and 46 mm screens. Use `--ironroad-
 - Check Discard asks for confirmation. With no network, save a row from the Watch and press Save again. Verify one queued row on the recording device and one entry in the Log after reconnecting. Check a stale message or a different player cannot act on a new row.
 - Repeat with iPhone, iPad connected directly to Watch and iPad using iPhone as relay. A simulated reading can check layout and a scripted machine can check the recorder. Neither proves a physical pairing.
 
-## Follow-up for the rare drop
+## Returning a lost pair of gauntlets
 
-The separate database lookup in [#849](https://github.com/OlliePage/ironroad/pull/849) resolves two recorded machine rows for one player. It rejects ambiguous or incomplete recordings. Five database checks passed. That evidence alone cannot establish who joined a race or won it.
+The 31 December draft joins the profile, the river and the race evidence in one review branch.
+Only the QA server can opt in by setting `IRONROAD_QA_ROW_RETURNS` to `1`. Production leaves it off.
+No new item, extra XP or random loot roll is part of this test. A clear win returns the qualifying pair.
+The one-in-four invitation and the need for a previous wager loss make this uncommon.
 
-The picture of Rook's gloves is a proposal. The rowing comparison can run offline. The server has no record of which rival joined and cannot currently confirm that a player won an item.
+- Start with a private active rival and an available weekly visit. The player must have lost Stoker’s Gauntlets
+  through an accepted equipment wager. Rook must still have that exact pair, with no stake in progress and
+  none in the player’s bag. An old pair without a recorded loss identity is ineligible.
+- On an invited indoor machine row, the recorder waits for distance before asking for a visit.
+  The server checks the earlier row and freezes the target, ghost speed, pace factor and eligible copy.
+  A repeat with the same recorder ID gets the original draw. A changed ghost or target is refused.
+- Only the recorder sends the meeting ID, alongside the saved track after an observed win.
+  The first accepted upload decides the race using both players’ crossing bounds and time spent paused.
+  A local win too close to verify from ten-second samples earns no item. A missing or late visit, a loss,
+  a second copy in the bag or a new stake cannot take equipment from the player.
+- The transfer, the outcome and the saved track share one transaction. Repeat uploads cannot pay again.
+  The Watch keeps a short list of pending row IDs per account, checks after the companion session ends
+  and retries on wake or reconnection. It reads `GET /rival/rowing/{runID}/receipt` with its read credential.
+  A return is shown only for that player and row. Discarded finishes expire from the queue after seven days.
 
-- `game/sources/IronroadCore/Train/RowRival.swift` uses a local workout identifier, the selected previous effort, the active time at halfway and interpolated crossing times. A client can calculate a win. It cannot issue an inventory receipt.
-- `app/sources/Shared/Train/RunSender.swift` receives the health activity receipt before submitting the track. The track carries distance samples, the target and the ordinary ghost result. It does not specify the Rook challenge, the chosen earlier record or the exact halfway pause split. `game/sources/IronroadServer/ActivityTrackRoutes.swift` accepts a fixed set of fields.
-- Resolve the canonical outing after duplicate Health imports, as in `game/sources/IronroadPersistence/SQLiteActivityTrackStore.swift`. Bind one challenge to that outing and owner, verify the earlier effort belongs to them and settle the finish using agreed timing evidence. Roll once on a verified win and persist the decision, including a miss, with the inventory transaction. An offline retry, another device or a replay must return the same decision. A loss or tie never removes anything.
-- Add a real cosmetic owned by Rook with approved inventory and wearable art for phone and Watch. Deliver the award through the player's ordinary receipt and bag. Show the Watch drop only after confirmation, including when confirmation arrives after the recorder has disconnected. No flag, local unlock or speculative award.
+### Limits to check before release
+
+The server compares the app’s saved evidence. The PM5 does not sign it. The recorder is still an iPhone or iPad.
+A Watch that missed the finish message has no queued receipt to read, though the bag keeps any confirmed return.
+Test pairing, disconnection during save, identity changes and reconnection with a physical rower before enabling this.
+Agree the reward frequency and reconcile the parent drafts and migration order before any release.

@@ -652,7 +652,10 @@ the player gained a separate choice to show worn items.
   `GET /friends` then includes worn catalogue and slot identifiers from the bag and equipped Barbell.
   Avatar channels come from the existing skill levels. `FriendRoutesTests` checks consent, the exact fields and revocation.
 - **The rival** is private. The server keeps settings and simulated training in `rival_profile`, plus
-  meeting reservations in `rival_meeting`. Neither table is read by `GET /friends`.
+  meeting reservations in `rival_meeting`. The rowing pilot links a recorder ID and an earlier activity to the
+  opponent’s pace, the race result and any returned wager copy in `row_rival_outcome`. A receipt read is
+  scoped to the caller and recorder ID. All three tables belong to the account erasure manifest.
+  None of them is read by `GET /friends`.
 - **Without a name** a player shows as "New player". The owner's label is sent to nobody but the player it is about.
 - **On the iPhone and iPad:** the levels are kept only while the app is open. The names are written down in the order they
   stood in when the player last opened the list, so that it can say who has passed them (`FriendsStore.shows`). They are kept

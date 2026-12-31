@@ -127,6 +127,7 @@ Ironroad remembers your choice. Switch it off again and the next time someone lo
 Your bag, workouts, weight, location, email address and Apple Health data stay private.
 
 If you choose a computer rival, Ironroad keeps your settings, the rival’s simulated training and your meetings.
+For a rowing challenge it links the two rows, the rival’s pace, the result and any kit you win back.
 Only you see that rival in your list.
 
 You choose the name, and can change it in Settings, Your name. It does not have to be your real one. Until you choose,
