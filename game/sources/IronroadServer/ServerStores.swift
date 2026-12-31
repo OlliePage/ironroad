@@ -26,13 +26,12 @@ public struct ServerStores: Sendable {
     public let energyCheckSweep: (any RecoveryEnergyCheckSweepStore)?
     public let workoutEnergyXPTimeouts: any WorkoutEnergyXPTimeoutStore
 
-    // The notification stores arrived on master while this composition was
-    // being built. They are optional because `WebhookRouter.build` declares
-    // them optional: a router built without them simply serves no
-    // notification routes, which is what the QA server and every existing
-    // test want. Production supplies all four.
     public let kinetics: (any KineticsStore)?
     public let workoutOutcomes: (any WorkoutOutcomeStore)?
+
+    // NotificationRoutes always registers both families. After authentication,
+    // a missing store returns 503 for its own family and fails the operator's
+    // write readiness check. The outbox belongs to the delivery service.
     public let notificationPreferences: (any NotificationPreferenceStore)?
     public let devicePushRegistrations: (any DevicePushRegistrationStore)?
     public let notificationOutbox: (any NotificationOutbox)?
@@ -126,9 +125,9 @@ public struct ServerStores: Sendable {
     /// `GET /decay/speed` and `PUT /decay/speed`, optional for the same reason.
     public let decaySpeed: (any DecaySpeedStore)?
     public let rival: (any RivalProfileStore)?
-    /// `GET /diaries`, `POST /diaries/outings`, `POST /diaries/seen` and
-    /// `POST /diaries/{diary}/{tier}/claim`. Same reason again: optional so a
-    /// router built without it serves all four routes as 503.
+    /// DiaryRoutes uses this store for the book, outings, acknowledgements,
+    /// reward claims, striking tasks and restoring them. Without it, all six
+    /// handlers return 503.
     public let diaries: (any DiaryStore)?
     /// `POST /content` (Task 7). Optional so a router built without it
     /// serves the route as 503; unlike `diaries`, a concrete store set builds
