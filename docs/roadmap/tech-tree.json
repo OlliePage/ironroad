@@ -17444,7 +17444,7 @@
       "id": "sh-train-heart-race",
       "area": "shell",
       "title": "Race a gym bike by your heart rate",
-      "status": "designed",
+      "status": "active",
       "size": "M",
       "summary": "On a gym bike that shares no distance, your heart rate moves you along the road, against an earlier ride moved by yours of that day.",
       "depends": [
@@ -17455,8 +17455,9 @@
       "evidence": [
         "docs/superpowers/plans/2026-12-29-train-race-by-heart-rate.md"
       ],
-      "updated": "2026-12-29",
-      "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it."
+      "updated": "2026-12-31",
+      "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it.",
+      "session": "claude/sh-train-heart-race-build — the race by heart rate: its rules, its finish and the proof"
     },
     {
       "id": "sh-train-history-lines",
