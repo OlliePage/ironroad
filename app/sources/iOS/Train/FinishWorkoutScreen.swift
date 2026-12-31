@@ -47,15 +47,20 @@ struct FinishWorkoutScreen: View {
                let sent = finish.workout.submission(finishedAt: finish.workout.finishedAt ?? store.now, keepBoth: false),
                let score = try? match.scores(sent.exercises, finished: true) {
                 let lead = score.player == score.rival ? "Draw" : score.player > score.rival ? "You win" : match.name + " wins"
-                Text(verbatim: "\(lead)  ·  You \(score.player) XP   \(match.name) \(score.rival) XP")
-                    .font(IronroadStyle.gameFont(size: 19)).foregroundStyle(Color(hex: 0xE5C3FF))
-                    .lineLimit(1).minimumScaleFactor(0.7).padding(.vertical, 4)
-                    .task(id: result != nil) {
-                        guard result != nil, let client = store.rivalClient,
-                              let profile = try? await client.rivalProfile(),
-                              profile.wager?.last?.workoutID == finish.workout.id else { return }
-                        NotificationCenter.default.post(name: .rivalGearChanged, object: nil)
-                    }
+                let resultLine = "\(lead)  ·  You \(score.player) XP   \(match.name) \(score.rival) XP"
+                ViewThatFits(in: .horizontal) {
+                    IronroadStyle.wordsText(resultLine, size: 19).fixedSize()
+                    IronroadStyle.wordsText(resultLine, size: 16).fixedSize()
+                    IronroadStyle.wordsText(resultLine, size: 14).multilineTextAlignment(.center)
+                }
+                .foregroundStyle(Color(hex: 0xE5C3FF))
+                .padding(.vertical, 4)
+                .task(id: result != nil) {
+                    guard result != nil, let client = store.rivalClient,
+                          let profile = try? await client.rivalProfile(),
+                          profile.wager?.last?.workoutID == finish.workout.id else { return }
+                    NotificationCenter.default.post(name: .rivalGearChanged, object: nil)
+                }
             }
             if let result, store.isSaved {
                 // In the place of what was here, line for line.

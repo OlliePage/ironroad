@@ -204,7 +204,7 @@ struct WatchRowRace: View {
     private var rivalName: String { row.rivalName ?? RowRivalInstant.name }
     private var face: WatchBesideFace { train.besideFace }
     private var clock: String { WorkoutLogCopy.clock(state.activeSeconds(at: now)) }
-    private var metres: String { state.metres.map { RunCopy.distance($0, .rowing) } ?? RunCopy.noPace }
+    private var rowDistanceText: String { state.metres.map { RunCopy.distance($0, .rowing) } ?? RunCopy.noPace }
     private var figures: RunNumbers? { RunNumbers(state, now: now, beats: pulse) }
     private var rival: RowRivalInstant? { helper.road.instant(at: now)?.rival }
     private var isPaused: Bool { state.pausedAt != nil }
@@ -235,8 +235,8 @@ struct WatchRowRace: View {
     }
 
     private func line(_ words: String, _ size: CGFloat, _ colour: Color) -> some View {
-        IronroadStyle.wordsText(words, size: scale(size)).font(IronroadStyle.gameFont(size: scale(size)))
-            .lineLimit(1).minimumScaleFactor(0.55).fixedSize(horizontal: false, vertical: true).foregroundStyle(colour)
+        WatchTrainLine(words: words, sizes: [size, size * 0.9, size * 0.8, size * 0.7, size * 0.6, size * 0.55], scale: scale)
+            .fixedSize(horizontal: false, vertical: true).foregroundStyle(colour)
     }
 
     @ViewBuilder
@@ -339,12 +339,12 @@ struct WatchRowRace: View {
             // On the figures page the unit sits just below the baseline.
             // Keep space for the heart even when a fifth digit arrives.
             HStack(alignment: .firstTextBaseline, spacing: scale(6)) {
-                line(metres, 47, WatchTrainColour.figure).accessibilityIdentifier("watch.run.distance")
+                line(rowDistanceText, 47, WatchTrainColour.figure).accessibilityIdentifier("watch.run.distance")
                 line(RunCopy.metresHead, 17, Color(hex: 0xAFA485)).offset(y: scale(4)).layoutPriority(1)
             }
             .placed(scale, 12, y - 24, pulse == nil ? 184 : 118, 48, alignment: .leading)
         } else {
-            WatchRunDistance(distance: metres, head: RunCopy.metresHead, size: 39, unit: 16,
+            WatchRunDistance(distance: rowDistanceText, head: RunCopy.metresHead, size: 39, unit: 16,
                              unitColour: WatchTrainColour.quiet, scale: scale)
                 .placed(scale, 10, y - 24, pulse == nil ? 184 : 118, 48, alignment: .leading)
         }
@@ -381,8 +381,8 @@ struct WatchRowRace: View {
     private func zoneLink(open: Bool) -> some View {
         Button { face.showZones(open) } label: {
             HStack(spacing: scale(3)) {
-                Image(systemName: open ? "chevron.up" : "chevron.down")
-                    .font(.system(size: scale(10), weight: .bold))
+                PixelIcon(rows: ["....w....", "...www...", "..ww.ww..", ".ww...ww.", "ww.....ww"])
+                    .frame(width: scale(10), height: scale(10)).colorMultiply(WatchTrainColour.cream).scaleEffect(x: 1, y: open ? 1 : -1)
                 line(open ? "Zones" : "River", 17, WatchTrainColour.cream)
             }
             .foregroundStyle(WatchTrainColour.cream)
@@ -445,7 +445,7 @@ struct WatchRowRace: View {
     @ViewBuilder
     private var controls: some View {
         heading
-        line("\(metres) m", 36, WatchTrainColour.figure).placed(scale, 14, 41, 180, 38)
+        line("\(rowDistanceText) m", 36, WatchTrainColour.figure).placed(scale, 14, 41, 180, 38)
         button(isPaused ? "Resume" : RunCopy.pause, isPaused ? .resume : .pause, .plain, 12.5, 93.5, 183, 52, size: 23.5)
         button(RunCopy.finish, .finish, .gold, 12, 157, 184, 53, size: 23.5)
         dots
@@ -507,7 +507,7 @@ struct WatchRowRace: View {
         }
         .frame(width: scale.size.width, height: scale(152)).clipped().allowsHitTesting(false)
         VStack(spacing: scale(2)) {
-            line("\(metres) m", 29, WatchTrainColour.figure)
+            line("\(rowDistanceText) m", 29, WatchTrainColour.figure)
             line(clock, 23, WatchTrainColour.cream)
         }
         .outlined(scale(1.5)).placed(scale, 12, 25, 184, 50)
@@ -557,7 +557,7 @@ struct WatchRowRace: View {
                     } else {
                         line("Details", compact ? 18 : 20, WatchTrainColour.cream)
                     }
-                    Image(systemName: "info.circle").font(.system(size: scale(14), weight: .semibold))
+                    PixelIcon(rows: ["..wwwww..", ".w.....w.", "w...w...w", "w.......w", "w..ww...w", "w...w...w", "w..www..w", ".w.....w.", "..wwwww.."]).frame(width: scale(14), height: scale(14)).colorMultiply(WatchTrainColour.cream)
                         .foregroundStyle(WatchTrainColour.cream)
                 }
             }
@@ -575,7 +575,7 @@ struct WatchRowRace: View {
         .buttonStyle(.plain).placed(scale, 22, 197, 115, 42)
         .accessibilityIdentifier("watch.row.keepGoing")
         Button { discardRequest = state } label: {
-            Image(systemName: "trash").font(.system(size: scale(17), weight: .medium))
+            PixelIcon(rows: ["...www...", "..w...w..", "wwwwwwwww", ".w.....w.", ".w.w.w.w.", ".w.w.w.w.", ".w.w.w.w.", ".w.....w.", "..wwwww.."]).frame(width: scale(17), height: scale(17)).colorMultiply(Color(hex: 0xFF9982))
                 .foregroundStyle(Color(hex: 0xFF9982))
                 .frame(width: scale(44), height: scale(42)).contentShape(Rectangle())
         }
@@ -743,8 +743,8 @@ struct WatchRowDrop: View {
     var body: some View {
         WatchTrainPage(hasStone: false) { scale in
             IronroadStyle.background
-            Text(verbatim: "Rare drop")
-                .font(IronroadStyle.gameFont(size: scale(20))).foregroundStyle(WatchTrainColour.amber)
+            WatchTrainLine(words: "Rare drop", sizes: [20, 18, 16], scale: scale)
+                .foregroundStyle(WatchTrainColour.amber)
                 .placed(scale, 22, 7, 110, 23, alignment: .leading)
             let tile = RoundedRectangle(cornerRadius: scale(16))
             tile.fill(WatchTrainColour.well)
@@ -761,13 +761,11 @@ struct WatchRowDrop: View {
                     }
                 }
                 .placed(scale, 60, 40, 88, 88)
-            Text(verbatim: item.name)
-                .font(IronroadStyle.gameFont(size: scale(26))).foregroundStyle(WatchTrainColour.figure)
-                .lineLimit(1).minimumScaleFactor(0.6)
+            WatchTrainLine(words: item.name, sizes: [26, 25, 24, 23, 22, 21, 20, 19, 18, 16], scale: scale)
+                .foregroundStyle(WatchTrainColour.figure)
                 .placed(scale, 7, 131, 194, 30)
-            Text(verbatim: "Back in your bag")
-                .font(IronroadStyle.gameFont(size: scale(19))).foregroundStyle(WatchTrainColour.cream)
-                .lineLimit(1).minimumScaleFactor(0.8)
+            WatchTrainLine(words: "Back in your bag", sizes: [19, 18, 17, 16, 15.2], scale: scale)
+                .foregroundStyle(WatchTrainColour.cream)
                 .placed(scale, 10, 161, 188, 23)
             Button("Done", action: done)
                 .buttonStyle(WatchTrainButtonStyle(look: .gold, scale: scale, width: 166, height: 44, corner: 18, text: 24))

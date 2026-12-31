@@ -109,6 +109,8 @@ enum DeletedSessions {
         "random_event": "A visitor, by id.",
         "random_event_reward": "What a visitor gave.",
         "recovery_energy_debit_revision": "What it cost in Energy.",
+        "rival_meeting": "An Ironroad invitation by client UUID. A live stake still needs its rival plan to settle or expire.",
+        "row_rival_outcome": "The game result and unique claim on the row, so deleting a session cannot award its prize twice.",
         "session_drop": "Loot that was won.",
         "session_drop_roll": "The draw for it.",
         "skill_pet": "A pet that was won.",

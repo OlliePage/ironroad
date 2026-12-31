@@ -76,6 +76,7 @@ struct OperatorSummaryTests {
             bodyMass: wired("bodyMass", set.bodyMass),
             decayPause: wired("decayPause", set.decayPause),
             decaySpeed: wired("decaySpeed", set.decaySpeed),
+            rival: wired("rival", set.rival),
             derivedAwards: wired("derivedAwards", set.derivedAwards),
             healthActivities: wired("healthActivities", set.healthActivities), activityScoringEnabled: true,
             activityAnswers: wired("activityAnswers", set.activityAnswers),

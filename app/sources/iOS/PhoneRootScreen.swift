@@ -624,7 +624,8 @@ struct PhoneRootScreen: View {
         }
         .animation(.snappy(duration: 0.3), value: outcomeInbox.banner?.id)
         .modifier(RoutineHost(store: liveWorkout, place: place.train, forecast: xpForecast, plan: place.plan, isPhone: shellLayout.style == .phone))
-        .modifier(ExercisesHost(store: liveWorkout, place: place.train, isPhone: shellLayout.style == .phone))
+        .modifier(ExercisesHost(store: liveWorkout, forecast: XPForecastFeature.isEnabled() || XPForecastDemo.isEnabled ? xpForecast : nil,
+                                place: place.train, isPhone: shellLayout.style == .phone))
         .modifier(PlanExerciseHost(store: xpForecast, live: liveWorkout, place: place, isPhone: shellLayout.style == .phone))
         .modifier(LiveWorkoutHost(store: liveWorkout, place: place.train, layout: shellLayout, isInFront: workoutIsInFront,
                                   inbox: outcomeInbox, services: pourServices, openTrain: openTrain, finishClosed: finishClosed))

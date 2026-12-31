@@ -144,7 +144,7 @@ struct ExercisePage: View {
     private func watchStart(_ live: LiveRun, _ beside: WatchBeside, _ metres: Double) -> some View {
         TimelineView(.periodic(from: .now, by: 2)) { _ in
             if live.offeredRow != nil || beside.canOfferRow {
-                Button(live.offeredRow == nil ? "Start on Watch" : "Cancel Watch start") {
+                Button {
                     if live.offeredRow != nil { return live.cancelRowOffer() }
                     guard beside.canOfferRow, machine?.isJoined == true else { return }
                     let recorder: BesideRow.Recorder? = switch UIDevice.current.userInterfaceIdiom {
@@ -156,9 +156,13 @@ struct ExercisePage: View {
                         guard machine?.isJoined == true, let question else { live.cancelRowOffer(); return }
                         await question.startFromWatch(id)
                     }
+                } label: {
+                    Text(live.offeredRow == nil ? "Start on Watch" : "Cancel Watch start")
+                        .font(IronroadStyle.gameFont(size: 17)).foregroundStyle(IronroadStyle.figure)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
                 }
-                .font(IronroadStyle.gameFont(size: 17)).foregroundStyle(IronroadStyle.figure)
-                .frame(minHeight: 44).accessibilityIdentifier("train.row.watch.start")
+                .accessibilityIdentifier("train.row.watch.start")
             }
         }
         .onAppear { beside.setUp(true, forRow: true) }

@@ -511,7 +511,7 @@ struct TrainListHeading: View {
                 if let purpose {
                     Text(purpose).font(IronroadStyle.gameFont(size: 18)).foregroundStyle(IronroadStyle.cream).lineLimit(1).fixedSize()
                 }
-                Text(title)
+                IronroadStyle.wordsText(title, size: 34)
                     .font(IronroadStyle.gameFont(size: 34))
                     .foregroundStyle(IronroadStyle.figure)
             }
