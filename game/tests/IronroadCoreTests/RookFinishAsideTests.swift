@@ -58,7 +58,10 @@ struct RookFinishAsideTests {
     @Test func neverPredictAnUnsettledWager() throws {
         let paid = try bench(paid: true)
         #expect(paid.rookScore() == nil)
-        #expect(RookFinishAside.review(paid, figures: paid.figures, now: end) == .stake(4))
+        let remark = try #require(RookFinishAside.review(paid, figures: paid.figures, now: end))
+        #expect(remark == .stake(4, until: end + 60))
+        #expect(remark.line(at: end + 59) != nil)
+        #expect(remark.line(at: end + 60) == nil)
         #expect(RookFinishAside.review(paid, figures: paid.figures, now: end + 61) == nil)
         let missed = try bench(paid: true, count: 6)
         #expect(RookFinishAside.review(missed, figures: missed.figures, now: end) == nil)

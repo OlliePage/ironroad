@@ -20,7 +20,7 @@ struct FinishWorkoutScreen: View {
 
     @Environment(\.smithRoute) private var smithRoute
     @State private var hasWaited = false
-    @State private var aside: (workout: UUID, scope: String, line: String)?
+    @State private var aside: (workout: UUID, scope: String, remark: RookFinishAside)?
     /// The question put away with a tap beside it. SAVE WORKOUT brings it back.
     @State private var isPutAway = false
     @State private var questionHeight = AlreadyInLogQuestion.cardSize.height
@@ -54,7 +54,7 @@ struct FinishWorkoutScreen: View {
         }.value
         guard let candidate, !Task.isCancelled, asideReview == review, scope == store.services.scope(),
               store.services.files.withVoice(scope: scope, { $0.claimFinishAside(for: workout.id) }) == true else { return }
-        aside = (workout.id, scope, candidate.line)
+        aside = (workout.id, scope, candidate)
     }
 
     private var sizes: FinishSizes { isPad ? .pad : .phone }
@@ -89,6 +89,14 @@ struct FinishWorkoutScreen: View {
         // Shrunk, it is still there to come back to, so it must not be found as open.
         .containerIdentifier(isInFront ? "train.finish.page" : "train.finish.shrunk")
         .task(id: asideReview) { await prepareAside() }
+        .task(id: aside?.remark.expiresAt) {
+            guard let expiry = aside?.remark.expiresAt else { return }
+            do {
+                try await Task.sleep(for: .seconds(max(0, expiry.timeIntervalSince(store.now))))
+                guard !Task.isCancelled, aside?.remark.expiresAt == expiry else { return }
+                aside = nil
+            } catch { return }
+        }
         .task(id: result?.outcome.id) {
             guard result != nil, let route = smithRoute, route.wager.state == .accepted,
                   route.wager.routineID == finish.workout.routineID else { return }
@@ -127,8 +135,8 @@ struct FinishWorkoutScreen: View {
                 ScrollView {
                     VStack(spacing: 0) {
                         if let aside, aside.workout == finish.workout.id, aside.scope == store.services.scope(),
-                           asideReview != nil {
-                            RookSpeechBox(name: finish.workout.rookName, line: aside.line, mood: .amused)
+                           asideReview != nil, let line = aside.remark.line(at: store.now) {
+                            RookSpeechBox(name: finish.workout.rookName, line: line, mood: .amused)
                                 .padding(.vertical, 12)
                                 .allowsHitTesting(false)
                         }

@@ -3,14 +3,24 @@ import Foundation
 /// A line in the existing Finish review. Never an instruction to the logger.
 /// A paid opponent's draw is sealed, even when the phone can price your lift.
 public enum RookFinishAside: Equatable, Sendable {
-    case stake(Int)
+    case stake(Int, until: Date)
     case gear
     case possibleCoin
     case possibleXP(Int)
 
-    public var line: String {
+    public var expiresAt: Date? {
+        if case .stake(_, let expiry) = self { return expiry }
+        return nil
+    }
+
+    public func line(at now: Date) -> String? {
+        if let expiresAt, now >= expiresAt { return nil }
+        return line
+    }
+
+    private var line: String {
         switch self {
-        case .stake(let amount):
+        case .stake(let amount, _):
             "\(amount) Kinetics at stake. Even I don’t get a peek at the score."
         case .gear:
             "Gear on the line. I’ve hardly thought about it. Hardly."
@@ -42,7 +52,7 @@ public enum RookFinishAside: Equatable, Sendable {
             guard let wager = workout.rookAgreement, wager.id == id, wager.state == .accepted,
                   wager.workoutID == workout.id.uuidString.lowercased(), wager.routineID == workout.routineID,
                   wager.expiresAt > now, wager.receipt == nil, let terms = wager.validTerms else { return nil }
-            return .stake(terms.risk)
+            return .stake(terms.risk, until: wager.expiresAt)
         }
         if workout.rookGearLocked { return .gear }
 
