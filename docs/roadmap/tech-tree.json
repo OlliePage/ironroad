@@ -5322,7 +5322,8 @@
         "pl-wager-coverage",
         "sh-rook-finish",
         "sh-rook-offer",
-        "sh-rook-profile"
+        "sh-rook-profile",
+        "sh-rook-unified"
       ],
       "evidence": [],
       "updated": "2026-12-30"
@@ -12367,6 +12368,21 @@
       ],
       "updated": "2026-12-30",
       "branch": "Codex/sh-rook-stakes"
+    },
+    {
+      "id": "sh-rook-unified",
+      "area": "shell",
+      "title": "One rival across the gym and cardio",
+      "status": "active",
+      "size": "L",
+      "summary": "Combine the Rook profile, races, workout scoring and results in a single review build. Leave production transfers off.",
+      "session": "Codex/sh-rook-unified — Sweep all nine rivalry branches and integrate the player journey",
+      "depends": [
+        "sh-rook-work-in",
+        "sh-rook-boat"
+      ],
+      "evidence": [],
+      "updated": "2026-12-31"
     },
     {
       "id": "sh-row-report-fixes",
