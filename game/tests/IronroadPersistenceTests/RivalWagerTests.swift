@@ -19,6 +19,7 @@ struct RivalWagerTests {
                 {"id":"prior","title":"Press","work":["Prior sets"],"skillXP":{},"found":[],
                  "beforeLevels":{},"afterLevels":{},"energyBefore":100,"energyAfter":90,
                  "lifts":{"press":[{"kilograms":80,"reps":8}],
+                          "79D0BB3A":[{"kilograms":80,"reps":8}],
                           "bench":[{"kilograms":80,"reps":5},{"kilograms":80,"reps":5},{"kilograms":80,"reps":5},{"kilograms":80,"reps":5},{"kilograms":80,"reps":5}],
                           "row":[{"kilograms":80,"reps":5},{"kilograms":80,"reps":5},{"kilograms":80,"reps":5},{"kilograms":80,"reps":5},{"kilograms":80,"reps":5}]}}
                 """#
@@ -252,8 +253,8 @@ struct RivalWagerTests {
     }
 
     @Test("The staked workout has one plan across devices and settles from its recorded sets or returns both pieces on timeout",
-          arguments: [true, false])
-    func workout(finish: Bool) async throws {
+          arguments: [(true, 601), (true, 86401), (false, 86401)])
+    func workout(finish: Bool, firstCheck: Int) async throws {
         let database = try await setup()
         let store = SQLiteRivalProfileStore(database: database)
         let now = Self.start, id = UUID()
@@ -261,13 +262,13 @@ struct RivalWagerTests {
         let lift = LoggedSet(kind: "normal", weightKilograms: 80, repetitions: 8)
         let start = TrainStartPayload(
             schemaVersion: 1, routineID: "push", title: "Push",
-            exercises: [.init(templateID: "press", title: "Press", notes: nil, supersetID: nil, restSeconds: 90, targets: [lift])],
+            exercises: [.init(templateID: "79D0BB3A", title: "Press", notes: nil, supersetID: nil, restSeconds: 90, targets: [lift])],
             figures: .init(
                 player: .init(schemaVersion: 1, scoringVersion: 9, instant: now, bodyMassKilograms: 80, energyMultiplier: 1,
                               trainingMultiplier: nil, comebackMultiplier: nil, drinkMultiplier: nil, totalsBefore: []),
-                exercises: [.init(templateID: "press", title: "Press", entryKind: .weighted, needsWeight: true,
+                exercises: [.init(templateID: "79D0BB3A", title: "Press", entryKind: .weighted, needsWeight: true,
                                   shares: [.init(skill: "chest", share: 1)],
-                                  rollingBest: .init(exerciseID: "press", peak: 100, referenceValue: 100, lastObservation: now),
+                                  rollingBest: .init(exerciseID: "79D0BB3A", peak: 100, referenceValue: 100, lastObservation: now),
                                   lastSets: [lift])]),
             lastXP: 900)
         let invite = RivalMeetingRequest(workoutID: id, revision: 1, weekStart: now, routineID: start.routineID)
@@ -284,7 +285,7 @@ struct RivalWagerTests {
             let set = LoggedSet(kind: "normal", weightKilograms: rival.kilograms, repetitions: rival.reps)
             let sent = LoggedWorkoutSubmission(schemaVersion: 1, id: id.uuidString.lowercased(), routineID: "push",
                                                title: "Push", startedAt: now, endedAt: now.addingTimeInterval(600),
-                                               keepBoth: false, exercises: [.init(templateID: "press", title: "Press",
+                                               keepBoth: false, exercises: [.init(templateID: "79D0BB3A", title: "Press",
                                                                                  supersetID: nil, sets: [set])])
             try await database.writer.write { db in
                 let key = LoggedWorkouts.workoutID(for: sent.id)
@@ -301,7 +302,7 @@ struct RivalWagerTests {
                     """, arguments: [key, try APIJSONCoding.encode(sent), now.timeIntervalSince1970, end, end])
             }
         }
-        let later = now.addingTimeInterval(finish ? 601 : 86401)
+        let later = now.addingTimeInterval(Double(firstCheck))
         let settled = try await store.profile(at: later, for: .owner)
         #expect(settled.wager?.last?.status == "draw")
         #expect(((settled.wager?.last?.playerXP ?? 0) > 0) == finish)
@@ -316,6 +317,18 @@ struct RivalWagerTests {
             try String.fetchOne($0, sql: "SELECT outcome FROM rook_result WHERE mode = 'gear'")
         }
         #expect(result == (finish ? "draw" : nil))
+        // Opening the result after midnight must still use the joint lift
+        // for the first unsettled day. A second read cannot roll it again.
+        let tomorrow = now.addingTimeInterval(86401)
+        let profile = try await store.profile(at: tomorrow, for: .owner)
+        let sessions = (profile.season?.sessions ?? []).filter { $0.date == now.addingTimeInterval(600) }
+        if finish {
+            #expect(sessions.count == 1)
+            #expect(sessions.first?.lifts == match.careerLifts)
+        } else {
+            #expect(sessions.isEmpty)
+        }
+        #expect(try await store.profile(at: tomorrow, for: .owner) == profile)
         let next = now.addingTimeInterval(21 * 86400)
         let fresh = RivalMeetingRequest(workoutID: UUID(), revision: 1, weekStart: next, routineID: start.routineID)
         #expect(try await store.meet(fresh, start: start, at: next, for: .owner).match != nil)
