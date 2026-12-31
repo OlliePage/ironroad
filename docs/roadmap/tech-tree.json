@@ -12265,7 +12265,7 @@
       "id": "sh-rook-keepsakes",
       "area": "shell",
       "title": "Rook’s three keepsakes",
-      "status": "active",
+      "status": "branch",
       "size": "L",
       "summary": "Win a plum ribbon, unlock your private scorebook and find a patched cloak when your rival visits.",
       "depends": [
@@ -12281,8 +12281,7 @@
         "game/tests/IronroadPersistenceTests/RookWagerTests.swift"
       ],
       "updated": "2026-12-31",
-      "branch": "Codex/sh-rook-keepsakes",
-      "session": "Codex/sh-rook-keepsakes — Pass the Plum Knot to the winner, show Rook wearing it and pay only on a streak"
+      "branch": "Codex/sh-rook-keepsakes"
     },
     {
       "id": "sh-rook-match",
