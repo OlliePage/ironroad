@@ -12265,7 +12265,7 @@
       "id": "sh-rook-keepsakes",
       "area": "shell",
       "title": "Rook’s three keepsakes",
-      "status": "branch",
+      "status": "merged",
       "size": "L",
       "summary": "Win a plum ribbon, unlock your private scorebook and find a patched cloak when your rival visits.",
       "depends": [
@@ -12278,10 +12278,10 @@
         "docs/product/2026-12-31-rook-visitors.md",
         "game/tests/IronroadPersistenceTests/RookKeepsakeTests.swift",
         "game/tests/IronroadPersistenceTests/RookVisitTests.swift",
-        "game/tests/IronroadPersistenceTests/RookWagerTests.swift"
+        "game/tests/IronroadPersistenceTests/RookWagerTests.swift",
+        "teardown 2026-12-31: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2026-12-31",
-      "branch": "Codex/sh-rook-keepsakes"
+      "updated": "2026-12-31"
     },
     {
       "id": "sh-rook-match",
