@@ -7,6 +7,32 @@ struct SkillGridAcceptedRead: Sendable {
     let identity: ReadRequestIdentity
     let updatedAt: Date
     let outfitObservedAt: Date
+
+    init(payload: SkillsPayload, identity: ReadRequestIdentity, updatedAt: Date,
+         outfitObservedAt: Date, previous: Self? = nil) {
+        self.identity = identity
+        self.updatedAt = updatedAt
+        // Skills can succeed while the server cannot read the bag. Carry
+        // forward only that player's last known kit and its original time.
+        if payload.worn == nil, let previous, previous.identity == identity, let worn = previous.payload.worn {
+            self.payload = SkillsPayload(skills: payload.skills, totalLevel: payload.totalLevel,
+                                         kinetics: payload.kinetics, decayForecast: payload.decayForecast,
+                                         bonusWeekend: payload.bonusWeekend, levelFalls: payload.levelFalls,
+                                         bestPower: payload.bestPower, worn: worn)
+            self.outfitObservedAt = previous.outfitObservedAt
+        } else {
+            self.payload = payload
+            self.outfitObservedAt = outfitObservedAt
+        }
+    }
+
+    /// Compare when each request started (or a wear change was confirmed).
+    /// A missing list tells us nothing. An empty list takes every bag item off.
+    typealias Outfit = (worn: [WornSlot: ItemID], readAt: Date)
+    func outfitForDisplay(bag: Outfit?) -> Outfit? {
+        if let bag, payload.worn == nil || bag.readAt >= outfitObservedAt { return bag }
+        return payload.wornBySlot.map { ($0, outfitObservedAt) }
+    }
 }
 
 @MainActor
@@ -186,11 +212,13 @@ final class SkillGridViewModel: ObservableObject {
             lastSuccessfulReadStartedAt = requestStartedAt
             let date = now()
             lastSuccessfulUpdate = date
-            acceptedRead = .init(payload: payload, identity: identity, updatedAt: date, outfitObservedAt: requestStartedAt)
+            let read = SkillGridAcceptedRead(payload: payload, identity: identity, updatedAt: date,
+                                             outfitObservedAt: requestStartedAt, previous: acceptedRead)
+            acceptedRead = read
             levelsLost = levelsLostMemory.untold(in: payload, scope: identity.scope, now: date)
             errorMessage = nil
             do {
-                try cache.save(payload, at: date, scope: identity.scope, observedAt: requestStartedAt)
+                try cache.save(read.payload, at: date, scope: identity.scope, observedAt: read.outfitObservedAt)
                 cacheErrorMessage = nil
             } catch {
                 cacheErrorMessage = ReadSnapshotCacheError.cannotSave.localizedDescription
@@ -266,10 +294,13 @@ final class SkillGridViewModel: ObservableObject {
     }
 
     /// The player as the training screens draw them, or nil before the first read, when the levels here are nobody's.
-    /// `worn` is what this device knows better than that read, such as a bag just changed.
-    func ownBody(worn: [WornSlot: ItemID]? = nil) -> OwnBody? {
+    func ownBody(bag: SkillGridAcceptedRead.Outfit?) -> OwnBody? {
         guard hasLoadedOnce else { return nil }
-        return OwnBody(levels: Dictionary(uniqueKeysWithValues: snapshots.map { ($0.skill, $0.level) }), worn: worn ?? acceptedRead?.payload.wornBySlot ?? [:])
+        // A draft connection can change account scope before a saved
+        // configuration change clears the last accepted skills.
+        if let settings, acceptedRead?.identity.scope != settings.accountScope { return nil }
+        return OwnBody(levels: Dictionary(uniqueKeysWithValues: snapshots.map { ($0.skill, $0.level) }),
+                       worn: acceptedRead?.outfitForDisplay(bag: bag)?.worn ?? [:])
     }
 
     /// Its page is up, so this device never tells of these again.

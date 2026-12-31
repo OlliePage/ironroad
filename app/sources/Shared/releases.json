@@ -5,6 +5,7 @@
       "date": "2026-12-31",
       "label": "Version 75",
       "notes": [
+        "Saved lifts retry automatically, and Rook remembers your shared workout across midnight.",
         "Your workout highlights appear on parchment above a chest that opens in a burst of gold.",
         "Rook starts at your levels with empty gear slots and earns XP and finds from his own training.",
         "Look for the plum diamond in your forecast to see when your rival plans to train.",

@@ -223,6 +223,7 @@ struct SQLiteLoggedWorkoutStoreTests {
         try await world.log("1", 0, 60)
         let (first, second) = ("ironroad-" + Self.id("1"), "ironroad-" + Self.id("2"))
         #expect(try await world.store.unclaimed(for: .owner) == [first, second])
+        #expect(try await world.store.unclaimed(for: .owner, limit: 1) == [first])
         #expect(try await SQLiteIngestLedger(database: world.database, user: .owner).claim(workoutID: first, staleAfter: 60))
         #expect(try await world.store.unclaimed(for: .owner) == [second])
     }

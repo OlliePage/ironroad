@@ -77,7 +77,7 @@ struct WatchSettingsScreen: View {
                     .foregroundStyle(WatchMasterStyle.muted)
             }
             NavigationLink(value: WatchOutcomeDestination.connection) {
-                WatchMasterRow(icon: "NavSettings", title: "Connection details")
+                WatchMasterRow(icon: "NavSettings", title: ConnectionCopy.watchConnectionTitle)
             }.buttonStyle(.plain).accessibilityIdentifier("watch.settings.connection")
             Button("Refresh server status") { Task { await refresh() } }.buttonStyle(WatchWorkoutButtonStyle())
             NavigationLink(value: WatchOutcomeDestination.whatsNew) {

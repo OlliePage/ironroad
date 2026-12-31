@@ -15,12 +15,12 @@ struct WatchBoardScale: Equatable {
 
 enum WatchTrainColour {
     static let heading = Color(hex: 0xFFD95A)
-    static let cream = Color(hex: 0xF2E6C9)
-    static let figure = Color(hex: 0xFFE93F)
-    static let quiet = Color(hex: 0xA89E7E)
-    static let done = Color(hex: 0x4CE887)
+    static let cream = IronroadStyle.cream
+    static let figure = IronroadStyle.figure
+    static let quiet = IronroadStyle.muted
+    static let done = IronroadStyle.progress
     static let toCome = Color(hex: 0x4A3D2A)
-    static let amber = Color(hex: 0xE8A33D)
+    static let amber = IronroadStyle.amber
     static let gold = Color(hex: 0xC89A4A)
     static let line = Color(hex: 0x8B6A35)
     static let shade = Color(hex: 0x1A120C)
@@ -94,7 +94,7 @@ struct WatchTrainButtonStyle: ButtonStyle {
     /// Flat, round-ended controls on the rowing pages, over a plain background.
     var onRiver = false
 
-    private var colours: (top: UInt32, foot: UInt32, edge: UInt32, words: UInt32) {
+    private var colours: IronroadStyle.ButtonColours {
         if onRiver {
             return switch look {
             case .gold: (0x916332, 0x6B4226, 0xFFE93F, 0xFFE93F)
@@ -104,8 +104,8 @@ struct WatchTrainButtonStyle: ButtonStyle {
         }
         return switch look {
         case .gold: (0x96612F, 0x65401F, 0xFFE93F, 0xFFE93F)
-        case .plain: (0x2E2618, 0x1B160E, 0x6D5A38, 0xFFE7B0)
-        case .red: (0x5E2119, 0x34110D, 0x9A3A2C, 0xFFA08C)
+        case .plain: IronroadStyle.plainButton
+        case .red: IronroadStyle.dangerButton
         }
     }
 

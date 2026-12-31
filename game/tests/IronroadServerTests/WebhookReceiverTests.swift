@@ -364,6 +364,26 @@ struct WebhookIngestServiceTests {
         }
     }
 
+    @Test("A stale list of saved lifts cannot take over an active claim or pay a completed lift again")
+    func staleUnclaimedLifts() async throws {
+        let clock = ReceiverClock(now: Date(timeIntervalSince1970: 1_000))
+        let ledger = InMemoryIngestLedger(now: { clock.value })
+        let processor = RecordingProcessor()
+        let service = WebhookIngestService(
+            authenticator: WebhookAuthenticator(expectedHeader: secret), ledger: ledger, processor: processor,
+            archive: InMemoryRawBodyArchive(), runner: ImmediateBackgroundRunner(),
+            unclaimedLifts: { ["ironroad-active", "ironroad-done", "ironroad-new"] })
+        _ = await ledger.claim(workoutID: "ironroad-active", staleAfter: 0)
+        _ = await ledger.claim(workoutID: "ironroad-done", staleAfter: 0)
+        await ledger.markCompleted(workoutID: "ironroad-done")
+        clock.value = Date(timeIntervalSince1970: 100_000)
+
+        _ = try await service.retryFailedWorkouts()
+        _ = try await service.retryLogged()
+        #expect(await processor.processed == ["ironroad-new"])
+        #expect(await ledger.status(workoutID: "ironroad-active") == .inFlight(since: Date(timeIntervalSince1970: 1_000)))
+    }
+
     @Test("A workout that waits for its player's weight is told of once, and every later try is quiet")
     func waitsForWeight() async throws {
         let logs = LogCapture(), ledger = InMemoryIngestLedger()

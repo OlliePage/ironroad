@@ -52,7 +52,7 @@ public struct FirstRunFacts: Sendable, Equatable {
 /// Where the first run leaves the player.
 public enum FirstRunEnding: Sendable, Equatable {
     case game
-    /// Settings › Connection, where a setup code goes: they have one, or the
+    /// Settings › Connectors › Apple account, where a setup code goes: they have one, or the
     /// server will not let them in.
     case connection
 }
@@ -115,12 +115,12 @@ public struct FirstRunFlow: Sendable, Equatable {
         if step == .hevy { step = .hevyRefused }
     }
 
-    /// "I don't have Hevy Pro", from either Hevy screen.
+    /// Log lifts in Ironroad, from either Hevy screen.
     public mutating func lacksHevyPro() {
         if step == .hevy || step == .hevyRefused { step = .noHevyPro }
     }
 
-    /// "I have Pro after all".
+    /// Return to the optional Hevy connection.
     public mutating func returnToHevy() {
         if step == .noHevyPro { step = .hevy }
     }
@@ -173,9 +173,7 @@ public enum FirstRunLaunchPolicy {
     public static let forceArgument = "--ironroad-first-run"
     private static let developmentPrefixes = ["--ironroad-", "--roadwarden-", "--pause-curtain"]
 
-    /// Whether a new install opens on the first run. On since 28 December 2026
-    /// (`sh-first-run-on`), while the server still lets only its owner in:
-    /// anybody else is told so and taken to where a setup code goes.
+    /// A new install opens on the welcome. The server decides who can join.
     public static let isOpen = true
 
     /// A test or a review, which asks for the screens it wants.

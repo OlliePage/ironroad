@@ -708,7 +708,7 @@ struct PhoneEnergyOnTwoDevicesTests {
         #expect(pair.iPhone.store.errorMessage == nil)
         await pair.server.refuseEverybody(true)
         await pair.at(2, pair.iPhone)
-        #expect(pair.iPhone.store.errorMessage == "You're not signed in. Sign in with Apple in Settings → Connection.")
+        #expect(pair.iPhone.store.errorMessage == ConnectionCopy.notSignedIn)
         // The owner's name for this device's files is the same before and after.
         await pair.server.refuseEverybody(false)
         await pair.at(2.1, pair.iPhone)

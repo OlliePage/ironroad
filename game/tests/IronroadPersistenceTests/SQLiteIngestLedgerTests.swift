@@ -204,6 +204,19 @@ struct SQLiteIngestLedgerTests {
         #expect(try await ledger.recoverableWorkoutIDs() == ["in-flight", "failed"])
     }
 
+    @Test("Recovery refuses an unknown state on either side of completed", arguments: ["aborted", "unknown"])
+    func malformedClaim(state: String) async throws {
+        let database = try IronroadDatabase.inMemory()
+        let ledger = SQLiteIngestLedger(database: database, user: .owner)
+        try await database.writer.write { db in
+            try db.execute(sql: "INSERT INTO ingest (user_id, workout_id, state, since) VALUES (?, 'bad', ?, 1)",
+                           arguments: [UserID.owner.rawValue, state])
+        }
+        await #expect(throws: SQLiteIngestLedgerError.invalidState(workoutID: "bad", state: state)) {
+            _ = try await ledger.recoverableWorkoutIDs()
+        }
+    }
+
     @Test("State survives reopening the database")
     func statePersists() async throws {
         let path = NSTemporaryDirectory() + "ledger-\(UUID().uuidString).sqlite"

@@ -13,6 +13,9 @@ final class PhoneSkillsWidgetPublisher: ObservableObject {
     private let equipment: PhoneEquipmentViewModel
     private let bag: PhoneBagStore?
     private let store: SkillsWidgetStore?
+    private let appearanceCache: ReadSnapshotCache<SkillsWidgetPortrait>?
+    private var savedAppearance: CachedReadSnapshot<SkillsWidgetPortrait>?
+    private var barbellClearedAt = Date.distantPast
     private let reload: () -> Void
     private let activate: (SkillsWidgetStore, UUID) throws -> Void
     private var durableGeneration: UUID?
@@ -26,6 +29,7 @@ final class PhoneSkillsWidgetPublisher: ObservableObject {
 
     init(settings: ConnectionSettings, skills: SkillGridViewModel, equipment: PhoneEquipmentViewModel,
          bag: PhoneBagStore? = nil, store: SkillsWidgetStore? = .shared(), enabled: Bool = true,
+         appearanceCache: ReadSnapshotCache<SkillsWidgetPortrait>? = nil,
          activate: @escaping (SkillsWidgetStore, UUID) throws -> Void = { try $0.activate($1) },
          reload: @escaping () -> Void = { WidgetCenter.shared.reloadTimelines(ofKind: SkillsWidgetContract.kind) }) {
         self.settings = settings
@@ -33,6 +37,7 @@ final class PhoneSkillsWidgetPublisher: ObservableObject {
         self.equipment = equipment
         self.bag = bag
         self.store = store
+        self.appearanceCache = appearanceCache
         self.enabled = enabled
         self.reload = reload
         self.activate = activate
@@ -61,6 +66,9 @@ final class PhoneSkillsWidgetPublisher: ObservableObject {
 
     private func invalidate(_ current: ReadRequestIdentity) {
         if current != identity {
+            // Never reuse a prior widget generation or restore through an account change.
+            savedAppearance = identity == nil ? (try? appearanceCache?.load(scope: current.scope)) : nil
+            barbellClearedAt = .distantPast
             identity = current
             generation = UUID()
             durableGeneration = nil
@@ -86,6 +94,41 @@ final class PhoneSkillsWidgetPublisher: ObservableObject {
         schedule()
     }
 
+    private func widgetEquipment(for read: SkillGridAcceptedRead, current: ReadRequestIdentity) throws -> SkillsWidgetEquipment? {
+        var portrait: SkillsWidgetEquipment?
+        guard let outfit = read.outfitForDisplay(bag: bag?.wardrobeOutfit) else { return nil }
+        // Wearing a bag weapon or shield takes the Barbell off on the server.
+        // Removing it later cannot revive an earlier equipment response.
+        if outfit.worn[.weapon] != nil || outfit.worn[.shield] != nil {
+            barbellClearedAt = max(barbellClearedAt, outfit.readAt)
+        }
+        var slots = Dictionary(uniqueKeysWithValues: outfit.worn.map { ($0.key.rawValue, $0.value.rawValue) })
+        if equipment.inventoryReady, let equipped = equipment.acceptedRead, equipped.identity == current {
+            try ReadPayloadValidation.equipment(equipped.payload)
+            let currentEquipment = (equipment.lastSuccessfulReadStartedAt ?? .distantPast) > barbellClearedAt
+            let loadout = WornLoadout(equipment: currentEquipment ? equipped.payload : nil, bagWorn: outfit.worn)
+            let appearance: SkillsWidgetPortrait = loadout.wieldsIronboundBarbell ? .ironbound : .unarmed
+            if let appearanceCache, savedAppearance?.savedAt != equipped.updatedAt || savedAppearance?.observedAt != outfit.readAt {
+                // Only the resolved Barbell flag lives on the phone. No copies or workout IDs.
+                do {
+                    try appearanceCache.save(appearance, at: equipped.updatedAt, scope: current.scope, observedAt: outfit.readAt)
+                    savedAppearance = .init(schemaVersion: 1, scope: current.scope, savedAt: equipped.updatedAt,
+                                            value: appearance, observedAt: outfit.readAt)
+                } catch {
+                    savedAppearance = nil
+                    try? appearanceCache.invalidate(scope: current.scope)
+                }
+            }
+            portrait = .init(generation: generation, updatedAt: equipped.updatedAt, portrait: appearance)
+        } else if let savedAppearance, savedAppearance.scope == current.scope, savedAppearance.observedAt == outfit.readAt {
+            // Offline relaunch can restore only the exact outfit whose conflicts were resolved.
+            portrait = .init(generation: generation, updatedAt: savedAppearance.savedAt, portrait: savedAppearance.value)
+        }
+        if portrait?.portrait == .ironbound { slots[WornSlot.weapon.rawValue] = EquipmentItemID.ironboundBarbell.rawValue }
+        portrait?.slots = slots
+        return portrait
+    }
+
     func synchronize() {
         guard enabled else { return }
         let current = ReadRequestIdentity.current(settings)
@@ -98,16 +141,7 @@ final class PhoneSkillsWidgetPublisher: ObservableObject {
                 guard let skill = entry.resolvedSkill else { return nil }
                 return .init(skill: skill, level: entry.level, progress: entry.progress, fading: entry.fading(at: read.updatedAt))
             }
-            var portrait: SkillsWidgetEquipment?
-            if equipment.inventoryReady, let equipped = equipment.acceptedRead, equipped.identity == current {
-                try ReadPayloadValidation.equipment(equipped.payload)
-                // Match PhoneEquipmentScreen, including its conflict rules.
-                // Never publish ownership, spare copies or inventory stacks.
-                let loadout = WornLoadout(equipment: equipped.payload, bagWorn: bag?.worn ?? [:])
-                let slots = Dictionary(uniqueKeysWithValues: loadout.bySlot.map { ($0.key.rawValue, $0.value.itemID.rawValue) })
-                portrait = .init(generation: generation, updatedAt: equipped.updatedAt,
-                                 portrait: loadout.wieldsIronboundBarbell ? .ironbound : .unarmed, slots: slots)
-            }
+            let portrait = try widgetEquipment(for: read, current: current)
             let fading = Dictionary(rows.compactMap { row in row.fading.map { (row.skill, $0) } }, uniquingKeysWith: { first, _ in first })
             let best = HoldingWorkout.ranked(holding, fading: fading).first
             let snapshot = SkillsWidgetSnapshot(generation: generation, updatedAt: read.updatedAt,

@@ -178,6 +178,45 @@ struct OthersLiftsTests {
         #expect(AccountDataFixture.differences(after, try world.rows(of: Self.friend)) == [])
     }
 
+    @Test("The next retry pays a saved lift whose first claim failed, for each player without restarting")
+    func unclaimedAfterSave() async throws {
+        let world = try World(), server = try await world.start()
+        let lifts = try #require(server.othersLifts)
+        let queue = try #require(await lifts.queue(for: Self.friend))
+        try await world.weigh(Self.friend, kilograms: 64)
+        let owners = try await world.keep(1, for: .owner)
+        let theirs = try await world.keep(1, for: Self.friend)
+
+        // Saving succeeded, then the first claim failed before it could leave a row to retry.
+        try await world.database.writer.write { db in
+            try db.execute(sql: """
+                CREATE TEMP TRIGGER reject_claim BEFORE INSERT ON ingest
+                BEGIN SELECT RAISE(ABORT, 'first claim failed'); END
+                """)
+        }
+        #expect(await server.ingest.submitLogged(workoutID: owners) == .pending)
+        #expect(await queue.ingest.submitLogged(workoutID: theirs) == .pending)
+        try await world.database.writer.write { db in try db.execute(sql: "DROP TRIGGER reject_claim") }
+        #expect(try await world.stores.loggedWorkouts.unclaimed(for: .owner) == [owners])
+        #expect(try await world.stores.loggedWorkouts.unclaimed(for: Self.friend) == [theirs])
+
+        #expect(try await server.ingest.retryFailedWorkouts() == [owners])
+        #expect(try await world.paid(owners, for: .owner)?.kilograms == 80)
+        #expect(try await world.paid(theirs, for: Self.friend) == nil)
+        #expect(try await lifts.retry() == [theirs])
+        #expect(try await world.paid(theirs, for: Self.friend)?.kilograms == 64)
+
+        #expect(try await server.ingest.retryFailedWorkouts() == [])
+        #expect(try await lifts.retry() == [])
+        #expect(await server.ingest.submitLogged(workoutID: owners) == .scored)
+        #expect(await queue.ingest.submitLogged(workoutID: theirs) == .scored)
+        let awards = try await world.database.writer.read { db in
+            try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM xp_award WHERE kind = 'earned' AND workout_id IN (?, ?)",
+                             arguments: [owners, theirs])
+        }
+        #expect(awards == 2)
+    }
+
     /// One kept and not begun, and one that was being scored.
     @Test("A friend's lifts that a stopped server left are paid when it starts")
     func restart() async throws {

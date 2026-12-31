@@ -204,13 +204,13 @@ extension TrainPalette {
     static let loggedBlock = Color(hex: 0x12261A)
     static let loggedBlockEdge = Color(hex: 0x33543C)
     static let loggedLast = Color(hex: 0x8FA58F)
-    static let good = Color(hex: 0x4CE887)
+    static let good = IronroadStyle.progress
     static let toDo = Color(hex: 0x6D6450)
     static let toDoBlock = Color(hex: 0x8D8264)
-    static let heads = Color(hex: 0x8F8468)
+    static let heads = IronroadStyle.header
     static let line = Color(hex: 0x2F281C)
     static let roadGround = Color(hex: 0x2B251A)
-    static let rest = Color(hex: 0xE8A33D)
+    static let rest = IronroadStyle.amber
     static let failure = Color(hex: 0xE8604A)
     static let drop = Color(hex: 0x6FB4E8)
 

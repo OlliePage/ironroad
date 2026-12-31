@@ -150,6 +150,7 @@ actor WardrobeCache {
             let previous = savedOutfit()
             try lifetime.whileOpen { try reserve(wanted, protecting: previous) }
             var verified = Set<String>(), waiting = outfits[...]
+            var missing = false
             func announceReadyPoses() async throws {
                 guard let poseReady else { return }
                 while let next = waiting.first, next.objects.isSubset(of: verified) {
@@ -165,7 +166,17 @@ actor WardrobeCache {
                 let file = objects.appendingPathComponent(name)
                 if (try? Self.read(file, entry)) == nil {
                     guard let fetch else { throw Fault.missingLayer }
-                    let data = try await fetch(Request(path: "objects/" + name, bytes: entry.bytes))
+                    // A missing object invalidates only poses that need it.
+                    // Keep preparing independent poses and leave the old pins intact.
+                    let data: Data
+                    do {
+                        data = try await fetch(Request(path: "objects/" + name, bytes: entry.bytes))
+                    } catch Fault.missingLayer {
+                        missing = true
+                        waiting.removeAll { $0.objects.contains(name) }
+                        try await announceReadyPoses()
+                        continue
+                    }
                     try Task.checkCancellation()
                     try entry.verify(data)
                     try lifetime.whileOpen {
@@ -176,6 +187,7 @@ actor WardrobeCache {
                 try await announceReadyPoses()
             }
             try Task.checkCancellation()
+            guard !missing else { throw Fault.missingLayer }
             let worn = Set(order)
             if worn != previous {
                 let current = try JSONEncoder().encode(Outfit(worn))
@@ -337,6 +349,7 @@ extension WardrobeCache {
                 defer { task.cancel() }
                 try Task.checkCancellation()
                 guard let http = response as? HTTPURLResponse, http.url == url else { throw URLError(.badServerResponse) }
+                if http.statusCode == 404 || http.statusCode == 410 { throw Fault.missingLayer }
                 if [500, 502, 503, 504].contains(http.statusCode) { throw TemporaryResponse() }
                 guard http.statusCode == 200,
                       http.expectedContentLength == -1 || http.expectedContentLength == Int64(object.bytes),

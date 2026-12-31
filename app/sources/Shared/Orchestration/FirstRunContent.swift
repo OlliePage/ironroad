@@ -132,7 +132,7 @@ public struct FirstRunSession: Sendable, Equatable {
     }
 }
 
-/// Every word on the first run, as approved on 26 December 2026.
+/// The welcome and setup screens on iPhone and iPad.
 public enum FirstRunCopy {
     public static let next = "NEXT"
     public static let goOn = "CONTINUE"
@@ -188,23 +188,23 @@ public enum FirstRunCopy {
     public static let thatsMe = "THAT'S ME"
 
     public static let hevyTitle = "Connect Hevy"
-    public static let hevyLine = "Do this once. Then just train."
+    public static let hevyLine = "Import lifts with Hevy Pro."
     public static let hevyOpen = "Open your key page in Hevy"
     public static let hevyMake = "Make a key and copy it"
     public static let hevyPaste = "Come back and paste it"
     public static let hevyConnected = "Hevy connected"
-    public static let hevyNoPro = "I don't have Hevy Pro"
+    public static let hevyNoPro = "Log lifts in Ironroad"
     public static let hevyRefusedLink = "Hevy refused my key"
 
     public static let refusedTitle = "That key didn't work"
     public static let refusedLine = "Copy the whole key from Hevy, then paste it again."
     public static let refusedAction = "TRY AGAIN"
 
-    public static let noProTitle = "Log lifts in Ironroad"
-    public static let noProLine = "Hevy only gives keys to Pro members. You don't need one: tap TRAIN."
+    public static let noProTitle = hevyNoPro
+    public static let noProLine = "Open Train after setup to log your lifts. Apple Health is optional."
     public static let noProCounts = "Count now"
-    public static let noProAction = "USE APPLE HEALTH"
-    public static let noProBack = "I have Pro after all"
+    public static let noProAction = goOn
+    public static let noProBack = "Connect Hevy instead"
 
     public static let healthTitle = "What else counts?"
     public static let healthLine = "Pick from Apple Health."

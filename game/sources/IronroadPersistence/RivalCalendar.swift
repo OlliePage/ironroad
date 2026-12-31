@@ -151,6 +151,16 @@ struct RivalCalendar: Codable {
         let before = previous ?? settings
         let cursor = record.nextDay
         guard cursor <= today else { throw RivalError.stale }
+        if before.state != .active && settings.state == .active {
+            record.nextDay = today
+        }
+        // Recover a finished wager while its day is still open. Advancing
+        // nextDay first would reject yesterday's lifts on a morning refresh.
+        let revoked = try record.wardrobe.reconcileDrops(in: db, at: now, for: user)
+        let wasLocked = record.wardrobe.isLocked
+        if let (end, match) = try record.wardrobe.finishWorkout(in: db, at: now, for: user) {
+            record.enqueue(match.careerLifts, endedAt: end)
+        }
         if before.state == .active {
             while record.nextDay < today {
                 record.completed.append(Day(start: record.nextDay, difficulty: before.difficulty))
@@ -158,13 +168,6 @@ struct RivalCalendar: Codable {
                       next > record.nextDay else { throw RivalError.unavailable }
                 record.nextDay = next
             }
-        } else if settings.state == .active {
-            record.nextDay = today
-        }
-        let revoked = try record.wardrobe.reconcileDrops(in: db, at: now, for: user)
-        let wasLocked = record.wardrobe.isLocked
-        if let (end, match) = try record.wardrobe.finishWorkout(in: db, at: now, for: user) {
-            record.enqueue(match.careerLifts, endedAt: end)
         }
         try record.settle(from: cursor, in: db, for: user, at: now)
         record.checkpoint.difficulty = settings.difficulty

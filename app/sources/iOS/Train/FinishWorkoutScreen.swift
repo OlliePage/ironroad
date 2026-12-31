@@ -618,17 +618,18 @@ struct FinishQuestionButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         let shape = RoundedRectangle(cornerRadius: 8)
+        let colours = isDanger ? IronroadStyle.dangerButton : IronroadStyle.plainButton
         configuration.label
             .font(IronroadStyle.gameFont(size: 24))
-            .foregroundStyle(Color(hex: isDanger ? 0xFFA08C : 0xFFE7B0))
+            .foregroundStyle(Color(hex: colours.words))
             .frame(maxWidth: .infinity, minHeight: 60, maxHeight: 60)
             .background {
-                shape.fill(LinearGradient(colors: isDanger ? [Color(hex: 0x5E2119), Color(hex: 0x34110D)] : [Color(hex: 0x2E2618), Color(hex: 0x1B160E)],
+                shape.fill(LinearGradient(colors: [Color(hex: colours.top), Color(hex: colours.foot)],
                                           startPoint: .top, endPoint: .bottom))
                     .overlay(alignment: .top) {
                         Color(hex: isDanger ? 0xB0553F : 0x8B6A35).opacity(isDanger ? 0.53 : 0.4).frame(height: 1).padding(.top, 1).padding(.horizontal, 6)
                     }
-                    .overlay { shape.strokeBorder(Color(hex: isDanger ? 0x9A3A2C : 0x6D5A38)) }
+                    .overlay { shape.strokeBorder(Color(hex: colours.edge)) }
                     .shadow(color: .black.opacity(0.73), radius: 2.5, y: 2)
             }
             .brightness(configuration.isPressed ? 0.08 : 0)
