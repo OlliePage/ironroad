@@ -3,24 +3,44 @@ import SwiftUI
 
 private let plum = Color(hex: 0xF1CBFA)
 
-/// Both sides count only the paired sets. Personal XP and the level road
-/// include warm-ups and extra sets, so they open separately from "You".
+extension RookScore {
+    /// Share a single XP scale, including a rival who has beaten the forecast.
+    /// If the player's log includes unpaired work, both bars count pairs instead.
+    func sharedXPEnd(workout: LiveWorkout, road: LiveWorkoutScorer.Road?) -> Double? {
+        guard let road, road.end > 0, workout.lastXP != nil,
+              workout.shownXP.rounded(.toNearestOrEven) == Double(you),
+              workout.blocks.reduce(0, { $0 + $1.loggedCount }) == count else { return nil }
+        return max(road.end, Double(rook))
+    }
+}
+
 struct PadMatchTitle: View {
     let exercise: String
     let score: RookScore
+    let sharedXPEnd: Double?
     let workout: LiveWorkout
     let road: LiveWorkoutScorer.Road?
     let sizes: SetTableSizes
 
     @State private var showsWorkout = false
 
+    private var matchLabel: String {
+        let label = workout.rookWagerID == nil ? WorkoutLogCopy.matchXP : "Est. match XP"
+        return "\(label) · \(score.count)/\(score.total) sets"
+    }
+
     var body: some View {
+        let previous = sharedXPEnd == nil ? nil : workout.lastXP
         Button { showsWorkout = true } label: {
             VStack(spacing: 8) {
                 HStack(spacing: 8) {
                     Text("You").font(IronroadStyle.gameFont(size: 29))
                     TrainChevron().stroke(lineWidth: 2).frame(width: 10, height: 5)
                     Spacer(minLength: 0)
+                    if previous != nil, workout.rookWagerID != nil {
+                        Text("Est.").font(IronroadStyle.gameFont(size: 20))
+                            .foregroundStyle(IronroadStyle.muted)
+                    }
                     IronroadStyle.numberText("\(XPFormat.whole(score.you)) XP", size: 35)
                         .foregroundStyle(IronroadStyle.figure)
                         .anchorPreference(key: HitPlaceKey.self, value: .bounds) { [.total: $0] }
@@ -29,13 +49,20 @@ struct PadMatchTitle: View {
                 HStack(spacing: 8) {
                     Text(exercise)
                     Spacer(minLength: 0)
-                    Text("\(WorkoutLogCopy.matchXP) · \(score.count)/\(score.total) sets")
+                    Text(previous.map { WorkoutLogCopy.lastTotal(XPFormat.whole($0)) } ?? matchLabel)
                         .foregroundStyle(IronroadStyle.muted)
                         .layoutPriority(1)
                 }
                 .font(IronroadStyle.gameFont(size: 20))
                 .frame(height: 24)
-                MatchProgress(score: score, colour: IronroadStyle.figure)
+                .offset(y: -5)
+                if let previous {
+                    // The split column has room for the smaller iPad rings.
+                    SessionRoad(total: workout.shownXP, last: previous, road: road, sizes: .upright, comparisonEnd: sharedXPEnd)
+                        .padding(.horizontal, SetTableSizes.upright.ringPast)
+                } else {
+                    MatchProgress(score: score, colour: IronroadStyle.figure)
+                }
             }
             .foregroundStyle(IronroadStyle.cream)
             .lineLimit(1).minimumScaleFactor(0.75)
@@ -46,6 +73,9 @@ struct PadMatchTitle: View {
         .accessibilityIdentifier("train.rook.workout-total")
         .popover(isPresented: $showsWorkout) {
             VStack(alignment: .leading, spacing: 10) {
+                Text(matchLabel)
+                    .font(IronroadStyle.gameFont(size: 20))
+                    .foregroundStyle(IronroadStyle.muted)
                 Text("Workout XP")
                     .font(IronroadStyle.gameFont(size: 26))
                     .foregroundStyle(IronroadStyle.cream)
@@ -62,23 +92,23 @@ struct PadMatchTitle: View {
 struct PadRookHeader: View {
     let store: LiveWorkoutStore
     let score: RookScore
+    let sharedXPEnd: Double?
     let exercise: String
 
     var body: some View {
         VStack(spacing: 8) {
             HStack(spacing: 5) {
-                Menu {
-                    Button(WorkoutLogCopy.trainSolo) { store.change(isNews: false) { $0.trainSolo() } }
-                } label: {
-                    HStack(spacing: 6) {
-                        RookPortrait(size: 48)
-                        Text(RowRivalInstant.name).font(IronroadStyle.gameFont(size: 26))
-                        TrainChevron().stroke(lineWidth: 2).frame(width: 10, height: 5)
+                if let workout = store.workout, workout.rookWagerID != nil {
+                    RookScoreButton(store: store, workout: workout, score: score, text: 18) { portrait }
+                } else {
+                    Menu {
+                        Button(WorkoutLogCopy.trainSolo) { store.change(isNews: false) { $0.trainSolo() } }
+                    } label: {
+                        portrait
                     }
-                    .foregroundStyle(plum)
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("train.rook")
                 }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("train.rook")
                 Spacer(minLength: 0)
                 IronroadStyle.numberText("\(XPFormat.whole(score.rook)) XP", size: 30)
                     .foregroundStyle(IronroadStyle.cream)
@@ -93,22 +123,34 @@ struct PadRookHeader: View {
                     .layoutPriority(1)
             }
             .frame(height: 24)
-            MatchProgress(score: score, colour: plum)
+            .offset(y: -5)
+            MatchProgress(score: score, colour: plum, rivalEnd: sharedXPEnd)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
         .lineLimit(1).minimumScaleFactor(0.75)
         .accessibilityIdentifier("train.rook.score")
     }
+
+    private var portrait: some View {
+        HStack(spacing: 6) {
+            RookPortrait(size: 48)
+            Text(RowRivalInstant.name).font(IronroadStyle.gameFont(size: 26))
+            TrainChevron().stroke(lineWidth: 2).frame(width: 10, height: 5)
+        }
+        .foregroundStyle(plum)
+    }
 }
 
 private struct MatchProgress: View {
     let score: RookScore
     let colour: Color
+    var rivalEnd: Double? = nil
 
     var body: some View {
         GeometryReader { proxy in
-            let part = CGFloat(score.count) / CGFloat(max(1, score.total))
+            let part = rivalEnd.map { CGFloat(Double(score.rook) / $0) }
+                ?? CGFloat(score.count) / CGFloat(max(1, score.total))
             Capsule().fill(colour.opacity(0.16))
                 .overlay(alignment: .leading) {
                     Capsule().fill(colour).frame(width: proxy.size.width * min(1, part))

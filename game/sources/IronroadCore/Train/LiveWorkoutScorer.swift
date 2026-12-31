@@ -329,6 +329,19 @@ public struct LiveWorkoutScorer: Sendable {
         }, at: instant).xpBySkill
     }
 
+    /// Price a locked, ordered list in one pass through the workout scoring engine.
+    /// Both sides use the same reference instant, history, multipliers and rounding.
+    public func wagerXP(_ scheduled: [(String, LoggedSet)]) throws -> Double {
+        let lifts = try scheduled.map { id, set in
+            guard set.kind == "normal", exercises[id]?.entryKind == .weighted,
+                  exercises[id]?.rollingBest != nil, let value = input(set, of: id) else {
+                throw LoggedWorkoutError.invalid("rookSlots")
+            }
+            return LiftSet(templateID: id, input: value, step: 0)
+        }
+        return try credited(lifts, context(totalsBefore), at: player.instant).total
+    }
+
     // MARK: Runs, rows and rides
 
     /// An award of its own for each, which the server grades before the lifting

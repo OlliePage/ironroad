@@ -18,6 +18,18 @@ public struct WorkoutFinishSummary: Codable, Equatable, Sendable {
     public let hasDistance: Bool
     public let rook: RookResult?
     public let rookStory: RookStory?
+    public let rookWagerID: String?
+    public var hasRookMatch: Bool { rook != nil || rookWagerID != nil }
+
+    /// Only the original account's accepted wager and workout can complete this summary.
+    public func settled(with wager: RookWager) -> WorkoutFinishSummary? {
+        guard let rookWagerID, wager.id == rookWagerID, workoutID == LoggedWorkouts.workoutID(for: wager.workoutID),
+              let result = wager.rookResult(), rook == nil || rook == result else { return nil }
+        return WorkoutFinishSummary(workoutID: workoutID, title: title, minutes: minutes, sets: sets, lastXP: lastXP,
+            setsBeaten: setsBeaten, setsShort: setsShort, skills: skills, hasDistance: hasDistance,
+            rook: result, rookStory: rookStory, rookWagerID: rookWagerID, improvedLift: improvedLift)
+    }
+
     public let improvedLift: ImprovedLift?
 
     /// The set that beat last time. Describe a whole block only when every
@@ -45,7 +57,7 @@ public struct WorkoutFinishSummary: Codable, Equatable, Sendable {
 
     public init(workoutID: String, title: String, minutes: Int, sets: Int, lastXP: Double?, setsBeaten: Int, setsShort: Int? = nil,
                 skills: [Skill], hasDistance: Bool, rook: RookResult? = nil, rookStory: RookStory? = nil,
-                improvedLift: ImprovedLift? = nil) {
+                rookWagerID: String? = nil, improvedLift: ImprovedLift? = nil) {
         self.workoutID = workoutID
         self.title = title
         self.minutes = minutes
@@ -57,6 +69,7 @@ public struct WorkoutFinishSummary: Codable, Equatable, Sendable {
         self.hasDistance = hasDistance
         self.rook = rook
         self.rookStory = rookStory
+        self.rookWagerID = rookWagerID
         self.improvedLift = improvedLift
     }
 
@@ -88,7 +101,7 @@ public struct WorkoutFinishSummary: Codable, Equatable, Sendable {
             minutes: max(1, Int((seconds / 60).rounded())), sets: workout.setsDone, lastXP: workout.lastXP,
             setsBeaten: beaten, setsShort: short,
             skills: Self.order(workout, figures ?? workout.figures), hasDistance: known.contains { $0?.entryKind == .distance },
-            rook: workout.rookResult(), rookStory: RookStory(workout),
+            rook: workout.rookResult(), rookStory: RookStory(workout), rookWagerID: workout.rookWagerID,
             improvedLift: beaten == 1 && short == 0 ? improvement : nil)
     }
 

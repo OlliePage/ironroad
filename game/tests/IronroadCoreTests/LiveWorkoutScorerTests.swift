@@ -197,6 +197,148 @@ struct LiveWorkoutScorerTests {
         #expect(WorkoutFinishSummary(workout, finishedAt: Self.six).rook == nil)
     }
 
+    private static func wager(_ workout: LiveWorkout, state: RookWager.State = .accepted, id: String = "wager",
+                              workoutID: String? = nil, indices: [Int] = [0, 1],
+                              receipt: RookWager.Receipt? = nil) -> RookWager {
+        RookWager(id: id, workoutID: workoutID ?? workout.id.uuidString.lowercased(), routineID: "routine", state: state,
+                  winChance: 40, yourStake: 4, rookStake: 6, expiresAt: six.addingTimeInterval(3_600),
+                  sets: indices.map {
+                      .init(templateID: "bench", index: $0, lift: state == .offered ? nil : RookLift(kilograms: 80, reps: 6 - $0))
+                  }, receipt: receipt)
+    }
+
+    @Test("A solo copy preserves warm-ups but can never submit the original uncertain wager")
+    func wagerSoloRecovery() throws {
+        var draft = Self.match()
+        try Self.log(&draft, minute: 1)
+        #expect(draft.soloAfterLostDecision() == nil)
+        let accepted = Self.wager(draft)
+        draft.pendingRookDecision = accepted.id
+        var solo = try #require(draft.soloAfterLostDecision())
+        #expect(solo.id != draft.id && solo.blocks == draft.blocks && solo.startedAt == draft.startedAt)
+        #expect(solo.pendingRookDecision == nil && solo.rookWagerID == nil)
+        #expect(!solo.canBindRookWager(accepted) && solo.rookInvitation(at: solo.current) == nil)
+        try Self.log(&solo, minute: 2)
+        let sent = try #require(solo.submission(finishedAt: Self.six, keepBoth: false))
+        #expect(sent.id != accepted.workoutID && sent.rookSlots == nil)
+        let bound = draft.bindRookWager(accepted)
+        #expect(bound && draft.soloAfterLostDecision() == nil)
+    }
+
+    @Test("A paid match replaces the local draw only on a matching server acceptance")
+    func wagerBinding() throws {
+        var workout = Self.match()
+        try Self.log(&workout, minute: 1)
+        let offer = Self.wager(workout, state: .offered)
+        #expect(workout.canBindRookWager(offer))
+        #expect(workout.submission(finishedAt: Self.six, keepBoth: false)?.rookSlots == nil)
+        for invalid in [offer, Self.wager(workout, state: .declined), Self.wager(workout, indices: [1, 0]),
+                        Self.wager(workout, indices: [0]), Self.wager(workout, workoutID: "another")] {
+            let unchanged = workout
+            let bound = workout.bindRookWager(invalid)
+            #expect(!bound && workout == unchanged)
+        }
+        workout.pendingRookDecision = offer.id
+        let draft = LiveWorkoutDraft(deviceID: "phone", revision: 2, updatedAt: Self.six, body: workout)
+        #expect(LiveWorkoutDraft.read(try draft.data()) == .draft(draft))
+        let other = Self.wager(workout, id: "different")
+        #expect(!workout.canBindRookWager(other))
+        let accepted = Self.wager(workout)
+        let bound = workout.bindRookWager(accepted)
+        workout.pendingRookDecision = nil
+        #expect(bound && workout.rookWagerID == offer.id)
+        workout.trainSolo()
+        #expect(workout.rookWagerID == offer.id)
+        let first = try #require(workout.current)
+        #expect(workout.rookLift(first)?.reps == 6)
+        try Self.log(&workout, 6, minute: 2)
+        let live = try #require(workout.rookScore())
+        #expect(live.you == live.rook && live.you > 0)
+        let scorer = try Self.scorer(workout)
+        let xp = try scorer.wagerXP([("bench", Self.set(80, 6))])
+        #expect(live.rook == Int(xp.rounded(.toNearestOrEven)))
+        #expect(workout.rookResult() == nil)
+    }
+
+    @Test("Original wager offsets survive a skip, an edited set, an extra, a restart and a retried acceptance")
+    func wagerSubmission() throws {
+        var workout = Self.match()
+        let wager = Self.wager(workout)
+        let bound = workout.bindRookWager(wager)
+        try #require(bound)
+        try Self.log(&workout, minute: 1)
+        let skip = try #require(workout.current)
+        workout.removeSet(skip)
+        let second = try #require(workout.current)
+        workout.setWeight(82.5, second)
+        try Self.log(&workout, 6, minute: 2)
+        workout.addSet(to: second.block, id: UUID())
+        try Self.log(&workout, 8, minute: 3)
+        let draft = LiveWorkoutDraft(deviceID: "phone", revision: 5, updatedAt: Self.six, body: workout)
+        guard case let .draft(recovered) = LiveWorkoutDraft.read(try draft.data()) else {
+            Issue.record("Could not reopen the funded session")
+            return
+        }
+        var resumed = recovered.body
+        let rebound = resumed.bindRookWager(wager)
+        #expect(rebound && resumed == workout)
+        let sent = try #require(resumed.submission(finishedAt: Self.six.addingTimeInterval(250), keepBoth: true))
+        #expect(sent.rookSlots == [-1, 1, -1])
+        #expect(sent.exercises[0].sets[1] == Self.set(82.5, 6))
+        #expect(try LoggedWorkouts.validate(sent, now: sent.endedAt).rookSlots == sent.rookSlots)
+    }
+
+    @Test("A cleared load stays in the workout without taking a wager slot or shifting the next lift")
+    func wagerClearedLoad() throws {
+        for load in [0.0, nil] as [Double?] {
+            var workout = Self.match()
+            var solo = workout
+            solo.trainSolo()
+            let wager = Self.wager(workout)
+            let bound = workout.bindRookWager(wager)
+            try #require(bound)
+            func finish(_ session: inout LiveWorkout) throws -> LoggedWorkoutSubmission {
+                try Self.log(&session, minute: 1)
+                let first = try #require(session.current)
+                try Self.log(&session, minute: 2)
+                try Self.log(&session, minute: 3)
+                session.setWeight(load, first)
+                return try #require(session.submission(finishedAt: Self.six.addingTimeInterval(240), keepBoth: false))
+            }
+            let sent = try finish(&workout)
+            let plain = try finish(&solo)
+            #expect(try LoggedWorkouts.validate(sent, now: sent.endedAt).rookSlots == [-1, -1, 1])
+            #expect(sent.exercises[0].sets[1] == Self.set(load, 5))
+            #expect(sent.exercises == plain.exercises && plain.rookSlots == nil)
+            let earned = try Self.read(workout, isFinishing: true)
+            #expect(try earned == Self.read(solo, isFinishing: true))
+        }
+    }
+
+    @Test("Only the server can supply a paid verdict, for this exact workout and wager")
+    func wagerReceipt() throws {
+        var workout = Self.match()
+        let match = Self.wager(workout)
+        let bound = workout.bindRookWager(match)
+        try #require(bound)
+        try Self.log(&workout, minute: 1)
+        try Self.log(&workout, 7, minute: 2)
+        let pending = WorkoutFinishSummary(workout, finishedAt: Self.six.addingTimeInterval(130))
+        #expect(pending.hasRookMatch && pending.rookWagerID == match.id && pending.rook == nil)
+        let summary = try JSONDecoder().decode(WorkoutFinishSummary.self, from: JSONEncoder().encode(pending))
+        let receipt = RookWager.Receipt(you: 1_200, rook: 1_100, transfer: 6,
+                                       yourBefore: 12_160, rookBefore: 10_000, yourAfter: 18_160, rookAfter: 4_000)
+        #expect(summary.settled(with: match) == nil)
+        #expect(summary.settled(with: Self.wager(workout, state: .won, id: "other", receipt: receipt)) == nil)
+        #expect(summary.settled(with: Self.wager(workout, state: .won, workoutID: "wrong", receipt: receipt)) == nil)
+        #expect(summary.settled(with: Self.wager(workout, state: .lost, receipt: receipt)) == nil)
+        let paid = Self.wager(workout, state: .won, receipt: receipt)
+        let result = try #require(summary.settled(with: paid))
+        #expect(result.rookStory != nil && result.rookStory == pending.rookStory)
+        #expect(result.rook?.transfer == 6 && result.rook?.yourAfter == 18_160 && result.rook?.count == 2)
+        #expect(result.settled(with: paid) == result)
+    }
+
     @Test("One more repetition never pays less, and the strip shows what the row then shows")
     func strip() throws {
         var workout = Self.workout([Lift("press", sets: [Self.set(), Self.set()])], totals: Self.faded)
