@@ -39,6 +39,9 @@ struct SkillsWidgetEquipment: Codable, Equatable, Sendable {
     let generation: UUID
     let updatedAt: Date
     let portrait: SkillsWidgetPortrait?
+    /// Only occupied Equipment slots. Snapshots saved before fitted art
+    /// have just the two-state portrait above.
+    var slots: [String: String]?
 }
 
 struct SkillsWidgetSnapshot: Codable, Equatable, Sendable {
@@ -90,6 +93,12 @@ struct SkillsWidgetSnapshot: Codable, Equatable, Sendable {
         guard let equipment, equipment.generation == generation, equipment.updatedAt.timeIntervalSince1970.isFinite,
               date.timeIntervalSince(equipment.updatedAt) >= -300 else { return nil }
         return equipment.portrait
+    }
+
+    func equippedSlots(at date: Date) -> [String: String]? {
+        guard let portrait = portrait(at: date) else { return nil }
+        if let slots = equipment?.slots { return slots }
+        return portrait == .ironbound ? ["weapon": "ironbound_barbell"] : [:]
     }
 }
 

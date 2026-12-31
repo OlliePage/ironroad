@@ -32,12 +32,20 @@ struct RookWagerCard: View {
     }
 
     /// Leave the decision in reach while a long plan or a speech scrolls.
+    private func fittedTitle(_ words: String, size: CGFloat) -> some View {
+        ViewThatFits(in: .horizontal) {
+            IronroadStyle.wordsText(words, size: size).fixedSize()
+            IronroadStyle.wordsText(words, size: size * 0.85).fixedSize()
+            IronroadStyle.wordsText(words, size: size * 0.7)
+        }
+        .lineLimit(1)
+    }
+
     private func phone(_ page: LiveWorkoutPresentation) -> some View {
         VStack(spacing: 0) {
             if let line {
                 HStack {
-                    IronroadStyle.wordsText(page.workout.title, size: 27)
-                        .lineLimit(1).minimumScaleFactor(0.7)
+                    fittedTitle(page.workout.title, size: 27)
                     Spacer(minLength: 8)
                     Text(WorkoutLogCopy.sets(sets)).foregroundStyle(IronroadStyle.muted).fixedSize()
                 }
@@ -105,9 +113,8 @@ struct RookWagerCard: View {
             .buttonStyle(.plain)
             .disabled(isPending)
             .accessibilityIdentifier("train.rook.wager.back")
-            IronroadStyle.wordsText(title, size: 30)
+            fittedTitle(title, size: 30)
                 .foregroundStyle(line == nil ? IronroadStyle.figure : IronroadStyle.cream)
-                .lineLimit(1).minimumScaleFactor(0.7)
             Spacer(minLength: 6)
             Text(WorkoutLogCopy.sets(sets))
                 .foregroundStyle(IronroadStyle.muted)
@@ -182,8 +189,7 @@ struct RookWagerCard: View {
         VStack(alignment: .leading, spacing: 7) {
             HStack(spacing: 10) {
                 Image("KineticCoin").resizable().scaledToFit().frame(width: 36, height: 36)
-                Text("\(RowRivalInstant.name) stakes \(RunCopy.kinetics(Int64(reward)))")
-                    .font(IronroadStyle.gameFont(size: 25))
+                IronroadStyle.wordsText("\(RowRivalInstant.name) stakes \(RunCopy.kinetics(Int64(reward)))", size: 25)
                     .foregroundStyle(IronroadStyle.figure)
             }
             Text(rule).font(IronroadStyle.gameFont(size: 21))
@@ -236,9 +242,9 @@ struct RookWagerCard: View {
     private func outcome(_ title: String, _ amount: String, _ colour: Color) -> some View {
         VStack(spacing: 8) {
             Text(title)
-            Text(amount).font(IronroadStyle.gameFont(size: 25)).foregroundStyle(colour)
+            fittedTitle(amount, size: 25).foregroundStyle(colour)
         }
-        .lineLimit(1).minimumScaleFactor(0.75)
+        .lineLimit(1)
         .frame(maxWidth: .infinity)
     }
 
@@ -334,7 +340,7 @@ struct RookDecisionStatus: View {
             VStack(spacing: 14) {
                 HStack(spacing: 10) {
                     RookPortrait(size: 42)
-                    Text("\(RowRivalInstant.name)’s wager")
+                    Text("\(store.workout?.rookName ?? RowRivalInstant.name)’s wager")
                         .font(IronroadStyle.gameFont(size: 26))
                         .foregroundStyle(Color(hex: 0xF1CBFA))
                 }

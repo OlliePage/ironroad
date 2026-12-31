@@ -2,8 +2,8 @@ import CoreText
 import IronroadCore
 import SwiftUI
 
-/// The same front view in Skills, on the Watch and in the large widget.
-/// The weapon is an item badge. The painted hands stay clear of it.
+/// Skills and Watch share this front view. Only the Watch uses the item
+/// badge. The large widget fits its equipment to the same base paintings.
 struct TravellerPortrait: View {
     let traveller: OwnBody
     var ironbound = false
