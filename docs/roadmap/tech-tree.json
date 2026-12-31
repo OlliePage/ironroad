@@ -4005,12 +4005,15 @@
       ],
       "evidence": [
         "app/tests/watchOS/WatchEquipmentReadTests.swift",
+        "game/tests/IronroadAppOrchestrationTests/WardrobeCacheTests.swift",
+        "game/tests/IronroadPersistenceTests/MigrationLedgerTests.swift",
         "game/tests/IronroadPersistenceTests/OthersLiftsTests.swift",
-        "game/tests/IronroadPersistenceTests/RivalWagerTests.swift"
+        "game/tests/IronroadPersistenceTests/RivalWagerTests.swift",
+        "game/tests/IronroadPersistenceTests/SQLiteIngestLedgerTests.swift"
       ],
       "updated": "2026-12-31",
       "branch": "Codex/pl-playtest-reliability",
-      "pauseReason": "Recovery, overnight results, migration and Watch checks passed. Finish the focused iPhone and widget tests in the next branch test window before merging."
+      "pauseReason": "The upgrade, overnight and Watch account-switch checks passed. The phone app built. Complete the phone and widget tests before merging."
     },
     {
       "id": "pl-backups",
