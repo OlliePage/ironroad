@@ -409,6 +409,46 @@ final class HealthKitWorkoutClient: CardioHealthReading {
         )
     }
 
+    // MARK: - Older rides, to race by heart rate
+
+    /// The newest rides on a gym bike in the last year that somebody can be raced on, whoever recorded
+    /// them. Each is read inside its own start and end, held in memory, and kept and sent nowhere.
+    /// Health does not say when it has been refused: there are then none.
+    func gymBikeRides(most: Int, before end: Date) async -> [HeartFairness.Ride] {
+        let year = HKQuery.predicateForSamples(withStart: end.addingTimeInterval(-365 * 86_400), end: end, options: [])
+        let rides = HKQuery.predicateForWorkouts(with: .cycling)
+        let query = HKSampleQueryDescriptor(predicates: [.workout(NSCompoundPredicate(andPredicateWithSubpredicates: [year, rides]))],
+                                            sortDescriptors: [SortDescriptor(\.startDate, order: .reverse)], limit: 200)
+        guard isHealthDataAvailable, let found = try? await query.result(for: healthStore) else { return [] }
+        var kept: [HeartFairness.Ride] = []
+        for workout in found where workout.metadata?[HKMetadataKeyIndoorWorkout] as? Bool == true {
+            guard kept.count < most, !Task.isCancelled else { break }
+            if let ride = await heart(of: workout) { kept.append(ride) }
+        }
+        return kept
+    }
+
+    /// One of them again, after the app was closed in the middle of a race against it.
+    func gymBikeRide(_ id: UUID) async -> HeartTrace? {
+        let query = HKSampleQueryDescriptor(predicates: [.workout(HKQuery.predicateForObject(with: id))], sortDescriptors: [], limit: 1)
+        guard isHealthDataAvailable, let workout = try? await query.result(for: healthStore).first else { return nil }
+        return await heart(of: workout)?.trace
+    }
+
+    private func heart(of workout: HKWorkout) async -> HeartFairness.Ride? {
+        guard let samples = try? await boundedHeartRateSamples(from: workout.startDate, to: workout.endDate) else { return nil }
+        let turns = (workout.workoutEvents ?? []).compactMap { event -> (at: Date, isPause: Bool)? in
+            switch event.type {
+            case .pause: (event.dateInterval.start, true)
+            case .resume: (event.dateInterval.start, false)
+            default: nil
+            }
+        }
+        let trace = HeartTrace(startedAt: workout.startDate, endedAt: workout.endDate,
+                               readings: samples.map { HeartRateReading(beats: $0.beatsPerMinute, at: $0.at) }, turns: turns)
+        return trace.canBeRaced ? .init(id: workout.uuid, startedAt: workout.startDate, trace: trace) : nil
+    }
+
     /// The only heart-rate *sample* query in the app, and its predicate is
     /// the gate: strictly inside one recorded workout's interval. A test in
     /// the app target greps for any other.

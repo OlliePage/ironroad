@@ -683,6 +683,9 @@ final class LiveRun {
                                 body: StretchCopy.after(stretches.next))
     }
 
+    /// The player's maximum and resting heart rate. Nil until a maximum is known.
+    var heartReference: CardioXP.HeartRateReference? { services.heartReference() }
+
     /// Whether a zone can be told at all.
     var knowsZones: Bool { services.heartReference() != nil }
 
