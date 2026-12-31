@@ -16,9 +16,9 @@
       "report": "docs/roadmap/2026-09-09-active-work-audit.md"
     },
     "release": {
-      "label": "Version 70.1, TestFlight build 3678",
-      "commit": "e039e79c9 / 5db18565d",
-      "date": "2026-12-30"
+      "label": "Version 70.2, TestFlight build 3681",
+      "commit": "5e6a72b51 / 5db18565d",
+      "date": "2026-12-31"
     }
   },
   "statuses": [
@@ -12202,7 +12202,7 @@
       "id": "sh-rook-match",
       "area": "shell",
       "title": "A workout match with Rook",
-      "status": "branch",
+      "status": "active",
       "size": "M",
       "summary": "Offer a match before lifting and show a lead over comparable working sets. Keep personal XP and the forge unchanged.",
       "depends": [
@@ -12216,8 +12216,9 @@
         "docs/superpowers/specs/2026-12-30-rook-workout-match.md",
         "game/tests/IronroadCoreTests/LiveWorkoutScorerTests.swift"
       ],
-      "updated": "2026-12-30",
-      "branch": "Codex/sh-rook-match"
+      "updated": "2026-12-31",
+      "branch": "Codex/sh-rook-match",
+      "session": "Codex/sh-rook-match — Keep both five-set logs visible when the next exercise replaces the picker on iPad"
     },
     {
       "id": "sh-rook-offer",
@@ -12294,7 +12295,7 @@
       "id": "sh-rook-road",
       "area": "shell",
       "title": "Rook joins a run, walk or ride at halfway",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Show Rook alongside a personal ghost in measured runs, walks and rides, using existing movement art on iPhone, iPad and Watch.",
       "depends": [
@@ -12308,9 +12309,8 @@
         "app/sources/watchOS/Train/WatchRunRoadPage.swift",
         "game/tests/IronroadCoreTests/RoadRookTests.swift"
       ],
-      "updated": "2026-12-30",
-      "branch": "Codex/sh-rook-road",
-      "session": "Codex/sh-rook-road — Show the current heart zone and time in each zone during iPhone road races"
+      "updated": "2026-12-31",
+      "branch": "Codex/sh-rook-road"
     },
     {
       "id": "sh-rook-stakes",
@@ -18332,18 +18332,19 @@
       "id": "in-train-heart-trace",
       "area": "ingest",
       "title": "A ride's heart rate is kept on the iPhone",
-      "status": "branch",
+      "status": "dark",
       "size": "S",
       "summary": "Every heart-rate reading of a ride is kept, on the iPhone alone, and becomes a road that a ghost can be raced on.",
       "depends": [
         "sh-train-watch-beside"
       ],
       "evidence": [
+        "Version 70.2, TestFlight build 3681",
         "https://github.com/OlliePage/ironroad/pull/802"
       ],
-      "updated": "2026-12-29",
+      "updated": "2026-12-31",
       "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it.",
-      "branch": "claude/in-train-heart-trace"
+      "switchedOffBy": "nothing races it until sh-train-heart-race"
     },
     {
       "id": "pl-open-sign-up",
