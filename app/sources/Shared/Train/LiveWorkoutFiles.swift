@@ -405,11 +405,13 @@ struct LiveWorkoutFiles {
 
 private extension RunDraft {
     /// As a backup may have it: with no heart rate and no body weight. Neither
-    /// is sent, and the player's figures are asked for again.
+    /// is sent, and the player's figures are asked for again. The heart that it was raced
+    /// by is on this device alone, so another has nobody to race.
     var withoutHealth: RunDraft {
         var body = body
         body.zones = HeartZoneClock()
         body.figures = nil
+        body.heartRider = nil
         return RunDraft(deviceID: deviceID, revision: revision, updatedAt: updatedAt, body: body)
     }
 }

@@ -21,6 +21,8 @@ final class LiveRun {
         var files = LiveWorkoutFiles()
         /// Where every heart-rate reading of a workout is kept to race it later. Nil on a device that keeps none.
         var hearts: HeartTraceFiles?
+        /// The heart of an older ride that only Apple Health has. It is asked for again after a closed app, and kept nowhere.
+        var olderHeart: (_ healthID: UUID) async -> HeartTrace? = { _ in nil }
         var recorder: any WorkoutRecorder
         /// What measures this sort of run here. Nil when nothing does, and the distance is typed at the end.
         var distance: (_ kind: WorkoutRecordingKind, _ routeFile: URL) -> (any RaceDistanceSource)? = { _, _ in nil }
@@ -95,6 +97,17 @@ final class LiveRun {
         if let worn, worn.isFresh(at: now) { return worn }
         return distance?.beats ?? worn
     }
+    /// The race by heart rate, ridden beside the run and no part of it (`HeartRace`).
+    private var heartRace: HeartRace?
+    /// The same where it is the race: nothing says how far this ride goes.
+    var racingHeart: HeartRace? { distance == nil || signal == .notShared || signal == .refused ? heartRace : nil }
+    /// How that ended, from Finish until the finish is left. Nil where it was no race.
+    var heartResult: RaceResult? {
+        if ending != nil { return endedHeart }
+        guard let body, isFinishing else { return nil }
+        return racingHeart?.result(body.clock, until: body.end(at: now), plannedSeconds: body.plannedSeconds)
+    }
+    private var endedHeart: RaceResult?
     /// Strokes a minute, from a machine that says.
     var cadence: Double? { distance?.cadence }
     /// What it pays so far, or the true figure once Finish is pressed.
@@ -199,6 +212,7 @@ final class LiveRun {
         guard let taken = body else { return }
         guard taken.finishPressedAt == nil else {
             showPreview()
+            await takeUpHeart(taken)
             // Its session waits for Save, if Apple kept it.
             return await recover()
         }
@@ -210,8 +224,51 @@ final class LiveRun {
         distance?.tookUp(from: taken.clock.isPaused ? now : taken.measuredUntil)
         await distance?.start(from: taken.metres ?? 0, at: now)
         if taken.clock.isPaused, distance?.isInDoubt != true { distance?.pause(at: now) }
+        await takeUpHeart(taken)
         await recover()
         if body?.figures == nil { await readFigures() }
+    }
+
+    /// The race by heart rate, made again from the readings of both. One that cannot be is over, and nobody won.
+    private func takeUpHeart(_ taken: RunBody) async {
+        guard let rider = taken.heartRider, let hearts = services.hearts else { return }
+        let asked = scope
+        let trace = switch rider.place {
+        case .kept(let runID): hearts.trace(ofRun: runID, scope: asked)
+        case .health(let id): await services.olderHeart(id)
+        }
+        guard asked == scope, let now = body, now.runID == taken.runID, now.heartRider == rider, heartRace == nil else { return }
+        guard var race = trace.flatMap({ race(with: HeartRival(rider: rider, trace: $0), now.kind) }) else { return leaveHeartRace() }
+        race.take(hearts.readings(of: now.runID, scope: asked))
+        race.move(now.clock, at: now.end(at: self.now))
+        heartRace = race
+    }
+
+    private func race(with rival: HeartRival, _ kind: WorkoutRecordingKind) -> HeartRace? {
+        guard kind.racesHeart, services.hearts != nil, let reference = services.heartReference() else { return nil }
+        return HeartRace(against: rival, reference: reference, constants: ScoringVersion.current.cardio, activity: kind.activity)
+    }
+
+    /// It is an ordinary ride from here on: how far it goes is known after all, or no heart was heard.
+    private func leaveHeartRace() {
+        guard heartRace != nil || body?.heartRider != nil else { return }
+        heartRace = nil
+        body?.heartRider = nil
+        write()
+    }
+
+    /// Whoever has gone past the other, where it is the race.
+    @discardableResult
+    private func moveHeart(at now: Date) -> GhostTurn? {
+        guard let clock = body?.clock, var race = heartRace else { return nil }
+        guard !race.isOff(at: clock.raceSeconds(at: now)) else {
+            leaveHeartRace()
+            return nil
+        }
+        let before = race.state
+        race.move(clock, at: now)
+        heartRace = race
+        return racingHeart == nil ? nil : race.state.turn(since: before)
     }
 
     private func recover() async {
@@ -265,8 +322,9 @@ final class LiveRun {
 
     // MARK: - Running
 
-    /// START. False when a workout is going already, which is brought forward instead.
-    func start(_ kind: WorkoutRecordingKind, target: WorkoutTarget, against ghost: Ghost? = nil, medals: [MedalGhost] = [],
+    /// START. False when a workout is going already, which is brought forward instead. `heart` is whose heart to race
+    /// where nothing says how far.
+    func start(_ kind: WorkoutRecordingKind, target: WorkoutTarget, against ghost: Ghost? = nil, medals: [MedalGhost] = [], heart: HeartRival? = nil,
                planID: String? = nil, stretches: StretchSession? = nil, watchOffer: UUID? = nil) async -> Bool {
         guard services.canRecord, body == nil, !isStarting else { return false }
         isStarting = true
@@ -309,6 +367,8 @@ final class LiveRun {
                                      medals: distance == nil ? [] : medals)
         }
         started.requiresRivalMeeting = true
+        heartRace = heart.flatMap { race(with: $0, kind) }
+        started.heartRider = heartRace?.rider
         body = started
         #if os(iOS)
         if started.race != nil, kind.activity != .swimming { Task { await readCompanion(for: runID) } }
@@ -428,6 +488,8 @@ final class LiveRun {
             goOn(.resumed)
         }
         body?.reach(reading.metres, at: reading.at)
+        // One measure for each race.
+        leaveHeartRace()
         tick()
         // A marker, a typed distance or a failed connection must never use
         // a place in this week's meetings. Submit at most once per live run.
@@ -482,6 +544,7 @@ final class LiveRun {
         // What a machine says of a heart never comes here, and is not kept.
         if let body, body.kind.keepsHeart, !isFinishing {
             services.hearts?.add(.init(reading, startedAt: body.clock.startedAt), to: body.runID, scope: scope)
+            heartRace?.hear(reading, startedAt: body.clock.startedAt)
         }
     }
 
@@ -508,7 +571,7 @@ final class LiveRun {
         sayTheTimeIsUp(after: next.clock.activeSeconds(at: now))
         if turned { theHoldTurned() }
         if next.clock.activeSeconds(at: now) - writtenAt >= 10 { write() }
-        let turn = body?.race?.turn(since: next.race)
+        let turn = moveHeart(at: now) ?? body?.race?.turn(since: next.race)
         if let turn { services.passed(turn) }
         moved?(turn == .youPassed ? .tookTheLead : turn == .itPassed ? .lostTheLead : passed.isEmpty ? .tick : .turned)
         if let over {
@@ -677,6 +740,7 @@ final class LiveRun {
     private func standStill(_ event: TrialEvent.Session, at: Date) {
         body?.clock.pause(at: at)
         body?.pauseRace(at: at)
+        moveHeart(at: at)
         body?.turns?.pause(at: at)
         // From here to `resume` the track is level. The last stroke before a pause
         // is on the machine too, and at the end it is taken in.
@@ -719,6 +783,7 @@ final class LiveRun {
         // Out of the pose for as long as it stood, and so back into place first.
         if let active = body?.clock.activeSeconds(at: at) { body?.stretches?.getReady(at: active) }
         body?.resumeRace(at: at)
+        moveHeart(at: at)
         if let metres = body?.metres { body?.reach(metres, at: at) }
         // Before it is written, or a belt opened again would still be put aside.
         distance?.resume(at: at)
@@ -853,7 +918,9 @@ final class LiveRun {
         }
         // One left behind is taken away when the disk is next read (`load`).
         try? services.files.removeDraft(scope: scope)
-        if run.kind.keepsHeart { services.hearts?.keep(run, until: run.end(at: now), scope: scope) }
+        // Worked out by its end as it is saved, which a player who left it going has just put right.
+        endedHeart = racingHeart?.result(run.clock, until: run.end(at: now), plannedSeconds: run.plannedSeconds)
+        if run.kind.keepsHeart { services.hearts?.keep(run, until: run.end(at: now), wonBy: endedHeart?.wonBy, scope: scope) }
         ending = run
         owesRace = true
         saved = .sending
@@ -885,6 +952,7 @@ final class LiveRun {
         stopListening()
         if body?.plannedSeconds != nil || body?.stretches != nil { services.timeAlert?.cancel() }
         body = nil
+        heartRace = nil
         measuredBy = nil
         revision = 0
         writtenAt = 0
@@ -896,6 +964,7 @@ final class LiveRun {
     /// The player is done with the finish, whatever became of the run.
     func leaveFinish() {
         ending = nil
+        endedHeart = nil
         saved = nil
         (win, owesClimb, owesRace) = (nil, false, false)
         if let claimed { services.release(claimed) }

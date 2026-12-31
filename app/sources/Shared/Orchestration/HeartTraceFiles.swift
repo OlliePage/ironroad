@@ -16,8 +16,13 @@ public struct HeartRide: Codable, Sendable, Equatable, Identifiable {
     public let averageBeats: Double
     /// Its result on the server, by which the Log deletes it. Nil until the server has it.
     public internal(set) var activityID: String?
+    /// How its own race by heart rate ended. Nil where there was none, and in a file that an older app wrote.
+    public internal(set) var wonBy: RaceWinner?
 
     public var id: UUID { runID }
+    public var kind: WorkoutRecordingKind { .init(activity: activity, isIndoor: isIndoor) }
+    /// False for one that is kept only because its race was lost before that.
+    public var canBeRaced: Bool { activeSeconds >= HeartTrace.leastSeconds }
 }
 
 /// The heart rate of workouts done with this iPhone, every reading, so that one can
@@ -61,14 +66,14 @@ public struct HeartTraceFiles: Sendable {
         }
     }
 
-    /// At Save. One that nobody could be raced on goes, and so does the oldest of too many.
-    public func keep(_ run: RunBody, until end: Date, scope: String) {
+    /// At Save. One that nobody could be raced on goes, unless it was a race itself, and so does the oldest of too many.
+    public func keep(_ run: RunBody, until end: Date, wonBy: RaceWinner? = nil, scope: String) {
         let name = Self.name(run.runID)
         var trace = HeartTrace(readings: readings(name, scope), pauses: [], raceSeconds: 0)
         trace.follow(run.clock, until: end)
-        guard trace.canBeRaced, let beats = trace.averageBeats else { return remove(name, scope) }
+        guard trace.canBeRaced || wonBy != nil, let beats = trace.averageBeats else { return remove(name, scope) }
         write(HeartRide(runID: run.runID, activity: run.activity, isIndoor: run.isIndoor, startedAt: run.clock.startedAt, raceSeconds: trace.raceSeconds,
-                        activeSeconds: run.clock.activeSeconds(at: end), pauses: trace.pauses, averageBeats: beats), scope)
+                        activeSeconds: run.clock.activeSeconds(at: end), pauses: trace.pauses, averageBeats: beats, wonBy: wonBy), scope)
         for old in rides(scope: scope).dropFirst(Self.most) { remove(old.runID, scope: scope) }
     }
 
@@ -90,6 +95,18 @@ public struct HeartTraceFiles: Sendable {
     public func trace(of ride: HeartRide, scope: String) -> HeartTrace? {
         let readings = readings(Self.name(ride.runID), scope)
         return readings.isEmpty ? nil : HeartTrace(readings: readings, pauses: ride.pauses, raceSeconds: ride.raceSeconds)
+    }
+
+    /// What has been heard of the workout in hand, after the app was closed.
+    public func readings(of runID: UUID, scope: String) -> [HeartTrace.Reading] { readings(Self.name(runID), scope) }
+
+    /// The heart of one that is kept here. Nil when it is gone.
+    public func trace(ofRun runID: UUID, scope: String) -> HeartTrace? { ride(Self.name(runID), scope).flatMap { trace(of: $0, scope: scope) } }
+
+    /// Who won the races by heart rate before `start`, of one kind. Those by how far have a score of their own, on the server.
+    public func score(_ kind: WorkoutRecordingKind, before start: Date, scope: String) -> GhostScore {
+        let won = rides(scope: scope).filter { $0.kind == kind && $0.startedAt < start.addingTimeInterval(-1) }.compactMap(\.wonBy)
+        return GhostScore(ghost: won.count { $0 == .ghost }, you: won.count { $0 == .you })
     }
 
     // MARK: - Taking away

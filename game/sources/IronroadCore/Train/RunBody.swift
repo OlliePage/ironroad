@@ -40,6 +40,9 @@ public struct RunBody: Codable, Sendable, Equatable {
     public var turnedAway: TurnedAway?
     /// The ghost, the gap and the milestones (`RunBody+Race`). Nil in a run kept by an older build.
     public var race: RaceState?
+    /// Whose heart it is raced by, where nothing says how far (`HeartRace`). Which ride that was, and no heart rate.
+    /// Nil in every other run, and in one kept by an older build.
+    public var heartRider: HeartRider?
     /// Live recordings need the player's permission and a place in this week's
     /// meetings. Older drafts and local practice races have no profile.
     public var requiresRivalMeeting: Bool?
