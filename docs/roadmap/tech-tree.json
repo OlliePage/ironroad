@@ -3997,7 +3997,7 @@
       "id": "pl-playtest-reliability",
       "area": "platform",
       "title": "Reliable workout results and consistent playtest screens",
-      "status": "paused",
+      "status": "active",
       "size": "M",
       "summary": "Recover accepted lifts, settle Rook fairly across days and keep accounts, equipment and artwork consistent across devices.",
       "depends": [
@@ -4013,7 +4013,7 @@
       ],
       "updated": "2026-12-31",
       "branch": "Codex/pl-playtest-reliability",
-      "pauseReason": "The upgrade, overnight and Watch account-switch checks passed. The phone app built. Complete the phone and widget tests before merging."
+      "session": "Codex/pl-playtest-reliability — Complete iPhone verification and retain the last known outfit through partial reads."
     },
     {
       "id": "pl-backups",
