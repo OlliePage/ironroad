@@ -102,6 +102,10 @@ final class LiveRunSource: RunSource {
         _ = await run.start(aim.kind, target: aim.target, against: ghost, medals: medals, planID: planID)
     }
 
+    func startFromWatch(_ id: UUID, aim: RunAim, against ghost: Ghost?, medals: [MedalGhost], planID: String?) async {
+        _ = await run.start(aim.kind, target: aim.target, against: ghost, medals: medals, planID: planID, watchOffer: id)
+    }
+
     func startStretches() async {
         _ = await run.start(.stretching, target: .none, stretches: StretchSession())
     }

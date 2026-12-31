@@ -121,6 +121,8 @@ struct JourneyScene: View {
     var turns: Double?
     /// Too small for a word: the road in the corner of an iPad's map.
     var isBare = false
+    /// A wide rowing board reserves the edges for the personal gap and standings.
+    var wideRow = false
     /// At the top right, where something else stands: the map in the corner of an iPad. What is written keeps clear of it, and so does everybody.
     var corner = CGSize.zero
     /// The whole of a Watch's screen.
@@ -141,7 +143,8 @@ struct JourneyScene: View {
         Canvas { context, size in
             let frame = JourneyFrame(instant, kit: kit, yourCycles: turns, width: size.width, height: size.height, covered: corner.width, fillsWrist: fillsWrist)
             context.clip(to: Path(CGRect(origin: .zero, size: size)))
-            scenery(frame, size, context)
+            let lanes = riverLanes(frame)
+            scenery(frame, size, context, lanes: lanes)
             for stone in frame.stones { draw(stone, frame, size, context) }
             for burst in frame.fireworks {
                 let side = 120 * frame.scale
@@ -149,7 +152,6 @@ struct JourneyScene: View {
                              in: whole(CGRect(x: burst.middle - side / 2, y: size.height - 140 * frame.scale, width: side, height: side)))
             }
             if frame.dusk > 0 { context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(hex: 0x182041).opacity(0.6 * frame.dusk))) }
-            let lanes = riverLanes(frame)
             for runner in frame.ghosts {
                 var ghost = context
                 // Whoever you run with is pale blue, medal or none.
@@ -219,7 +221,7 @@ struct JourneyScene: View {
     /// Keep all three waterlines distinct even as the bows draw level.
     private func riverLanes(_ frame: JourneyFrame) -> RowingLanes? {
         guard kit.figure == .boat, let rival = instant.rival else { return nil }
-        return RowingLanes(frame, rival: rival, covered: corner.width)
+        return RowingLanes(frame, rival: rival, covered: corner.width, threeLanes: !frame.isOnWrist && !instant.ghosts.isEmpty, wideRow: wideRow)
     }
 
     private func skiff(_ art: FigureArt?, pose: JourneyFrame.Pose, rect: CGRect, isRook: Bool = false, _ context: GraphicsContext) {
@@ -236,7 +238,7 @@ struct JourneyScene: View {
 
     // MARK: - The road
 
-    private func scenery(_ frame: JourneyFrame, _ size: CGSize, _ context: GraphicsContext) {
+    private func scenery(_ frame: JourneyFrame, _ size: CGSize, _ context: GraphicsContext, lanes: RowingLanes?) {
         // A road taller than the hills has sky above them.
         context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(hex: 0x2B2B45)))
         func row(_ image: UIImage, _ length: Double, _ height: Double, top: Double, gone: Double, scale: Double) {
@@ -257,9 +259,12 @@ struct JourneyScene: View {
                                                             startPoint: CGPoint(x: 0, y: edge), endPoint: CGPoint(x: 0, y: blend.maxY)))
         }
         // Raise the bank as the third boat comes in so the ghost still sits on water.
-        let arrival = instant.rival.map { min(1, max(0, $0.joinedFor / 1.5)) } ?? 0
+        let arrival = kit.figure == .boat ? min(1, max(0, (instant.rival?.joinedFor ?? 0) / 1.5)) : 0
         let riverHeight = 1 + (frame.isOnWrist ? 0 : 0.24 * arrival)
-        row(art.ground, JourneyFrame.groundLength, kit.ground.height * riverHeight, top: kit.ground.top * riverHeight * frame.scale,
+        // The bank ends 57 art pixels above the foot of the river tile. A wide scene
+        // needs enough water for the far wake even while Rook is still entering.
+        let depth = max(riverHeight, (lanes?.waterDepth ?? 0) / (57 * frame.scale))
+        row(art.ground, JourneyFrame.groundLength, kit.ground.height * depth, top: kit.ground.top * depth * frame.scale,
             gone: frame.ground, scale: frame.scale)
         let shade = CGRect(x: 0, y: 0, width: size.width, height: size.height * 0.35)
         context.fill(Path(shade), with: .linearGradient(
@@ -582,33 +587,63 @@ struct RestValley: View {
     }
 }
 
+enum RiverBoard {
+    static let ghostColumn: CGFloat = 0.19
+}
+
 /// Presentation only. Positions follow the measured gap and compress near the
 /// screen edges. A paused or finished row stays where the two boats stopped.
 private struct RowingLanes {
     let player: CGRect
     let rook: CGRect
     let scale: CGFloat
+    private let visibleWidth: CGFloat
+    let waterDepth: CGFloat
+    private let ghostRise: CGFloat
+    private let ghostWidth: CGFloat
+    private let ghostInset: CGFloat
 
-    init(_ frame: JourneyFrame, rival: RowRivalInstant, covered: CGFloat) {
+    init(_ frame: JourneyFrame, rival: RowRivalInstant, covered: CGFloat, threeLanes: Bool, wideRow: Bool) {
         let width = max(1, frame.size.width - covered)
         let height = frame.size.height
-        let step = min(frame.scale * (frame.fillsWrist ? 0.72 : 1), width / 193, height / 141)
+        // At a tie all three boats occupy the same horizontal space. Reserve the upper
+        // third for controls and labels, and fit each wake above the next rower's head.
+        // Keep that scale when the ghost moves off screen so the boats don't jump.
+        let water = max(height * 0.45, height - max(136, height * 0.37))
+        let wide = threeLanes && wideRow
+        let step = min(frame.scale * (frame.fillsWrist ? 0.72 : 1), width / 193, threeLanes ? water / (wide ? 142 : 132) : height / 141)
         let gap = rival.gap
-        let lead = min(1, abs(gap) / 5)
+        // A small overtake must read at arm’s length. Keep the measured
+        // gap for the label and reserve space for a whole hull on each side.
+        visibleWidth = width
+        let fullPass = frame.fillsWrist && height > width
+        let lead = min(1, abs(gap) / (fullPass ? 2.5 : 3.0))
         let offset = min(width * 0.215, 86 * step) * (gap < 0 ? -lead : lead)
         let middle = width / 2
-        let lift = frame.fillsWrist ? 8.0 : 0.0
-        let y = height - (65 + lift) * step
+        let baseline = threeLanes ? 60.0 : (frame.fillsWrist ? 73.0 : 65.0)
+        let y = height - baseline * step
         let surge = frame.yourMiddle - frame.middle - (frame.fillsWrist ? 6 : 5.5 * frame.scale)
         scale = step
         player = CGRect(x: middle + offset - 60 * step + surge, y: y, width: 120 * step, height: 64 * step)
         let arriving = max(0, 1 - rival.joinedFor / 1.5)
-        rook = CGRect(x: middle - offset - 55 * step - width * arriving * arriving,
-                      y: y - 23 * step, width: 110 * step, height: 64 * step * 11 / 12)
+        // The full-screen Watch pass has no ghost lane. Leave clear water
+        // between the closer rower's head and the other boat's wake.
+        // The 120 × 64 stroke strip has ink from row 9 to 58. Scale the far hulls
+        // in perspective and clear even the high point of a pull.
+        let separation = threeLanes ? 42.0 : (fullPass ? 38.0 : 23.0)
+        let rivalWidth = (threeLanes ? 100 : 110) * step
+        // Leave a strip of open water between the reeds and the far hull.
+        waterDepth = threeLanes ? (wide ? 126 : 108) * step : 0
+        ghostRise = threeLanes ? 36 : 19
+        ghostWidth = (threeLanes ? 82 : 94) * step
+        ghostInset = wide ? max(0, width * RiverBoard.ghostColumn - ghostWidth / 2) : 0
+        rook = CGRect(x: middle - offset - rivalWidth / 2 - width * arriving * arriving,
+                      y: y - separation * step, width: rivalWidth, height: rivalWidth * 64 / 120)
     }
 
     func ghost(at x: CGFloat, above: CGFloat) -> CGRect {
-        CGRect(x: x - 47 * scale, y: rook.minY - (19 + above) * scale, width: 94 * scale, height: 94 * scale * 64 / 120)
+        let left = min(visibleWidth - ghostWidth - ghostInset, max(ghostInset, x - ghostWidth / 2))
+        return CGRect(x: left, y: rook.minY - (ghostRise + above) * scale, width: ghostWidth, height: ghostWidth * 64 / 120)
     }
 }
 

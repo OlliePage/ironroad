@@ -45,7 +45,7 @@ struct TrainRunRacePages: View {
                     PadTrainRow(window: CGSize(width: proxy.size.width + edges.leading + edges.trailing, height: proxy.size.height + edges.top + edges.bottom),
                                 read: read, offers: runs?.offers ?? [], ghost: { runs?.ghost(for: $0) }, showsRoad: $showsRoad, actions: actions, race: race)
                 } else {
-                    column(isPad: proxy.size.width >= 700)
+                    column(isPad: proxy.size.width >= 700, height: proxy.size.height)
                 }
             }
         } else if isPad, !showsRoad || read(.now).body.clock.isPaused {
@@ -57,9 +57,9 @@ struct TrainRunRacePages: View {
     }
 
     @ViewBuilder
-    private func column(isPad: Bool) -> some View {
+    private func column(isPad: Bool, height: CGFloat = 0) -> some View {
         if showsRoad {
-            TrainRunRace(read: read, isPad: isPad, offers: runs?.offers ?? [], ghost: { runs?.ghost(for: $0) }, medals: runs?.medals,
+            TrainRunRace(read: read, isPad: isPad, columnHeight: height, offers: runs?.offers ?? [], ghost: { runs?.ghost(for: $0) }, medals: runs?.medals,
                          turn: { turn($0) }, showsRoad: $showsRoad, actions: actions, race: race)
         } else if read(.now).body.clock.isPaused {
             TrainRunPaused(read: read, isPad: isPad, actions: actions)
@@ -75,6 +75,7 @@ struct TrainRunRacePages: View {
 struct TrainRunRace: View {
     let read: (Date) -> RunReading
     let isPad: Bool
+    var columnHeight: CGFloat = 0
     /// Who can be changed to while it is held.
     let offers: [GhostOffer]
     /// Whoever a choice stands for, with their own track.
@@ -88,6 +89,7 @@ struct TrainRunRace: View {
     /// Nil where there is no map.
     @Environment(RunDesk.self) private var desk: RunDesk?
 
+    @Environment(\.watchBeside) private var beside
     private var showsMap: Bool { desk?.view == .map }
     /// The map begins under the clock, and the road behind it.
     private static let overMap: CGFloat = 78
@@ -99,6 +101,9 @@ struct TrainRunRace: View {
     var body: some View {
         RunTimeline(read: read) { reading in
             let page = RunNumbers(reading)
+            let isRiver = !showsMap && reading.rowOpponent != nil && !reading.body.chartIsPace
+            let expandsRiver = !isPad && isRiver
+            let showsZones = isRiver && !page.zones.isEmpty && beside?.isGone != true
             VStack(spacing: 0) {
                 if let desk, showsMap {
                     TrainRunMap(run: reading.body, desk: desk)
@@ -108,17 +113,37 @@ struct TrainRunRace: View {
                             TrainRunViewSwitch(showsRoad: $showsRoad, ground: reading.body.ground).padding(.top, 62).padding(.trailing, isPad ? 28 : 14)
                         }
                 } else if let race = reading.body.race {
-                    TrainRunRoad(race: race, clock: reading.body.clock, turns: reading.body.turns)
-                        .frame(height: isPad ? 460 : 318)
+                    RiverRaceView(race: race, reading: reading)
+                        .frame(minHeight: expandsRiver ? 260 : nil, maxHeight: expandsRiver ? (showsZones ? 352 : 430) : nil)
+                        .frame(height: expandsRiver ? nil : (showsZones ? min(530, max(245, columnHeight * 0.42)) : (isPad ? 460 : 318)))
                         .overlay(alignment: .topTrailing) {
-                            TrainRunViewSwitch(showsRoad: $showsRoad, ground: reading.body.ground).padding(.top, 62).padding(.trailing, isPad ? 28 : 14)
+                            // Size the arrival against the actual switch, which can have two or three buttons.
+                            HStack(alignment: .top, spacing: 8) {
+                                if let opponent = reading.rowOpponent, opponent.joinedFor < RowRivalInstant.momentSeconds {
+                                    RiverArrival(wide: false)
+                                    Spacer(minLength: 0)
+                                }
+                                TrainRunViewSwitch(showsRoad: $showsRoad, ground: reading.body.ground).fixedSize()
+                            }
+                            .padding(.top, 62).padding(.horizontal, isPad ? 28 : 14)
                         }
                 }
                 IronroadStyle.phoneBronze.frame(height: 4)
                 VStack(spacing: 0) {
-                    if page.xp != nil { RunXPLine(page: page).padding(.top, 14) }
+                    if page.xp != nil {
+                        RunXPLine(page: page, size: showsZones && isPad ? 42 : expandsRiver ? 32 : 26, next: showsZones && isPad ? 26 : 20)
+                            .padding(.top, expandsRiver ? 8 : 14)
+                    }
                     if page.distance == nil {
                         unmeasured(page)
+                    } else if showsZones, let beats = page.beats {
+                        if let strip = reading.body.strip(at: reading.now) {
+                            TrainRunStrip(strip: strip, isLarge: isPad).padding(.top, 5)
+                        }
+                        RiverVitals(page: page, beats: beats, tablet: isPad)
+                        if isPad, columnHeight >= 1_020, let points = reading.body.raceChart(at: reading.now) {
+                            chart(points, reading, isLow: false).frame(maxHeight: 160)
+                        }
                     } else if showsMap, !isRaised(reading), reading.body.clock.isPaused {
                         // Held under the map there is less room than there is to say. The buttons are wider than
                         // the words over them, and a scroll view cuts off whatever is wider than itself.
@@ -129,7 +154,7 @@ struct TrainRunRace: View {
                     }
                 }
                 .padding(.horizontal, isPad ? 28 : 22)
-                Spacer(minLength: 0)
+                Spacer(minLength: expandsRiver ? 14 : 0)
             }
             // Never taller than its room. It is measured before it goes under the status bar, and
             // held it is taller than that, which pushed RESUME below where Pause had been.
@@ -149,7 +174,10 @@ struct TrainRunRace: View {
     @ViewBuilder
     private func measured(_ reading: RunReading, _ page: RunNumbers) -> some View {
         let body = reading.body, isLow = showsMap && !isRaised(reading)
+        // The ghost already shows the live gap. Keep the pace graph for a solo effort.
+        let ghostOnPhone = !isPad && !showsMap && !body.clock.isPaused && !body.chartIsPace
         if let strip = body.strip(at: reading.now) { TrainRunStrip(strip: strip).padding(.top, 8) }
+        if ghostOnPhone { Spacer(minLength: 0) }
         HStack(alignment: .bottom, spacing: 8) {
             RunLead(page: page)
             Spacer(minLength: 0)
@@ -157,6 +185,7 @@ struct TrainRunRace: View {
         }
         .frame(height: 78)
         .padding(.top, isLow ? 14 : 18)
+        if ghostOnPhone { Spacer(minLength: 0) }
         RaceFigures(page: page).padding(.top, isLow ? 16 : 18)
         if body.clock.isPaused {
             TrainGhostControls(ghost: body.race?.race.ghost, kit: .kit(for: body.activity), offers: offers, step: race.step,
@@ -170,9 +199,9 @@ struct TrainRunRace: View {
                     .padding(.top, 8)
             }
         } else {
-            let skills = showsMap ? [] : page.skills
+            let skills = showsMap || reading.rowOpponent != nil ? [] : page.skills
             if !skills.isEmpty { RunSkillRows(rows: skills, scale: isPad ? 1.6 : 1).padding(.top, isPad ? 24 : 8) }
-            if let points = body.raceChart(at: reading.now) { chart(points, reading, isLow: !skills.isEmpty && !isPad) }
+            if !ghostOnPhone, let points = body.raceChart(at: reading.now) { chart(points, reading, isLow: !skills.isEmpty && !isPad) }
         }
     }
 
@@ -279,5 +308,224 @@ struct RaceFigures: View {
             Text(caption).font(IronroadStyle.gameFont(size: self.caption)).foregroundStyle(IronroadStyle.muted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+extension RunReading {
+    var rowMoment: RaceInstant? {
+        guard body.activity == .rowing, !body.clock.isPaused else { return nil }
+        return body.race?.instant(atRaceSeconds: body.clock.raceSeconds(at: now))
+    }
+
+    var rowOpponent: RowRivalInstant? { rowMoment?.rival }
+}
+
+/// Keep the ordinary road, pause controls and map intact. During an encounter
+/// label the two opponents independently, leaving the river clear of text.
+struct RiverRaceView: View {
+    let race: RaceState
+    let reading: RunReading
+    var wide = false
+    var corner = CGSize.zero
+
+    @Environment(RunDesk.self) private var desk: RunDesk?
+    @Environment(\.workoutInstant) private var still
+    @State private var art: JourneyArt?
+
+    var body: some View {
+        if let moment = reading.rowMoment, let opponent = moment.rival {
+            ZStack {
+                IronroadStyle.background
+                if let art {
+                    TimelineView(.animation(minimumInterval: 1 / 30, paused: still != nil)) { tick in
+                        let seconds = reading.body.clock.raceSeconds(at: still ?? tick.date)
+                        JourneyScene(instant: race.instant(atRaceSeconds: seconds), kit: race.kit, art: art, isBare: true, wideRow: wide)
+                    }
+                }
+                GeometryReader { proxy in
+                    let width = proxy.size.width
+                    let top = max(111, proxy.size.height * 0.32)
+                    if opponent.joinedFor < RowRivalInstant.momentSeconds {
+                        if wide { RiverArrival(wide: true).padding(.leading, 28).padding(.top, 45) }
+                    } else {
+                        if let name = moment.name {
+                            chip(name + "  " + gap(moment.gap), wide ? 23 : 17, JourneyScene.ghostName)
+                                .frame(width: width * 0.42).position(x: width * (wide ? RiverBoard.ghostColumn : 0.23), y: top + 10)
+                        }
+                        chip("Rook  " + gap(opponent.gap), wide ? 28 : 21,
+                             opponent.gap < 0 ? IronroadStyle.lagging : IronroadStyle.progress)
+                            .frame(width: width * 0.47).position(x: width * (wide ? 0.64 : 0.72), y: top + 7)
+                            .accessibilityIdentifier("train.row.rival-gap")
+                        if wide {
+                            HStack(spacing: 10) {
+                                RiverPortrait(side: 56)
+                                VStack(alignment: .leading, spacing: 3) {
+                                    HStack {
+                                        label("Rook", 23, IronroadStyle.cream)
+                                        Spacer()
+                                        label(RaceWords.distance(opponent.metres, .rowing), 22, IronroadStyle.figure)
+                                    }
+                                    if opponent.metresPerSecond > 0 {
+                                        label(RaceWords.time(500 / opponent.metresPerSecond) + " /500 m", 21, IronroadStyle.cream)
+                                    }
+                                }
+                            }
+                            .frame(width: 264).padding(10).background(.black.opacity(0.8), in: RoundedRectangle(cornerRadius: 10))
+                            .padding(.leading, 28).padding(.top, 44)
+                            bestRows.frame(maxWidth: .infinity, alignment: .trailing)
+                                .padding(.trailing, 32).padding(.top, 98)
+                        }
+                    }
+                }
+                .allowsHitTesting(false)
+            }
+            .loads($art, for: race.kit)
+        } else {
+            TrainRunRoad(race: race, clock: reading.body.clock, turns: reading.body.turns, isWide: wide, corner: corner)
+        }
+    }
+
+    private func gap(_ metres: Double) -> String {
+        if abs(metres) < 0.5 { return "level" }
+        return RaceWords.distance(abs(metres), .rowing) + (metres < 0 ? " ahead" : " back")
+    }
+
+    @ViewBuilder private var bestRows: some View {
+        if let runs = desk?.runs(for: reading.body.kind), let target = reading.body.plannedMetres,
+           let offer = runs.medals, offer.distance == target, !offer.holders.isEmpty {
+            let ghosts = runs.medalGhosts(Set(Medal.allCases))
+            VStack(alignment: .leading, spacing: 6) {
+                label("Your best rows", 20, IronroadStyle.cream)
+                ForEach(ghosts) { holder in
+                    let seconds = reading.body.clock.raceSeconds(at: reading.now)
+                    let metres = reading.body.metres ?? 0
+                    let lead = metres - holder.ghost.metres(atRaceSeconds: seconds, you: metres)
+                    HStack(spacing: 8) {
+                        MedalMark(medal: holder.medal, isCoin: true, size: 32).frame(width: 32, height: 32)
+                        label(RaceWords.time(holder.ghost.raceSeconds), 20, IronroadStyle.cream)
+                        Spacer()
+                        label(gap(lead), 18, lead < 0 ? IronroadStyle.lagging : IronroadStyle.progress)
+                    }
+                }
+            }
+            .frame(width: 198).padding(12).background(.black.opacity(0.8), in: RoundedRectangle(cornerRadius: 10))
+        }
+    }
+
+    private func label(_ words: String, _ size: CGFloat, _ colour: Color) -> some View {
+        Text(verbatim: words).font(IronroadStyle.gameFont(size: size))
+            .foregroundStyle(colour).lineLimit(1).minimumScaleFactor(0.68)
+    }
+
+    private func chip(_ words: String, _ size: CGFloat, _ colour: Color) -> some View {
+        label(words, size, colour).padding(.horizontal, wide ? 18 : 10).padding(.vertical, 4)
+            .background(.black.opacity(0.8), in: RoundedRectangle(cornerRadius: wide ? 8 : 6))
+    }
+}
+
+/// The live zone and the longest zone can be different. The coloured cap and the
+/// clock below it follow the current reading, while height always represents time.
+private struct RiverVitals: View {
+    let page: RunNumbers
+    let beats: String
+    let tablet: Bool
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 8) {
+            RunLead(page: page)
+            Spacer(minLength: 0)
+            VStack(spacing: 0) {
+                TrainRunPaused.pulse(beats)
+                if let current = page.zones.first(where: \.isNow) {
+                    Text("Zone \(current.number)")
+                        .font(IronroadStyle.gameFont(size: tablet ? 26 : 22))
+                        .foregroundStyle(RiverZoneBars.colour(current))
+                        .accessibilityIdentifier("train.run.zone.current")
+                }
+            }
+        }
+        .frame(height: 78)
+        .padding(.top, tablet ? 14 : 6)
+
+        RiverZoneBars(zones: page.zones, label: tablet ? 23 : 17, time: tablet ? 30 : 22)
+            .frame(minHeight: 86, maxHeight: tablet ? 242 : 154)
+            .padding(.top, tablet ? 18 : 8)
+        RaceFigures(page: page, size: tablet ? 54 : 36, caption: tablet ? 22 : 17)
+            .padding(.top, tablet ? 24 : 18)
+    }
+}
+
+/// The phone and both iPad orientations use the same scale and live marker.
+struct RiverZoneBars: View {
+    let zones: [RunNumbers.Zone]
+    let label: CGFloat
+    let time: CGFloat
+
+    var body: some View {
+        HStack(alignment: .bottom, spacing: 8) {
+            ForEach(zones, id: \.number) { zone in
+                let tint = Self.colour(zone)
+                VStack(spacing: 3) {
+                    GeometryReader { area in
+                        let tall = max(4, area.size.height * zone.share)
+                        LinearGradient(colors: [tint.opacity(zone.isNow ? 1 : 0.7), tint.opacity(zone.isNow ? 0.7 : 0.3)],
+                                       startPoint: .top, endPoint: .bottom)
+                            .overlay(alignment: .top) { tint.frame(height: zone.isNow ? 4 : 2) }
+                            .frame(height: tall)
+                            .frame(maxHeight: .infinity, alignment: .bottom)
+                    }
+                    Text("Z\(zone.number)").font(IronroadStyle.gameFont(size: label))
+                        .foregroundStyle(zone.isNow ? tint : IronroadStyle.muted)
+                    Text(zone.time).font(IronroadStyle.gameFont(size: time))
+                        .foregroundStyle(zone.isNow ? tint : (zone.isEmpty ? IronroadStyle.muted : IronroadStyle.cream))
+                        .lineLimit(1).minimumScaleFactor(0.56).frame(height: time)
+                        .accessibilityIdentifier("train.run.zone.\(zone.number).time")
+                }
+                .frame(maxWidth: .infinity)
+            }
+        }
+        .containerIdentifier("train.run.zones")
+    }
+
+    static func colour(_ zone: RunNumbers.Zone) -> Color {
+        zone.isEmpty && !zone.isNow ? TrainPalette.line : RunZoneBars.colours[(zone.number - 1) % RunZoneBars.colours.count]
+    }
+}
+
+private struct RiverArrival: View {
+    let wide: Bool
+
+    var body: some View {
+        HStack(spacing: wide ? 9 : 6) {
+            RiverPortrait(side: wide ? 65 : 46)
+            VStack(alignment: .leading, spacing: 1) {
+                Text("Rook joined the race").font(IronroadStyle.gameFont(size: wide ? 28 : 20))
+                    .foregroundStyle(IronroadStyle.figure)
+                Text("“Bet you can’t keep up.”").font(IronroadStyle.gameFont(size: wide ? 25 : 18))
+                    .foregroundStyle(IronroadStyle.cream)
+            }
+            .lineLimit(1).minimumScaleFactor(0.68)
+        }
+        .padding(.leading, 6).padding(.trailing, wide ? 14 : 8).padding(.vertical, wide ? 6 : 4)
+        .background(.black.opacity(0.81), in: RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(IronroadStyle.phoneBronze))
+        .allowsHitTesting(false)
+        .accessibilityIdentifier("train.row.arrival")
+    }
+}
+
+/// The same portrait windows as the road encounter, in the original art's coordinates.
+struct RiverPortrait: View {
+    let side: CGFloat
+    var finish = false
+
+    var body: some View {
+        let k = side / (finish ? 221 : 220)
+        Image("RookAtPractice").resizable()
+            .frame(width: 887 * k, height: 1774 * k)
+            .offset(x: -(finish ? 466 : 451) * k, y: -(finish ? 632 : 46) * k)
+            .frame(width: side, height: side, alignment: .topLeading)
+            .clipShape(Circle())
+            .overlay(Circle().strokeBorder(IronroadStyle.phoneBronze))
     }
 }

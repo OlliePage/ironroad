@@ -134,4 +134,31 @@ struct RowRivalTests {
         #expect(data.count < BesideState.mostBytes)
         #expect(BesideState(data) == state)
     }
+
+    @Test("Watch controls follow the current row, its player and its clock")
+    func commands() throws {
+        var body = try row()
+        reach(&body, 2_500, 625)
+        let now = start + 625
+        let live = BesideRow(phase: .live, rowerConnected: true)
+        let host = BesideState(body, race: .init(body, at: now, strokes: 27), row: live)
+        let sent = host.of("owner").numbered(12)
+        let sentData = try #require(sent.data)
+        let display = try #require(BesideState(sentData))
+        #expect(display.race?.cadence == 27)
+        #expect(display.row == live && display.over.row == nil)
+        let pause = BesideRowCommand(display, action: .pause, at: now)
+        let pauseData = try #require(pause.data)
+        let received = try #require(BesideRowCommand(pauseData))
+        #expect(received.applies(to: sent.numbered(14), now: now + 1))
+        #expect(!received.applies(to: sent.of("someone else"), now: now))
+        #expect(!received.applies(to: host, now: now))
+        #expect(!received.applies(to: sent.over, now: now))
+        #expect(!received.applies(to: sent, now: now + 10))
+        #expect(received.relayed(for: host).applies(to: host, now: now))
+        #expect(!BesideRowCommand(display, action: .save, at: now).applies(to: display, now: now))
+        #expect(!BesideRowCommand(display, action: .discard, at: now).applies(to: display, now: now))
+        body.clock.pause(at: now)
+        #expect(!received.applies(to: BesideState(body, row: live).of("owner"), now: now))
+    }
 }
