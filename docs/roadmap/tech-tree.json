@@ -4836,7 +4836,8 @@
         "pl-night-1",
         "pl-join-train",
         "pl-rehearsal-settings",
-        "pl-inventory-routes"
+        "pl-inventory-routes",
+        "pl-route-groups"
       ],
       "evidence": [],
       "updated": "2026-12-31"
@@ -13434,6 +13435,20 @@
       ],
       "updated": "2026-12-28",
       "releaseExemption": "One day's release; the iPhone game does not wait for it."
+    },
+    {
+      "id": "pl-route-groups",
+      "area": "platform",
+      "title": "Group server inputs and separate device and diary routes",
+      "status": "active",
+      "size": "M",
+      "summary": "Group dependencies around the features they serve, check readiness by group, and separate notification, device and diary handlers without changing who may use them.",
+      "session": "Codex/pl-inventory-routes — Simplify production wiring and move six notification and six diary endpoints into their own modules.",
+      "depends": [
+        "pl-inventory-routes"
+      ],
+      "evidence": [],
+      "updated": "2026-12-31"
     },
     {
       "id": "sh-welcome-frames",
