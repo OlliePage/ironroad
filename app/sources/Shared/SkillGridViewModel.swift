@@ -8,6 +8,24 @@ struct SkillGridAcceptedRead: Sendable {
     let updatedAt: Date
     let outfitObservedAt: Date
 
+    init(payload: SkillsPayload, identity: ReadRequestIdentity, updatedAt: Date,
+         outfitObservedAt: Date, previous: Self? = nil) {
+        self.identity = identity
+        self.updatedAt = updatedAt
+        // Skills can succeed while the server cannot read the bag. Carry
+        // forward only that player's last known kit and its original time.
+        if payload.worn == nil, let previous, previous.identity == identity, let worn = previous.payload.worn {
+            self.payload = SkillsPayload(skills: payload.skills, totalLevel: payload.totalLevel,
+                                         kinetics: payload.kinetics, decayForecast: payload.decayForecast,
+                                         bonusWeekend: payload.bonusWeekend, levelFalls: payload.levelFalls,
+                                         bestPower: payload.bestPower, worn: worn)
+            self.outfitObservedAt = previous.outfitObservedAt
+        } else {
+            self.payload = payload
+            self.outfitObservedAt = outfitObservedAt
+        }
+    }
+
     /// Compare when each request started (or a wear change was confirmed).
     /// A missing list tells us nothing. An empty list takes every bag item off.
     typealias Outfit = (worn: [WornSlot: ItemID], readAt: Date)
@@ -194,11 +212,13 @@ final class SkillGridViewModel: ObservableObject {
             lastSuccessfulReadStartedAt = requestStartedAt
             let date = now()
             lastSuccessfulUpdate = date
-            acceptedRead = .init(payload: payload, identity: identity, updatedAt: date, outfitObservedAt: requestStartedAt)
+            let read = SkillGridAcceptedRead(payload: payload, identity: identity, updatedAt: date,
+                                             outfitObservedAt: requestStartedAt, previous: acceptedRead)
+            acceptedRead = read
             levelsLost = levelsLostMemory.untold(in: payload, scope: identity.scope, now: date)
             errorMessage = nil
             do {
-                try cache.save(payload, at: date, scope: identity.scope, observedAt: requestStartedAt)
+                try cache.save(read.payload, at: date, scope: identity.scope, observedAt: read.outfitObservedAt)
                 cacheErrorMessage = nil
             } catch {
                 cacheErrorMessage = ReadSnapshotCacheError.cannotSave.localizedDescription

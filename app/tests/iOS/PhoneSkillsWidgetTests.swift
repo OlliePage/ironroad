@@ -213,7 +213,8 @@ struct PhoneSkillsWidgetTests {
         let replies = WidgetReplyQueue<SkillsPayload>([
             .success(widgetSkillsPayload(worn: nil)),
             .success(widgetSkillsPayload(worn: [.init(slot: "weapon", itemID: "wood_axe")])),
-            .success(widgetSkillsPayload(worn: []))
+            .success(widgetSkillsPayload(worn: [])),
+            .success(widgetSkillsPayload(worn: nil))
         ])
         let skills = SkillGridViewModel(settings: f.settings, cache: .skills(rootURL: f.cache),
             request: { _, _ in try await replies.next() })
@@ -245,6 +246,18 @@ struct PhoneSkillsWidgetTests {
         publisher.synchronize()
         // Taking the axe off does not equip the Barbell again.
         #expect(f.store.load()?.equippedSlots(at: Date()) == [:])
+        let removedAt = try #require(skills.acceptedRead?.outfitObservedAt)
+        // A successful skills response can omit kit if the server could
+        // not read the bag. The older boots must stay off, even offline.
+        await skills.refresh()
+        publisher.synchronize()
+        #expect(skills.errorMessage == nil)
+        #expect(skills.acceptedRead?.outfitObservedAt == removedAt)
+        #expect(f.store.load()?.equippedSlots(at: Date()) == [:])
+        let restored = f.skills()
+        #expect(restored.acceptedRead?.outfitObservedAt == removedAt)
+        #expect(restored.ownBody(bag: bag.wardrobeOutfit)?.worn == [:])
+
         await equipment.refresh()
         publisher.synchronize()
         #expect(f.store.load()?.equippedSlots(at: Date()) == ["weapon": "ironbound_barbell"])
