@@ -123,17 +123,20 @@ struct SQLiteOpenFightTests {
     @Test("Opening the bag or selling settles only the caller’s expired fight before counting stock",
           arguments: ["/bag", "/shop/sell"])
     func inventoryAfterAbsence(firstRoute: String) async throws {
-        try await giveBread()
-        let mine = try await open("reeve", level: 1)
-        let other = try UserID("second-player")
-        let theirs = try await open(for: other)
+        // A hard-coded owner would settle the wrong fight, even on a valid request.
+        let player = try UserID("second-player")
+        try await giveBread(to: player)
+        let mine = try await open("reeve", level: 1, for: player)
+        let ownerFight = try await open()
+        let keys = AppAuthenticator(readAPIKey: "read", appWriteAPIKey: "write", notificationWriteAPIKey: nil)
         let ingest = WebhookIngestService(
             authenticator: WebhookAuthenticator(expectedHeader: "fixture"),
             ledger: InMemoryIngestLedger(), processor: NoProcessor(),
             archive: InMemoryRawBodyArchive(), runner: ImmediateBackgroundRunner())
         let router = WebhookRouter.build(
             ingest: ingest, webhookPath: "/hook", xpStore: InMemorySkillXPStore(),
-            readAPIKey: "read", appWriteAPIKey: "write", fights: fights, bag: fights,
+            readAPIKey: nil, callers: SharedKeyCallers(authenticator: keys, user: player),
+            fights: fights, bag: fights,
             shop: SQLiteShopStore(database: fights.database, isOpen: true), now: { Self.day(9) })
         let price = try #require(KineticsPrices.sell("bread"))
         try await Application(router: router).test(.router) { client in
@@ -149,8 +152,8 @@ struct SQLiteOpenFightTests {
             }
 
             _ = try await sell("bad", expecting: .badRequest)
-            #expect(try await fights.hasOpenFight(for: .owner) == true)
-            #expect(try await bread() == 6)
+            #expect(try await fights.hasOpenFight(for: player) == true)
+            #expect(try await bread(for: player) == 6)
             // The loss puts three of the six loaves on the pile before the first valid request.
             if firstRoute == "/bag" {
                 try await client.execute(uri: "/bag", method: .get, headers: [.authorization: "read"]) { response in
@@ -164,9 +167,9 @@ struct SQLiteOpenFightTests {
                 #expect(sale.bag.stacks.first { $0.itemID == "bread" }?.quantity == 2)
             }
         }
-        let pile = try await fights.pile(at: Self.day(7), for: .owner)
+        let pile = try await fights.pile(at: Self.day(7), for: player)
         #expect(pile.fightID == mine.fightID && pile.remaining == [ItemStack(itemID: "bread", quantity: 3)])
-        #expect(try await fights.openEncounter(for: other) == theirs)
+        #expect(try await fights.openEncounter(for: .owner) == ownerFight)
     }
 
     @Test("A fight left open wears the gear it was fought in, as any other does")
@@ -254,14 +257,14 @@ struct SQLiteOpenFightTests {
                                 at: Self.opened, for: .owner)
     }
 
-    private func giveBread() async throws {
+    private func giveBread(to user: UserID = .owner) async throws {
         try await fights.database.writer.write { db in
-            try bagAdjust(db, item: "bread", by: 6, at: Self.opened, for: .owner)
+            try bagAdjust(db, item: "bread", by: 6, at: Self.opened, for: user)
         }
     }
 
-    private func bread() async throws -> Int? {
-        try await fights.bag(for: .owner).stacks.first { $0.itemID == "bread" }?.quantity
+    private func bread(for user: UserID = .owner) async throws -> Int? {
+        try await fights.bag(for: user).stacks.first { $0.itemID == "bread" }?.quantity
     }
 
     private func everyRow() async throws -> [String: [SQLiteTestRowSnapshot]] {
