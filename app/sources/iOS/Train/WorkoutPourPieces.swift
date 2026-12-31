@@ -406,9 +406,15 @@ struct FinishPrizes: View {
     let sizes: Sizes
 
     var aboveChest = false
-    private var iconSide: CGFloat { sizes.art * 0.82 }
     var details: [FinishRecordGroup] = []
     @State private var showingDetails = false
+
+    private let ink = Color(hex: 0x43210C)
+    private let umber = Color(hex: 0x864419)
+    private var divider: some View {
+        LinearGradient(colors: [.clear, umber.opacity(0.54), .clear], startPoint: .top, endPoint: .bottom)
+            .frame(width: 1)
+    }
 
     // A single record normally has its full description in the tile.
     // When the tile shows only a count, keep the lift and its measure here.
@@ -426,18 +432,24 @@ struct FinishPrizes: View {
                         .padding(.horizontal, 3)
                         .frame(maxWidth: .infinity)
                         .overlay(alignment: .leading) {
-                            if index > 0 { TrainPalette.edge.frame(width: 1) }
+                            if index > 0 { divider }
                         }
                 }
                 // A lift left out entirely may have no compared sets and no records.
                 if !details.isEmpty && !tiles.contains(where: { offersDetails($0) }) {
-                    detailButton { Text("Set details").foregroundStyle(IronroadStyle.cream) }
+                    detailButton { Text("Set details").frame(minHeight: sizes.art) }
+                        .overlay(alignment: .leading) { if !tiles.isEmpty { divider } }
                 }
             }
             .font(IronroadStyle.gameFont(size: sizes.figure))
             .multilineTextAlignment(.center)
-            .padding(.vertical, 8)
-            .modifier(FinishCardGround())
+            .foregroundStyle(ink)
+            .padding(.vertical, sizes.art * 0.22)
+            .padding(.horizontal, sizes.art * 0.26)
+            .background {
+                Image("WorkoutParchment").resizable()
+                    .clipShape(SkillTileShape(cornerCut: 10))
+            }
             .sheet(isPresented: $showingDetails) {
                 VStack(spacing: 16) {
                     ScrollView {
@@ -460,9 +472,9 @@ struct FinishPrizes: View {
     private func detailButton<Label: View>(@ViewBuilder label: () -> Label) -> some View {
         Button { showingDetails = true } label: {
             label().frame(maxWidth: .infinity).contentShape(Rectangle())
-                .overlay(alignment: .topTrailing) {
-                    Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(IronroadStyle.muted).padding(5)
+                .overlay(alignment: .trailing) {
+                    Image(systemName: "chevron.right").font(.system(size: 9, weight: .bold))
+                        .foregroundStyle(umber)
                 }
         }
         .buttonStyle(.plain)
@@ -494,46 +506,53 @@ struct FinishPrizes: View {
     private func prize(_ tile: FinishTile) -> some View {
         switch tile {
         case .record(let name, let kind, let figure, let weight, let load):
-            column(WorkoutLogCopy.finishRecordFigure(kind, figure, load: load),
-                   WorkoutLogCopy.finishRecordNote(kind, weightKilograms: weight, load: load), name: name) {
-                PhoneNewBestRosette(size: iconSide)
+            // Without a chest a lone record still spells out the lift and its measure.
+            VStack(spacing: sizes.gap) {
+                icon("WorkoutRosette")
+                IronroadStyle.numberText(WorkoutLogCopy.finishRecordFigure(kind, figure, load: load), size: sizes.figure)
+                    .accessibilityIdentifier("train.finish.prize")
+                IronroadStyle.wordsText(WorkoutLogCopy.finishRecordNote(kind, weightKilograms: weight, load: load), size: sizes.note)
+                IronroadStyle.wordsText(name, size: sizes.name)
             }
+            .fixedSize(horizontal: false, vertical: true)
         case .records(let count):
-            column(WorkoutLogCopy.records(count), nil) { PhoneNewBestRosette(size: iconSide) }
+            tally("WorkoutRosette", CountFormat.whole(count), count == 1 ? "record" : "records")
         case .bests(let count):
-            column(WorkoutLogCopy.newBests(count), nil) { PhoneNewBestRosette(size: iconSide) }
+            tally("WorkoutRosette", CountFormat.whole(count), "new bests")
         case .kinetics(let count):
-            column(WorkoutLogCopy.kinetics(count), nil) { Image("KineticsThreeCoins").resizable().interpolation(.none).scaledToFit() }
-        // The nought stays where none beat last time (Ollie's ruling: hard and true).
+            tally("WorkoutKinetic", CountFormat.whole(count), "Kinetics")
         case .setsBeaten(let count, short: let short):
-            column(count == 1 ? "1 better set" : "\(count) better sets", nil, name: short > 0 ? WorkoutLogCopy.setsShort(short) : nil,
-                   nameColour: IronroadStyle.lagging) {
-                PhoneLogIcon.journal
-            }
+            // Keep zero visible when every compared set fell short.
+            tally("WorkoutJournal", CountFormat.whole(count), count == 1 ? "better set" : "better sets", short: short)
         }
     }
 
-    private func column<Art: View>(_ figure: String, _ note: String?, name: String? = nil, nameColour: Color = IronroadStyle.cream,
-                                   @ViewBuilder art: () -> Art) -> some View {
-        VStack(spacing: sizes.gap) {
-            art().frame(width: iconSide, height: iconSide)
-            IronroadStyle.numberText(figure, size: sizes.figure)
-                .font(IronroadStyle.gameFont(size: sizes.figure))
-                .foregroundStyle(IronroadStyle.figure)
-                .lineLimit(1)
-                .minimumScaleFactor(0.74)
-                .frame(minHeight: sizes.figure)
-                .accessibilityIdentifier("train.finish.prize")
-            if let note {
-                IronroadStyle.wordsText(note, size: sizes.note)
-                    .font(IronroadStyle.gameFont(size: sizes.note)).foregroundStyle(IronroadStyle.muted)
-                    .frame(minHeight: sizes.note - 2)
+    private func icon(_ image: String) -> some View {
+        // The rosette's tails make the medal smaller than the coin at equal heights.
+        let side = sizes.art * (image == "WorkoutRosette" ? 0.84 : 0.72)
+        return Image(image).resizable().interpolation(.high).scaledToFit()
+            .frame(width: side, height: side)
+            .shadow(color: .black.opacity(0.32), radius: 1, y: 1)
+    }
+
+    private func tally(_ image: String, _ count: String, _ caption: String, short: Int = 0) -> some View {
+        VStack(spacing: sizes.gap / 2) {
+            HStack(spacing: 7) {
+                icon(image)
+                IronroadStyle.numberText(count, size: sizes.figure * 2)
+                    .foregroundStyle(Color(hex: 0x301908))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.45)
+                    .accessibilityIdentifier("train.finish.prize")
             }
-            // By itself, so that a long one is never joined to a figure or cut.
-            if let name {
-                IronroadStyle.wordsText(name, size: sizes.name)
+            .frame(height: sizes.art * 0.82)
+            Text(caption)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+            if short > 0 {
+                Text(WorkoutLogCopy.setsShort(short))
                     .font(IronroadStyle.gameFont(size: sizes.name))
-                    .foregroundStyle(nameColour)
+                    .foregroundStyle(Color(hex: 0x7A2610))
             }
         }
         .fixedSize(horizontal: false, vertical: true)
