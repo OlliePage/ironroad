@@ -12261,17 +12261,18 @@
       "id": "sh-rook-career-play",
       "area": "shell",
       "title": "Rook earns his own kit and trains alongside you",
-      "status": "branch",
+      "status": "merged",
       "size": "L",
       "summary": "Shared training rules, independent equipment and progression, clear profiles and forecast.",
       "depends": [
         "sh-rook-rivalry"
       ],
       "evidence": [
-        "game/tests/IronroadCoreTests/RivalProgressTests.swift"
+        "game/tests/IronroadCoreTests/RivalProgressTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/865",
+        "teardown 2026-12-31: freed 8.9 GB; worktree removed"
       ],
-      "updated": "2026-12-31",
-      "branch": "Codex/sh-rook-career-fixtures"
+      "updated": "2026-12-31"
     },
     {
       "id": "sh-rook-evidence",
