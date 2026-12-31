@@ -52,6 +52,21 @@
       ]
     },
     {
+      "what": "Rook’s six conversation portraits",
+      "paths": [
+        "app/sources/watchOS/WatchArt.xcassets/RookExpressions.imageset/*"
+      ],
+      "right": "made for us",
+      "from": "ImageGen from the RookAtPractice painting, 31 December 2026.",
+      "evidence": [
+        "docs/product/rook-soul.md",
+        "docs/art/2026-12-31-rook-keepsakes.md"
+      ],
+      "hashes": [
+        "docs/art/2026-12-31-rook-keepsakes.md"
+      ]
+    },
+    {
       "what": "Rook’s encounters and three keepsakes",
       "paths": [
         "app/sources/Shared/SkillAssets.xcassets/VisitorRook*.imageset/*",

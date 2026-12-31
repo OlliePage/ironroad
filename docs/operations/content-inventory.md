@@ -61,6 +61,7 @@ Written by `python3 tools/content/inventory.py --write`. Do not edit it by hand:
 | Exercise pictures | 398 | Made for us with an image tool | OpenAI's image tool, from prompts we wrote and kept beside each drawing; approved in batches |
 | Pictures of a runner, a gym bike, a rowing boat and a cyclist | 4 | Ours | put together in code from the exercise pictures, 28 December 2026 |
 | Rook at practice and at the bench | 2 | Made for us with an image tool | Codex image tool, 30 December 2026. Both portraits match the original review files. |
+| Rook’s six conversation portraits | 1 | Made for us with an image tool | ImageGen from the RookAtPractice painting, 31 December 2026. |
 | Rook’s encounters and three keepsakes | 12 | Made for us with an image tool | OpenAI ImageGen with the project’s Rook and visitor references, 30 December 2026. Ollie chose these paintings and collection pictures on 31 December (AD-084). |
 | Silver Stag and Golden Stag | 6 | Made for us with an image tool | OpenAI ImageGen with the Plate and Blackiron cuirasses, 30 December 2026. |
 | Eight front portraits | 8 | Made for us with an image tool | Front growth study, 30 December 2026. The wardrobe script extracts each stage. |

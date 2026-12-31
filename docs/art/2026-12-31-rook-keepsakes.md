@@ -40,6 +40,8 @@ Each rendition comes directly from the original. The macOS sips Canvas export us
 
 The first panel of RookAtPractice already shows the ribbon tied on the upper arm. RookWearingKnot shows a 422 px square from (365, 37) in the original 887 × 1774 painting. Season, Gear and Watch Challenges use this view only while the rival holds the Knot. The shelf dims the ribbon and preserves discovery. The portrait uses no extra equipment slot or new animation.
 
+The related six [conversation portraits](../product/rook-soul.md) use the same practice painting as their reference. The delivered `RookExpressions.jpg` from the dialogue change has SHA-256 `dbe93e10d929a2a7c3e70c8f2bf3c2caaee29d6031df5174f3a92b32fd451964`.
+
 ## Small sizes
 
 At 26 px the cloak has a flared 20 × 20 silhouette, the book is 14 × 20 and the knot is 20 × 16 with two hanging ends. The hole through the ribbon becomes very small, so the tails carry its identity. The three silhouettes stay inside the frame at 29, 48, 52 and 240 px. These are in-memory alpha checks, with native fit still to be checked on a device.
