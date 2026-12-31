@@ -12263,17 +12263,23 @@
       "id": "sh-rook-return",
       "area": "shell",
       "title": "Win back a cosmetic from Rook on the river",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Link a recorded race to a prior stake and show the confirmed return on the paired Watch. Off by default.",
-      "session": "Codex/sh-rook-return — Test one verified return from Rook in an isolated draft",
       "depends": [
         "sh-rook-evidence",
         "sh-rook-profile",
         "sh-rook-river"
       ],
-      "evidence": [],
-      "updated": "2026-12-31"
+      "evidence": [
+        "app/tests/iOS/MachineSessionTests.swift",
+        "app/tests/watchOS/WatchBesideSessionTests.swift",
+        "docs/operations/2026-12-30-rook-river.md",
+        "game/sources/IronroadPersistence/SQLiteRowRivalDrop.swift",
+        "game/tests/IronroadPersistenceTests/SQLiteRowRivalEvidenceTests.swift"
+      ],
+      "updated": "2026-12-31",
+      "branch": "Codex/sh-rook-return"
     },
     {
       "id": "sh-rook-river",
