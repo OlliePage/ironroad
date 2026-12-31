@@ -75,11 +75,11 @@ public enum RandomEventPresentationCopy {
     public static let keepsakeCollected = "Keepsake collected"
     public static let complete = "COMPLETE"
     public static let freeMatch = "Free match · No stakes"
-    public static let replyOnPhone = "Choose a rematch or a stretch on iPhone before you start."
+    public static let replyOnPhone = "Choose a rematch or a stretch on iPhone or iPad before you start."
     public static func missedLamp(_ grade: RandomEventLampGrade) -> String {
         "Missed reward · " + ItemCatalog.name(of: grade.itemID)
     }
-    public static let casketOnPhone = "Open your casket in Ironroad on iPhone."
+    public static let casketOnPhone = "Open your casket in Ironroad on iPhone or iPad."
     // A visitor who left with their challenge unmet (Ollie, 28 December 2026:
     // no soft landings). Facts only: failed, how far it got, what it cost.
     public static let failed = "Challenge failed"

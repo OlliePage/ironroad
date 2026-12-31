@@ -68,6 +68,14 @@ final class PhoneRandomEventStore: ObservableObject {
         return event
     }
 
+    /// Recheck a long session when a set ends, without polling while the player trains.
+    func refreshVisitorAtRest() async {
+        guard active, activeScope == currentScope, let visit = payload?.active?.rook,
+              visit.scene != .road, !visit.needsReply, !awaitingAnswer,
+              now().timeIntervalSince(answeredAt) >= 240 else { return }
+        await refresh()
+    }
+
     var currentEvent: RandomEventPayload? {
         guard activeScope == currentScope, let payload else { return nil }
         if let completed = payload.completed.first(where: {

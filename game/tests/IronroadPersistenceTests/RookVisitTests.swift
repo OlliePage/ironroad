@@ -63,6 +63,15 @@ struct RookVisitTests {
         #expect(visit.reward.count == 1 && visit.departsAt == now.addingTimeInterval(14 * day))
         #expect(try await rival.profile(at: now, for: .owner).meetingsThisWeek == 1)
         #expect(try await db.writer.read { try RookVisitPool.available(at: now, in: $0, for: .owner) } == nil)
+        // Health can return a new UUID for an Ironroad outing. A practice
+        // race joined inside the interval cannot also settle this visitor.
+        try await db.writer.write { sql in
+            try sql.execute(sql: "INSERT INTO rival_meeting(user_id, week_start, workout_id, joined_at) VALUES (?, ?, ?, ?)",
+                            arguments: [UserID.owner.rawValue, now.timeIntervalSince1970, UUID().uuidString,
+                                        now.timeIntervalSince1970 + 900])
+        }
+        try await health(56, kind: .walking, duration: 1500, metres: 2000, end: now.addingTimeInterval(1800), in: db)
+        #expect(try await board.events(at: now.addingTimeInterval(1800), for: .owner).active == visit)
         try await health(51, kind: .running, duration: 1000, metres: 2000, end: now.addingTimeInterval(day), in: db)
         let other = try UserID("different")
         try await health(52, kind: .walking, duration: 1500, metres: 2000, end: now.addingTimeInterval(day), in: db, for: other)
@@ -88,7 +97,9 @@ struct RookVisitTests {
     }
 
     private func lift(_ id: String, at end: Date, loads: [Double], in db: IronroadDatabase, template: String = "bench",
-                      enabled: Bool = true) async throws {
+                      enabled: Bool = true, visits: Bool = true) async throws {
+        var rules = Self.rules
+        rules.rookVisitsEnabled = visits
         let start = end.addingTimeInterval(-900)
         let sets = loads.enumerated().map { i, kg in
             WorkoutSetPayload(index: i, type: "normal", weightKilograms: kg, repetitions: 5, distanceMetres: nil,
@@ -101,7 +112,7 @@ struct RookVisitTests {
                 .init(index: 0, title: "Bench press", templateID: template, sets: sets, primarySkill: .chest, isWeightAndReps: true)
             ], detailsAvailable: true, detailMessage: nil, recoveryEnergyDebit: debit)
         let store = SQLiteWorkoutScoreStore(database: db, bodyMassResolver: { _, _, _ in 80 }, now: { end }, user: .owner,
-            liftingVisitorsEnabled: enabled, randomEventRules: Self.rules, pilotDropRoll: { 0.999 })
+            liftingVisitorsEnabled: enabled, randomEventRules: rules, pilotDropRoll: { 0.999 })
         _ = try await store.commit(workoutID: id, xpBySkill: [.chest: xp], kind: .earned, occurredAt: end,
             rollingBests: [template: .init(peak: 115, referenceValue: 115, lastObservation: end)],
             workout: workout, recoveryEnergyDebit: debit, equipmentDrops: [], petRolls: [:], sessionDrops: [],
@@ -124,6 +135,22 @@ struct RookVisitTests {
         let event = try #require(try await board.events(at: now, for: .owner).active)
         let yard = try #require(event.rook)
         #expect(yard.scene == .yard && yard.rounds.count == 3 && yard.rematch(name: "Finn") == nil)
+        // A compatible server with the feature disabled must read stored
+        // visits, honour the slot and leave the original marks recoverable.
+        let recovery = SQLiteRandomEventStore(database: db, enabled: true, liftingVisitorsEnabled: true)
+        let hidden = try await recovery.events(at: now, for: .owner)
+        #expect(hidden.active == nil && hidden.rookEnabled == nil)
+        try await lift("recovery", at: now.addingTimeInterval(3000), loads: [140,140,140], in: db, visits: false)
+        #expect(try await board.events(at: now.addingTimeInterval(3000), for: .owner).active == event)
+        let practice = UUID()
+        try await db.writer.write { sql in
+            try sql.execute(sql: "INSERT INTO rival_meeting(user_id, week_start, workout_id, joined_at) VALUES (?, ?, ?, ?)",
+                            arguments: [UserID.owner.rawValue, now.timeIntervalSince1970, practice.uuidString,
+                                        now.timeIntervalSince1970 + 4000])
+        }
+        try await lift(LoggedWorkouts.workoutID(for: practice.uuidString.lowercased()),
+                       at: now.addingTimeInterval(5000), loads: [140,140,140], in: db)
+        #expect(try await board.events(at: now.addingTimeInterval(5000), for: .owner).active == event)
         try await lift("other", at: now.addingTimeInterval(day), loads: [150,150,150], in: db, template: "row")
         try await lift("weak", at: now.addingTimeInterval(2 * day), loads: [20,20,20,150], in: db)
         let retry = try #require(try await board.events(at: now.addingTimeInterval(2 * day), for: .owner).active)
@@ -177,8 +204,8 @@ extension RookVisitTests {
                 INSERT INTO rook_wager(user_id, id, workout_id, state, expires_at, accepted_at, stake)
                 VALUES (?, 'wager', ?, 'accepted', ?, ?, 4)
                 """, arguments: [UserID.owner.rawValue, key, now.timeIntervalSince1970 + 600, now.timeIntervalSince1970])
-            #expect(try !RookVisitPool.unpaid(key, in: db, for: .owner))
-            #expect(try RookVisitPool.unpaid(key, in: db, for: UserID("someone-else")))
+            #expect(try !RookVisitPool.availableForVisit(key, in: db, for: .owner))
+            #expect(try RookVisitPool.availableForVisit(key, in: db, for: UserID("someone-else")))
         }
         try await lift("no-three-sets", at: now, loads: [100], in: db)
         let first = try #require(try await events(db).events(at: now, for: .owner).active)

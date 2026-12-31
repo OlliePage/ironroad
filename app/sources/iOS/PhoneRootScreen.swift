@@ -884,6 +884,10 @@ struct PhoneRootScreen: View {
                 await bagStore.refresh()
             }
         }
+        .onChange(of: liveWorkout.workout?.rest?.startedAt) { _, began in
+            guard began != nil, runsLiveRefreshes, liveWorkout.rivalClient != nil else { return }
+            Task { await randomEvents.refreshVisitorAtRest() }
+        }
         .onChange(of: cardioStore.pendingWorkoutCount) { _, _ in
             guard runsLiveRefreshes else { return }
             Task { await randomEvents.refresh() }

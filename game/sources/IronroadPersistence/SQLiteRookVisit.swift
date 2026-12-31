@@ -34,6 +34,8 @@ struct RookVisitPool {
 
     /// Only a settled, measured, paid Health record. Neither a derived
     /// minutes claim nor the phone's assertion is evidence of distance.
+    /// Apple Health can assign a different UUID. Exclude a rival meeting
+    /// during that outing even before the separate track arrives.
     static func roadEvidence(proof: String, in db: Database, for user: UserID) throws
         -> (race: RookVisit.Race, start: Date, end: Date)? {
         guard let row = try Row.fetchOne(db, sql: """
@@ -44,6 +46,11 @@ struct RookVisitPool {
             JOIN activity_settlement s ON s.user_id = r.user_id AND s.activity_id = r.activity_id
             WHERE r.user_id = ? AND 'derived-' || r.source_workout_id = ? AND r.source = 'health'
               AND r.record_id = a.scored_record_id AND r.link_state IN ('founding', 'linked', 'separated')
+              AND NOT EXISTS (
+                  SELECT 1 FROM rival_meeting m WHERE m.user_id = r.user_id
+                    AND (m.workout_id = UPPER(r.source_workout_id)
+                      OR (m.joined_at BETWEEN r.window_start AND r.window_end AND m.workout_id NOT LIKE 'visitor-%'))
+              )
               AND s.loot_base_xp > 0 AND NOT \(activityIsDeletedSQL("a"))
             """, arguments: [user.rawValue, proof]),
             let type = ActivityType(rawValue: row["activity_type"]), [.walking, .running, .cycling].contains(type),
@@ -55,7 +62,8 @@ struct RookVisitPool {
         return (.init(kind: type, metres: metres, seconds: seconds), start, end)
     }
 
-    static func unpaid(_ workoutID: String, in db: Database, for user: UserID) throws -> Bool {
+    /// A separate practice meeting also takes the workout, even without a stake.
+    static func availableForVisit(_ workoutID: String, in db: Database, for user: UserID) throws -> Bool {
         guard LoggedWorkouts.isLoggedHere(workoutID: workoutID) else { return true }
         let id = String(workoutID.dropFirst(LoggedWorkouts.idPrefix.count))
         // The meeting ledger is pruned after the retry window. A paid
@@ -66,7 +74,7 @@ struct RookVisitPool {
         return try Bool.fetchOne(db, sql: """
             SELECT NOT EXISTS(
                 SELECT 1 FROM rook_wager WHERE user_id = ? AND workout_id = ? AND accepted_at IS NOT NULL
-                UNION ALL SELECT 1 FROM rival_meeting WHERE user_id = ? AND workout_id = ? AND staked = 1
+                UNION ALL SELECT 1 FROM rival_meeting WHERE user_id = ? AND workout_id = ?
             )
             """, arguments: [user.rawValue, workoutID, user.rawValue, id.uppercased()]) == true
     }
@@ -86,7 +94,7 @@ struct RookVisitPool {
     static func lifting(_ workout: WorkoutDetailPayload, at now: Date, since: Date, mass: Double?,
                         events: [RandomEventPayload], in db: Database, for user: UserID) throws -> Self? {
         guard let mass, mass.isFinite, mass > 0, workout.endedAt <= now,
-              try unpaid(workout.id, in: db, for: user),
+              try availableForVisit(workout.id, in: db, for: user),
               let profile = try available(at: now, in: db, for: user) else { return nil }
         // A real visitor scorecard, including a loss, is a shared story. The
         // rematch keeps the original three marks and their scoring reference.
@@ -185,7 +193,7 @@ func judgeRookVisit(proof: String, workout: WorkoutDetailPayload? = nil, now: Da
     let start = visit.repliedAt ?? event.arrivedAt
     if let workout {
         guard let began = workout.startedAt, began >= start, workout.endedAt > began, workout.endedAt <= now,
-              try RookVisitPool.unpaid(workout.id, in: db, for: user),
+              try RookVisitPool.availableForVisit(workout.id, in: db, for: user),
               let exercise = workout.exercises.first(where: { $0.templateID == visit.templateID }),
               let lifts = RookVisitPool.workingSets(exercise), let json: String = row["claim_json"] else { return }
         visit.record(lifts, using: try APIJSONCoding.decode(TrainFiguresPayload.self, from: Data(json.utf8)))
