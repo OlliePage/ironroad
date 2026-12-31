@@ -16,8 +16,8 @@
       "report": "docs/roadmap/2026-09-09-active-work-audit.md"
     },
     "release": {
-      "label": "Version 70.2, TestFlight build 3681",
-      "commit": "5e6a72b51 / 5db18565d",
+      "label": "Version 71, TestFlight build 3684",
+      "commit": "c03eff5cf / 9bd7439e6",
       "date": "2026-12-31"
     }
   },
@@ -10603,7 +10603,7 @@
       "id": "sh-log-recorded-in",
       "area": "shell",
       "title": "Name the recording app on the workout page",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "Explain where a workout came from on iPhone and iPad, keeping the XP figure separate.",
       "releaseExemption": "A clarification to the workout page already in use. The game can launch without this wording change.",
@@ -10618,7 +10618,7 @@
         "https://github.com/OlliePage/ironroad/pull/839",
         "teardown 2026-12-30: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2026-12-30"
+      "updated": "2026-12-31"
     },
     {
       "id": "sh-challenges-tab",
@@ -10675,7 +10675,7 @@
       "id": "sh-lift-return",
       "area": "shell",
       "title": "Recognise a saved lift from Home and the Log",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Name one verified personal-best set on the workout that owns it. Follow the same saved lift on return and check the iPad first set.",
       "depends": [
@@ -10690,7 +10690,7 @@
         "https://github.com/OlliePage/ironroad/pull/840",
         "teardown 2026-12-30: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2026-12-30"
+      "updated": "2026-12-31"
     },
     {
       "id": "sh-inventory-wording",
@@ -11648,7 +11648,7 @@
       "id": "sh-widget-gear",
       "area": "shell",
       "title": "Fit equipment to the large Skills widget",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Show equipped gear at the scale of each front portrait, with the Ironbound weapon held in the hand.",
       "depends": [
@@ -12318,7 +12318,7 @@
       "id": "sh-rook-profile",
       "area": "shell",
       "title": "Choose a private training rival",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Save a rival name, challenge and weekly limit for one player across devices. Match the limit to recent training days.",
       "depends": [
@@ -12381,7 +12381,7 @@
       "id": "sh-rook-river",
       "area": "shell",
       "title": "Race Rook from the first stroke to the saved row",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Bring the river, distance, split and race result together on iPhone, iPad and Watch. Keep the personal ghost and the real recording controls.",
       "depends": [
@@ -12413,7 +12413,7 @@
       "id": "sh-rook-road",
       "area": "shell",
       "title": "Rook joins a run, walk or ride at halfway",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Show Rook alongside a personal ghost in measured runs, walks and rides, using existing movement art on iPhone, iPad and Watch.",
       "depends": [
@@ -17580,7 +17580,7 @@
       "id": "sh-train-machines",
       "area": "shell",
       "title": "Row a boat with a real rowing machine",
-      "status": "merged",
+      "status": "live",
       "size": "L",
       "summary": "Join a Concept2 rower and row the river against the ghost. Not finished until it has worked on a real machine.",
       "depends": [
@@ -17602,7 +17602,7 @@
         "teardown 2026-12-29: kept resources — never tried on a real machine",
         "teardown 2026-12-30: kept resources — never tried on a real machine"
       ],
-      "updated": "2026-12-30",
+      "updated": "2026-12-31",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
@@ -17627,7 +17627,7 @@
       "id": "sh-train-machines-look",
       "area": "shell",
       "title": "Train looks for gym machines by itself",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "Opening Treadmill, Gym bike or Row: Machine starts the search, and the page says what is near. START then asks: join and start, or start without it. Nothing is joined without a tap.",
       "depends": [
@@ -17644,7 +17644,7 @@
         "teardown 2026-12-29: kept resources — never tried on a real machine",
         "teardown 2026-12-30: kept resources — never tried on a real machine"
       ],
-      "updated": "2026-12-30",
+      "updated": "2026-12-31",
       "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it."
     },
     {
@@ -17669,7 +17669,7 @@
       "id": "sh-train-treadmill-bike",
       "area": "shell",
       "title": "Treadmill and bicycle",
-      "status": "merged",
+      "status": "live",
       "size": "L",
       "summary": "Join a treadmill or a bike and ride or run against the ghost. Not finished until it has worked on real machines.",
       "depends": [
@@ -17691,7 +17691,7 @@
         "teardown 2026-12-29: kept resources — never tried on a real machine",
         "teardown 2026-12-30: kept resources — never tried on a real machine"
       ],
-      "updated": "2026-12-30",
+      "updated": "2026-12-31",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
