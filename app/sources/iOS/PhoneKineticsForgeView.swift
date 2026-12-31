@@ -436,7 +436,7 @@ private struct MatchForgeReceipt: View {
             Spacer(minLength: 0)
             HStack(spacing: 6 * scale) {
                 IronroadStyle.numberText(CountFormat.whole(before), size: 24 * scale)
-                Image(systemName: "arrow.right").font(.system(size: 16 * scale, weight: .semibold))
+                LevelArrow(scale: 1.3 * scale, colour: IronroadStyle.figure)
                 IronroadStyle.numberText(CountFormat.whole(receipt.balanceAfter), size: 24 * scale)
             }
             .foregroundStyle(IronroadStyle.figure)

@@ -169,12 +169,14 @@ struct LiveWorkoutScreen: View {
             get: { showingGear ? workout.rivalMatch : nil },
             set: { showingGear = $0 != nil }
         ), identifier: "train.rival.details", title: { $0.name + "  ·  Gear wager" }) { _ in
-            if let client = store.rivalClient, let profile = store.rivalProfile {
+            if let profile = store.rivalProfile {
                 ScrollView {
-                    RivalWagerView(client: client, profile: profile, workoutID: workout.id) { answer in
-                        store.acceptRival(answer, for: workout.id)
-                        if answer.wager?.locked?.workoutID == workout.id { showingGear = false }
+                    GearStakeForm(profile: profile, workoutID: workout.id) { terms in
+                        let confirmed = await store.lockGear(terms)
+                        if confirmed || store.rookUncertain { showingGear = false }
+                        return confirmed
                     }
+                    .id(workout.id)
                     .padding(20)
                     .font(IronroadStyle.gameFont(size: 22)).foregroundStyle(IronroadStyle.cream)
                 }
@@ -535,8 +537,7 @@ struct LiveWorkoutScreen: View {
                 .foregroundStyle(IronroadStyle.cream)
                 .accessibilityIdentifier("train.exercise.name")
             if block.restSeconds > 0 {
-                Text(WorkoutLogCopy.rest(WorkoutLogCopy.clock(Double(block.restSeconds))))
-                    .font(IronroadStyle.gameFont(size: sizes.rest))
+                IronroadStyle.wordsText(WorkoutLogCopy.rest(WorkoutLogCopy.clock(Double(block.restSeconds))), size: sizes.rest)
                     .foregroundStyle(IronroadStyle.muted)
             }
         }
