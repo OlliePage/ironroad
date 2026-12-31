@@ -857,6 +857,7 @@ struct LiveWorkoutScreen: View {
 }
 
 private struct RookMatchStrip: View {
+    @State private var line: RookLine?
     let store: LiveWorkoutStore
     let workout: LiveWorkout
     let text: CGFloat
@@ -865,6 +866,7 @@ private struct RookMatchStrip: View {
         if workout.current?.block == workout.inHand,
            let offer = workout.rookInvitation(at: workout.current) {
             invitation(offer)
+                .task(id: workout.id) { line = store.rookInvitationLine(for: workout.id) }
         } else if let score = store.rookScore {
             // A warm-up or a different exercise has no comparison column.
             RookScoreButton(store: store, workout: workout, score: score, text: text) {
@@ -883,18 +885,22 @@ private struct RookMatchStrip: View {
     private func invitation(_ offer: RookInvitation) -> some View {
         let border = RoundedRectangle(cornerRadius: 11)
         return VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 12) {
-                RookPortrait(size: text * 3.45)
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("\(RowRivalInstant.name) wants to work in")
-                        .font(IronroadStyle.gameFont(size: text + 7))
-                        .foregroundStyle(plum)
-                        .lineLimit(1).minimumScaleFactor(0.8)
-                    Text("“\(WorkoutLogCopy.rookChallenge(offer))”")
-                        .font(IronroadStyle.gameFont(size: text + 4))
-                        .foregroundStyle(IronroadStyle.cream)
-                        .lineLimit(2).minimumScaleFactor(0.8)
-                        .fixedSize(horizontal: false, vertical: true)
+            if let line {
+                RookConversation(line: line, pictureHeight: 160)
+            } else {
+                HStack(spacing: 12) {
+                    RookPortrait(size: text * 3.45)
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("\(RowRivalInstant.name) wants to work in")
+                            .font(IronroadStyle.gameFont(size: text + 7))
+                            .foregroundStyle(plum)
+                            .lineLimit(1).minimumScaleFactor(0.8)
+                        Text("“\(WorkoutLogCopy.rookChallenge(offer))”")
+                            .font(IronroadStyle.gameFont(size: text + 4))
+                            .foregroundStyle(IronroadStyle.cream)
+                            .lineLimit(2).minimumScaleFactor(0.8)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
             }
             Text("Most match XP over \(WorkoutLogCopy.sets(offer.count)) wins.")
@@ -1021,5 +1027,19 @@ struct WorkoutHeader<End: View>: View {
         }
         .frame(minHeight: 44)
         .padding(.horizontal, 16)
+    }
+}
+
+extension WorkoutPourServices {
+    /// Keep the identity captured when the result was opened, including on replay.
+    func withRook(files: LiveWorkoutFiles, scope: String) -> Self {
+        var copy = self
+        copy.rookLine = { summary in
+            files.withVoice(scope: scope) { $0.afterForge(summary) } ?? nil
+        }
+        copy.rookReply = { reply, line in
+            _ = files.withVoice(scope: scope) { $0.reply(reply, to: line) }
+        }
+        return copy
     }
 }

@@ -164,6 +164,39 @@ struct LiveWorkoutScorerTests {
         #expect(workout.rookScore() == tied)
     }
 
+    @Test("The final match counts omitted slots and survives a draft or result round trip")
+    func rookFinish() throws {
+        var workout = Self.match()
+        try Self.log(&workout, minute: 1)
+        #expect(workout.rookResult() == nil)
+        workout.acceptRookMatch()
+        try Self.log(&workout, minute: 2)
+        let partial = try #require(workout.rookResult())
+        #expect(partial.you > 0 && partial.you < partial.rook && partial.count == 2)
+        #expect(partial.transfer == nil && partial.yourAfter == nil)
+        var skipped = workout
+        let left = try #require(skipped.current)
+        _ = skipped.removeSet(left)
+        #expect(skipped.row(left) == nil)
+        #expect(skipped.rookResult() == partial)
+        let draft = LiveWorkoutDraft(deviceID: "phone", revision: 3, updatedAt: Self.six, body: skipped)
+        guard case let .draft(loaded) = LiveWorkoutDraft.read(try draft.data()) else {
+            Issue.record("Lost the agreed sets on reopening")
+            return
+        }
+        #expect(loaded.body.rookResult() == partial)
+        try Self.log(&workout, minute: 3)
+        let tie = try #require(workout.rookResult())
+        #expect(tie.you == tie.rook && tie.rook == partial.rook)
+        workout.addSet(to: workout.blocks[0].id, id: UUID())
+        try Self.log(&workout, 12, minute: 4)
+        let summary = WorkoutFinishSummary(workout, finishedAt: Self.six)
+        #expect(summary.rook == tie)
+        #expect(try JSONDecoder().decode(WorkoutFinishSummary.self, from: JSONEncoder().encode(summary)) == summary)
+        workout.trainSolo()
+        #expect(WorkoutFinishSummary(workout, finishedAt: Self.six).rook == nil)
+    }
+
     @Test("One more repetition never pays less, and the strip shows what the row then shows")
     func strip() throws {
         var workout = Self.workout([Lift("press", sets: [Self.set(), Self.set()])], totals: Self.faded)

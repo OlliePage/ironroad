@@ -71,6 +71,13 @@ public struct RookScore: Equatable, Sendable {
 struct RookMatch: Codable, Equatable, Sendable {
     let figures: TrainFiguresPayload
     let previous: [String: RookLift]
+    /// A later edit can delete an entire exercise. Keep the original order
+    /// and template alongside the agreed rows, not just the ones left in view.
+    struct Slot: Codable, Equatable, Sendable {
+        let templateID: String
+        let row: UUID
+    }
+    var scheduled: [Slot]?
     var accepted = false
 }
 
@@ -87,6 +94,7 @@ extension LiveWorkout {
         guard let lifts = rookLifts, let scorer = LiveWorkoutScorer(figures) else { return }
         var previous: [String: RookLift] = [:]
         var priced: [LiveWorkoutScorer.MatchSet] = []
+        var scheduled: [RookMatch.Slot] = []
         for block in blocks {
             guard let known = figures.exercises.first(where: { $0.templateID == block.templateID }),
                   known.rollingBest != nil, !known.shares.isEmpty else { continue }
@@ -97,11 +105,12 @@ extension LiveWorkout {
                       let kg = last.weightKilograms, let reps = last.repetitions else { continue }
                 previous[row.id.uuidString] = RookLift(kilograms: kg, reps: reps)
                 priced.append((block.templateID, rival.set))
+                scheduled.append(.init(templateID: block.templateID, row: row.id))
             }
         }
         guard !priced.isEmpty, scorer.matchXP(priced, at: startedAt) != nil else { return }
         rookLifts = lifts.filter { previous[$0.key] != nil }
-        rookMatch = RookMatch(figures: figures, previous: previous)
+        rookMatch = RookMatch(figures: figures, previous: previous, scheduled: scheduled)
     }
 
     public func rookInvitation(at reference: RowReference?) -> RookInvitation? {
@@ -164,5 +173,58 @@ extension LiveWorkout {
         }
         return RookScore(you: you, rook: rook, count: yours.count, total: match.previous.count,
                          leadAt: leadAt(), rookByRow: gains)
+    }
+}
+
+/// A comparison is never a wallet entry. Only a server receipt can supply
+/// a transfer and the balances, all measured after each player's own forge.
+public struct RookResult: Equatable, Codable, Sendable {
+    public let you, rook, count: Int
+    public let transfer: Int?
+    public let yourBefore, rookBefore, yourAfter, rookAfter: Int64?
+
+    init(you: Int, rook: Int, count: Int) {
+        self.you = you
+        self.rook = rook
+        self.count = count
+        transfer = nil
+        yourBefore = nil
+        rookBefore = nil
+        yourAfter = nil
+        rookAfter = nil
+    }
+}
+
+extension LiveWorkout {
+    /// The live comparison stops at pairs. At the finish Rook gets all his
+    /// scheduled lifts, even when the player skipped or replaced a set.
+    public func rookResult() -> RookResult? {
+        guard let match = rookMatch, match.accepted, let lifts = rookLifts,
+              let scorer = LiveWorkoutScorer(match.figures) else { return nil }
+        var logged: [UUID: LiveWorkoutScorer.MatchSet] = [:]
+        var surviving: [RookMatch.Slot] = []
+        for block in blocks {
+            for row in block.rows where match.previous[row.id.uuidString] != nil {
+                surviving.append(.init(templateID: block.templateID, row: row.id))
+                if row.loggedAt != nil && row.set.kind == "normal" {
+                    logged[row.id] = (block.templateID, row.set)
+                }
+            }
+        }
+        // A draft from before scheduled rows were kept is comparable only
+        // when its complete plan can still be reconstructed.
+        let schedule = match.scheduled ?? surviving
+        guard !schedule.isEmpty, schedule.count == match.previous.count,
+              Set(schedule.map(\.row)).count == schedule.count else { return nil }
+        var yours: [LiveWorkoutScorer.MatchSet] = []
+        var theirs: [LiveWorkoutScorer.MatchSet] = []
+        for slot in schedule {
+            guard let rival = lifts[slot.row.uuidString] else { return nil }
+            theirs.append((slot.templateID, rival.set))
+            if let entry = logged[slot.row], entry.0 == slot.templateID { yours.append(entry) }
+        }
+        guard let you = yours.isEmpty ? 0 : scorer.matchXP(yours, at: startedAt),
+              let rook = scorer.matchXP(theirs, at: startedAt) else { return nil }
+        return RookResult(you: you, rook: rook, count: schedule.count)
     }
 }

@@ -99,6 +99,9 @@ final class WorkoutOutbox {
         var kept = unsent, saved: Saved, answer: TrialEvent.Answer, goesOn = true
         do {
             let receipt = try await client.saveLoggedWorkout(body: unsent.body)
+            if let summary = unsent.matchSummary, receipt.workoutID == summary.workoutID {
+                try? services.files.rememberRook(summary, scope: asked)
+            }
             note(.ok, of: unsent)
             // Before it leaves the outbox, so that closing the app here loses nothing.
             toHealth?.add(unsent, scope: asked)

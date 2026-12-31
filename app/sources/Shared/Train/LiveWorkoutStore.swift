@@ -561,9 +561,12 @@ final class LiveWorkoutStore {
         guard canLog, let finish, let workout, let finishedAt = workout.finishedAt,
               let submission = workout.submission(finishedAt: finishedAt, keepBoth: false) else { return nil }
         do {
-            try outbox.add(UnsentWorkout(
-                id: submission.id, body: APIJSONCoding.encode(submission), title: submission.title, startedAt: submission.startedAt,
-                endedAt: submission.endedAt, setCount: workout.setsDone, previewXP: finish.reading?.total))
+            var pending = UnsentWorkout(
+                id: submission.id, body: try APIJSONCoding.encode(submission), title: submission.title, startedAt: submission.startedAt,
+                endedAt: submission.endedAt, setCount: workout.setsDone, previewXP: finish.reading?.total)
+            let summary = WorkoutFinishSummary(workout, finishedAt: finishedAt, figures: finish.figures)
+            if summary.rook != nil { pending.matchSummary = summary }
+            try outbox.add(pending)
         } catch {
             problem = .couldNotWrite
             return nil
@@ -950,6 +953,12 @@ final class LiveWorkoutStore {
     func start(_ payload: TrainStartPayload) throws {
         guard canLog else { throw CancellationError() }
         if try mayStart() { begin(LiveWorkout(payload, id: UUID(), at: now)) }
+    }
+
+    func rookInvitationLine(for id: UUID) -> RookLine? {
+        guard let workout, workout.id == id, services.scope() == scope,
+              workout.rookInvitation(at: workout.current) != nil else { return nil }
+        return services.files.withVoice(scope: scope) { $0.offer(for: workout) } ?? nil
     }
 
     func begin(_ initial: LiveWorkout) {
