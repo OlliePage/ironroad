@@ -12282,19 +12282,20 @@
       "id": "sh-rook-positive-ev",
       "area": "shell",
       "title": "Offer a funded workout wager with a positive expected return",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Use frozen workout scores to price optional Kinetics and reward improvement.",
       "depends": [
         "sh-rook-unified"
       ],
       "evidence": [
+        "Merged #854 via #853 at 565ebbe2f, awaiting the version 72 release receipt",
         "app/tests/iOS/LiveWorkoutStoreTests.swift",
         "docs/operations/2026-12-31-rook-positive-ev.md",
-        "game/tests/IronroadServerTests/TrainRouteTests.swift"
+        "game/tests/IronroadServerTests/TrainRouteTests.swift",
+        "teardown 2026-12-31: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2026-12-31",
-      "branch": "Codex/sh-rook-positive-ev"
+      "updated": "2026-12-31"
     },
     {
       "id": "sh-rook-privacy",
