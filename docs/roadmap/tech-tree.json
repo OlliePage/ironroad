@@ -12442,7 +12442,7 @@
       "id": "sh-rook-rivalry",
       "area": "shell",
       "title": "Rook remembers the season",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Let Rook recall settled encounters and keepsakes, vary his stories locally and keep authored dialogue ready.",
       "depends": [
@@ -12450,10 +12450,11 @@
         "sh-rook-keepsakes"
       ],
       "evidence": [
-        "game/tests/IronroadCoreTests/RookVoiceTests.swift"
+        "docs/product/rook-soul.md",
+        "game/tests/IronroadCoreTests/RookVoiceTests.swift",
+        "teardown 2026-12-31: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2026-12-31",
-      "branch": "Codex/sh-rook-rivalry"
+      "updated": "2026-12-31"
     },
     {
       "id": "sh-rook-river",
