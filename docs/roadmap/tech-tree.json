@@ -16395,16 +16395,21 @@
       "id": "pl-inventory-routes",
       "area": "platform",
       "title": "Separate the Bag and shop server routes",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Move inventory and trading handlers out of the main router. Keep one caller check, Watch permissions, response formats and settlement order.",
-      "session": "Codex/pl-inventory-routes — Extract the Bag and shop route families and check them against the current service.",
       "depends": [
         "it-bag-server",
         "wd-coins-shop"
       ],
-      "evidence": [],
-      "updated": "2026-12-31"
+      "evidence": [
+        "game/sources/IronroadServer/BagRoutes.swift",
+        "game/sources/IronroadServer/ShopRoutes.swift",
+        "game/tests/IronroadPersistenceTests/SQLiteOpenFightTests.swift",
+        "game/tests/IronroadServerTests/PlayerRouteAccessTests.swift"
+      ],
+      "updated": "2026-12-31",
+      "branch": "Codex/pl-inventory-routes"
     },
     {
       "id": "pl-smaller-app",
