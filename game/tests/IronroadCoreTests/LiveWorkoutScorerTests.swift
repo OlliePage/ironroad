@@ -207,12 +207,28 @@ struct LiveWorkoutScorerTests {
                   }, receipt: receipt)
     }
 
-    private static func profileMatch(_ workout: LiveWorkout) throws -> RivalMatch {
+    private static func profileMatch(_ workout: LiveWorkout, sessions: [RivalSession]? = nil) throws -> RivalMatch {
         let payload = TrainStartPayload(schemaVersion: 1, routineID: "routine", title: workout.title,
             exercises: [.init(templateID: "bench", title: "bench", notes: nil, supersetID: nil,
                               restSeconds: nil, targets: workout.blocks[0].rows.map(\.set))],
             figures: workout.figures, lastXP: nil)
-        return try #require(RivalMatch(payload, settings: RivalSettings(state: .active, name: "Slate")))
+        return try #require(RivalMatch(payload, settings: RivalSettings(state: .active, name: "Slate"), sessions: sessions))
+    }
+
+    @Test("Rook has no bench history yet, even though the player does")
+    func noviceRival() throws {
+        var workout = Self.match()
+        let match = try Self.profileMatch(workout, sessions: [])
+        #expect(match.isFirstSession == true && match.turns.count == 2)
+        try Self.log(&workout, minute: 1)
+        workout.join(match)
+        let first = try #require(workout.current)
+        #expect(workout.rookInvitation(at: first) != nil && workout.rookWagerInvitation == nil)
+        workout.acceptRookMatch()
+        #expect(workout.rookLift(first)?.kilograms == 5)
+        try Self.log(&workout, minute: 2)
+        #expect(workout.rookScore() == nil && workout.rookResult() == nil)
+        #expect(workout.submittedRookPracticeSlots != nil)
     }
 
     @Test("A profile visit replaces an unanswered local draw, waits for consent and uses the same turns after rest")

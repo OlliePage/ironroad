@@ -35,6 +35,38 @@ struct RivalProfileTests {
         #expect(try await database.writer.read { try Int.fetchOne($0, sql: "SELECT count(*) FROM rival_profile") } == 1)
     }
 
+    @Test("A new rival starts with nothing. The plan is read-only even with weeks to catch up")
+    func preview() async throws {
+        let db = try IronroadDatabase.inMemory()
+        let store = SQLiteRivalProfileStore(database: db)
+        let date = Self.monday
+        _ = try await store.save(.init(state: .active), at: date, for: .owner)
+        try await db.writer.write { db in
+            try db.execute(sql: """
+                UPDATE rival_profile SET career_json = json_set(career_json, '$.checkpoint.training.seed', 17)
+                WHERE user_id = 'owner'
+                """)
+        }
+        let fresh = try await store.profile(at: date, for: .owner)
+        #expect(fresh.season?.levels == FriendLevels(levelsBySkill: [:]))
+        #expect(fresh.season?.equipped == [] && fresh.reserveGear == [])
+        #expect(fresh.gearSources == [:] && fresh.season?.sessions == [])
+        let plan = try #require(fresh.season?.plan)
+        #expect(!plan.isEmpty)
+        let future = date.addingTimeInterval(21 * 86400)
+        let preview = try await store.preview(at: future, for: .owner)
+        #expect(preview.season?.plan?.first == plan.first(where: { $0.date >= future }))
+        #expect(try await store.preview(at: date, for: Self.friend).season == nil)
+        #expect(try await store.profile(at: date, for: .owner) == fresh)
+        #expect(try await db.writer.read { try rookBalance(in: $0, for: .owner) } == 0)
+        let played = try await store.profile(at: future, for: .owner)
+        #expect(played.season?.plan == preview.season?.plan)
+        let logs = try #require(played.season?.sessions)
+        #expect(!logs.isEmpty && Set(logs.map(\.id)).count == logs.count)
+        #expect(try await store.profile(at: future, for: .owner) == played)
+        #expect(try await db.writer.read { try Int.fetchOne($0, sql: "SELECT COUNT(*) FROM workout_log") } == 0)
+    }
+
     @Test("One training day a week stays one even with multiple sessions, across the clock change")
     func frequency() async throws {
         let db = try IronroadDatabase.inMemory()
@@ -147,7 +179,9 @@ struct RivalProfileTests {
         let opening = try #require(active.season)
         let endOfWeek = try await store.profile(at: Self.monday, for: .owner)
         let paused = try await store.save(.init(revision: 1, state: .paused, name: "Ash"), at: Self.monday, for: .owner)
-        #expect(paused.season == endOfWeek.season)
+        var frozen = endOfWeek.season
+        frozen?.plan = nil
+        #expect(paused.season == frozen)
         let resume = Self.monday.addingTimeInterval(14 * 86400)
         try await ledger.append(workoutID: "paused", xpBySkill: [.chest: 500], kind: .earned,
                                 occurredAt: Self.monday.addingTimeInterval(3600), for: .owner)

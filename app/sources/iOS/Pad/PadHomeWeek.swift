@@ -1,6 +1,47 @@
 import IronroadCore
 import SwiftUI
 
+/// Reserve a strip across all the tiles only when this period has a mark.
+@MainActor
+struct PadRivalMarks {
+    private var marked = Set<Date>()
+    private(set) var legend: String?
+
+    init(store: XPForecastPhoneStore, dates: [Date]) {
+        for date in dates {
+            if let day = store.rivalDay(date) {
+                marked.insert(date)
+                legend = day.legend
+            }
+        }
+    }
+
+    var hasMarks: Bool { legend != nil }
+
+    @ViewBuilder func strip(on date: Date) -> some View {
+        if hasMarks {
+            ZStack {
+                if marked.contains(date) { RivalForecastMark() }
+            }
+            .frame(height: 10)
+        }
+    }
+}
+
+/// A joint session carries its own label. Keep a separate day line only
+/// for days Rook trains independently.
+struct PadRivalHeadline: View {
+    let store: XPForecastPhoneStore
+    let date: Date
+    let sessions: [XPForecastSessionPayload]
+
+    var body: some View {
+        if let day = store.rivalDay(date), !sessions.contains(where: { day.suggestion(for: $0) != nil }) {
+            RivalForecastLabel(day.headline)
+        }
+    }
+}
+
 /// The title, the period and the two views of the forecast, which the week and
 /// the month share. Where it is all too wide for one line the period goes below.
 struct PadHomeForecastHeader: View {
@@ -17,6 +58,7 @@ struct PadHomeForecastHeader: View {
     let today: () -> Void
     let show: (Showing) -> Void
     let plan: () -> Void
+    var rivalLegend: String?
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
@@ -48,7 +90,10 @@ struct PadHomeForecastHeader: View {
     private func title(size: CGFloat) -> some View {
         HStack(spacing: 4) {
             if let back { PadHomeBack(action: back) }
-            Text("XP FORECAST").font(IronroadStyle.gameFont(size: size)).foregroundStyle(IronroadStyle.figure).lineLimit(1).fixedSize()
+            VStack(alignment: .leading, spacing: 2) {
+                Text("XP FORECAST").font(IronroadStyle.gameFont(size: size)).foregroundStyle(IronroadStyle.figure).lineLimit(1).fixedSize()
+                if let rivalLegend { RivalForecastLabel(rivalLegend) }
+            }
         }
     }
 
@@ -146,14 +191,15 @@ struct PadHomeWeek: View {
 
     var body: some View {
         let model = model
+        let marks = PadRivalMarks(store: store, dates: store.week == nil ? [] : model.tiles.map(\.day.start))
         VStack(spacing: gap) {
             PadHomeForecastHeader(
                 store: store, showing: .week, label: model.label, isCurrent: store.weekOffset == 0, canGoBack: true,
                 turn: { PadHomeWeek.turn($0, store: store, place: place) },
                 today: { PadHomeWeek.showToday(store: store, place: place) },
                 show: { _ in place.open(.month) },
-                plan: { plan.open(on: tile?.day.start ?? store.today) })
-            strip(model).zIndex(1)
+                plan: { plan.open(on: tile?.day.start ?? store.today) }, rivalLegend: marks.legend)
+            strip(model, marks).zIndex(1)
             Group {
                 if store.week != nil {
                     day
@@ -179,7 +225,7 @@ struct PadHomeWeek: View {
         if store.weekOffset == 0 { store.selectedDay = today } else { Task { await store.showWeek(offset: 0, selecting: today) } }
     }
 
-    private func strip(_ model: XPForecastWeekModel) -> some View {
+    private func strip(_ model: XPForecastWeekModel, _ marks: PadRivalMarks) -> some View {
         HStack(spacing: 7) {
             ForEach(model.tiles) { tile in
                 let isChosen = tile.id == self.tile?.id
@@ -187,7 +233,7 @@ struct PadHomeWeek: View {
                     store.selectedDay = tile.day.start
                     place.close()
                 } label: {
-                    PadHomeDayTile(tile: tile, isChosen: isChosen, isTarget: plan.isTarget(tile),
+                    PadHomeDayTile(tile: tile, marks: marks, isChosen: isChosen, isTarget: plan.isTarget(tile),
                                    guest: PadPlanCargo(on: tile, plan: plan, store: store), height: tileHeight, gap: gap)
                 }
                 .buttonStyle(.plain)
@@ -228,9 +274,9 @@ struct PadHomeWeek: View {
                     PadHomeDoneDay(store: store, tile: tile, actual: actual, isRoomy: density == .roomy).padding(16)
                 }
             } else if tile.state == .missed {
-                PadHomeMissedDay(tile: tile, line: tile.dayLine(store.calendar))
+                PadHomeMissedDay(store: store, tile: tile, line: tile.dayLine(store.calendar))
             } else {
-                PadHomeFreeDay(tile: tile, line: tile.dayLine(store.calendar)) { plan.open(on: tile.day.start) }
+                PadHomeFreeDay(store: store, tile: tile, line: tile.dayLine(store.calendar)) { plan.open(on: tile.day.start) }
             }
         }
     }
@@ -362,6 +408,7 @@ struct PadHomeUnread: View {
 /// joined to its figures below; green is a day that is done.
 private struct PadHomeDayTile: View {
     let tile: XPForecastWeekModel.Tile
+    let marks: PadRivalMarks
     let isChosen: Bool
     /// A session is held over it, or was just let go there.
     let isTarget: Bool
@@ -371,7 +418,7 @@ private struct PadHomeDayTile: View {
 
     private var isDone: Bool { tile.state == .done }
     private var isLow: Bool { height < 100 }
-    private var iconSize: CGFloat { isLow ? 32 : 44 }
+    private var iconSize: CGFloat { (isLow ? 32 : 44) - (marks.hasMarks ? 6 : 0) }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -381,8 +428,9 @@ private struct PadHomeDayTile: View {
             icon.frame(height: iconSize)
             Spacer(minLength: 0)
             figure.frame(height: 20)
+            marks.strip(on: tile.day.start)
         }
-        .padding(.vertical, isLow ? 6 : 9)
+        .padding(.vertical, (isLow ? 6 : 9) - (marks.hasMarks ? 2 : 0))
         .frame(maxWidth: .infinity)
         .frame(height: height)
         .background(fill, in: RoundedRectangle(cornerRadius: 6))
@@ -459,6 +507,7 @@ private struct PadHomeDay: View {
                 XPForecastEarnedRow(actual: actual)
                 Rectangle().fill(PadHomeStone.rule).frame(height: 1)
             }
+            PadRivalHeadline(store: store, date: tile.day.start, sessions: tile.sessions)
             if tile.sessions.count > 1 { sessions }
             XPForecastSessionReading(store: store, planID: session.planID) { worth }
             if let openBreakdown {
@@ -485,15 +534,20 @@ private struct PadHomeDay: View {
             ForEach(tile.sessions, id: \.planID) { other in
                 let isOn = other.planID == session.planID
                 Button { choose(other.planID) } label: {
-                    Text(other.title).font(IronroadStyle.gameFont(size: 17)).lineLimit(1)
-                        .foregroundStyle(isOn ? IronroadStyle.figure : IronroadStyle.muted)
-                        .padding(.horizontal, 12)
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                        .background(isOn ? IronroadStyle.phoneSelectedTile : PadHomeStone.brown, in: RoundedRectangle(cornerRadius: 5))
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 5).strokeBorder(isOn ? Color(hex: 0xA67C45) : PadHomeStone.brownEdge, lineWidth: 1)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(other.title).font(IronroadStyle.gameFont(size: 17)).lineLimit(1)
+                            .foregroundStyle(isOn ? IronroadStyle.figure : IronroadStyle.muted)
+                        if let suggestion = store.rivalDay(tile.day.start)?.suggestion(for: other) {
+                            RivalForecastLabel(suggestion)
                         }
-                        .contentShape(Rectangle())
+                    }
+                    .padding(.horizontal, 12)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .background(isOn ? IronroadStyle.phoneSelectedTile : PadHomeStone.brown, in: RoundedRectangle(cornerRadius: 5))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 5).strokeBorder(isOn ? Color(hex: 0xA67C45) : PadHomeStone.brownEdge, lineWidth: 1)
+                    }
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .padHover(cornerRadius: 5)
@@ -539,9 +593,14 @@ private struct PadHomeDay: View {
     }
 
     private var name: some View {
-        Text(session.title).font(IronroadStyle.gameFont(size: 22)).lineLimit(2).foregroundStyle(IronroadStyle.figure)
-            .contentShape(Rectangle())
-            .planDrag(.moving(planID: session.planID, from: tile.day.start), plan: plan, store: store)
+        VStack(alignment: .leading, spacing: 4) {
+            Text(session.title).font(IronroadStyle.gameFont(size: 22)).lineLimit(2).foregroundStyle(IronroadStyle.figure)
+            if tile.sessions.count == 1, let suggestion = store.rivalDay(tile.day.start)?.suggestion(for: session) {
+                RivalForecastLabel(suggestion)
+            }
+        }
+        .contentShape(Rectangle())
+        .planDrag(.moving(planID: session.planID, from: tile.day.start), plan: plan, store: store)
     }
 
     private var estimate: some View {
@@ -782,6 +841,7 @@ private struct PadHomeDoneDay: View {
                 XPForecastEarnedBadge(xp: actual.xp, size: 22)
                 if actual.kineticsForged > 0 { XPForecastKinetics(text: "+\(actual.kineticsForged)", size: 22) }
             }
+            PadRivalHeadline(store: store, date: tile.day.start, sessions: tile.sessions)
             if !tile.missed.isEmpty { XPForecastMissedRows(titles: tile.missed, size: 20) }
             Rectangle().fill(PadHomeStone.rule).frame(height: 1)
             let ups = actual.levelUps.compactMap { up in Skill(rawValue: up.skill).map { (skill: $0, up: up) } }
@@ -826,12 +886,14 @@ private struct PadHomeDoneDay: View {
 
 /// A day that was planned for and not trained: what it was, and that it was missed.
 private struct PadHomeMissedDay: View {
+    let store: XPForecastPhoneStore
     let tile: XPForecastWeekModel.Tile
     let line: String
 
     var body: some View {
         VStack(spacing: 16) {
             SectionLabel(line, colour: tile.dayColour, size: PadPanes.Size.caption)
+            PadRivalHeadline(store: store, date: tile.day.start, sessions: tile.sessions)
             XPForecastMissedRows(titles: tile.missed, size: 24).frame(maxWidth: 480)
         }
         .padding(24)
@@ -841,6 +903,7 @@ private struct PadHomeMissedDay: View {
 
 /// Nothing planned: the whole panel says so, and offers to change it.
 private struct PadHomeFreeDay: View {
+    let store: XPForecastPhoneStore
     let tile: XPForecastWeekModel.Tile
     let line: String
     let add: () -> Void
@@ -850,6 +913,7 @@ private struct PadHomeFreeDay: View {
             SectionLabel(line, colour: IronroadStyle.muted, size: PadPanes.Size.caption)
             IronroadStyle.numberText(tile.canPlan ? XPForecastWeekModel.Tile.nothingPlanned : XPForecastWeekModel.Tile.restDay, size: 24)
                 .foregroundStyle(IronroadStyle.cream)
+            PadRivalHeadline(store: store, date: tile.day.start, sessions: tile.sessions)
             if tile.canPlan {
                 Button(action: add) {
                     Text("+ Add to day").font(IronroadStyle.gameFont(size: 20)).padHomeBronzeButton(height: 50).frame(width: 240)

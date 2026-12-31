@@ -22,7 +22,8 @@ public enum MuscleGroupAttribution {
         /// set's XP in total — compounds are meant to pay more.
         public var secondaryShare: Double
 
-        public init(primaryShare: Double = 1.0, secondaryShare: Double = 0.33) {
+        public init(primaryShare: Double = ExerciseAttributionTable.primaryShare,
+                    secondaryShare: Double = ExerciseAttributionTable.secondaryShare) {
             self.primaryShare = primaryShare
             self.secondaryShare = secondaryShare
         }

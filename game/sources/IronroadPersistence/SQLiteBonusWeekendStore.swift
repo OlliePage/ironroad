@@ -68,6 +68,15 @@ private func ensureBonusWeekendSchedule(at date: Date, in db: Database) throws {
     }
 }
 
+/// Use the same schedule without issuing a human workout stamp.
+func rivalBonusWeekend(at date: Date, in db: Database) throws -> Bool {
+    guard try Bool.fetchOne(db, sql: """
+        SELECT enabled AND activated_at <= ? FROM bonus_weekend_state WHERE id = 1
+        """, arguments: [date.timeIntervalSince1970]) == true else { return false }
+    try ensureBonusWeekendSchedule(at: date, in: db)
+    return try scheduledBonusWeekend(at: date, in: db) != nil
+}
+
 private func scheduledBonusWeekend(at date: Date, in db: Database) throws -> BonusWeekend? {
     try Double.fetchOne(db, sql: "SELECT starts_at FROM bonus_weekend_schedule WHERE starts_at <= ? AND starts_at > ? ORDER BY starts_at DESC LIMIT 1",
         arguments: [date.timeIntervalSince1970, date.timeIntervalSince1970 - 2 * 86400]).map { BonusWeekend(startsAt: Date(timeIntervalSince1970: $0)) }

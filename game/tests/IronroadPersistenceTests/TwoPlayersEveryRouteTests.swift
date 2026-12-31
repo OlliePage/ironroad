@@ -874,7 +874,7 @@ private struct Step: Sendable {
 
     private static let reads: [Step] = [
         "/account", "/activities/history?kind=running", "/bag", "/bag/whetstones", "/body-mass", "/collection-log", "/decay/pause",
-        "/decay/speed", "/rival", "/diaries", "/drops", "/energy/reading", "/energy/workout-cost-revisions", "/energy/workout-debits", "/energy/xp-challenges", "/equipment",
+        "/decay/speed", "/rival", "/rival/forecast", "/diaries", "/drops", "/energy/reading", "/energy/workout-cost-revisions", "/energy/workout-debits", "/energy/xp-challenges", "/equipment",
         "/equipment-discoveries", "/events", "/fights/open", "/fights/records", "/forecast/holding?timeZone=Europe/London", "/forecast/plans",
         "/hevy/connection",
         "/forecast/exercise?activity=running&indoor=false&metres=5000", "/forecast/past-sessions?timeZone=Europe/London",

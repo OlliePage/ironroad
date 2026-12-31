@@ -1074,6 +1074,10 @@ extension SkillsAPIClient {
         return receipt
     }
 
+    func rivalForecast() async throws -> RivalProfile {
+        try await sendAPI(readRequest(path: ["rival", "forecast"]), as: RivalProfile.self)
+    }
+
     func rivalProfile() async throws -> RivalProfile {
         try await sendAPI(readRequest(path: ["rival"]), as: RivalProfile.self)
     }

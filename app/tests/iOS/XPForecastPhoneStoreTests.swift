@@ -2363,3 +2363,40 @@ final class XPForecastOtherPeriodTests: XCTestCase {
         }
     }
 }
+
+@Suite("Rival training in the forecast")
+struct RivalForecastTests {
+    @Test("Only the matching activity is suggested, with no prediction for past or paused days")
+    func schedule() throws {
+        let calendar = XPForecastCalendar(timeZone: london)
+        let career = RivalCareer(seed: 12, daysPerWeek: 7, weeklyXP: 0, levels: [], difficulty: .normal)
+        var season = career.season
+        season.plan = career.forecast(from: fixedNow, days: 42)
+        let entry = try #require(season.plan?.first(where: { $0.activity != nil }))
+        let activity = try #require(entry.activity)
+        let week = calendar.week(containing: entry.date)[0].start
+        func day(_ count: Int, state: RivalSettings.State = .active, now: Date = fixedNow,
+                 confirmed: Date? = nil) -> RivalForecastDay? {
+            var profile = RivalProfile(settings: .init(state: state, name: "Flint", weeklyLimit: 1),
+                                       weekStart: week, trainingDays: [], meetingsThisWeek: count, season: season)
+            profile.confirmedTrainingDay = confirmed
+            return RivalForecastDay(profile, date: entry.date, today: now, calendar: calendar)
+        }
+        func outing(_ kind: ActivityType?) -> XPForecastSessionPayload {
+            .init(planID: "outing", routineID: nil, title: "Run", plannedAt: entry.date, day: "",
+                  xp: 100, skills: [], muscleMemoryXP: 0, powerBefore: 1, powerAfter: 1,
+                  totalLevelBefore: 15, totalLevelAfter: 15, levelUps: [], nextLevels: [], kineticsForged: 0,
+                  topSkill: nil, coverage: .init(exerciseCount: 0, estimatedExerciseCount: 0, isComplete: true,
+                                                notEstimated: []), assumptions: [], exercises: [],
+                  activities: [.init(title: "Run", xp: 100, skills: [], activity: kind)], scoringContext: nil)
+        }
+        #expect(day(0)?.suggestion(for: outing(activity)) == "Flint may join")
+        #expect(day(0)?.suggestion(for: outing(.yoga)) == nil)
+        #expect(day(0)?.suggestion(for: outing(nil)) == nil)
+        #expect(day(1)?.legend == "Flint trains")
+        #expect(day(1)?.suggestion(for: outing(activity)) == nil)
+        #expect(day(0, state: .paused) == nil)
+        #expect(day(0, now: entry.date.addingTimeInterval(90000)) == nil)
+        #expect(day(1, confirmed: entry.date)?.headline == "Training with Flint")
+    }
+}

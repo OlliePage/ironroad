@@ -3,8 +3,11 @@
   "releases": [
     {
       "date": "2026-12-31",
-      "label": "Version 74",
+      "label": "Version 75",
       "notes": [
+        "Rook starts at your levels with empty gear slots and earns XP and finds from his own training.",
+        "Look for the plum diamond in your forecast to see when your rival plans to train.",
+        "See your rival’s kit and workouts, clearer skill levels in Friends and a simpler Power line.",
         "Rook remembers old matches and the Plum Knot, with new stories that unfold between visits.",
         "Win rival visits for three keepsakes. Keep a winning streak with the Plum Knot for 5% extra XP.",
         "Your rival reacts to your sets during rests and remembers standout lifts next time.",

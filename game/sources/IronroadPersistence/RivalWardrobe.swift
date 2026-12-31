@@ -13,11 +13,14 @@ struct RivalWardrobe: Codable {
         // Only a settled loss creates this identity. Earlier unmarked copies
         // and the starting outfit can never be claimed on the river.
         var lossID: UUID?
+        var sessionID: String?
+        var copyID: UUID?
+        var retired: Bool?
     }
 
     private struct Hold: Codable {
         let season: Int
-        let player, rival: Piece
+        var player, rival: Piece
         let acceptedAt: Date
         let workoutID: UUID?
 
@@ -27,17 +30,91 @@ struct RivalWardrobe: Codable {
         }
     }
 
-    private var kit = RivalSeason.initialGear.map { Piece(id: $0, source: nil) }
+    private var kit: [Piece] = []
+    private var quarantine: [Piece]?
+    private var peaks: [String: Int]?
+    private var uses: [String: Int]?
     private var hold: Hold?
     private var last: RivalStake?
     var isLocked: Bool { hold != nil }
 
+    /// A source-less copy in the old starter set cannot prove ownership.
+    /// Keep it for reconciliation and honour any existing lock exactly once.
+    mutating func retireStarterKit() {
+        // Freeze the retired list independently of any future outfit table.
+        let starters: Set<String> = ["blackiron_helm", "blackiron_cuirass", "blackiron_greaves",
+                                     "blackiron_gauntlets", "blackiron_sabatons"]
+        // A settled loss appends the exact transferred piece. A subsequent
+        // lock removes the last copy of that ID first. Preserve either case.
+        if let last, last.status == "lost", starters.contains(last.yourItem) {
+            if hold?.rival.id == last.yourItem {
+                hold?.rival.copyID = UUID()
+            } else if let index = kit.lastIndex(where: { $0.id == last.yourItem }) {
+                kit[index].copyID = UUID()
+            }
+        }
+        func ambiguous(_ piece: Piece) -> Bool {
+            starters.contains(piece.id) && piece.lossID == nil && piece.source == nil
+                && piece.sessionID == nil && piece.copyID == nil
+        }
+        quarantine = kit.filter(ambiguous)
+        kit.removeAll(where: ambiguous)
+        if let rival = hold?.rival, ambiguous(rival) { hold?.rival.retired = true }
+    }
+
+    private mutating func release(_ piece: Piece) {
+        if piece.retired == true { quarantine?.append(piece) }
+        else { kit.append(piece) }
+    }
+
+    mutating func dress(at levels: FriendLevels, after session: RivalSession? = nil) {
+        // Human gear checks peak levels. Only Rook's own peaks since
+        // introduction count, never the player's historical best.
+        if peaks == nil { peaks = [:] }
+        for entry in levels.skills {
+            let prior = peaks?[entry.skill] ?? 1
+            peaks?[entry.skill] = max(prior, entry.level)
+        }
+        guard let session else { return }
+        // Keep acquired copies independently, including two finds with the same item ID.
+        let index = kit.firstIndex(where: { $0.sessionID == nil }) ?? kit.endIndex
+        let found = session.found.compactMap { id -> Piece? in
+            guard ItemCatalog.item(ItemID(rawValue: id))?.slot != nil else { return nil }
+            return Piece(id: id, source: nil, sessionID: session.id, copyID: UUID())
+        }
+        kit.insert(contentsOf: found, at: index)
+    }
+
+    /// The wear ledger is per item ID, just like a player's. Finding a
+    /// second copy cannot repair a broken piece.
+    mutating func wear(_ worn: [String]) {
+        guard !worn.isEmpty else { return }
+        if uses == nil { uses = [:] }
+        for id in Set(worn) where GearWear.use(of: ItemID(rawValue: id)) == .workout {
+            uses?[id, default: 0] += 1
+        }
+    }
+
+    var reserve: [String] { Set(kit.map(\.id)).subtracting(equipped).sorted() }
+
+    var sources: [String: String] {
+        var result: [String: String] = [:]
+        for piece in kit { result[piece.id] = piece.sessionID }
+        return result
+    }
+
     var equipped: [String] {
+        var skills: [Skill: Int] = [:]
+        for (name, value) in peaks ?? [:] {
+            if let skill = Skill(rawValue: name) { skills[skill] = value }
+        }
         var occupied = Set<WornSlot>()
         var worn = [String]()
         for piece in kit.reversed() {
             guard let item = ItemCatalog.item(ItemID(rawValue: piece.id)), let slot = item.slot,
-                  !occupied.contains(slot), !(item.twoHanded && occupied.contains(.shield)) else { continue }
+                  GearWear.left(after: uses?[piece.id] ?? 0, of: .workout) > 0,
+                  ItemCatalog.canEquip(item, levelsBySkill: skills), !occupied.contains(slot),
+                  !(item.twoHanded && occupied.contains(.shield)) else { continue }
             occupied.insert(slot)
             if item.twoHanded { occupied.insert(.shield) }
             worn.append(piece.id)
@@ -85,7 +162,7 @@ struct RivalWardrobe: Codable {
         kit.removeAll(where: revoked)
         guard let held = hold, revoked(held.player) || revoked(held.rival) else { return kit.count != count }
         if !revoked(held.player) { try restore(held.player, in: db, at: now, for: user) }
-        if !revoked(held.rival) { kit.append(held.rival) }
+        if !revoked(held.rival) { release(held.rival) }
         last = held.stake("draw")
         hold = nil
         return true
@@ -107,6 +184,8 @@ struct RivalWardrobe: Codable {
         guard settings.state == .active, (terms.workoutID != nil || season.week == 1), hold == nil,
               terms.yourItem != terms.rivalItem, equipped.contains(terms.rivalItem),
               let index = kit.lastIndex(where: { $0.id == terms.rivalItem }),
+              // Rook's own bars have no human source workout to restore.
+              kit[index].sessionID == nil || EquipmentItemID(rawValue: terms.rivalItem) == nil,
               let player = try available(in: db, for: user).first(where: { $0.id == terms.yourItem }),
               try fightOpenEncounter(db, for: user) == nil else { throw RivalError.unavailable }
 
@@ -134,25 +213,29 @@ struct RivalWardrobe: Codable {
                    in: db, at: now, for: user)
     }
 
-    mutating func finishWorkout(in db: Database, at now: Date, for user: UserID) throws {
+    mutating func finishWorkout(in db: Database, at now: Date, for user: UserID) throws -> (Date, RivalMatch)? {
         guard let held = hold, let id = held.workoutID,
               let score = try rivalWorkoutResult(workoutID: id,
-                                                 acceptedAt: held.acceptedAt, in: db, at: now, for: user) else { return }
+                                                 acceptedAt: held.acceptedAt, in: db, at: now, for: user) else { return nil }
         try settle(held, player: score.player, rival: score.rival, in: db, at: now, for: user)
         // Missing, invalid and expired logs return a synthetic 0–0 to release gear.
-        guard score.player > 0 || score.rival > 0 else { return }
+        guard score.player > 0 || score.rival > 0 else { return nil }
         let workoutID = LoggedWorkouts.workoutID(for: id.uuidString.lowercased())
         if try saveRookResult(workoutID: workoutID, mode: "gear", player: score.player, rival: score.rival,
                               won: score.player > score.rival, at: now, in: db, for: user) {
             try grantPlumKnot(workoutID: workoutID, at: now, in: db, for: user)
         }
+        guard let ended = try Double.fetchOne(db, sql: """
+            SELECT ended_at FROM workout_log WHERE user_id = ? AND workout_id = ?
+            """, arguments: [user.rawValue, workoutID]) else { return nil }
+        return (Date(timeIntervalSince1970: ended), try lockedMatch(id, in: db, for: user))
     }
 
     private mutating func settle(_ held: Hold, player: Int, rival: Int, in db: Database, at now: Date, for user: UserID) throws {
         if player > rival {
             try restore(held.rival, in: db, at: now, for: user)
         } else {
-            kit.append(held.rival)
+            release(held.rival)
         }
         if player >= rival {
             try restore(held.player, in: db, at: now, for: user)

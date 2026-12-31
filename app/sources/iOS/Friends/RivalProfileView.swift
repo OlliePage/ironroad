@@ -32,7 +32,7 @@ struct FriendProfileView: View {
                 ScrollView {
                     VStack(spacing: 12) {
                         if page == .gear {
-                            FriendGear(store: store, player: player)
+                            FriendGear(store: store, player: player, wide: wide)
                         } else if player.isRival, let profile = store.rival, let season = profile.season {
                             if page == .season {
                                 RivalDiary(profile: profile, season: season)
@@ -44,6 +44,7 @@ struct FriendProfileView: View {
                     .padding(2)
                 }
                 .id(page)
+                .id(store.scope)
                 .refreshable { await store.refreshPage() }
             }
         }
@@ -96,9 +97,24 @@ private struct PlumKnotStatus: View {
 private struct FriendGear: View {
     let store: FriendsStore
     let player: FriendsPresentation.Row
+    let wide: Bool
 
     var body: some View {
-        if let equipped = player.equipped {
+        if player.isRival {
+            if let profile = store.rival, let season = profile.season {
+                let account = store.scope
+                RivalEquipment(profile: profile, season: season, wide: wide)
+                if profile.keepsakes?.plumKnot == .rival {
+                    PlumKnotStatus(state: .rival, rival: profile.settings.name)
+                }
+                GearStakeForm(profile: profile, workoutID: nil) { request in
+                    await store.wagerRival(request, account: account)
+                }
+                .id(account)
+            } else {
+                RivalRetry(store: store)
+            }
+        } else if let equipped = player.equipped {
             HStack(spacing: 8) {
                 FriendFigure(wearer: player.figure)
                     .frame(maxWidth: 150, minHeight: 190, maxHeight: 330)
@@ -120,18 +136,215 @@ private struct FriendGear: View {
                 }
             }
             if player.isYou { OutfitChoice(store: store) }
-            if player.isRival, let profile = store.rival {
-                let account = store.scope
-                if profile.keepsakes?.plumKnot == .rival {
-                    PlumKnotStatus(state: .rival, rival: profile.settings.name)
-                }
-                GearStakeForm(profile: profile, workoutID: nil) { request in
-                    await store.wagerRival(request, account: account)
-                }
-                .id(account)
-            }
         } else {
             RivalWords("This player keeps their gear private.")
+        }
+    }
+}
+
+/// Read the private rival's equipment only. Never look up the player's bag or
+/// its active weapon to fill an empty socket.
+struct RivalKit {
+    let worn: WornLoadout
+    let reserve: [ItemID]
+
+    init(equipped: [String], reserve: [String]) {
+        var slots = [WornSlot: ItemID]()
+        for raw in equipped {
+            let id = ItemID(rawValue: raw)
+            if let slot = ItemCatalog.item(id)?.slot { slots[slot] = id }
+        }
+        if let weapon = slots[.weapon], ItemCatalog.isTwoHanded(weapon) { slots[.shield] = nil }
+        worn = WornLoadout(equipment: nil, bagWorn: slots)
+        self.reserve = reserve.map { ItemID(rawValue: $0) }
+    }
+
+    /// A barbell won from the player carries a returnable source. The
+    /// rival's own barbell is private and cannot transfer to a player.
+    static func availableStakes(_ equipped: [String], sources: [String: String]?) -> [String] {
+        equipped.filter { sources?[$0] == nil || EquipmentItemID(rawValue: $0) == nil }
+    }
+
+    static let compact = KitPageLayout.Lattice(socket: 46, size: CGSize(width: 236, height: 262))
+}
+
+private struct RivalEquipment: View {
+    let profile: RivalProfile
+    let season: RivalSeason
+    let wide: Bool
+    @State private var selected: PhoneWornSlot?
+
+    var body: some View {
+        let kit = RivalKit(equipped: season.equipped, reserve: profile.reserveGear ?? [])
+        let choice = selected ?? PhoneWornSlot.allCases.first { slot in
+            slot.core.flatMap { kit.worn.bySlot[$0] } != nil
+        }
+        VStack(spacing: 8) {
+            ViewThatFits(in: .horizontal) {
+                if wide {
+                    HStack(spacing: 12) {
+                        portrait(width: 162, height: 350)
+                        board(kit.worn, choice, KitPageLayout.lattice(in: CGSize(width: 320, height: 368)))
+                    }
+                }
+                HStack(spacing: 6) {
+                    portrait(width: 98, height: 262)
+                    board(kit.worn, choice, RivalKit.compact)
+                }
+                VStack(spacing: 6) {
+                    portrait(width: 105, height: 202)
+                    board(kit.worn, choice, RivalKit.compact)
+                }
+            }
+            .frame(maxWidth: .infinity)
+            VStack(spacing: 4) {
+                if let slot = choice, let core = slot.core {
+                    if let item = kit.worn.bySlot[core]?.itemID {
+                        itemDetails(item)
+                    } else {
+                        FriendsHeading(slot.fullName, size: 19)
+                        if slot == .shield, let weapon = PhoneShieldSlotBlock.blockingWeaponName(loadout: kit.worn) {
+                            RivalWords("\(weapon) takes both hands.")
+                        } else {
+                            RivalWords("Nothing equipped", colour: IronroadStyle.muted)
+                        }
+                    }
+                } else if kit.reserve.isEmpty && profile.wager?.locked == nil {
+                    FriendsHeading("No gear yet", size: 19)
+                    RivalWords("\(profile.settings.name) earns kit through training.")
+                } else {
+                    FriendsHeading("Nothing equipped", size: 19)
+                }
+            }
+            .padding(10)
+            .frame(maxWidth: .infinity)
+            .modifier(PhonePanelCell())
+            if !kit.reserve.isEmpty {
+                FriendsHeading("In the bag", size: 19)
+                ForEach(kit.reserve.indices, id: \.self) { index in
+                    let item = kit.reserve[index]
+                    HStack {
+                        ItemArtwork(itemID: item, fit: .slot).frame(width: 44, height: 44)
+                        VStack(spacing: 4) { itemDetails(item) }
+                    }
+                    .padding(8)
+                    .modifier(PhonePanelCell())
+                }
+            }
+        }
+    }
+
+    private func portrait(width: CGFloat, height: CGFloat) -> some View {
+        Image("RookFront").resizable().scaledToFit()
+            .frame(width: width, height: height)
+    }
+
+    private func board(_ worn: WornLoadout, _ choice: PhoneWornSlot?, _ layout: KitPageLayout.Lattice) -> some View {
+        ZStack {
+            EquipmentRailLayer(segments: PhoneWornSlot.railSegments)
+            ForEach(PhoneWornSlot.allCases) { slot in
+                Button { selected = slot } label: {
+                    PhoneWornSlotCard(slot: slot, occupant: slot.core.flatMap { worn.bySlot[$0] },
+                                      blockedByWeaponName: slot == .shield ? PhoneShieldSlotBlock.blockingWeaponName(loadout: worn) : nil,
+                                      emptyInset: layout.socket < 60 ? 7 : 10)
+                        .allowsHitTesting(false)
+                        .frame(width: layout.socket, height: layout.socket)
+                        .overlay {
+                            if choice == slot {
+                                RoundedRectangle(cornerRadius: 7).strokeBorder(IronroadStyle.figure, lineWidth: 2)
+                            }
+                        }
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("friends.rival.gear.\(slot.rawValue)")
+                .position(x: layout.size.width * slot.position.x, y: layout.size.height * slot.position.y)
+            }
+        }
+        .frame(width: layout.size.width, height: layout.size.height)
+        .equipmentBoardSurface(seed: 5_400)
+    }
+
+    @ViewBuilder private func itemDetails(_ item: ItemID) -> some View {
+        FriendsHeading(ItemCatalog.name(of: item), size: 19)
+        if let source = profile.gearSources?[item.rawValue],
+           let session = season.sessions?.first(where: { $0.id == source && $0.found.contains(item.rawValue) }) {
+            RivalTrainingEntry(session: session, title: "Found after \(session.title)")
+                .id(source)
+        } else if let last = profile.wager?.last, last.status == "lost", last.yourItem == item.rawValue {
+            RivalWords("Won in a wager", colour: IronroadStyle.muted)
+        }
+    }
+}
+
+/// Both the training diary and a piece of gear open the same recorded workout.
+private struct RivalTrainingEntry: View {
+    let session: RivalSession
+    let title: String
+    @State private var open = false
+
+    var body: some View {
+        VStack(spacing: 6) {
+            Button { open.toggle() } label: {
+                HStack {
+                    RivalWords(title, colour: Color(hex: 0xE3C6F5))
+                    PhoneLinkChevron().rotationEffect(.degrees(open ? 90 : 0))
+                }
+                .frame(maxWidth: .infinity, minHeight: 40)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            if open {
+                RivalWords(session.date.formatted(date: .abbreviated, time: .omitted), colour: IronroadStyle.muted)
+                ForEach(session.work.indices, id: \.self) { index in RivalWords(session.work[index]) }
+                ForEach(Skill.gridOrder, id: \.self) { skill in
+                    if let points = session.skillXP[skill.rawValue], points > 0 {
+                        HStack(spacing: 8) {
+                            SkillIcon(skill: skill).frame(width: 24, height: 24)
+                            RivalWords(skill.displayName)
+                            Spacer(minLength: 2)
+                            if let from = session.beforeLevels[skill.rawValue],
+                               let to = session.afterLevels[skill.rawValue], to > from {
+                                RivalWords("\(from) → \(to)", colour: IronroadStyle.progress)
+                            }
+                            IronroadStyle.numberText("\(XPFormat.whole(points)) XP", size: 18).foregroundStyle(IronroadStyle.figure)
+                        }
+                    }
+                }
+                RivalWords("Energy   \(session.energyBefore) → \(session.energyAfter)", colour: IronroadStyle.muted)
+                finds
+            }
+        }
+    }
+
+    @ViewBuilder private var finds: some View {
+        ForEach(session.found.indices, id: \.self) { index in
+            find(ItemID(rawValue: session.found[index]), count: 1)
+        }
+        if let items = session.items {
+            ForEach(items.keys.sorted(), id: \.self) { raw in
+                find(ItemID(rawValue: raw), count: items[raw, default: 1])
+            }
+        }
+        if session.scroll == true {
+            HStack {
+                ItemSlotArtwork(assetName: "NavQuests", interpolation: .none).frame(width: 34, height: 34)
+                RivalWords("Found a clue scroll", colour: IronroadStyle.figure)
+            }
+        }
+        ForEach(session.pets ?? [], id: \.self) { skill in
+            HStack {
+                PhonePetArt(skill: skill, owned: true).frame(width: 34, height: 34)
+                RivalWords("Found a \(PetCollection.name(of: skill))", colour: IronroadStyle.figure)
+            }
+        }
+    }
+
+    private func find(_ item: ItemID, count: Int) -> some View {
+        let name = ItemCatalog.name(of: item)
+        return HStack {
+            ItemArtwork(itemID: item, fit: .slot).frame(width: 34, height: 34)
+            RivalWords(count > 1 ? "Found \(count) × \(name)" : "Found \(name)", colour: IronroadStyle.figure)
         }
     }
 }
@@ -267,7 +480,6 @@ private struct RivalDiary: View {
             RivalWords("Season \(result.number)   You \(result.playerXP)   \(name) \(result.rivalXP)", colour: IronroadStyle.muted)
         }
         RivalWords("Usual training days per week   \(season.daysPerWeek)")
-        RivalWords("Meetings this week   \(profile.meetingsThisWeek) of \(profile.effectiveLimit)")
         if let collection = profile.keepsakes {
             if let state = collection.plumKnot {
                 PlumKnotStatus(state: state, rival: name)
@@ -284,20 +496,35 @@ private struct RivalDiary: View {
             .modifier(PhonePanelCell())
         }
         FriendsHeading("Training diary", size: 20)
-        if season.recent.isEmpty { RivalWords("The first entry arrives after a full day.") }
+        let shown = Set(season.recent.compactMap { $0.workout?.id })
+        let other = (season.sessions ?? []).filter { !shown.contains($0.id) }.sorted { $0.date > $1.date }
+        if season.recent.isEmpty && other.isEmpty { RivalWords("The first entry arrives after a full day.") }
         ForEach(season.recent.reversed(), id: \.day) { day in
             VStack(spacing: 6) {
                 HStack {
-                    RivalWords("Day \(day.day)   \(day.kind)")
+                    RivalWords(day.workout == nil ? "Day \(day.day)   \(day.kind)" : "Day \(day.day)")
                     Spacer()
                     RivalWords("\(day.xp) XP", colour: IronroadStyle.figure)
                 }
                 if day.minutes > 0 {
                     RivalWords("\(day.minutes) min    Sleep \(day.sleepHours)h    Energy \(day.energy)", colour: IronroadStyle.muted)
                 }
+                if let session = day.workout {
+                    RivalTrainingEntry(session: session, title: session.title)
+                        .id(session.id)
+                }
             }
             .padding(10)
             .modifier(PhonePanelCell())
+        }
+        if !other.isEmpty {
+            LazyVStack(spacing: 8) {
+                ForEach(other, id: \.id) { session in
+                    RivalTrainingEntry(session: session, title: "\(session.date.formatted(date: .abbreviated, time: .omitted))   \(session.title)")
+                        .padding(8)
+                        .modifier(PhonePanelCell())
+                }
+            }
         }
     }
 }
@@ -341,7 +568,7 @@ private struct RivalForm: View {
             if !hasStarted {
                 RivalWords("You sign the book at the first mile. A second traveller takes the pen. \"See you at the pass.\"")
                 RivalWords("Your private computer rival trains independently, even on your days off. Earn more workout XP over 12 weeks to win.")
-                RivalWords("Training starts from your recent weeks, or one day a week if you are new. It changes gradually between seasons.", colour: IronroadStyle.muted)
+                RivalWords("Your rival starts at your current skill levels with no gear. You each earn your own XP and kit from there.", colour: IronroadStyle.muted)
             }
             TextField("Rival name", text: Binding(get: { typed }, set: { name = $0 }))
                 .font(IronroadStyle.gameFont(size: 23))
@@ -366,18 +593,18 @@ private struct RivalForm: View {
                     RivalWords("Difficulty stays fixed for this workout wager.", colour: IronroadStyle.muted)
                 }
             } else if hasStarted {
-                RivalWords("Difficulty changes from the next planned week.", colour: IronroadStyle.muted)
+                RivalWords("Difficulty affects future training. Drop chances stay the same.", colour: IronroadStyle.muted)
             }
             Menu {
                 Button("Match my training") { limit = 0 }
                 ForEach(1...7, id: \.self) { n in Button("\(n) per week") { limit = n } }
             } label: {
-                RivalWords(times == 0 ? "Meetings   Match my training" : "Meetings   Up to \(times) a week", colour: IronroadStyle.figure)
+                RivalWords(times == 0 ? "Train together   Match my training" : "Train together   Up to \(times) a week", colour: IronroadStyle.figure)
                     .frame(maxWidth: .infinity, minHeight: 44)
                     .modifier(PhonePanelCell())
             }
             .accessibilityIdentifier("friends.rival.frequency")
-            RivalWords("This limits how often you meet. Your rival still trains on other days.", colour: IronroadStyle.muted)
+            RivalWords("Choose how often you train together. Your rival still trains on other days.", colour: IronroadStyle.muted)
             if failed { RivalWords("Could not save. Check the settings and try again.", colour: IronroadStyle.decayText) }
             if settings.state != .active || changed {
                 Button(actionTitle) { save(.active) }
@@ -409,9 +636,9 @@ private struct RivalForm: View {
 
     private var explanation: String {
         switch choice {
-        case .easy: "Your usual week gives you a good chance."
-        case .normal: "A little more than your usual effort can put you ahead."
-        case .hardcore: "Expect a strong challenge across the season."
+        case .easy: "Your rival takes shorter sessions and skips more often."
+        case .normal: "Your rival trains steadily, with the occasional missed day."
+        case .hardcore: "Your rival trains harder and misses fewer sessions."
         }
     }
 
@@ -454,6 +681,7 @@ struct GearStakeForm: View {
 
     var body: some View {
         if let wager = profile.wager, let season = profile.season {
+            let available = RivalKit.availableStakes(season.equipped, sources: profile.gearSources)
             VStack(spacing: 10) {
                 if let locked = wager.locked {
                     receipt(locked)
@@ -461,10 +689,10 @@ struct GearStakeForm: View {
                     RivalWords("Resume the rivalry to wager gear.")
                 } else if workoutID == nil && season.week > 1 {
                     RivalWords("Season wagers open in the first week.")
-                } else if wager.available.isEmpty || season.equipped.isEmpty {
-                    RivalWords("Both of you need gear to make a wager.")
+                } else if wager.available.isEmpty || available.isEmpty {
+                    RivalWords("You both need gear you can wager.")
                 } else {
-                    choose(wager, season)
+                    choose(wager, season, available)
                 }
                 if let last = wager.last {
                     receipt(last)
@@ -494,14 +722,14 @@ struct GearStakeForm: View {
         return "Most workout XP in this 12-week season wins. Both pieces are held until the season ends. Pausing extends the hold."
     }
 
-    @ViewBuilder private func choose(_ wager: RivalWager, _ season: RivalSeason) -> some View {
+    @ViewBuilder private func choose(_ wager: RivalWager, _ season: RivalSeason, _ available: [String]) -> some View {
         FriendsHeading(workoutID == nil ? "Season wager" : "Workout wager", size: 20)
         RivalWords(terms)
         RivalWords("Optional. You can lose your piece. A draw returns both.", colour: IronroadStyle.muted)
-        choice("\(rival) risks", selection: $theirs, from: season.equipped)
+        choice("\(rival) risks", selection: $theirs, from: available)
         choice("You risk", selection: $yours, from: wager.available)
         if problem { RivalWords("Wager unconfirmed. Refresh before trying again.", colour: IronroadStyle.decayText) }
-        if let yours, let theirs, wager.available.contains(yours), season.equipped.contains(theirs) {
+        if let yours, let theirs, wager.available.contains(yours), available.contains(theirs) {
             if yours == theirs {
                 RivalWords("Choose two different items.")
             } else {

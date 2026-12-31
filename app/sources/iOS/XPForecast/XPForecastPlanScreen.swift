@@ -62,7 +62,7 @@ struct XPForecastPlanScreen: View {
                     forward: { Task { await store.showWeek(offset: store.weekOffset + 1) } },
                     home: { Task { await store.showWeek(offset: 0) } },
                     identifier: "phone.forecast.plan.week")
-                XPForecastWeekStrip(model: model, selected: store.selectedTile?.day.start, identifier: "phone.forecast.plan.day") { tile in
+                XPForecastWeekStrip(store: store, model: model, selected: store.selectedTile?.day.start, identifier: "phone.forecast.plan.day") { tile in
                     store.selectedDay = tile.day.start
                 }
             }
@@ -88,6 +88,7 @@ struct XPForecastPlanScreen: View {
                 XPForecastDayFigure(tile: tile)
             }
             .frame(height: 22)
+            PadRivalHeadline(store: store, date: tile.day.start, sessions: tile.sessions)
             VStack(alignment: .leading, spacing: 10) { cards(of: tile) }
         }
     }
@@ -108,7 +109,12 @@ struct XPForecastPlanScreen: View {
                     .background(IronroadStyle.darkLabel, in: RoundedRectangle(cornerRadius: 8))
                     .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Color(hex: 0x4A3D2A), lineWidth: 2) }
             }
-            ForEach(tile.sessions, id: \.planID) { session in sessionCard(session, tile: tile) }
+            ForEach(tile.sessions, id: \.planID) { session in
+                if let suggestion = store.rivalDay(tile.day.start)?.suggestion(for: session) {
+                    RivalForecastLabel(suggestion)
+                }
+                sessionCard(session, tile: tile)
+            }
         }
         if tile.canPlan, tile.actual != nil || !tile.sessions.isEmpty { addAnother(to: tile) }
     }

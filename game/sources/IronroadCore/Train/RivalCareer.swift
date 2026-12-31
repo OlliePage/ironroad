@@ -11,13 +11,22 @@ public struct RivalSeason: Codable, Equatable, Sendable {
     public let previous: RivalResult?
     public var equipped: [String]
 
-    public static let initialGear = OutfitLadder.live.pieces(in: .end).map { $0.id.rawValue }
+    public var plan: [RivalPlan]?
+    public var sessions: [RivalSession]?
+
+    public static let initialGear: [String] = []
 }
 
 /// A private simulation. This value stays on the server. Only completed days
-/// and current standings are sent to the owner, never a seed or future plan.
+/// and intentions are sent to the owner. Rolls and seeds stay private.
 public struct RivalCareer: Codable, Sendable {
     private var training: RivalTraining
+    private var progress: RivalProgress?
+    public var lastReceipt: RivalReceipt? { progress?.lastReceipt }
+
+    /// Late human sync can change the standings, never the other athlete.
+    public mutating func updatePlayerXP(_ xp: Int) { player = max(0, xp) }
+
     private var bank: [String: Int]
     private var player = 0, rival = 0
     private var recent: [RivalDay] = []
@@ -40,6 +49,7 @@ public struct RivalCareer: Codable, Sendable {
         [.endurance, .conditioning]
     ]
 
+    /// Only for replay of historical days with no recorded inputs.
     @discardableResult
     public mutating func advance(playerXP: Int) -> Int {
         let (day, movement) = training.next()
@@ -60,7 +70,38 @@ public struct RivalCareer: Codable, Sendable {
         player = 0
         rival = 0
         recent.removeAll()
-        training.renew(daysPerWeek: daysPerWeek, weeklyXP: weeklyXP)
+        if progress == nil { training.renew(daysPerWeek: daysPerWeek, weeklyXP: weeklyXP) }
+    }
+
+    /// Preview the same sequence the next catch-up will consume. No scoring or draws.
+    public func forecast(from start: Date, days: Int, sessionOffset: TimeInterval = 0) -> [RivalPlan] {
+        var planner = training
+        let calendar = SkillWeeklyXP.calendar
+        return (0..<max(0, days)).compactMap { offset in
+            guard let date = calendar.date(byAdding: .day, value: offset, to: start) else { return nil }
+            return planner.nextPlan(at: date.addingTimeInterval(sessionOffset)).plan
+        }
+    }
+
+    @discardableResult
+    public mutating func advance(
+        playerXP: Int, at date: Date, equipped: [String], sharedLifts: [String: [RookLift]]? = nil,
+        bonusWeekend: Bool = false
+    ) throws -> RivalDay {
+        var planner = training
+        let slot = planner.nextPlan(at: date)
+        var athlete = progress ?? RivalProgress(opening: bank, at: date)
+        if athlete.lastDay == date, let last = recent.last { return last }
+        let day = try athlete.train(slot, at: date, equipped: equipped, sharedLifts: sharedLifts,
+                                    bonusWeekend: bonusWeekend)
+        training = planner
+        progress = athlete
+        bank = athlete.balances
+        player += max(0, playerXP)
+        rival += day.xp
+        recent.append(day)
+        if recent.count > 7 { recent.removeFirst() }
+        return day
     }
 
     public var season: RivalSeason {

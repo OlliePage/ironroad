@@ -9,8 +9,9 @@ import Testing
 struct RookWagerTests {
     let now = Date(timeIntervalSince1970: 10_000)
 
-    private var start: TrainStartPayload {
-        let ids = ["bench", "row"]
+    private var start: TrainStartPayload { routine(ids: ["bench", "row"]) }
+
+    private func routine(ids: [String]) -> TrainStartPayload {
         let sets = Array(repeating: LoggedSet(kind: "normal", weightKilograms: 80, repetitions: 5), count: 5)
         return TrainStartPayload(schemaVersion: 1, routineID: "a", title: "A",
             exercises: ids.map {
@@ -33,6 +34,7 @@ struct RookWagerTests {
         var profile = try await store.profile(at: date, for: .owner)
         if profile.settings.state == .unintroduced {
             profile = try await store.save(.init(state: .active, weeklyLimit: 7), at: date, for: .owner)
+            try await RivalWagerTests.priorSession(in: database, at: date)
         }
         let workout = UUID()
         _ = try await store.meet(.init(workoutID: workout, revision: profile.settings.revision, weekStart: profile.weekStart,
@@ -99,11 +101,13 @@ struct RookWagerTests {
         let instant = now
         try await db.writer.write { db in try bagAdjust(db, item: "leather_jerkin", by: 1, at: instant, for: .owner) }
         let profile = try await gear.save(.init(state: .active), at: now, for: .owner)
+        try await RivalWagerTests.giveRivalKit(in: db)
+        try await RivalWagerTests.priorSession(in: db, at: now)
         let visit = RivalMeetingRequest(workoutID: id, revision: profile.settings.revision, weekStart: profile.weekStart,
                                         routineID: start.routineID)
         _ = try await gear.meet(visit, start: start, at: now, for: .owner)
         let terms = RivalWagerRequest(revision: profile.settings.revision, season: 1, yourItem: "leather_jerkin",
-                                      rivalItem: "blackiron_cuirass", workoutID: id)
+                                      rivalItem: "leather_hood", workoutID: id)
         if order == "gear" {
             _ = try await gear.wager(terms, at: now, for: .owner)
             await #expect(throws: RookWagerError.conflict) { try await coins.offer(offer, start: start, at: now, for: .owner) }
@@ -133,6 +137,51 @@ struct RookWagerTests {
             VALUES ('owner','prior-visit',0,'{}',1)
             """)
         try grantKeepsake(.plumKnot, eventID: db.lastInsertedRowID, proof: "prior-win", at: date, in: db, for: .owner)
+    }
+
+    @Test("A first practice uses the confirmed sets once and offers neither stake nor win")
+    func firstTogether() async throws {
+        let database = try await funded()
+        let date = now
+        let rival = SQLiteRivalProfileStore(database: database)
+        let profile = try await rival.save(.init(state: .active), at: date, for: .owner)
+        try await RivalWagerTests.giveRivalKit(in: database)
+        try await database.writer.write { db in
+            try bagAdjust(db, item: "leather_jerkin", by: 1, at: date, for: .owner)
+        }
+        let template = StarterRoutines.all[0].exercises[0].templateID
+        let start = routine(ids: [template])
+        let id = UUID()
+        let meeting = try await rival.meet(.init(workoutID: id, revision: profile.settings.revision,
+            weekStart: profile.weekStart, routineID: start.routineID, scheduled: true), start: start, at: date, for: .owner)
+        let match = try #require(meeting.match)
+        #expect(match.isFirstSession == true && match.turns.count == 5)
+        let terms = RivalWagerRequest(revision: 1, season: 1, yourItem: "leather_jerkin",
+                                      rivalItem: "leather_hood", workoutID: id)
+        await #expect(throws: RivalError.unavailable) { try await rival.wager(terms, at: date, for: .owner) }
+        let key = id.uuidString.lowercased()
+        let exercise = LoggedWorkoutSubmission.Exercise(templateID: template, title: "Press", supersetID: nil,
+            sets: [LoggedSet(kind: "normal", weightKilograms: 20, repetitions: 5)])
+        let sent = LoggedWorkoutSubmission(schemaVersion: 1, id: key, routineID: start.routineID, title: "A",
+            startedAt: date, endedAt: date.addingTimeInterval(600), keepBoth: false, exercises: [exercise],
+            rookPracticeSlots: [0])
+        let store = SQLiteLoggedWorkoutStore(database: database)
+        #expect(try await store.record(sent, body: APIJSONCoding.encode(sent), receivedAt: sent.endedAt, for: .owner) == .recorded)
+        let workout = LoggedWorkouts.workoutID(for: key)
+        try await database.writer.write { db in
+            try recordRookPractice(workoutID: workout, at: sent.endedAt, in: db, for: .owner)
+            try recordRookPractice(workoutID: workout, at: sent.endedAt, in: db, for: .owner)
+            #expect(try Int.fetchOne(db, sql: "SELECT count(*) FROM rook_result") == 0)
+        }
+        let preview = try await rival.preview(at: date, for: .owner)
+        #expect(preview.confirmedTrainingDay == sent.endedAt)
+        #expect(preview.season?.sessions == [])
+        let tomorrow = date.addingTimeInterval(86400)
+        let after = try await rival.profile(at: tomorrow, for: .owner)
+        let sessions = try #require(after.season?.sessions)
+        #expect(sessions.count == 1)
+        #expect(sessions.first?.lifts?[template] == match.turns.map(\.lift))
+        #expect(try await rival.profile(at: tomorrow, for: .owner) == after)
     }
 
     @Test("Only an accepted, server-backed practice victory pays the Plum Knot",
@@ -342,7 +391,7 @@ struct RookWagerTests {
         let earned = try await db.writer.read { db in
             try Int.fetchAll(db, sql: "SELECT units FROM rook_training WHERE event_id = 'first-lifting-practice'")
         }
-        #expect(earned.count == 1 && earned[0] > 0)
+        #expect(earned.isEmpty)
         let quote = try await store.offer(visit, start: start, at: now, for: .owner)
         let rival = SQLiteRivalProfileStore(database: db)
         _ = try await rival.save(.init(revision: 1, state: .paused), at: now, for: .owner)

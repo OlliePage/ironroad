@@ -25,6 +25,8 @@ func recordRookPractice(workoutID: String, at now: Date, in db: Database, for us
           let match = try? JSONDecoder().decode(RivalMatch.self, from: turns),
           match.routineID == sent.routineID, !match.turns.isEmpty,
           let score = try? match.scores(sent.exercises, finished: true, slots: slots) else { return }
+    try RivalCalendar.remember(match.careerLifts, endedAt: sent.endedAt, in: db, for: user)
+    guard match.isFirstSession != true else { return }
     try saveRookResult(workoutID: workoutID, mode: "practice", player: score.player, rival: score.rival,
                        won: score.player > score.rival, at: now, in: db, for: user)
 }
