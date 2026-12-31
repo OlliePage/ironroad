@@ -12172,7 +12172,7 @@
       "id": "sh-rook-asides",
       "area": "shell",
       "title": "Rook remembers the lift",
-      "status": "branch",
+      "status": "active",
       "size": "M",
       "summary": "Give Rook a face and a voice between sets, with local Apple dialogue and prepared lines.",
       "depends": [
@@ -12182,7 +12182,8 @@
         "game/tests/IronroadCoreTests/RookFinishAsideTests.swift"
       ],
       "updated": "2026-12-31",
-      "branch": "Codex/sh-rook-asides"
+      "branch": "Codex/sh-rook-asides",
+      "session": "Codex/sh-rook-asides — Expire Rook’s stake remark when the wager ends during Finish"
     },
     {
       "id": "sh-rook-work-in",
