@@ -12300,14 +12300,18 @@
       "id": "sh-rook-privacy",
       "area": "shell",
       "title": "Check the privacy line for river race results",
-      "status": "active",
+      "status": "done",
       "size": "S",
       "summary": "Keep rival race outcomes under the existing privacy notice for game meetings and loot.",
-      "session": "Codex/sh-rook-privacy — Check privacy coverage for the row result",
       "depends": [
         "sh-rook-evidence"
       ],
-      "evidence": [],
+      "evidence": [
+        "game/tests/IronroadCoreTests/BackupListTests.swift",
+        "game/tests/IronroadCoreTests/PhoneKeepsPlayersApartTests.swift",
+        "game/tests/IronroadQATests/PrivacyPageTests.swift",
+        "teardown 2026-12-31: freed 0.0 GB; worktree removed"
+      ],
       "updated": "2026-12-31"
     },
     {
@@ -12465,7 +12469,7 @@
       "id": "sh-rook-visitors",
       "area": "shell",
       "title": "Rook visits the road, yard and inn",
-      "status": "active",
+      "status": "branch",
       "size": "L",
       "summary": "Free recurring visitor matches from measured efforts and real working sets, with fixed lamps and private rival settings.",
       "depends": [
@@ -12474,11 +12478,11 @@
       ],
       "evidence": [
         "docs/product/2026-12-31-rook-visitors.md",
-        "game/tests/IronroadPersistenceTests/RookVisitTests.swift"
+        "game/tests/IronroadPersistenceTests/RookVisitTests.swift",
+        "game/tests/IronroadServerTests/RandomEventRouteTests.swift"
       ],
       "updated": "2026-12-31",
-      "branch": "Codex/sh-rook-visitors",
-      "session": "Codex/sh-rook-visitors — Enable compatible free visits and verify the integrated release"
+      "branch": "Codex/sh-rook-visitors"
     },
     {
       "id": "sh-row-report-fixes",
