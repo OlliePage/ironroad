@@ -416,11 +416,17 @@ struct LiveWorkoutScreen: View {
                 .onChange(of: place.panel) { _, panel in if panel != nil { show(reader, sizes, in: setsHeight) } }
                 // A window that turns, or a keyboard, takes room from the sets.
                 .onGeometryChange(for: CGFloat.self, of: \.size.height) {
+                    let shrinking = $0 < setsHeight
                     setsHeight = $0
-                    if place.panel != nil { show(reader, sizes, in: $0) }
+                    if place.panel != nil || (shrinking && sizes.rookColumn > 0 && workout.next != nil) {
+                        show(reader, sizes, in: $0)
+                    }
                 }
                 .onChange(of: fitted.row) {
-                    if fitted.row < sizes.row {
+                    // A note or a wrapped next lift can exceed the space reserved
+                    // for a paired log. Keep the action visible when that happens.
+                    let flexible = sizes.rookColumn > 0 && (workout.next != nil || inHand.flatMap(note) != nil)
+                    if fitted.row < sizes.row && !flexible {
                         reader.scrollTo(Self.topID, anchor: .top)
                     } else {
                         reader.scrollTo(shownID, anchor: anchor(sizes, in: setsHeight))
