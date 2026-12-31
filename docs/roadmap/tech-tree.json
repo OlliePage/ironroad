@@ -6565,7 +6565,7 @@
       "id": "qa-feedback-design-20261231",
       "area": "quality",
       "title": "TestFlight design review, 31 December",
-      "status": "branch",
+      "status": "active",
       "size": "S",
       "summary": "Separate visual fixes from new features and check older reports against released builds.",
       "depends": [],
@@ -6573,7 +6573,8 @@
         "docs/product/2026-12-31-testflight-design.md"
       ],
       "updated": "2026-12-31",
-      "branch": "Codex/qa-feedback-design-20261231"
+      "branch": "Codex/qa-feedback-design-20261231",
+      "session": "Codex/qa-feedback-design-20261231 — Match the Equipment slots and distinguish first meeting from later progression"
     },
     {
       "id": "qa-content-complete",
