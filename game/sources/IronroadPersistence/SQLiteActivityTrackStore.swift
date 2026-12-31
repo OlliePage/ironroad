@@ -49,6 +49,10 @@ public struct SQLiteActivityTrackStore: ActivityTrackStore {
                                  submission.isIndoor, submission.distanceSource.rawValue, submission.stepSeconds, metres, digest,
                                  receivedAt.timeIntervalSince1970, submission.target.metres, submission.target.seconds,
                                  submission.wonBy?.rawValue])
+            if submission.activity == .rowing, submission.distanceSource == .machine,
+               let id = UUID(uuidString: submission.runID) {
+                try SQLiteRowRivalLedger.settle(in: db, for: user, runID: id, at: receivedAt)
+            }
             return .recorded
         }
     }

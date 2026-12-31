@@ -173,6 +173,7 @@ enum AccountTableManifest {
         .account("rival_meeting"),
         .account("rival_profile"),
         .account("rolling_best"),
+        .account("row_rival_outcome"),
         .account("scoring_rescore_operation"),
         .shared("server_usage_day", "How long the server ran each day, and the processor time that was nobody's in particular.",
                 columns: ["day", "cpu_seconds", "running_seconds"]),

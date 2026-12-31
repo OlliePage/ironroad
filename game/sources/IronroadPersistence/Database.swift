@@ -2871,6 +2871,9 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v125-rival-profile") { db in
             try migrateRivalProfile(in: db)
         }
+        migrator.registerMigration("v126-row-rival-outcome") { db in
+            try SQLiteRowRivalLedger.migrate(in: db)
+        }
         return migrator
     }
 }
