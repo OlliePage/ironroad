@@ -5325,7 +5325,8 @@
         "sh-rook-profile",
         "sh-rook-positive-ev",
         "sh-rook-unified",
-        "sh-rook-visitors"
+        "sh-rook-visitors",
+        "sh-rook-project"
       ],
       "evidence": [],
       "updated": "2026-12-30"
@@ -12296,6 +12297,23 @@
       "updated": "2026-12-30",
       "branch": "Codex/sh-rook-profile",
       "pauseReason": "Ordered rolls and seasons implemented. Rerun the corrected rival persistence cases within the next branch test window before marking verified."
+    },
+    {
+      "id": "sh-rook-project",
+      "area": "shell",
+      "title": "Regenerate the rival profile project references",
+      "status": "branch",
+      "size": "S",
+      "summary": "Make the committed RivalProfileView references repeatable with the pinned XcodeGen.",
+      "depends": [
+        "sh-rook-profile"
+      ],
+      "evidence": [
+        "app/Ironroad.xcodeproj/project.pbxproj",
+        "tools/scripts/regenerate-project.sh"
+      ],
+      "updated": "2026-12-31",
+      "branch": "Codex/sh-rook-project"
     },
     {
       "id": "sh-rook-return",
