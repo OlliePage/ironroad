@@ -12261,7 +12261,7 @@
       "id": "sh-rook-career-play",
       "area": "shell",
       "title": "Rook earns his own kit and trains alongside you",
-      "status": "branch",
+      "status": "active",
       "size": "L",
       "summary": "Shared training rules, independent equipment and progression, clear profiles and forecast.",
       "depends": [
@@ -12271,7 +12271,8 @@
         "game/tests/IronroadCoreTests/RivalProgressTests.swift"
       ],
       "updated": "2026-12-31",
-      "branch": "Codex/sh-rook-career-play"
+      "branch": "Codex/sh-rook-career-fixtures",
+      "session": "Codex/sh-rook-career-fixtures — Validate access to the rival forecast and refresh the forecast examples for version 75"
     },
     {
       "id": "sh-rook-evidence",
