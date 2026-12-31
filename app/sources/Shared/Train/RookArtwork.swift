@@ -1,3 +1,4 @@
+import IronroadCore
 import SwiftUI
 
 /// The half-smile from the first panel of Rook's training illustration.
@@ -42,5 +43,30 @@ struct RookBenchScene: View {
                 .position(x: proxy.size.width / 2, y: proxy.size.height - width * 0.75)
         }
         .clipped()
+    }
+}
+
+/// Three square portraits across, two down. Clip the neighbouring tiles
+/// before the round rim, including at the smallest Watch size.
+struct RookExpression: View {
+    let mood: RookMood
+    let size: CGFloat
+
+    var body: some View {
+        let tile: (CGFloat, CGFloat) = switch mood {
+        case .neutral: (0, 0)
+        case .smug: (1, 0)
+        case .impressed: (2, 0)
+        case .amused: (0, 1)
+        case .frustrated: (1, 1)
+        case .defeated: (2, 1)
+        }
+        Image("RookExpressions")
+            .resizable()
+            .frame(width: size * 3, height: size * 2)
+            .offset(x: size * (1 - tile.0), y: size * (0.5 - tile.1))
+            .frame(width: size, height: size)
+            .clipShape(Circle())
+            .overlay { Circle().strokeBorder(Color(hex: 0xD6AC75), lineWidth: max(1, size / 38)) }
     }
 }

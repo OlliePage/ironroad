@@ -105,6 +105,14 @@ struct LiveWorkoutScreen: View {
         workout.distanceClock.flatMap { page.setRoad == nil || place.isShrunk($0) || workout.reopened != nil ? nil : $0 }
     }
 
+    /// Begin preparing as the road opens. Never delay its first frame.
+    private var pendingLine: RookAside? {
+        guard isInFront, showsRoad, let rest = workout.rest,
+              rest.endsAt.timeIntervalSince(rest.startedAt) >= RestRoad.shortestRestWithLine,
+              workout.restLine?.kind != .note, place.dialogue.current?.row == rest.after else { return nil }
+        return place.dialogue.current
+    }
+
     private var workoutLog: some View {
         VStack(spacing: 0) {
             // On iPad the page's own title says both, and any tab shrinks it.
@@ -189,6 +197,8 @@ struct LiveWorkoutScreen: View {
         }
         // Shrunk, it is still there to come back to, so it must not be found as open.
         .containerIdentifier(isInFront ? "train.workout" : "train.workout.shrunk")
+        .onChange(of: workout, initial: true) { place.dialogue.follow(workout) }
+        .task(id: pendingLine) { await place.dialogue.prepare(pendingLine) }
         .task(id: store.hit?.id) { await followHit() }
         .task(id: RoadTurn(workout: workout, isBlocked: isRoadBlocked, waits: store.roadWaitsUntil, isPad: isPad)) { await followRest() }
         .task(id: restEnd) { await goOnWhenRestEnds() }
@@ -375,7 +385,16 @@ struct LiveWorkoutScreen: View {
             VStack(spacing: 0) {
                 if let block = inHand {
                     if showsHead { name(block, page: page, sizes: sizes).padding(.horizontal, inset) }
-                    if place.panel == nil, sizes.rookColumn == 0, !sizes.inlineRook {
+                    // The last set can end the workout without another rest.
+                    // Keep the ending in the log, clear of Finish and Undo.
+                    if let aside = place.dialogue.current, aside.isPayoff, workout.rest == nil,
+                       aside.workoutID == workout.id, aside.row.block == block.id,
+                       workout.newestLogged == aside.row, workout.restLine?.kind != .note,
+                       place.panel == nil, workout.reopened == nil, store.removed == nil {
+                        RookSpeechBox(name: workout.rookName, line: place.dialogue.words(for: aside), mood: aside.mood)
+                            .frame(maxWidth: 520)
+                            .padding(.horizontal, 8).padding(.bottom, 6)
+                    } else if place.panel == nil, sizes.rookColumn == 0, !sizes.inlineRook {
                         RookMatchStrip(showGear: { showingGear = true }, store: store, workout: workout, text: sizes.headText, quote: quote,
                                        checking: offerID != nil && checkedOffer != workout.id)
                             .padding(.horizontal, isPad ? inset : 2)

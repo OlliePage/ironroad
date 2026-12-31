@@ -522,7 +522,7 @@ public enum WorkoutLogCopy {
         let challenge = rookSet(lift)
         guard let lead = workout.repsAheadOfRook(previous) else { return "My turn. \(challenge)." }
         switch lead {
-        case 1: return "By one. I counted twice. My next set was \(challenge)."
+        case 1: return "You got me by one. My next set was \(challenge)."
         case 2...: return "You got me by \(lead). Try this one. \(challenge)."
         case 0: return "A draw. How about \(challenge)?"
         case -1: return "One up on you. I've just done \(challenge)."

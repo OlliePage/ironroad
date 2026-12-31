@@ -7,6 +7,7 @@ import SwiftUI
 /// `LiveWorkoutStore`, so clearing this place loses nothing.
 @MainActor @Observable
 final class TrainPlace {
+    private(set) var dialogue = RookDialogue()
     enum EntryField { case distance, time }
 
     enum Panel: Equatable {
@@ -141,6 +142,7 @@ final class TrainPlace {
     var barHeight: CGFloat = 0
 
     func clear() {
+        dialogue = RookDialogue()
         isWorkoutOpen = false
         isRoadOpen = false
         roadOpenedAfter = nil

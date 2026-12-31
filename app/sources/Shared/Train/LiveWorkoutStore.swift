@@ -1163,9 +1163,13 @@ final class LiveWorkoutStore {
     }
 
     func rookInvitationLine(for id: UUID) -> RookLine? {
-        guard let workout, workout.id == id, services.scope() == scope,
-              workout.rookInvitation(at: workout.current) != nil else { return nil }
-        return services.files.withVoice(scope: scope) { $0.offer(for: workout) } ?? nil
+        guard let workout, workout.id == id, services.scope() == scope, !blocksWagerEdits else { return nil }
+        let previewWager = rookQuote.map {
+            $0.state == .offered && rookQuoteDeadline($0) > now && $0.validTerms != nil
+                && workout.rookWagerInvitation != nil && workout.canBindRookWager($0)
+        } ?? false
+        guard previewWager || workout.rookInvitation(at: workout.current) != nil else { return nil }
+        return services.files.withVoice(scope: scope) { $0.offer(for: workout, previewWager: previewWager) } ?? nil
     }
 
     func begin(_ initial: LiveWorkout) {
