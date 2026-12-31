@@ -3994,6 +3994,20 @@
       "updated": "2026-12-31"
     },
     {
+      "id": "pl-playtest-reliability",
+      "area": "platform",
+      "title": "Reliable workout results and consistent playtest screens",
+      "status": "active",
+      "size": "M",
+      "summary": "Recover accepted lifts, settle Rook fairly across days and keep accounts, equipment and artwork consistent across devices.",
+      "session": "Codex/pl-playtest-reliability — Act on the version 75 architecture review, starting with workout recovery and settlement.",
+      "depends": [
+        "in-train-log"
+      ],
+      "evidence": [],
+      "updated": "2026-12-31"
+    },
+    {
       "id": "pl-backups",
       "area": "platform",
       "title": "Backups and restore rehearsal",
@@ -4849,10 +4863,11 @@
         "sh-skill-history-refresh",
         "sh-release-log",
         "nt-push-registration-recovery",
-        "nt-level-up-push-siblings"
+        "nt-level-up-push-siblings",
+        "pl-playtest-reliability"
       ],
       "evidence": [],
-      "updated": "2026-12-21"
+      "updated": "2026-12-31"
     },
     {
       "id": "go-master-truth",
