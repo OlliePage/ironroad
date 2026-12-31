@@ -12260,7 +12260,7 @@
       "id": "sh-rook-positive-ev",
       "area": "shell",
       "title": "Offer a funded workout wager with a positive expected return",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Use frozen workout scores to price optional Kinetics and reward improvement.",
       "depends": [
@@ -12270,8 +12270,7 @@
         "docs/operations/2026-12-31-rook-positive-ev.md"
       ],
       "updated": "2026-12-31",
-      "branch": "Codex/sh-rook-positive-ev",
-      "session": "Codex/sh-rook-positive-ev — Enable funded workout offers for release and wire Rook's training"
+      "branch": "Codex/sh-rook-positive-ev"
     },
     {
       "id": "sh-rook-profile",
