@@ -12418,7 +12418,7 @@
       "id": "sh-rook-river-live",
       "area": "shell",
       "title": "Recover lost gauntlets from Rook on a verified row",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "One verified win returns a qualifying wager loss. Surprise races never take kit. QA uses the same path.",
       "depends": [
@@ -12427,10 +12427,10 @@
       ],
       "evidence": [
         "docs/operations/2026-12-30-rook-river.md",
-        "game/tests/IronroadPersistenceTests/SQLiteRowRivalEvidenceTests.swift"
+        "game/tests/IronroadPersistenceTests/SQLiteRowRivalEvidenceTests.swift",
+        "teardown 2026-12-31: kept resources — River is running the version 73 snapshot rehearsal, predeploy and Apple upload from sh-rook-river-live. Check for teardown after receipts or by 11:15 GMT on 31 December 2026."
       ],
-      "updated": "2026-12-31",
-      "branch": "Codex/sh-rook-river-live"
+      "updated": "2026-12-31"
     },
     {
       "id": "sh-rook-road",
