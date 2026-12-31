@@ -14,6 +14,7 @@ final class LiveRun {
         /// `ConnectionSettings.accountScope`: whose run this is.
         var scope: () -> String
         var now: () -> Date = Date.init
+        var newRunID: () -> UUID = UUID.init
         /// Whether this device and this build can record at all.
         var canRecord = true
         var defaults = UserDefaults.standard
@@ -142,6 +143,8 @@ final class LiveRun {
     @ObservationIgnored private var writtenAt = 0.0
     @ObservationIgnored private var lastDistanceAt: Date?
     @ObservationIgnored private var lastWristCommand: Date?
+    @ObservationIgnored private var invitation: Task<Void, Never>?
+    @ObservationIgnored private var awaitingStroke: (id: UUID, player: String, profile: RivalProfile)?
     #if os(iOS)
     private(set) var offeredRow: BesideState?
     @ObservationIgnored private var startOfferedRow: ((UUID) async -> Void)?
@@ -274,7 +277,7 @@ final class LiveRun {
         if target.seconds != nil || stretches != nil { await services.askForAlerts() }
         // Reading the question can take a while.
         guard asked == scope, placeIsFree() else { return false }
-        let runID = watchOffer ?? UUID()
+        let runID = watchOffer ?? services.newRunID()
         #if os(iOS)
         if let watchOffer {
             // Permission prompts can outlast an invitation or a Bluetooth connection.
@@ -308,7 +311,7 @@ final class LiveRun {
         body = started
         if distance != nil, kind.activity == .running || kind.activity == .cycling ||
             (kind.activity == .rowing && started.distanceSource == .machine && ghost?.runID != nil && (target.metres ?? 0) >= 500) {
-            Task { await inviteRival(runID) }
+            invitation = Task { await inviteRival(runID, player: asked) }
         }
         #if os(iOS)
         if started.race != nil, kind.activity != .swimming { Task { await readCompanion(for: runID) } }
@@ -429,6 +432,7 @@ final class LiveRun {
         }
         body?.reach(reading.metres, at: reading.at)
         tick()
+        if awaitingStroke != nil { inviteAfterStroke() }
     }
 
     /// What a bike says of the effort: its watts, by which a ride indoors is paid, and the turns
@@ -676,6 +680,7 @@ final class LiveRun {
         let last = event == .finished ? distance?.newest?.metres : nil
         if let metres = [body?.metres, last].compactMap({ $0 }).max() { body?.reach(metres, at: at) }
         if event == .finished {
+            cancelInvitation()
             body?.finish(at: at)
             body?.save = .finished
         }
@@ -872,6 +877,7 @@ final class LiveRun {
     }
 
     private func forget() {
+        cancelInvitation()
         asking?.cancel()
         stopListening()
         if body?.plannedSeconds != nil || body?.stretches != nil { services.timeAlert?.cancel() }
@@ -958,15 +964,48 @@ final class LiveRun {
     }
     #endif
 
-    private func inviteRival(_ id: UUID) async {
-        let asked = scope
-        guard let client = services.client(), let profile = try? await client.rivalProfile(),
-              profile.settings.state == .active, asked == services.scope(), body?.runID == id,
-              let reply = try? await client.meetRival(.init(workoutID: id, revision: profile.settings.revision,
-                                                           weekStart: profile.weekStart)),
-              !isFinishing, asked == scope, asked == services.scope(), body?.runID == id else { return }
+    private func cancelInvitation() {
+        invitation?.cancel()
+        invitation = nil
+        awaitingStroke = nil
+    }
+
+    private func stillRecording(_ id: UUID, player: String) -> Bool {
+        !Task.isCancelled && !isFinishing && player == scope && player == services.scope() && body?.runID == id
+    }
+
+    private func inviteRival(_ id: UUID, player: String) async {
+        guard stillRecording(id, player: player), let client = services.client(),
+              let profile = try? await client.rivalProfile(), profile.settings.state == .active,
+              stillRecording(id, player: player) else { return }
+        if profile.rowReturnsEnabled == true, body?.activity == .rowing {
+            awaitingStroke = (id, player, profile)
+            inviteAfterStroke()
+            return
+        }
+        guard let reply = try? await client.meetRival(.init(workoutID: id, revision: profile.settings.revision,
+                                                          weekStart: profile.weekStart)),
+              stillRecording(id, player: player) else { return }
         body?.race?.meetRival(reply.settings, id: id)
         write()
+    }
+
+    /// START waits for neither the network nor the first stroke. Whichever
+    /// comes second can request one visit, while both still belong to this row.
+    private func inviteAfterStroke() {
+        guard let waiting = awaitingStroke, stillRecording(waiting.id, player: waiting.player),
+              let row = body, !row.clock.isPaused, (row.metres ?? 0) > 0, signal == .good,
+              distance?.kind == .machine, distance?.isInDoubt == false else { return }
+        awaitingStroke = nil
+        guard let request = row.rowRivalRequest(waiting.profile), let client = services.client() else { return }
+        invitation = Task {
+            guard stillRecording(waiting.id, player: waiting.player),
+                  body?.rowRivalRequest(waiting.profile) != nil,
+                  let reply = try? await client.meetRival(request),
+                  stillRecording(waiting.id, player: waiting.player),
+                  body?.acceptRowRival(reply, for: request) == true else { return }
+            write()
+        }
     }
 
     private func readFigures() async {
@@ -1047,7 +1086,8 @@ extension LiveRun {
         let xp = isFinishing ? reading(at: now)?.worth?.total : nil
         return BesideRow(phase: isFinishing ? .finish : .live,
                          rowerConnected: distance?.kind == .machine && signal != .lost,
-                         xpWaiting: xp.flatMap { Int(exactly: $0.rounded()) })
+                         xpWaiting: xp.flatMap { Int(exactly: $0.rounded()) }, rivalName: body.race?.rivalName,
+                         canReceiveDrop: isFinishing && body.winningRowMeetingID != nil)
     }
 
     /// Use the recording device's normal write path, including local persistence

@@ -140,6 +140,7 @@ struct RowRivalFinishWords: View {
 
 /// The finish line and the end of the workout need not be the same place.
 struct RowRivalBreakdown: View {
+    let rivalName: String
     let result: RowRivalResult
     let metres: Double
     let page: RunFinish
@@ -165,7 +166,7 @@ struct RowRivalBreakdown: View {
             .lineLimit(1).minimumScaleFactor(0.75)
             HStack(alignment: .top, spacing: 8) {
                 figure(RaceWords.time(result.yourSeconds), "Your time", IronroadStyle.figure)
-                figure(RaceWords.time(result.rivalSeconds), "Rook", IronroadStyle.cream)
+                figure(RaceWords.time(result.rivalSeconds), rivalName, IronroadStyle.cream)
                 if isPad || bestBy == nil {
                     figure(RaceWords.time(result.yourSeconds * 500 / metres), "Pace /500 m", IronroadStyle.cream)
                 }
@@ -177,7 +178,7 @@ struct RowRivalBreakdown: View {
             HStack(spacing: 12) {
                 RiverPortrait(side: isPad ? 76 : 52, finish: !result.youWon)
                 VStack(alignment: .leading, spacing: isPad ? 8 : 4) {
-                    Text("Rook").foregroundStyle(Color(hex: 0xEAC0F6))
+                    Text(verbatim: rivalName).lineLimit(1).minimumScaleFactor(0.65).foregroundStyle(Color(hex: 0xEAC0F6))
                         .font(IronroadStyle.gameFont(size: isPad ? 26 : 22))
                     Text(verbatim: response).foregroundStyle(IronroadStyle.cream)
                         .font(IronroadStyle.gameFont(size: isPad ? 30 : 24))

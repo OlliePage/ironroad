@@ -281,7 +281,8 @@ struct TrainRunFinish: View {
             VStack(spacing: 0) {
                 picture(sizes).frame(height: pictureHeight).clipped()
                 TrainPalette.edge.frame(height: wide ? 3 : 1)
-                RowRivalBreakdown(result: finish, metres: metres, page: page, bestBy: bestBy(finish, metres: metres), isPad: isPad)
+                RowRivalBreakdown(rivalName: reading.body.race?.rivalName ?? RowRivalInstant.name, result: finish,
+                                  metres: metres, page: page, bestBy: bestBy(finish, metres: metres), isPad: isPad)
                     .padding(.horizontal, side)
                     .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .global).maxY }) { figuresFoot = $0 }
                 if !wide, let ghost = race?.page {

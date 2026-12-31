@@ -1065,6 +1065,13 @@ struct SkillsAPIClient: Sendable {
 struct ItemMixRefusal: Error, Sendable { let code: String; let message: String }
 
 extension SkillsAPIClient {
+    func rivalRowReceipt(runID: UUID) async throws -> RivalRowReceipt {
+        let request = readRequest(path: ["rival", "rowing", runID.uuidString.lowercased(), "receipt"])
+        let receipt = try await sendAPI(request, as: RivalRowReceipt.self)
+        guard receipt.runID == runID, receipt.settled || receipt.itemID == nil else { throw SkillsAPIError.malformedResponse }
+        return receipt
+    }
+
     func rivalProfile() async throws -> RivalProfile {
         try await sendAPI(readRequest(path: ["rival"]), as: RivalProfile.self)
     }

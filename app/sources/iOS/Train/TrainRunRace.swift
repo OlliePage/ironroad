@@ -120,7 +120,7 @@ struct TrainRunRace: View {
                             // Size the arrival against the actual switch, which can have two or three buttons.
                             HStack(alignment: .top, spacing: 8) {
                                 if let opponent = reading.rowOpponent, opponent.joinedFor < RowRivalInstant.momentSeconds {
-                                    RiverArrival(wide: false)
+                                    RiverArrival(wide: false, name: race.rivalName ?? RowRivalInstant.name)
                                     Spacer(minLength: 0)
                                 }
                                 TrainRunViewSwitch(showsRoad: $showsRoad, ground: reading.body.ground).fixedSize()
@@ -334,6 +334,7 @@ struct RiverRaceView: View {
 
     var body: some View {
         if let moment = reading.rowMoment, let opponent = moment.rival {
+            let rivalName = moment.rivalName ?? RowRivalInstant.name
             ZStack {
                 IronroadStyle.background
                 if let art {
@@ -346,13 +347,13 @@ struct RiverRaceView: View {
                     let width = proxy.size.width
                     let top = max(111, proxy.size.height * 0.32)
                     if opponent.joinedFor < RowRivalInstant.momentSeconds {
-                        if wide { RiverArrival(wide: true).padding(.leading, 28).padding(.top, 45) }
+                        if wide { RiverArrival(wide: true, name: rivalName).padding(.leading, 28).padding(.top, 45) }
                     } else {
                         if let name = moment.name {
                             chip(name + "  " + gap(moment.gap), wide ? 23 : 17, JourneyScene.ghostName)
                                 .frame(width: width * 0.42).position(x: width * (wide ? RiverBoard.ghostColumn : 0.23), y: top + 10)
                         }
-                        chip("Rook  " + gap(opponent.gap), wide ? 28 : 21,
+                        chip(rivalName + "  " + gap(opponent.gap), wide ? 28 : 21,
                              opponent.gap < 0 ? IronroadStyle.lagging : IronroadStyle.progress)
                             .frame(width: width * 0.47).position(x: width * (wide ? 0.64 : 0.72), y: top + 7)
                             .accessibilityIdentifier("train.row.rival-gap")
@@ -361,7 +362,7 @@ struct RiverRaceView: View {
                                 RiverPortrait(side: 56)
                                 VStack(alignment: .leading, spacing: 3) {
                                     HStack {
-                                        label("Rook", 23, IronroadStyle.cream)
+                                        label(rivalName, 23, IronroadStyle.cream)
                                         Spacer()
                                         label(RaceWords.distance(opponent.metres, .rowing), 22, IronroadStyle.figure)
                                     }
@@ -494,12 +495,13 @@ struct RiverZoneBars: View {
 
 private struct RiverArrival: View {
     let wide: Bool
+    let name: String
 
     var body: some View {
         HStack(spacing: wide ? 9 : 6) {
             RiverPortrait(side: wide ? 65 : 46)
             VStack(alignment: .leading, spacing: 1) {
-                Text("Rook joined the race").font(IronroadStyle.gameFont(size: wide ? 28 : 20))
+                Text(verbatim: name + " joined the race").font(IronroadStyle.gameFont(size: wide ? 28 : 20))
                     .foregroundStyle(IronroadStyle.figure)
                 Text("“Bet you can’t keep up.”").font(IronroadStyle.gameFont(size: wide ? 25 : 18))
                     .foregroundStyle(IronroadStyle.cream)
