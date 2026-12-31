@@ -246,6 +246,7 @@ public enum WebhookRouter {
         )
         let callers = callers ?? SharedKeyCallers(authenticator: appAuthenticator)
         let players = PlayerRoutes(router: router, callers: callers, meter: meter)
+        let bagPresentation = BagPresentation(xpStore: xpStore, outfits: outfits, shopIsOpen: { shop?.isOpen ?? false })
         signIn.mount(on: router, players: players)
         watchKeys.mount(on: players)
         registerXPForecastRoutes(on: players, service: xpForecast, enabled: xpForecastEnabled, logger: logger)
@@ -379,8 +380,8 @@ public enum WebhookRouter {
                     var worn: BagPayload?
                     var barbell: ItemID?
                     if outfits != nil, let bag {
-                        let held = try await withWornBoost(bag.bag(for: caller.user), for: caller.user)
-                        barbell = Barbells.held(worn: held.wornBySlot, levelsBySkill: try await wearLevels(for: caller.user))
+                        let held = try await bagPresentation.withWornBoost(bag.bag(for: caller.user), for: caller.user)
+                        barbell = Barbells.held(worn: held.wornBySlot, levelsBySkill: try await bagPresentation.wearLevels(for: caller.user))
                         worn = held
                     }
                     activeEffects = EquipmentCatalog.activeEffects(
@@ -2147,31 +2148,6 @@ public enum WebhookRouter {
             try await bodyMass?.state(at: now(), for: user).averageKilograms
         }
 
-        // Gear requirements are judged against the best level a skill ever
-        // reached (accepted rule EP13), so atrophy never locks a player out of
-        // kit they earned. Combat still reads `levels(for:)`: damage follows
-        // the current level.
-        @Sendable func wearLevels(for user: UserID) async throws -> [Skill: Int] {
-            let totals = try await xpStore.totals(for: user)
-            return Dictionary(uniqueKeysWithValues: totals.map { ($0.skill, $0.peakLevel) })
-        }
-
-        // A bag reply with what is worn adds to lifting, Prayer and Endurance
-        // XP, so the app repeats what this server pays instead of working it out.
-        // Every bag the phone keeps comes through here, so this is also where it
-        // learns that the shop is open.
-        @Sendable func withWornBoost(_ bag: BagPayload, for user: UserID) async throws -> BagPayload {
-            let bag = bag.withShopOpen(shop?.isOpen ?? false)
-            guard let outfits else { return bag }
-            let worn = bag.wornBySlot, levels = try await wearLevels(for: user)
-            return bag.withLiftingXPMultiplier(outfits.wornPieces(
-                worn, levelsBySkill: levels, smithGear: bag.gear?.smithPiece(worn[.body])).liftingXPMultiplier)
-                .withSkillGear(ScoringVersion.withOutfits.skillGear?.boosts(worn: worn, levelsBySkill: levels))
-        }
-        @Sendable func withPieceBoost(_ find: EquipmentDiscoveryPayload) -> EquipmentDiscoveryPayload {
-            find.withLiftingXPMultiplier(outfits?.multiplier(for: find.item.id))
-        }
-
         players.get("/watch/character", .read, refusal: .saying("Read authentication required.")) { _, _, caller -> Response in
             do {
                 let user = caller.user
@@ -2447,370 +2423,11 @@ public enum WebhookRouter {
             }
         }
 
-        @Sendable func bagUnavailable() -> Response {
-            apiError(.serviceUnavailable, code: "service_unavailable",
-                message: "The bag is temporarily unavailable.")
-        }
-
-        let canMix = mixingEnabled && mixing != nil
-            && ItemRecipeBook.builtIn.available(workoutItemIDs: mixingWorkoutItemIDs)
-        players.post("/bag/mix", .appWrite, refusal: .saying("Item write access is required.")) { request, _, caller -> Response in
-            guard canMix, let mixing else {
-                return apiError(.serviceUnavailable, code: "mixing_unavailable", message: "Mixing is not available yet.")
-            }
-            do {
-                let data = try await collectAppMutationBody(request)
-                let action = try decodeExactJSON(ItemMixRequest.self, from: data,
-                    keys: ["requestID", "firstItemID", "secondItemID"])
-                guard UUID(uuidString: action.requestID) != nil,
-                    [action.firstItemID, action.secondItemID].allSatisfy({ !$0.rawValue.isEmpty && $0.rawValue.utf8.count <= 128 }) else {
-                    return apiError(.badRequest, code: "invalid_request", message: "The mixing request is invalid.")
-                }
-                switch try await mixing.mix(action, at: now(), for: caller.user) {
-                case .mixed(let reply):
-                    return try apiJSONResponse(.ok, ItemMixResponse(bag: try await withWornBoost(reply.bag.withMixingAvailable(true), for: caller.user),
-                        recipeID: reply.recipeID, output: reply.output, message: reply.message, duplicate: reply.duplicate))
-                case .insufficientIngredients:
-                    return apiError(.conflict, code: "missing_ingredients", message: "You no longer have enough of those ingredients.")
-                case .requestConflict:
-                    return apiError(.conflict, code: "mix_request_conflict", message: "This mixing request has already been used.")
-                }
-            } catch StrictJSONError.tooLarge {
-                return apiError(.contentTooLarge, code: "payload_too_large", message: "The request exceeds 8 KiB.")
-            } catch is DecodingError, StrictJSONError.invalid {
-                return apiError(.badRequest, code: "invalid_request", message: "The request does not match the mixing contract.")
-            } catch {
-                logger.error("Could not mix bag items", metadata: ["error": .string(String(describing: error))])
-                return bagUnavailable()
-            }
-        }
-
-        players.post("/bag/drink", .appWrite, watch: .ordinary,
-                     refusal: .saying("Item write access is required.")) { request, _, caller -> Response in
-            guard canMix, let drinking else {
-                return apiError(.serviceUnavailable, code: "drinking_unavailable", message: "Drinking is not available yet.")
-            }
-            do {
-                let data = try await collectAppMutationBody(request)
-                let action = try decodeExactJSON(ItemDrinkRequest.self, from: data, keys: ["requestID", "itemID"])
-                guard UUID(uuidString: action.requestID) != nil,
-                    !action.itemID.rawValue.isEmpty, action.itemID.rawValue.utf8.count <= 128 else {
-                    return apiError(.badRequest, code: "invalid_request", message: "The drinking request is invalid.")
-                }
-                switch try await drinking.drink(action, at: now(), for: caller.user) {
-                case .drunk(let reply):
-                    return try apiJSONResponse(.ok, ItemDrinkResponse(bag: try await withWornBoost(reply.bag.withMixingAvailable(true), for: caller.user),
-                        itemID: reply.itemID, message: reply.message, duplicate: reply.duplicate))
-                case .noEffect:
-                    return apiError(.badRequest, code: "drink_has_no_effect",
-                        message: "Drinking that does nothing, so it stays in your bag.")
-                case .alreadyWaiting(let waiting):
-                    return apiError(.conflict, code: "boost_already_waiting", message: ItemDrinking.alreadyWaitingMessage(for: waiting))
-                case .notHeld:
-                    return apiError(.conflict, code: "drink_not_held", message: "Your bag does not hold that drink.")
-                case .requestConflict:
-                    return apiError(.conflict, code: "drink_request_conflict", message: "This drinking request has already been used.")
-                }
-            } catch StrictJSONError.tooLarge {
-                return apiError(.contentTooLarge, code: "payload_too_large", message: "The request exceeds 8 KiB.")
-            } catch is DecodingError, StrictJSONError.invalid {
-                return apiError(.badRequest, code: "invalid_request", message: "The request does not match the drinking contract.")
-            } catch {
-                logger.error("Could not drink a bag item", metadata: ["error": .string(String(describing: error))])
-                return bagUnavailable()
-            }
-        }
-
-        players.get("/bag", .read) { _, _, caller -> Response in
-            guard let bag else { return bagUnavailable() }
-            do {
-                try await loseFightLeftOpen(caller.user)
-                return try apiJSONResponse(.ok, try await withWornBoost(bag.bag(for: caller.user).withMixingAvailable(canMix), for: caller.user))
-            } catch {
-                logger.error("Could not read the bag", metadata: ["error": .string(String(describing: error))])
-                return bagUnavailable()
-            }
-        }
-
-        players.put("/bag/worn/:slot", .appWrite, watch: .ordinary) { request, context, caller -> Response in
-            guard let bag else { return bagUnavailable() }
-            guard let slot = context.parameters.get("slot").flatMap(WornSlot.init(rawValue:)) else {
-                return apiError(.notFound, code: "slot_not_found", message: "No such slot.")
-            }
-            do {
-                let data = try await collectAppMutationBody(request)
-                let update = try decodeExactJSON(WornSlotUpdateRequest.self, from: data, keys: ["itemID"])
-                let user = caller.user
-                let levelsBySkill = try await wearLevels(for: user)
-                switch try await bag.wear(
-                    itemID: update.itemID.map { ItemID(rawValue: $0) }, slot: slot,
-                    levelsBySkill: levelsBySkill, at: now(), for: user
-                ) {
-                case .updated(let payload):
-                    return try apiJSONResponse(.ok, try await withWornBoost(payload.withMixingAvailable(canMix), for: user))
-                case .unknownItem:
-                    return apiError(.notFound, code: "item_not_found", message: "No such item.")
-                case .notOwned:
-                    return apiError(.conflict, code: "item_not_owned", message: "That item is not in your inventory.")
-                case .wrongSlot:
-                    return apiError(.badRequest, code: "wrong_slot", message: "That item does not fit this slot.")
-                case .requirementNotMet(let requirement):
-                    return apiError(.conflict, code: "requirement_not_met",
-                        message: requirement.refusal)
-                case .broken:
-                    return itemBroken()
-                }
-            } catch StrictJSONError.tooLarge {
-                return apiError(.contentTooLarge, code: "payload_too_large",
-                    message: "The request body exceeds 8 KiB.")
-            } catch is DecodingError, StrictJSONError.invalid {
-                return apiError(.badRequest, code: "invalid_request",
-                    message: "The request does not match the bag contract.")
-            } catch {
-                logger.error("Could not update the worn slot", metadata: ["error": .string(String(describing: error))])
-                return bagUnavailable()
-            }
-        }
-
-        // Pays Kinetics to make a worn piece whole again (`GearWear`). The
-        // answer is the bag, whose piece reads 100 and is still off. A Watch key
-        // spends no Kinetics.
-        players.post("/bag/repairs", .appWrite) { request, _, caller -> Response in
-            guard let bag else { return bagUnavailable() }
-            do {
-                let data = try await collectAppMutationBody(request)
-                let repair = try decodeExactJSON(GearRepairRequest.self, from: data, keys: ["transactionID", "itemID", "thousandths"])
-                guard repair.transactionID.range(of: GearRepairRequest.transactionIDPattern, options: .regularExpression) != nil else {
-                    return apiError(.badRequest, code: "invalid_request",
-                        message: "transactionID must be a lowercase UUID prefixed with 'repair-'.", reason: "transactionID")
-                }
-                try await loseFightLeftOpen(caller.user)
-                switch try await bag.repair(repair, at: now(), for: caller.user) {
-                case .repaired(let payload):
-                    return try apiJSONResponse(.ok, try await withWornBoost(payload.withMixingAvailable(canMix), for: caller.user))
-                case .refused(let refusal):
-                    return apiError(.conflict, code: refusal.rawValue, message: GearWearCopy.refusal(refusal))
-                case .conflict:
-                    return apiError(.conflict, code: "gear_repair_conflict",
-                        message: "This transaction id already paid for a different repair.")
-                }
-            } catch StrictJSONError.tooLarge {
-                return apiError(.contentTooLarge, code: "payload_too_large", message: "The request body exceeds 8 KiB.")
-            } catch is DecodingError, StrictJSONError.invalid {
-                return apiError(.badRequest, code: "invalid_request", message: "The request does not match the repair contract.")
-            } catch {
-                logger.error("Could not repair a piece of gear", metadata: ["error": .string(String(describing: error))])
-                return bagUnavailable()
-            }
-        }
-
-        // Saved equipment finds: reads cannot roll or grant anything. Actions
-        // take the app-write key, or a Watch's own.
-        players.get("/equipment-discoveries", .read, refusal: .saying("Read access is required.")) { request, _, caller -> Response in
-            guard let equipmentDiscoveries else { return bagUnavailable() }
-            let rawLimit = request.uri.queryParameters["limit"] ?? "50"
-            let rawUnseen = request.uri.queryParameters["unseen"] ?? "false"
-            let workoutID = request.uri.queryParameters["workoutID"].map(String.init)
-            guard let limit = Int(rawLimit), (1...100).contains(limit),
-                  ["true", "false"].contains(rawUnseen),
-                  workoutID.map({ !$0.isEmpty && $0.utf8.count <= 256 }) ?? true else {
-                return apiError(.badRequest, code: "invalid_request", message: "The find query is invalid.")
-            }
-            do {
-                let page = try await equipmentDiscoveries.list(
-                    workoutID: workoutID, unseenOnly: rawUnseen == "true", limit: limit,
-                    for: caller.user)
-                return try apiJSONResponse(.ok, EquipmentDiscoveryPage(items: page.items.map(withPieceBoost)))
-            } catch {
-                logger.error("Could not read equipment finds", metadata: ["error": .string(String(describing: error))])
-                return bagUnavailable()
-            }
-        }
-        players.get("/equipment-discoveries/:id", .read, refusal: .saying("Read access is required.")) { _, context, caller -> Response in
-            guard let equipmentDiscoveries else { return bagUnavailable() }
-            guard let id = context.parameters.get("id"), WorkoutOutcomeIdentifiers.isValidEventID(id) else {
-                return apiError(.badRequest, code: "invalid_request", message: "The find identifier is invalid.")
-            }
-            do {
-                guard let find = try await equipmentDiscoveries.discovery(id: id, for: caller.user) else {
-                    return apiError(.notFound, code: "find_not_found", message: "This find is unavailable.")
-                }
-                return try apiJSONResponse(.ok, withPieceBoost(find))
-            } catch {
-                logger.error("Could not read equipment find", metadata: ["error": .string(String(describing: error))])
-                return bagUnavailable()
-            }
-        }
-        players.post("/equipment-discoveries/:id/action", .appWrite, watch: .ordinary,
-                     refusal: .saying("Item write access is required.")) { request, context, caller -> Response in
-            guard let equipmentDiscoveries else { return bagUnavailable() }
-            guard let id = context.parameters.get("id"), WorkoutOutcomeIdentifiers.isValidEventID(id) else {
-                return apiError(.badRequest, code: "invalid_request", message: "The find identifier is invalid.")
-            }
-            do {
-                let data = try await collectAppMutationBody(request)
-                let action = try decodeExactJSON(EquipmentDiscoveryActionRequest.self, from: data,
-                    keys: ["operationID", "choice", "expectedSlotItemID", "expectedEquipmentStateToken"])
-                guard UUID(uuidString: action.operationID) != nil,
-                      !action.expectedEquipmentStateToken.isEmpty,
-                      action.expectedEquipmentStateToken.utf8.count <= 4096 else {
-                    return apiError(.badRequest, code: "invalid_request", message: "The action identifier is invalid.")
-                }
-                let user = caller.user
-                let levelsBySkill = try await wearLevels(for: user)
-                switch try await equipmentDiscoveries.act(id: id, request: action,
-                    levelsBySkill: levelsBySkill, at: now(), for: user) {
-                case .applied(let find): return try apiJSONResponse(.ok, withPieceBoost(find))
-                case .notFound: return apiError(.notFound, code: "find_not_found", message: "This find is unavailable.")
-                case .notOwned: return apiError(.conflict, code: "item_not_owned", message: "This item is no longer in your inventory.")
-                case .requirementNotMet(let requirement):
-                    return apiError(.conflict, code: "requirement_not_met", message: requirement.refusal)
-                case .broken: return itemBroken()
-                case .staleSlot:
-                    return apiError(.conflict, code: "stale_slot", message: "Your equipment changed. Refresh before equipping this item.")
-                case .operationConflict:
-                    return apiError(.conflict, code: "operation_conflict", message: "This action identifier has already been used.")
-                }
-            } catch StrictJSONError.tooLarge {
-                return apiError(.contentTooLarge, code: "payload_too_large", message: "The request exceeds 8 KiB.")
-            } catch is DecodingError, StrictJSONError.invalid {
-                return apiError(.badRequest, code: "invalid_request", message: "The request does not match the find contract.")
-            } catch {
-                logger.error("Could not act on equipment find", metadata: ["error": .string(String(describing: error))])
-                return bagUnavailable()
-            }
-        }
-
-        players.get("/pile", .read) { _, _, caller -> Response in
-            guard let bag else { return bagUnavailable() }
-            do {
-                try await loseFightLeftOpen(caller.user)
-                await openNextRegion(caller.user)
-                return try apiJSONResponse(.ok, try await bag.pile(at: now(), for: caller.user))
-            } catch {
-                logger.error("Could not read the pile", metadata: ["error": .string(String(describing: error))])
-                return bagUnavailable()
-            }
-        }
-
-        players.post("/pile/recover", .appWrite) { _, _, caller -> Response in
-            guard let bag else { return bagUnavailable() }
-            do {
-                try await loseFightLeftOpen(caller.user)
-                await openNextRegion(caller.user)
-                return try apiJSONResponse(.ok, try await bag.recoverPile(at: now(), for: caller.user))
-            } catch {
-                logger.error("Could not recover the pile", metadata: ["error": .string(String(describing: error))])
-                return bagUnavailable()
-            }
-        }
-
-        @Sendable func lampsUnavailable() -> Response {
-            apiError(.serviceUnavailable, code: "service_unavailable",
-                message: "Lamps are temporarily unavailable.")
-        }
-
-        // Rubbing lamps (`it-lamps`). The shop's idempotency contract: the
-        // same `requestID` and body replays `200` with `duplicate: true`; the
-        // same id under a different body is `409 lamp_request_conflict`.
-        players.post("/bag/lamps/spend", .appWrite, watch: .ordinary) { request, _, caller -> Response in
-            guard let lamps else { return lampsUnavailable() }
-            do {
-                let data = try await collectAppMutationBody(request)
-                let spend = try decodeExactJSON(
-                    LampSpendRequest.self, from: data, keys: ["requestID", "itemID", "skill", "quantity"]
-                )
-                guard LampSpendConstants.isValidRequestID(spend.requestID) else {
-                    return apiError(.badRequest, code: "lamp_request_invalid",
-                        message: "requestID must be a lowercase UUID prefixed with 'lamp-'.", reason: "requestID")
-                }
-                switch try await lamps.spend(spend, at: now(), for: caller.user) {
-                case .recorded(let response), .duplicate(let response):
-                    return try apiJSONResponse(.ok, response)
-                case .conflict:
-                    return apiError(.conflict, code: "lamp_request_conflict",
-                        message: "This request id was already recorded with a different body.")
-                case .refused(.notALamp):
-                    return apiError(.badRequest, code: "not_a_lamp", message: "That item is not a lamp.")
-                case .refused(.invalidQuantity):
-                    return apiError(.badRequest, code: "lamp_request_invalid",
-                        message: "quantity must be between 1 and \(LampSpendConstants.maximumQuantity).",
-                        reason: "quantity")
-                case .refused(.insufficientHeld):
-                    return apiError(.conflict, code: "lamps_not_held",
-                        message: "The bag does not hold that many of this lamp.")
-                case .refused(.skillAtMaximumLevel):
-                    return apiError(.conflict, code: "skill_at_maximum_level",
-                        message: "A lamp would land on a skill already at level 99, so none was rubbed.")
-                }
-            } catch StrictJSONError.tooLarge {
-                return apiError(.contentTooLarge, code: "payload_too_large",
-                    message: "The request body exceeds 8 KiB.")
-            } catch is DecodingError, StrictJSONError.invalid {
-                return apiError(.badRequest, code: "lamp_request_invalid",
-                    message: "The request does not match the lamp contract.")
-            } catch {
-                logger.error("Could not rub lamps", metadata: ["error": .string(String(describing: error))])
-                return lampsUnavailable()
-            }
-        }
-
-        @Sendable func whetstonesUnavailable() -> Response {
-            apiError(.serviceUnavailable, code: "service_unavailable",
-                message: "Whetstones are temporarily unavailable.")
-        }
-
-        players.get("/bag/whetstones", .read) { _, _, caller -> Response in
-            guard let whetstones else { return whetstonesUnavailable() }
-            do {
-                return try apiJSONResponse(.ok, try await whetstones.whetstones(for: caller.user))
-            } catch {
-                logger.error("Could not read the Whetstones", metadata: ["error": .string(String(describing: error))])
-                return whetstonesUnavailable()
-            }
-        }
-
-        // Using a Whetstone (`it-charged-items`), under the lamps' idempotency
-        // contract: the same `requestID` and body answers `200` again with
-        // `duplicate: true`, and the same id under another body is refused.
-        players.post("/bag/whetstones/use", .appWrite) { request, _, caller -> Response in
-            guard let whetstones else { return whetstonesUnavailable() }
-            do {
-                let data = try await collectAppMutationBody(request)
-                let use = try decodeExactJSON(WhetstoneUseRequest.self, from: data, keys: ["requestID", "skill"])
-                guard Whetstone.isValidRequestID(use.requestID) else {
-                    return apiError(.badRequest, code: "whetstone_request_invalid",
-                        message: "requestID must be a lowercase UUID prefixed with 'whetstone-'.", reason: "requestID")
-                }
-                switch try await whetstones.use(use, at: now(), for: caller.user) {
-                case .used(let response):
-                    return try apiJSONResponse(.ok, response)
-                case .conflict:
-                    return apiError(.conflict, code: "whetstone_request_conflict",
-                        message: "This request id was already recorded with a different body.")
-                case .refused(.switchedOff):
-                    return apiError(.serviceUnavailable, code: "whetstones_unavailable",
-                        message: "Whetstones cannot be used yet.")
-                case .refused(.notHeld):
-                    return apiError(.conflict, code: "whetstone_not_held", message: "Your bag does not hold a Whetstone.")
-                case .refused(.alreadyAtWork):
-                    return apiError(.conflict, code: "whetstone_already_at_work",
-                        message: Whetstone.alreadyAtWorkMessage(on: use.skill))
-                case .refused(.skillAtMaximumLevel):
-                    return apiError(.conflict, code: "skill_at_maximum_level",
-                        message: Whetstone.skillAtMaximumLevelMessage(on: use.skill))
-                }
-            } catch StrictJSONError.tooLarge {
-                return apiError(.contentTooLarge, code: "payload_too_large",
-                    message: "The request body exceeds 8 KiB.")
-            } catch is DecodingError, StrictJSONError.invalid {
-                return apiError(.badRequest, code: "whetstone_request_invalid",
-                    message: "The request does not match the Whetstone contract.")
-            } catch {
-                logger.error("Could not use a Whetstone", metadata: ["error": .string(String(describing: error))])
-                return whetstonesUnavailable()
-            }
-        }
+        BagRoutes(
+            bag: bag, mixing: mixing, drinking: drinking, equipmentDiscoveries: equipmentDiscoveries,
+            lamps: lamps, whetstones: whetstones, presentation: bagPresentation,
+            loseFightLeftOpen: loseFightLeftOpen, openNextRegion: openNextRegion, now: now, logger: logger
+        ).mount(on: players, mixingEnabled: mixingEnabled, workoutItemIDs: mixingWorkoutItemIDs)
 
         @Sendable func journeyUnavailable() -> Response {
             apiError(.serviceUnavailable, code: "service_unavailable",
@@ -3402,7 +3019,7 @@ private func healthActivityInvalidMessage(_ error: HealthActivityValidationError
     }
 }
 
-private func itemBroken() -> Response {
+func itemBroken() -> Response {
     apiError(.conflict, code: "item_broken", message: GearWearCopy.broken)
 }
 
