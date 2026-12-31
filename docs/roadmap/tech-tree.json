@@ -8588,17 +8588,17 @@
       "releaseExemption": "The README changes the public repository only. It ships independently of the apps and server.",
       "area": "platform",
       "title": "Show rivalries and wagers on the front page",
-      "status": "branch",
+      "status": "done",
       "size": "S",
       "summary": "Show Rook, the Blacksmith’s Wager, the wardrobe and paired rowing in the README, distinguishing released features from work in testing.",
       "depends": [
         "pl-readme-heart"
       ],
       "evidence": [
-        "README.md"
+        "README.md",
+        "teardown 2026-12-31: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2026-12-31",
-      "branch": "Codex/pl-readme-rivals"
+      "updated": "2026-12-31"
     },
     {
       "id": "pl-refused-sign-in-words",
