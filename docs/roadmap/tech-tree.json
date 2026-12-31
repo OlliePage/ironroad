@@ -5018,7 +5018,8 @@
         "sh-rook-river",
         "sh-rook-return",
         "sh-rook-evidence",
-        "sh-rook-river-live"
+        "sh-rook-river-live",
+        "sh-rook-career-play"
       ],
       "evidence": [],
       "updated": "2026-12-31"
@@ -12255,6 +12256,20 @@
         "teardown 2026-12-30: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
       "updated": "2026-12-30"
+    },
+    {
+      "id": "sh-rook-career-play",
+      "area": "shell",
+      "title": "Rook earns his own kit and trains alongside you",
+      "status": "active",
+      "size": "L",
+      "summary": "Shared training rules, independent equipment and progression, clear profiles and forecast.",
+      "session": "Codex/sh-rook-career-play — Implement the approved TestFlight design for Rook, Skills and Forecast",
+      "depends": [
+        "sh-rook-rivalry"
+      ],
+      "evidence": [],
+      "updated": "2026-12-31"
     },
     {
       "id": "sh-rook-evidence",
