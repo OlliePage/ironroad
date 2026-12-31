@@ -3,23 +3,26 @@ import SwiftUI
 
 private let plum = Color(hex: 0xF1CBFA)
 
-/// Both scores count paired sets. Only draw personal milestones under the
-/// player's score when it also represents the entire workout so far.
+extension RookScore {
+    /// Share a single XP scale, including a rival who has beaten the forecast.
+    /// If the player's log includes unpaired work, both bars count pairs instead.
+    func sharedXPEnd(workout: LiveWorkout, road: LiveWorkoutScorer.Road?) -> Double? {
+        guard let road, road.end > 0, workout.lastXP != nil,
+              workout.shownXP.rounded(.toNearestOrEven) == Double(you),
+              workout.blocks.reduce(0, { $0 + $1.loggedCount }) == count else { return nil }
+        return max(road.end, Double(rook))
+    }
+}
+
 struct PadMatchTitle: View {
     let exercise: String
     let score: RookScore
+    let sharedXPEnd: Double?
     let workout: LiveWorkout
     let road: LiveWorkoutScorer.Road?
     let sizes: SetTableSizes
 
     @State private var showsWorkout = false
-
-    private var previousTotal: Double? {
-        guard let road, road.end > 0,
-              workout.shownXP.rounded(.toNearestOrEven) == Double(score.you),
-              workout.blocks.reduce(0, { $0 + $1.loggedCount }) == score.count else { return nil }
-        return workout.lastXP
-    }
 
     private var matchLabel: String {
         let label = workout.rookWagerID == nil ? WorkoutLogCopy.matchXP : "Est. match XP"
@@ -27,7 +30,7 @@ struct PadMatchTitle: View {
     }
 
     var body: some View {
-        let previous = previousTotal
+        let previous = sharedXPEnd == nil ? nil : workout.lastXP
         Button { showsWorkout = true } label: {
             VStack(spacing: 8) {
                 HStack(spacing: 8) {
@@ -54,7 +57,7 @@ struct PadMatchTitle: View {
                 .frame(height: 24)
                 if let previous {
                     // The split column has room for the smaller iPad rings.
-                    SessionRoad(total: workout.shownXP, last: previous, road: road, sizes: .upright)
+                    SessionRoad(total: workout.shownXP, last: previous, road: road, sizes: .upright, comparisonEnd: sharedXPEnd)
                         .padding(.horizontal, SetTableSizes.upright.ringPast)
                 } else {
                     MatchProgress(score: score, colour: IronroadStyle.figure)
@@ -88,6 +91,7 @@ struct PadMatchTitle: View {
 struct PadRookHeader: View {
     let store: LiveWorkoutStore
     let score: RookScore
+    let sharedXPEnd: Double?
     let exercise: String
 
     var body: some View {
@@ -118,7 +122,7 @@ struct PadRookHeader: View {
                     .layoutPriority(1)
             }
             .frame(height: 24)
-            MatchProgress(score: score, colour: plum)
+            MatchProgress(score: score, colour: plum, rivalEnd: sharedXPEnd)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
@@ -139,10 +143,12 @@ struct PadRookHeader: View {
 private struct MatchProgress: View {
     let score: RookScore
     let colour: Color
+    var rivalEnd: Double? = nil
 
     var body: some View {
         GeometryReader { proxy in
-            let part = CGFloat(score.count) / CGFloat(max(1, score.total))
+            let part = rivalEnd.map { CGFloat(Double(score.rook) / $0) }
+                ?? CGFloat(score.count) / CGFloat(max(1, score.total))
             Capsule().fill(colour.opacity(0.16))
                 .overlay(alignment: .leading) {
                     Capsule().fill(colour).frame(width: proxy.size.width * min(1, part))

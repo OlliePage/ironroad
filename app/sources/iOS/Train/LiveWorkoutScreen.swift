@@ -342,10 +342,11 @@ struct LiveWorkoutScreen: View {
         return VStack(spacing: 0) {
             HStack(spacing: 10) {
                 if sizes.rookColumn > 0, let score = store.rookScore, let block = inHand {
-                    PadMatchTitle(exercise: page.name(block), score: score, workout: workout,
+                    let end = score.sharedXPEnd(workout: workout, road: store.road)
+                    PadMatchTitle(exercise: page.name(block), score: score, sharedXPEnd: end, workout: workout,
                                   road: store.road, sizes: sizes)
                         .padding(.horizontal, inset)
-                    PadRookHeader(store: store, score: score, exercise: page.name(block))
+                    PadRookHeader(store: store, score: score, sharedXPEnd: end, exercise: page.name(block))
                         .frame(width: sizes.rookColumn)
                 } else {
                     WorkoutTotals(workout: workout, road: store.road, hit: hit, hasLanded: hasLanded, sizes: sizes)

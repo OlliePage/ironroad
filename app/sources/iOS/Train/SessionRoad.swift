@@ -116,6 +116,8 @@ struct SessionRoad: View {
     let road: LiveWorkoutScorer.Road?
     let sizes: SetTableSizes
 
+    var comparisonEnd: Double? = nil
+
     /// Where a level's ring has its centre.
     static func ring(at xp: Double, end: Double, across width: CGFloat, sizes: SetTableSizes) -> CGFloat {
         let farthest = sizes.marker / 2 - sizes.ringPast
@@ -124,7 +126,7 @@ struct SessionRoad: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let end = road?.end ?? 0
+            let end = comparisonEnd ?? road?.end ?? 0
             let place = { (xp: Double) in end > 0 ? proxy.size.width * min(1, max(0, xp / end)) : 0 }
             ZStack(alignment: .leading) {
                 // Its own height, or the rings would stretch it to theirs.
