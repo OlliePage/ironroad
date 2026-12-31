@@ -8584,6 +8584,21 @@
       "releaseExemption": "Ollie asked for it on 29 December 2026; the game does not wait for its front page."
     },
     {
+      "id": "pl-readme-rivals",
+      "releaseExemption": "The README changes the public repository only. It ships independently of the apps and server.",
+      "area": "platform",
+      "title": "Show rivalries and wagers on the front page",
+      "status": "active",
+      "size": "S",
+      "summary": "Show Rook, the Blacksmith’s Wager, the wardrobe and paired rowing in the README, distinguishing released features from work in testing.",
+      "session": "Codex/pl-readme-rivals — Refresh the README with screenshots from sample workouts",
+      "depends": [
+        "pl-readme-heart"
+      ],
+      "evidence": [],
+      "updated": "2026-12-31"
+    },
+    {
       "id": "pl-refused-sign-in-words",
       "area": "platform",
       "title": "A device that isn't signed in says so, and stops saying it once it is",
