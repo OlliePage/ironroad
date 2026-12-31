@@ -104,6 +104,10 @@ public struct BesideState: Codable, Equatable, Sendable {
     public let race: Race?
     /// The finish can be paused while Save is on screen, when there is no live race.
     public let rivalResult: RowRivalResult?
+    /// Rides have no row controls. Keep their name through the finish,
+    /// where there is no longer a live Race message.
+    private let rideRivalName: String?
+    public var rivalName: String? { row?.rivalName ?? rideRivalName }
     public let row: BesideRow?
     /// Only the rower's boat needs this. An older sender has no pennant to report.
     private let pennant: Bool?
@@ -116,7 +120,7 @@ public struct BesideState: Codable, Equatable, Sendable {
     public init(workoutID: String, revision: Int = 0, kind: Kind, isIndoor: Bool = true, startedAt: Date, pausedAt: Date? = nil,
                 countsFrom: Date? = nil, rest: Rest? = nil, next: String? = nil, metres: Double? = nil, records: Int = 0,
                 overtakes: Int = 0, overtaken: Int? = nil, race: Race? = nil, rivalResult: RowRivalResult? = nil, ended: Bool = false, player: String? = nil,
-                hasPennant: Bool = false, row: BesideRow? = nil) {
+                hasPennant: Bool = false, row: BesideRow? = nil, rideRivalName: String? = nil) {
         v = Self.version
         self.workoutID = workoutID
         self.revision = revision
@@ -133,6 +137,7 @@ public struct BesideState: Codable, Equatable, Sendable {
         self.overtaken = overtaken
         self.race = race
         self.rivalResult = rivalResult
+        self.rideRivalName = kind == .ride && !ended ? rideRivalName : nil
         self.row = kind == .row && !ended ? row : nil
         pennant = kind == .row && hasPennant ? true : nil
         self.ended = ended
@@ -156,6 +161,7 @@ public struct BesideState: Codable, Equatable, Sendable {
         overtaken = state.overtaken
         race = state.race
         rivalResult = state.rivalResult
+        rideRivalName = ended ? nil : state.rideRivalName
         row = ended ? nil : state.row
         pennant = state.pennant
         self.ended = ended
@@ -227,7 +233,8 @@ extension BesideState {
         let result = run.finishPressedAt.flatMap { run.rivalResult(at: $0) }
         self.init(workoutID: run.runID.uuidString.lowercased(), kind: kind, isIndoor: run.isIndoor, startedAt: run.clock.startedAt,
                   pausedAt: run.clock.pausedAt, countsFrom: run.clock.countsFrom, metres: run.metres, overtakes: overtakes,
-                  overtaken: run.race?.wasPassedAt.map { Int($0) + 1 }, race: race, rivalResult: result, hasPennant: hasPennant, row: row)
+                  overtaken: run.race?.wasPassedAt.map { Int($0) + 1 }, race: race, rivalResult: result, hasPennant: hasPennant, row: row,
+                  rideRivalName: race?.rival != nil || result != nil ? run.race?.rivalName : nil)
     }
 }
 

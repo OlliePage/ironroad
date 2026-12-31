@@ -81,7 +81,7 @@ public struct JourneyFrame: Sendable, Equatable {
     /// stride comes from the metres, so that a foot on the ground stays there.
     /// `covered` is how much of the road's right end something stands over: nobody is drawn under it.
     public init(_ instant: RaceInstant, kit: JourneyKit, yourCycles: Double? = nil, width: Double, height: Double, covered: Double = 0,
-                fillsWrist: Bool = false) {
+                fillsWrist: Bool = false, listedMedals: Set<Medal> = []) {
         size = (width, height)
         let middle = Self.middle(width)
         self.fillsWrist = fillsWrist
@@ -131,7 +131,12 @@ public struct JourneyFrame: Sendable, Equatable {
                           top: kit.figure.top.ghost + Self.further(ghost, kit, onWrist: width < Self.widestWrist) + there.y)
         }
         var rows: [Side: Int] = [:]
-        let away: [Edge] = ghosts.reversed().filter { !isOnRoad($0.gap) }.map { ghost, gap in
+        // Keep the named ghost and pack only the remaining tabs at each edge.
+        let away: [Edge] = ghosts.reversed().filter { ghost, gap in
+            guard !isOnRoad(gap) else { return false }
+            guard !ghost.isMain, let medal = ghost.medal else { return true }
+            return !listedMedals.contains(medal)
+        }.map { ghost, gap in
             let side = gap > 0 ? Side.behind : .ahead, row = rows[side] ?? 0
             if !ghost.isMain { rows[side] = row + 1 }
             return Edge(ghost: ghost, side: side, gap: gap, row: ghost.isMain ? 0 : row)

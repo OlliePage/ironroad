@@ -5118,6 +5118,7 @@
         "sh-onboarding",
         "sh-complication",
         "sh-widget",
+        "sh-widget-gear",
         "sh-accessibility",
         "en-polish",
         "sh-prologue",
@@ -5321,7 +5322,8 @@
         "pl-wager-coverage",
         "sh-rook-finish",
         "sh-rook-offer",
-        "sh-rook-profile"
+        "sh-rook-profile",
+        "sh-rook-unified"
       ],
       "evidence": [],
       "updated": "2026-12-30"
@@ -11622,6 +11624,20 @@
       "updated": "2026-10-14"
     },
     {
+      "id": "sh-widget-gear",
+      "area": "shell",
+      "title": "Fit equipment to the large Skills widget",
+      "status": "active",
+      "size": "M",
+      "summary": "Show equipped gear at the scale of each front portrait, with the Ironbound weapon held in the hand.",
+      "session": "Codex/sh-widget-gear — Fit equipped gear to the traveller in the large Skills widget.",
+      "depends": [
+        "sh-widget-avatar-persistence"
+      ],
+      "evidence": [],
+      "updated": "2026-12-31"
+    },
+    {
       "id": "sh-ephemeral-visitors",
       "area": "shell",
       "title": "Show visitors only during an encounter",
@@ -11666,6 +11682,7 @@
       "summary": "Pin the skills widget's extension identity and kind, and make the direct installer verify the widget is embedded, so a placed Home Screen widget is never silently orphaned again.",
       "depends": [
         "sh-widget",
+        "sh-widget-gear",
         "pl-testflight-validation"
       ],
       "evidence": [
@@ -12351,6 +12368,21 @@
       ],
       "updated": "2026-12-30",
       "branch": "Codex/sh-rook-stakes"
+    },
+    {
+      "id": "sh-rook-unified",
+      "area": "shell",
+      "title": "One rival across the gym and cardio",
+      "status": "active",
+      "size": "L",
+      "summary": "Combine the Rook profile, races, workout scoring and results in a single review build. Leave production transfers off.",
+      "session": "Codex/sh-rook-unified — Sweep all nine rivalry branches and integrate the player journey",
+      "depends": [
+        "sh-rook-work-in",
+        "sh-rook-boat"
+      ],
+      "evidence": [],
+      "updated": "2026-12-31"
     },
     {
       "id": "sh-row-report-fixes",

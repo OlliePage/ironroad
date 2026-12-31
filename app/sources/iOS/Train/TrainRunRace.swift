@@ -100,6 +100,7 @@ struct TrainRunRace: View {
 
     var body: some View {
         RunTimeline(read: read) { reading in
+            let road = liveRoad(reading)
             let page = RunNumbers(reading)
             let isRiver = !showsMap && reading.rowOpponent != nil && !reading.body.chartIsPace
             let expandsRiver = !isPad && isRiver
@@ -111,6 +112,15 @@ struct TrainRunRace: View {
                         .padding(.top, isRaised(reading) ? 2 : Self.overMap)
                         .overlay(alignment: .topTrailing) {
                             TrainRunViewSwitch(showsRoad: $showsRoad, ground: reading.body.ground).padding(.top, 62).padding(.trailing, isPad ? 28 : 14)
+                        }
+                } else if let race = road, page.distance != nil {
+                    // Reserve space for the zone times when a live pulse is available.
+                    let hasPulse = roadPulse(page) != nil
+                    TrainRunRoad(race: race, clock: reading.body.clock, turns: reading.body.turns)
+                        .frame(minHeight: hasPulse ? 318 : 282, maxHeight: hasPulse ? 352 : 414)
+                        .layoutPriority(hasPulse ? 0 : 1)
+                        .overlay(alignment: .topTrailing) {
+                            TrainRunViewSwitch(showsRoad: $showsRoad, ground: reading.body.ground).padding(.top, 62).padding(.trailing, 14)
                         }
                 } else if let race = reading.body.race {
                     RiverRaceView(race: race, reading: reading)
@@ -149,6 +159,17 @@ struct TrainRunRace: View {
                         // the words over them, and a scroll view cuts off whatever is wider than itself.
                         ScrollView { VStack(spacing: 0) { measured(reading, page) }.padding(.horizontal, 8) }
                             .scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize).padding(.horizontal, -8)
+                    } else if road != nil, let beats = roadPulse(page) {
+                        // A short screen with several skill rows may only fit the compact bars.
+                        ViewThatFits(in: .vertical) {
+                            VStack(spacing: 0) {
+                                if let strip = reading.body.strip(at: reading.now) {
+                                    TrainRunStrip(strip: strip).padding(.top, 5)
+                                }
+                                RoadVitals(page: page, beats: beats)
+                            }
+                            VStack(spacing: 0) { measured(reading, page) }
+                        }
                     } else {
                         measured(reading, page)
                     }
@@ -169,6 +190,17 @@ struct TrainRunRace: View {
         }
         .background(IronroadStyle.background.ignoresSafeArea())
         .containerIdentifier("train.run.race")
+    }
+
+    private func liveRoad(_ reading: RunReading) -> RaceState? {
+        guard !isPad, !showsMap, !reading.body.clock.isPaused, !reading.body.chartIsPace,
+              let race = reading.body.race, [ActivityType.running, .walking, .cycling].contains(race.activity)
+        else { return nil }
+        return race
+    }
+
+    private func roadPulse(_ page: RunNumbers) -> String? {
+        beside?.isGone == true || page.zones.isEmpty ? nil : page.beats
     }
 
     @ViewBuilder
@@ -271,6 +303,68 @@ struct TrainRunRace: View {
     /// Seconds a kilometre, from START, without the pauses.
     static func average(_ reading: RunReading) -> Double? {
         reading.body.metres.flatMap { $0 >= 50 ? reading.body.clock.activeSeconds(at: reading.now) / $0 * 1_000 : nil }
+    }
+}
+
+/// Time in each zone, scaled to the longest one. A short spell in the current
+/// zone still has a bright edge and the same colour as the live pulse caption.
+private struct RoadVitals: View {
+    let page: RunNumbers
+    let beats: String
+    private var showsSkills: Bool { !page.skills.isEmpty }
+
+    var body: some View {
+        HStack(spacing: 8) {
+            RunLead(page: page)
+            Spacer(minLength: 0)
+            VStack(spacing: 0) {
+                TrainRunPaused.pulse(beats)
+                if let current = page.zones.first(where: \.isNow) {
+                    Text("Zone \(current.number)").font(IronroadStyle.gameFont(size: 22))
+                        .foregroundStyle(colour(current))
+                        .accessibilityIdentifier("train.run.zone.current")
+                }
+            }
+        }
+        .frame(height: 78)
+        .padding(.top, showsSkills ? 2 : 6)
+
+        HStack(alignment: .bottom, spacing: 8) {
+            ForEach(page.zones, id: \.number) { zone in
+                let tint = colour(zone)
+                VStack(spacing: 3) {
+                    GeometryReader { area in
+                        LinearGradient(colors: [tint.opacity(zone.isNow ? 1 : 0.7), tint.opacity(zone.isNow ? 0.7 : 0.3)],
+                                       startPoint: .top, endPoint: .bottom)
+                            .overlay(alignment: .top) { tint.frame(height: zone.isNow ? 4 : 2) }
+                            .frame(height: max(4, area.size.height * zone.share))
+                            .frame(maxHeight: .infinity, alignment: .bottom)
+                    }
+                    Text("Z\(zone.number)").font(IronroadStyle.gameFont(size: 17))
+                        .foregroundStyle(zone.isNow ? tint : IronroadStyle.muted)
+                    Text(zone.time).font(IronroadStyle.gameFont(size: 22))
+                        .foregroundStyle(zone.isNow ? tint : (zone.isEmpty ? IronroadStyle.muted : IronroadStyle.cream))
+                        .lineLimit(1).minimumScaleFactor(0.56).frame(height: 22)
+                        .accessibilityIdentifier("train.run.zone.\(zone.number).time")
+                }
+                .frame(maxWidth: .infinity)
+            }
+        }
+        .containerIdentifier("train.run.zones")
+        .frame(minHeight: showsSkills ? 72 : 86, maxHeight: 154)
+        .padding(.top, showsSkills ? 4 : 8)
+
+        // Keep the speech clear of the runners by fitting the skills below the road.
+        if showsSkills {
+            RaceFigures(page: page, size: 30, caption: 15).padding(.top, 5)
+            RunSkillRows(rows: page.skills, scale: 0.75).padding(.top, 5)
+        } else {
+            RaceFigures(page: page).padding(.top, 18)
+        }
+    }
+
+    private func colour(_ zone: RunNumbers.Zone) -> Color {
+        zone.isEmpty && !zone.isNow ? TrainPalette.line : RunZoneBars.colours[(zone.number - 1) % RunZoneBars.colours.count]
     }
 }
 
