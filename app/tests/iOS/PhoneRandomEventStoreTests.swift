@@ -3,6 +3,7 @@ import IronroadCore
 import Testing
 import Combine
 import SwiftUI
+import UIKit
 import XCTest
 @testable import Ironroad
 
@@ -968,7 +969,49 @@ extension PhoneRandomEventStoreTests {
         let notice = RandomEventNotice(event: event, bestMetres: 0, checking: false, isDeparture: false)
         #expect(notice.title == "Pip" && notice.rook?.needsReply == false)
         #expect(notice.lampGrade == .greater && !notice.cosmeticAwarded && !notice.verified)
-        #expect(notice.artwork.backdropSlot == "VisitorRookInn" && !notice.artwork.hasScene)
+        #expect(notice.artwork.backdropSlot == "VisitorRookInn" && notice.artwork.hasScene)
         #expect(!(await store.setPresentationStage("lamp")))
+    }
+}
+
+extension PhoneRandomEventStoreTests {
+    @Test func theYardPaintingRequiresTheActualScene() {
+        let yard = RandomEventArtwork(visitorID: .rook, rookScene: .yard)
+        #expect(yard.hasScene && yard.backdropSlot == "VisitorRookYard")
+        #expect(!RandomEventArtwork(visitorID: .rook).hasScene)
+    }
+
+    @Test(arguments: RookKeepsake.allCases)
+    func onlyTheGrantedKeepsakeFollowsTheLamp(_ item: RookKeepsake) throws {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        func visit(won: Bool, seen: Bool = false) -> RandomEventPayload {
+            var rival = RookVisit(name: "Pip", race: .init(kind: .walking, metres: 500, seconds: 300))
+            if won { rival.record(.init(kind: .walking, metres: 500, seconds: 298)) }
+            return .init(id: 15, visitorID: .rook, templateID: .rookMatch,
+                params: .init(target: rival.target), conditionText: rival.task, pitch: .atLevel,
+                targetLevel: 1, lampGrade: .standard, cosmeticAlreadyOwned: false,
+                arrivedAt: now.addingTimeInterval(-600), departsAt: now.addingTimeInterval(600),
+                completedAt: won ? now : nil,
+                reward: [.init(itemID: item.rawValue, quantity: 1), .init(itemID: "lamp_standard", quantity: 1)],
+                rewardWorkoutID: won ? "effort" : nil, seenAt: seen ? now : nil, rook: rival)
+        }
+        let offered = RandomEventNotice(event: visit(won: false), bestMetres: 0, checking: false, isDeparture: false)
+        #expect(!offered.cosmeticAwarded && offered.earnedKeepsake == nil)
+        let paid = visit(won: true)
+        let notice = RandomEventNotice(event: paid, bestMetres: 0, checking: false, isDeparture: false)
+        #expect(notice.artwork.backdropSlot == "VisitorRookRoad" && notice.artwork.hasScene)
+        #expect(RandomEventPresentationStage.lamp.next(verified: notice.verified,
+            hasCosmetic: notice.cosmeticAwarded) == .cosmetic)
+        #expect(notice.cosmeticItemID == item.itemID)
+        let artwork = ItemArtworkAsset.name(for: item.itemID) { UIImage(named: $0) != nil }
+        #expect(artwork == "Item_" + item.rawValue)
+        #expect(notice.keepsakeKind == item.benefit)
+        #expect(notice.destination(at: .lamp) == RandomEventPresentationCopy.bag)
+        #expect(notice.destination(at: .cosmetic) == "Added to your collection")
+        let result = RandomEventsPayload(enabled: false, active: nil, completed: [paid])
+        #expect(RandomEventGlance(result, at: now)?.keepsake == item)
+        let kept = RandomEventsPayload(enabled: false, active: nil, completed: [visit(won: true, seen: true)])
+        #expect(RandomEventGlance(kept, at: now) == nil)
+        #expect(kept.completed.compactMap(\.earnedRookKeepsake) == [item])
     }
 }

@@ -208,6 +208,7 @@ public enum ShopStock {
     /// What visitors and diaries give. A diary pays once, so one sold by
     /// mistake would be gone for good.
     static let keepsakes = Set(RandomEventVisitors.all.map(\.cosmeticItemID))
+        .union(RookKeepsake.allCases.map(\.itemID))
         .union(DiaryCatalogue.builtIn.document.rewards.map { ItemID(rawValue: $0.itemID) })
 
     /// Whether `quantity` of an item can be sold. The list of what a player may

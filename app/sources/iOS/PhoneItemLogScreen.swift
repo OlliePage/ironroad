@@ -132,12 +132,30 @@ struct PhoneItemLogDetail: View {
     @Environment(\.logLook) private var look
 
     var body: some View {
+        ViewThatFits(in: .vertical) {
+            details
+            ScrollView { details }
+                .scrollIndicators(.hidden)
+                .hidingTopScrollEdgeEffect()
+        }
+    }
+
+    private var details: some View {
         VStack(spacing: 12) {
             PhoneItemLogArt(entry: entry, fit: look.isPad ? .slot : .contained)
                 .frame(width: look.size(110, 140), height: look.size(110, 128))
-            Text("Found \(entry.timesFound) time\(entry.timesFound == 1 ? "" : "s")")
-                .ironroadText(.body, size: look.size(15, 17)).foregroundStyle(IronroadStyle.muted)
+            if entry.obtained, let keepsake = RookKeepsake(rawValue: entry.id) {
+                Text(ItemExamine.text(for: keepsake.itemID))
+                    .ironroadText(.body, size: look.size(15, 17)).foregroundStyle(IronroadStyle.muted)
+                Text(keepsake.benefit)
+                    .ironroadText(.body, size: look.size(16, 18)).foregroundStyle(IronroadStyle.figure)
+            } else {
+                Text("Found \(entry.timesFound) time\(entry.timesFound == 1 ? "" : "s")")
+                    .ironroadText(.body, size: look.size(15, 17)).foregroundStyle(IronroadStyle.muted)
+            }
         }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: 440)
         .padding(look.size(20, 0))
     }
 }

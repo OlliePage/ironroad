@@ -385,6 +385,13 @@ extension LiveWorkout {
         return rookSlotOffsets(schedule)
     }
 
+    var submittedRookPracticeSlots: [Int]? {
+        guard rookWagerID == nil, !rookGearLocked, pendingGearDecision == nil, pendingRookDecision == nil,
+              let rivalMatch, let match = rookMatch, match.accepted, let schedule = match.scheduled,
+              schedule.count == rivalMatch.turns.count else { return nil }
+        return rookSlotOffsets(schedule)
+    }
+
     private func rookSlotOffsets(_ schedule: [RookMatch.Slot]) -> [Int] {
         var offsets: [UUID: Int] = [:]
         for (index, slot) in schedule.enumerated() { offsets[slot.row] = index }

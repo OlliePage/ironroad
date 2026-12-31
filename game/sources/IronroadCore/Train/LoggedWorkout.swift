@@ -60,10 +60,12 @@ public struct LoggedWorkoutSubmission: Codable, Sendable, Equatable {
     /// One index in the accepted RookWager.sets per sent set (in exercise order).
     /// -1 leaves a warm-up or extra set out of the wager. Skipped slots are absent.
     public let rookSlots: [Int]?
+    /// Explicit acceptance of a free profile match. An invitation alone is not consent.
+    public let rookPracticeSlots: [Int]?
 
     public init(schemaVersion: Int, id: String, routineID: String?, title: String, startedAt: Date, endedAt: Date,
                 keepBoth: Bool, exercises: [Exercise], planID: String? = nil, leftOut: [LeftOutLift]? = nil,
-                rookSlots: [Int]? = nil) {
+                rookSlots: [Int]? = nil, rookPracticeSlots: [Int]? = nil) {
         self.schemaVersion = schemaVersion
         self.id = id
         self.routineID = routineID
@@ -75,6 +77,16 @@ public struct LoggedWorkoutSubmission: Codable, Sendable, Equatable {
         self.planID = planID
         self.leftOut = leftOut
         self.rookSlots = rookSlots
+        self.rookPracticeSlots = rookPracticeSlots
+    }
+
+    /// Older servers strictly reject new fields. Preserve every other part of the log.
+    public static func withoutRookPractice(_ body: Data) -> Data? {
+        guard let sent = try? APIJSONCoding.decode(Self.self, from: body), sent.rookPracticeSlots != nil else { return nil }
+        return try? APIJSONCoding.encode(Self(
+            schemaVersion: sent.schemaVersion, id: sent.id, routineID: sent.routineID, title: sent.title, startedAt: sent.startedAt,
+            endedAt: sent.endedAt, keepBoth: sent.keepBoth, exercises: sent.exercises, planID: sent.planID,
+            leftOut: sent.leftOut, rookSlots: sent.rookSlots))
     }
 
     /// The bytes of the same workout for a server that does not know `leftOut`. Nil where it has none.
@@ -82,7 +94,8 @@ public struct LoggedWorkoutSubmission: Codable, Sendable, Equatable {
         guard let sent = try? APIJSONCoding.decode(Self.self, from: body), sent.leftOut != nil else { return nil }
         return try? APIJSONCoding.encode(Self(
             schemaVersion: sent.schemaVersion, id: sent.id, routineID: sent.routineID, title: sent.title, startedAt: sent.startedAt,
-            endedAt: sent.endedAt, keepBoth: sent.keepBoth, exercises: sent.exercises, planID: sent.planID, rookSlots: sent.rookSlots))
+            endedAt: sent.endedAt, keepBoth: sent.keepBoth, exercises: sent.exercises, planID: sent.planID,
+            rookSlots: sent.rookSlots, rookPracticeSlots: sent.rookPracticeSlots))
     }
 }
 
@@ -162,7 +175,8 @@ public enum LoggedWorkouts {
         return LoggedWorkoutSubmission(
             schemaVersion: submission.schemaVersion, id: submission.id, routineID: submission.routineID,
             title: submission.title, startedAt: submission.startedAt, endedAt: endedAt, keepBoth: submission.keepBoth,
-            exercises: submission.exercises, planID: submission.planID, leftOut: submission.leftOut, rookSlots: submission.rookSlots)
+            exercises: submission.exercises, planID: submission.planID, leftOut: submission.leftOut, rookSlots: submission.rookSlots,
+            rookPracticeSlots: submission.rookPracticeSlots)
     }
 
     /// Two lifting workouts that share at least half the shorter one's time are

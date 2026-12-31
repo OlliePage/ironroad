@@ -39,6 +39,7 @@ public struct RivalProfile: Codable, Equatable, Sendable {
     public var match: RivalMatch?
     public var rowReturnsEnabled: Bool?
     public var rowMeeting: RivalRowMeeting?
+    public var keepsakes: RookCollection?
 
     public init(settings: RivalSettings, weekStart: Date, trainingDays: [Int], meetingsThisWeek: Int, season: RivalSeason? = nil, wager: RivalWager? = nil) {
         self.wager = wager

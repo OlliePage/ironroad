@@ -108,6 +108,29 @@ public enum RandomEventPresentationCopy {
         "Endurance", "No visit time limit", "Less than a day remaining", "Challenge in progress"]
 }
 
+extension RookVisit.Scene {
+    public var artworkName: String {
+        switch self {
+        case .road: "VisitorRookRoad"
+        case .yard: "VisitorRookYard"
+        case .inn: "VisitorRookInn"
+        }
+    }
+}
+
+extension RandomEventPayload {
+    /// Only an actual grant can add a collection picture. The frozen offer
+    /// can carry a prize even if the player never attempts the challenge.
+    public var earnedRookKeepsake: RookKeepsake? {
+        guard visitorID == .rook, rook != nil, completedAt != nil,
+              let rewardWorkoutID, !rewardWorkoutID.isEmpty else { return nil }
+        for item in reward where item.quantity == 1 {
+            if let kept = RookKeepsake(rawValue: item.itemID) { return kept }
+        }
+        return nil
+    }
+}
+
 extension RookVisit {
     /// The choice, once made, is identical on the board and the wrist.
     public var visitTerms: String {
@@ -132,6 +155,7 @@ public struct RandomEventGlance: Sendable {
     public let name: String
     public let words: String
     public let rook: RookVisit?
+    public let keepsake: RookKeepsake?
     /// Only where the server keeps the count. The iPhone keeps the others.
     public let progress: RandomEventChallengeProgress?
     public let lamp: ItemID?
@@ -144,6 +168,7 @@ public struct RandomEventGlance: Sendable {
                 && $0.completedAt.map { now.timeIntervalSince($0) < Self.freshRewardWindow } == true
         }) {
             rook = kept.rook
+            keepsake = kept.earnedRookKeepsake
             name = kept.rook?.name ?? RandomEventVisitors.visitor(for: kept.visitorID).name
             words = kept.rook.map { "You won · " + $0.winLine } ?? "Your reward awaits."
             progress = nil
@@ -155,6 +180,7 @@ public struct RandomEventGlance: Sendable {
               now >= visit.arrivedAt, !visit.hasDeparted(at: now) else {
             guard let failed = Self.justFailed(in: visits, at: now) else { return nil }
             rook = failed.rook
+            keepsake = nil
             name = failed.rook?.name ?? RandomEventVisitors.visitor(for: failed.visitorID).name
             words = failed.rook == nil ? RandomEventPresentationCopy.failed : RandomEventPresentationCopy.failed + "\n" + failed.conditionText
             progress = Self.count(of: failed, quickestMinutes: visits.quickestMinutes(ofVisit: failed.id))
@@ -167,6 +193,7 @@ public struct RandomEventGlance: Sendable {
             return
         }
         rook = visit.rook
+        keepsake = nil
         name = visit.rook?.name ?? RandomEventVisitors.visitor(for: visit.visitorID).name
         words = visit.rook.map { $0.quote + "\n" + visit.conditionText } ?? visit.conditionText
         progress = Self.count(of: visit)

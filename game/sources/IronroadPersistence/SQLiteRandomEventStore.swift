@@ -127,7 +127,8 @@ public struct SQLiteRandomEventStore: RandomEventStore {
                     ? Dictionary(uniqueKeysWithValues: RandomEventVisitors.healthMinutes.map { ($0, judged[$0] != nil) }) : nil,
                 records: RandomEventVisitorRecord.all(in: past),
                 smithWager: smithEnabled == true ? try latestSmithWager(at: date, hidingSeen: true, in: db, for: user) : nil,
-                smithEnabled: smithEnabled, rookEnabled: registered)
+                smithEnabled: smithEnabled, rookEnabled: registered,
+                plumKnot: rivalActive ? try plumKnotState(in: db, for: user) : nil)
         }
     }
 

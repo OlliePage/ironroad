@@ -250,8 +250,8 @@ public enum RandomEventVisitors {
     private static let byID: [RandomEventVisitorID: RandomEventVisitor] =
         Dictionary(uniqueKeysWithValues: all.map { ($0.id, $0) })
 
-    /// Rook has no ordinary ladder or available cosmetic. The reserved study ID
-    /// is never offered, looked up as loot or counted by the shop.
+    /// Rook’s first keepsake identifies the collection. His prizes depend on
+    /// verified visitor wins and never use the ordinary cosmetic draw.
     public static let rook = RandomEventVisitor(id: .rook, name: "Rook", skills: [.endurance],
         templates: [.rookMatch], path: .serverTrace, cosmeticItemID: "rook_plum_knot",
         arrivalLine: "Your rival has a challenge for you.", farewellLine: "Till next time.")

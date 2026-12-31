@@ -153,15 +153,20 @@ public struct RookVisit: Codable, Sendable, Equatable {
     }
 
     /// A fresh sitting replaces the card. Never combine sets across attempts.
-    public mutating func record(_ effort: Race) {
-        guard !won, let race, effort.kind == race.kind, effort.metres > 0, effort.seconds > 0 else { return }
+    @discardableResult
+    public mutating func record(_ effort: Race) -> Bool {
+        guard !won, let race, effort.kind == race.kind, effort.metres > 0, effort.seconds > 0 else { return false }
         attempt = effort
+        return true
     }
 
-    public mutating func record(_ lifts: [RookLift], using figures: TrainFiguresPayload) {
-        guard !won, !needsReply, let templateID, lifts.count >= 3, let scorer = LiveWorkoutScorer(figures) else { return }
+    @discardableResult
+    public mutating func record(_ lifts: [RookLift], using figures: TrainFiguresPayload) -> Bool {
+        guard !won, !needsReply, let templateID, lifts.count >= 3, let scorer = LiveWorkoutScorer(figures) else { return false }
         let marks = lifts.prefix(3).compactMap { Self.score($0, id: templateID, scorer: scorer) }
-        if marks.count == 3 { scores = marks }
+        guard marks.count == 3 else { return false }
+        scores = marks
+        return true
     }
 
     private static func score(_ lift: RookLift, id: String, scorer: LiveWorkoutScorer) -> Int? {

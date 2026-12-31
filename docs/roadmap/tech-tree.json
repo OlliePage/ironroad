@@ -16,8 +16,8 @@
       "report": "docs/roadmap/2026-09-09-active-work-audit.md"
     },
     "release": {
-      "label": "Version 73, TestFlight build 3686",
-      "commit": "6edc02471",
+      "label": "Version 73.1, TestFlight build 3687",
+      "commit": "7eb828178 / 6edc02471",
       "date": "2026-12-31"
     }
   },
@@ -12173,17 +12173,19 @@
       "id": "sh-rook-asides",
       "area": "shell",
       "title": "Rook remembers the lift",
-      "status": "branch",
+      "status": "live",
       "size": "M",
       "summary": "Give Rook a face and a voice between sets, with local Apple dialogue and prepared lines.",
       "depends": [
         "sh-rook-work-in"
       ],
       "evidence": [
-        "game/tests/IronroadCoreTests/RookFinishAsideTests.swift"
+        "app/sources/iOS/Train/FinishWorkoutScreen.swift",
+        "docs/product/rook-soul.md",
+        "game/tests/IronroadCoreTests/RookFinishAsideTests.swift",
+        "teardown 2026-12-31: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2026-12-31",
-      "branch": "Codex/sh-rook-asides"
+      "updated": "2026-12-31"
     },
     {
       "id": "sh-rook-work-in",

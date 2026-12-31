@@ -608,7 +608,7 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
             schemaVersion: LoggedWorkouts.schemaVersion, id: id.uuidString.lowercased(), routineID: routineID, title: title,
             startedAt: startedAt(finishedAt: finishedAt), endedAt: endedAt(finishedAt: finishedAt), keepBoth: keepBoth, exercises: exercises,
             planID: planID, leftOut: leftOut.isEmpty ? nil : Array(leftOut.prefix(LoggedWorkoutLimits.exercises)),
-            rookSlots: submittedRookSlots)
+            rookSlots: submittedRookSlots, rookPracticeSlots: submittedRookPracticeSlots)
     }
 }
 

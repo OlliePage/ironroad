@@ -161,6 +161,8 @@ func settleActivity(
     // `SQLiteWorkoutOutcomeFinalizer` does for a workout that opens its own
     // outcome, so a Hevy-held win is not silently discovered.
     if !opensOutcome {
+        // A linked row can finish its match before its Energy settles.
+        try grantPlumKnot(workoutID: activityID, at: now, in: db, for: user)
         let newlyFinalizedDiscoveries = try finalizeEquipmentDiscoveries(workoutID: activityID, finalizedAt: now, in: db, for: user)
         try queueEquipmentDiscoveryPush(newlyFinalizedDiscoveries,
             deliveryCreationEnabled: finalizer.deliveryCreationEnabled, in: db, for: user)

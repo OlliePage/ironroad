@@ -127,6 +127,7 @@ def words_in(path: str, name: str) -> str:
 
 # Given, never found, so nobody asks what one sells for.
 GIVEN = "level 99 in its skill"
+RIVAL_VISIT = "a win against a visiting rival"
 
 
 def how_found() -> dict[str, str]:
@@ -150,6 +151,10 @@ def how_found() -> dict[str, str]:
     add([r["output_id"] for r in rows("SELECT output_id FROM item_recipe")], "mixing")
     add([r["item_id"] for r in rows("SELECT item_id FROM diary_reward")], "a diary")
     add([v["cosmetic"] for v in visitors()], "a visitor")
+    add(enough(re.findall(r'SmithGear\(productID: "(\w+)"', text(f"{CORE}/SmithArmour.swift")), 2, "smith's wager"),
+        "the blacksmith’s wager")
+    keepsakes = text(f"{CORE}/RookKeepsake.swift")
+    add(enough(re.findall(r'case \w+ = "(rook_\w+)"', keepsakes), 3, "rival keepsakes"), RIVAL_VISIT)
     add([i for i in re.findall(r'"(\w+)"', text(f"{CORE}/SkillCapes.swift")) if i in known], GIVEN)
     add(re.findall(r'drop\("(\w+)"', text(f"{CORE}/SpeciesRegistry.swift")), "fights, still closed")
     add([i for i in re.findall(r'"(\w+)"', text(f"{CORE}/WildFinds.swift")) if i in known], "fights, still closed")
@@ -182,6 +187,10 @@ def items() -> list[Thing]:
             numbers = True
         elif kind == "potion" and not r["potion"]:
             numbers = f'"{one}"' in drinks or any(one == i["item_id"] for i in rows("SELECT item_id FROM item_recipe_input"))
+        elif ways.get(one) == RIVAL_VISIT:
+            # A permanent collection entry has no price, wearable slot or stock.
+            numbers = (kind == "cosmetic" and not r["slot"] and r["log_group"] == "visitors"
+                       and not r["sold_in_shop"] and r["sell_price"] == 0 and r["sell_thousandths"] is None)
         thing = Thing("item", one, r["name"], words=bool((r["examine"] or "").strip()), numbers=numbers,
                       source=ways.get(one) or NOT_FOUND.get(one, ""), picture=drawn(instead.get(one, r["asset_name"])))
         if not r["rarity"]:
@@ -284,6 +293,12 @@ def others() -> list[Thing]:
     out = [Thing("visitor", v["id"], v["name"], words=v["words"], numbers=v["numbers"], source="a scored workout",
                  picture=drawn(f"{v['id'][0].upper()}{v['id'][1:]}Character") or drawn(f"Visitor{v['id'][0].upper()}{v['id'][1:]}Backdrop"))
            for v in visitors()]
+    # Rook is drawn once before the scene. All three scene pictures are required.
+    rival = between(text(f"{CORE}/RandomEvents.swift"), "let rook = RandomEventVisitor(", "\n    public static func")
+    scenes = ("VisitorRookRoad", "VisitorRookYard", "VisitorRookInn")
+    out.append(Thing("visitor", "rook", "Rook", words="arrivalLine:" in rival and "farewellLine:" in rival,
+                     numbers=".rookMatch" in rival, source="a scored workout",
+                     picture=", ".join(scenes) if all(map(drawn, scenes)) else ""))
     tasks = Counter(r["diary_id"] for r in rows("SELECT diary_id FROM diary_task"))
     for r in enough(rows("SELECT * FROM diary ORDER BY position"), 10, "diaries"):
         out.append(Thing("diary", r["id"], f"{r['name']} Diary", words=bool(r["motto"]), numbers=tasks[r["id"]] > 0,

@@ -169,6 +169,7 @@ public struct SQLiteRivalProfileStore: RivalProfileStore {
                 """, arguments: [user.rawValue, week, request.workoutID.uuidString, data, now.timeIntervalSince1970])
             var answer = RivalProfile(settings: profile.settings, weekStart: profile.weekStart, trainingDays: profile.trainingDays,
                                       meetingsThisWeek: profile.meetingsThisWeek + 1, season: profile.season, wager: profile.wager)
+            answer.keepsakes = profile.keepsakes
             answer.match = profile.match
             answer.rowReturnsEnabled = profile.rowReturnsEnabled
             if let ghostID = request.rowGhostID, let line = request.rowMetres {
@@ -225,6 +226,9 @@ public struct SQLiteRivalProfileStore: RivalProfileStore {
                                               baseline: first..<week, days: trainingDays.reduce(0, +), friends: friends, wager: wager)
         var profile = RivalProfile(settings: settings, weekStart: week, trainingDays: trainingDays,
                                    meetingsThisWeek: count, season: result?.season, wager: result?.wager)
+        if profile.season != nil {
+            profile.keepsakes = try readRookCollection(in: db, for: user)
+        }
         // Older clients understand this optional field. Keep ordinary races for everyone
         // except the owner of a specific, unlocked loss that Rook is still wearing.
         if profile.season?.equipped.contains(RivalWardrobe.riverItem) == true,

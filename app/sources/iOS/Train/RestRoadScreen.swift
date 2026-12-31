@@ -24,6 +24,7 @@ struct RestRoadScreen<Foot: View>: View {
                 // A fifteen counts at once, not at the next second.
                 let now = still ?? max(timeline.date, .now)
                 let turn = bench?.visible(during: rest, now: now)
+                let aside = place.isWorkoutOpen && place.panel == nil ? place.dialogue.restLine(rest, workout: workout, now: now) : nil
                 VStack(spacing: 0) {
                     ZStack(alignment: .top) {
                         RestRoadScene(workout: workout, light: RestRoad.light(rest, now: now))
@@ -38,7 +39,7 @@ struct RestRoadScreen<Foot: View>: View {
                                     .frame(height: max(scene.size.height, scene.size.width * 1.4))
                             }
                             .clipped()
-                            .padding(.bottom, RestLineStrip.turnHeight - 2)
+                            .padding(.bottom, aside == nil ? RestLineStrip.turnHeight - 2 : 0)
                         }
                         LinearGradient(colors: [Color(hex: 0x0D0B08).opacity(0.6), Color(hex: 0x0D0B08).opacity(0)], startPoint: .top, endPoint: .bottom)
                             .frame(height: turn == nil ? 60 : 180)
@@ -49,7 +50,7 @@ struct RestRoadScreen<Foot: View>: View {
                     .contentShape(Rectangle())
                     .onTapGesture { place.panel = nil }
                     .overlay(alignment: .bottom) {
-                        RestLineStrip(workout: workout, rest: rest, now: now, isPad: false, turn: turn)
+                        RestRivalLine(place: place, workout: workout, rest: rest, now: now, turn: turn, aside: aside)
                     }
                     .animation(still == nil ? .easeInOut(duration: 0.45) : nil, value: turn != nil)
                     .clipped()
@@ -141,7 +142,8 @@ struct RookRestTurn {
     }
 
     init?(workout: LiveWorkout, rest: LiveWorkout.Rest) {
-        guard workout.restLine?.kind != .note,
+        guard workout.rookWagerID == nil, !workout.rookGearLocked, workout.rookAgreement == nil,
+              workout.restLine?.kind != .note,
               rest.endsAt.timeIntervalSince(rest.startedAt) >= RestRoad.shortestRestWithLine,
               let reply = WorkoutLogCopy.rookReply(workout, after: rest.after),
               let current = workout.current, let lift = workout.rookLift(current),
@@ -337,4 +339,38 @@ extension LiveWorkoutStore {
 
 extension EnvironmentValues {
     @Entry var freeVisitor: RandomEventPayload? = nil
+}
+
+/// Keep the timer clear on compact phones and when an editor is open.
+struct RestRivalLine: View {
+    let place: TrainPlace
+    let workout: LiveWorkout
+    let rest: LiveWorkout.Rest
+    let now: Date
+    let turn: RookRestTurn?
+    let aside: RookAside?
+    var isPad = false
+    var isWide = false
+
+    var body: some View {
+        GeometryReader { scene in
+            let room = scene.size.height - (isPad ? (isWide ? 490 : 570) : turn != nil ? 182 : 224)
+            VStack(spacing: 0) {
+                Spacer(minLength: 0)
+                if let aside, room >= 158 {
+                    RookSpeechBox(name: workout.rookName, line: place.dialogue.words(for: aside), mood: aside.mood,
+                                  setLabel: turn.map { $0.isFinal ? "Final set" : "Next set" }, load: turn?.load)
+                        .frame(maxWidth: isPad ? 580 : 440)
+                        .padding(.horizontal, 11).padding(.bottom, 10)
+                        .onChange(of: aside, initial: true) { place.dialogue.displayed(aside) }
+                        .transition(.opacity)
+                } else {
+                    RestLineStrip(workout: workout, rest: rest, now: now, isPad: isPad, isWide: isWide, turn: turn)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .animation(.easeInOut(duration: 0.32), value: aside)
+        }
+        .allowsHitTesting(false)
+    }
 }
