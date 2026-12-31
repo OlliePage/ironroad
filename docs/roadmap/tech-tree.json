@@ -16,8 +16,8 @@
       "report": "docs/roadmap/2026-09-09-active-work-audit.md"
     },
     "release": {
-      "label": "Version 72, TestFlight build 3685",
-      "commit": "565ebbe2f",
+      "label": "Version 73, TestFlight build 3686",
+      "commit": "6edc02471",
       "date": "2026-12-31"
     }
   },
@@ -12207,7 +12207,7 @@
       "id": "sh-rook-evidence",
       "area": "shell",
       "title": "Find the two recorded rows behind a Rook challenge",
-      "status": "dark",
+      "status": "live",
       "size": "M",
       "summary": "Resolve the player’s recorded machine row and the earlier effort, including duplicate Health records, before checking any surprise race reward. No inventory changes.",
       "depends": [
@@ -12219,8 +12219,7 @@
         "game/tests/IronroadPersistenceTests/SQLiteRowRivalEvidenceTests.swift",
         "teardown 2026-12-31: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2026-12-31",
-      "switchedOffBy": "Production only reserves ordinary visits. The server verification flow requires the QA rowing return flag."
+      "updated": "2026-12-31"
     },
     {
       "id": "sh-rook-finish",
@@ -12361,7 +12360,7 @@
       "id": "sh-rook-return",
       "area": "shell",
       "title": "Win back a cosmetic from Rook on the river",
-      "status": "dark",
+      "status": "live",
       "size": "M",
       "summary": "Link a recorded race to a prior stake and show the confirmed return on the paired Watch. Off by default.",
       "depends": [
@@ -12379,8 +12378,7 @@
         "game/tests/IronroadPersistenceTests/SQLiteRowRivalEvidenceTests.swift",
         "teardown 2026-12-31: kept resources — Release owner is using the merged checkout for version 71 rehearsal, deployment and receipts. Recheck after upload."
       ],
-      "updated": "2026-12-31",
-      "switchedOffBy": "Only the QA server can enable IRONROAD_QA_ROW_RETURNS."
+      "updated": "2026-12-31"
     },
     {
       "id": "sh-rook-river",
@@ -12418,7 +12416,7 @@
       "id": "sh-rook-river-live",
       "area": "shell",
       "title": "Recover lost gauntlets from Rook on a verified row",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "One verified win returns a qualifying wager loss. Surprise races never take kit. QA uses the same path.",
       "depends": [
@@ -12428,7 +12426,8 @@
       "evidence": [
         "docs/operations/2026-12-30-rook-river.md",
         "game/tests/IronroadPersistenceTests/SQLiteRowRivalEvidenceTests.swift",
-        "teardown 2026-12-31: kept resources — River is running the version 73 snapshot rehearsal, predeploy and Apple upload from sh-rook-river-live. Check for teardown after receipts or by 11:15 GMT on 31 December 2026."
+        "teardown 2026-12-31: kept resources — River is running the version 73 snapshot rehearsal, predeploy and Apple upload from sh-rook-river-live. Check for teardown after receipts or by 11:15 GMT on 31 December 2026.",
+        "teardown 2026-12-31: freed 0.0 GB; worktree removed"
       ],
       "updated": "2026-12-31"
     },
