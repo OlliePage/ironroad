@@ -4598,6 +4598,20 @@
       "updated": "2026-12-27"
     },
     {
+      "id": "qa-test-reuse",
+      "area": "quality",
+      "title": "Share journey test setup and reuse the app source snapshot",
+      "status": "active",
+      "size": "S",
+      "summary": "Keep all the checks and separate test databases. Share the code that sets up a paid workout and avoid repeated reads of the same app files.",
+      "session": "Codex/qa-test-reuse — Remove duplicate journey test helpers and share one immutable source snapshot per test process.",
+      "depends": [
+        "qa-linux-suite-speed"
+      ],
+      "evidence": [],
+      "updated": "2026-12-31"
+    },
+    {
       "id": "qa-ci",
       "area": "quality",
       "title": "Gates are local; hosted CI is off by decision",
