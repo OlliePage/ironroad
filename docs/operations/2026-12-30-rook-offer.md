@@ -41,3 +41,19 @@ On a quiet visit the panel gives the actual number of scored sets. It never inve
 a quote. The two remembered conversations have room for their full dialogue and
 reply choices. Both layouts use the same practice paintings. When a chest is due,
 the next action still opens it. These local replays do not transfer live currency.
+
+### Simulator check on 31 December
+
+Local SQLite responses supplied the terms and outcomes. The iPhone showed
+a 15-set offer at 60% excluding draws, with six at risk and four to win.
+Both choices were available. The test left the offer open.
+
+A separate 15-set loss earned 12 Kinetics in the forge, taking the balance
+from 51 to 63. Only then did the receipt show four going to Rook, leaving
+59 for the player and 75 for Rook. Done was available because there was no
+chest. A separate loss with a chest retained the action to open it.
+
+On a landscape iPad the test accepted four against six and logged five
+squat sets and four bench sets. After nine pairs the estimated scores
+were 33,253 and 34,228 XP. The two columns aligned. Rook’s subtotals
+listed Squat first and Bench Press second. The timer stayed visible.
