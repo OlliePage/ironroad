@@ -4908,7 +4908,8 @@
         "sh-release-log",
         "nt-push-registration-recovery",
         "nt-level-up-push-siblings",
-        "pl-playtest-reliability"
+        "pl-playtest-reliability",
+        "sh-unused-views"
       ],
       "evidence": [],
       "updated": "2026-12-31"
@@ -6093,6 +6094,22 @@
         "docs/superpowers/plans/2026-09-09-unified-phone-workout-loop.md"
       ],
       "updated": "2026-10-14"
+    },
+    {
+      "id": "sh-unused-views",
+      "area": "shell",
+      "title": "Retire unused phone and Watch views",
+      "status": "active",
+      "size": "S",
+      "summary": "Remove private display helpers with no callers and check the current phone and Watch still compile in Debug and Release.",
+      "session": "Codex/sh-unused-views — Check and remove the unused private views found in the code audit.",
+      "depends": [
+        "sh-workout-log",
+        "sh-iphone",
+        "sh-watch"
+      ],
+      "evidence": [],
+      "updated": "2026-12-31"
     },
     {
       "id": "sh-watch-visual-contract",
