@@ -5324,7 +5324,8 @@
         "sh-rook-offer",
         "sh-rook-profile",
         "sh-rook-positive-ev",
-        "sh-rook-unified"
+        "sh-rook-unified",
+        "sh-rook-visitors"
       ],
       "evidence": [],
       "updated": "2026-12-30"
@@ -12388,13 +12389,30 @@
       "id": "sh-rook-unified",
       "area": "shell",
       "title": "One rival across the gym and cardio",
-      "status": "active",
+      "status": "branch",
       "size": "L",
       "summary": "Combine the Rook profile, races, workout scoring and results in a single review build. Leave production transfers off.",
-      "session": "Codex/sh-rook-unified — Sweep all nine rivalry branches and integrate the player journey",
       "depends": [
         "sh-rook-work-in",
         "sh-rook-boat"
+      ],
+      "evidence": [
+        "docs/operations/2026-12-31-rook-unified.md"
+      ],
+      "updated": "2026-12-31",
+      "branch": "Codex/sh-rook-unified"
+    },
+    {
+      "id": "sh-rook-visitors",
+      "area": "shell",
+      "title": "Rook visits the road, yard and inn",
+      "status": "active",
+      "size": "L",
+      "summary": "Free recurring visitor matches from measured efforts and real working sets, with fixed lamps and private rival settings.",
+      "session": "Codex/sh-rook-visitors — Build Rook visits behind a disabled switch",
+      "depends": [
+        "sh-rook-profile",
+        "it-random-events-ui"
       ],
       "evidence": [],
       "updated": "2026-12-31"
