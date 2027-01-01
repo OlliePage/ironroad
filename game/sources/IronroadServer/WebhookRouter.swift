@@ -107,7 +107,7 @@ public enum WebhookRouter {
         registerTrainRoutes(on: players, service: train, ingest: ingest, workoutOutcomes: energy.workoutOutcomes, now: now, logger: logger)
         registerActivityTrackRoutes(on: players, service: train, tracks: training.activityTracks, now: now, logger: logger)
         let medals = MedalReplies(train: train, medals: training.activityTracks, logger: logger)
-        let comparisons = ComparisonReplies(train: train, tracks: training.activityTracks, history: history.workoutHistory, logger: logger)
+        let comparisons = ComparisonReplies(train: train, tracks: training.activityTracks, logger: logger)
         registerOwnRoutineRoutes(on: players, service: train, now: now, logger: logger)
         registerRoutineLibraryRoutes(on: players, service: train, now: now, logger: logger)
         registerOwnExerciseRoutes(on: players, service: train, now: now, logger: logger)
@@ -289,37 +289,37 @@ public enum WebhookRouter {
 
             do {
                 let user = caller.user
-                var workouts = try await workoutHistory.recentWorkouts(
+                var page = try await workoutHistory.workoutHistoryPage(
                     limit: history.workoutHistoryConstants.recentWorkoutLimit,
                     for: user
                 )
                 if let liftRecords = history.liftRecords {
-                    let bests = try await liftRecords.newBests(workoutIDs: workouts.map(\.id), historyEnabled: history.liftHistoryEnabled, for: user)
+                    let bests = try await liftRecords.newBests(workoutIDs: page.workouts.map(\.id), historyEnabled: history.liftHistoryEnabled, for: user)
                     // A row claims a best only when its page would show one:
                     // a page with exercises on it, evidence the phone accepts,
                     // and not a workout shown as it was before a later edit.
                     let eligible = bests.mapValues { $0.filter(\.isPresentationEligible) }
-                    let claims = workouts.filter { $0.detailsAvailable && eligible[$0.id]?.isEmpty == false }.map(\.id)
+                    let claims = page.workouts.filter { $0.detailsAvailable && eligible[$0.id]?.isEmpty == false }.map(\.id)
                     if !claims.isEmpty {
-                        let frozen = try await workoutHistory.frozenWorkoutIDs(among: claims, for: user)
+                        let frozen = try await page.frozenWorkoutIDs(among: claims)
                         let shown = Set(claims).subtracting(frozen)
-                        for index in workouts.indices {
-                            let row = workouts[index]
-                            workouts[index].hasNewBest = shown.contains(row.id)
+                        for index in page.workouts.indices {
+                            let row = page.workouts[index]
+                            page.workouts[index].hasNewBest = shown.contains(row.id)
                             // Keep the old flag even when the first exercise has conflicting evidence.
-                            guard workouts[index].hasNewBest, row.recoveryEnergyXP?.status != .pending,
+                            guard page.workouts[index].hasNewBest, row.recoveryEnergyXP?.status != .pending,
                                   let records = eligible[row.id],
                                   let first = records.min(by: { $0.exerciseIndex < $1.exerciseIndex }),
                                   records.filter({ $0.exerciseIndex == first.exerciseIndex }).count == 1 else { continue }
-                            workouts[index].bestSet = first
+                            page.workouts[index].bestSet = first
                         }
                     }
                 }
-                await medals.add(to: &workouts, for: caller)
-                await comparisons.add(to: &workouts, for: caller)
+                await medals.add(to: &page.workouts, for: caller)
+                await comparisons.add(to: &page, for: caller)
                 var buffer = ByteBuffer()
                 let waiting = try await train?.workouts.waitingForWeight(for: user) ?? []
-                try buffer.writeJSONEncodable(WorkoutListPayload(workouts: workouts, waiting: waiting))
+                try buffer.writeJSONEncodable(WorkoutListPayload(workouts: page.workouts, waiting: waiting))
                 return Response(
                     status: .ok,
                     headers: [.contentType: "application/json"],

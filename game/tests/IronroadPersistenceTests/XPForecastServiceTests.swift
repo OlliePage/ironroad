@@ -302,6 +302,8 @@ struct XPForecastServiceTests {
         try await score(database, workout("z-older", template: "BENCH", weight: 60, at: days(-5)), at: days(-5))
         let source = LibrarySource(routines: [routine("push", title: "Push", template: "BENCH", weight: 85)])
         let forecast = service(database, source: source)
+        let estimate = try await forecast.planningContext(asOf: now, energy: .normal, for: .owner)
+        #expect(estimate.previous.isEmpty)
         _ = try await forecast.refreshLibrary(plannedAt: days(1), weekStart: days(-2), weekEnd: days(5),
             timeZone: london, energy: .normal, for: .owner)
         let detail = try await forecast.routineDetail(routineID: "push", planID: nil, plannedAt: days(1),
@@ -309,6 +311,10 @@ struct XPForecastServiceTests {
         let previous = try #require(detail.session?.exercises.first?.previous)
         #expect(previous.occurredAt == days(-1))
         #expect(previous.sets.allSatisfy { $0.weightKilograms == 90 })
+
+        _ = try await forecast.createPlan(.init(routineID: "push", plannedAt: days(1), timeZone: london), for: .owner)
+        let week = try await forecast.forecast(from: days(-2), to: days(5), timeZone: london, energy: .normal, for: .owner)
+        #expect(week.sessions.first?.exercises.first?.previous == previous)
     }
 
     @Test("Browsing, refreshing, forecasting and saving or removing plans change nothing but plans and the library cache")

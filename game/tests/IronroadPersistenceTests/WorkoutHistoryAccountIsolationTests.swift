@@ -51,7 +51,8 @@ struct WorkoutHistoryAccountIsolationTests {
         let history = SQLiteWorkoutHistoryStore(database: database)
 
         for (user, expected) in [(UserID.owner, ownerWorkout), (other, otherWorkout)] {
-            let summaries = try await history.recentWorkouts(limit: 50, for: user)
+            let page = try await history.workoutHistoryPage(limit: 50, for: user)
+            let summaries = page.workouts
             #expect(summaries.map(\.id) == [expected.id])
             let summary = try #require(summaries.first)
             #expect(summary.title == expected.title)
@@ -63,6 +64,8 @@ struct WorkoutHistoryAccountIsolationTests {
             #expect(detail.exercises == expected.exercises)
             #expect(detail.attributions == expected.attributions)
             #expect(detail.recoveryEnergyDebit == expected.recoveryEnergyDebit)
+            let prior = try await page.previousTotals([ownerWorkout.id, otherWorkout.id])
+            #expect(prior == [expected.id: detail.totalXPIncludingMuscleMemory])
         }
         #expect(try await history.workout(id: ownerWorkout.id, for: other) == nil)
         #expect(try await history.workout(id: otherWorkout.id, for: .owner) == nil)

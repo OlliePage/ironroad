@@ -142,18 +142,6 @@ struct SQLiteEnergyCheckHistoryTests {
         #expect(original.status == .neutralUnavailable && original.tier == nil && original.preWorkoutBalance == nil)
     }
 
-    /// The statements a read runs, listed again each time one runs again.
-    private func statements(_ database: IronroadDatabase, during read: () async throws -> Void) async throws -> [String] {
-        final class Log: @unchecked Sendable { var statements: [String] = [] }
-        let log = Log()
-        try await database.writer.write { db in
-            db.trace { event in if case let .statement(statement) = event { log.statements.append(statement.sql) } }
-        }
-        try await read()
-        try await database.writer.write { db in db.trace() }
-        return log.statements
-    }
-
     /// Every entry shows its stored original. Reading all of them again for each
     /// entry made the Log slower with every workout ever logged.
     @Test("The Log reads the stored originals once, and for each entry only what belongs to it")
@@ -178,7 +166,7 @@ struct SQLiteEnergyCheckHistoryTests {
         }
 
         let log = SQLiteWorkoutHistoryStore(database: database)
-        let page = try await statements(database) {
+        let page = try await tracedStatements(database) {
             let ids = try await log.recentWorkouts(limit: 10, for: .owner).map(\.id)
             #expect(ids == ["day-2", "day-1", "checked"])
         }
@@ -194,7 +182,7 @@ struct SQLiteEnergyCheckHistoryTests {
         #expect(!plan.isEmpty && plan.allSatisfy { $0.contains("source_id=?") }, "\(plan)")
 
         for id in ["day-2", "day-1", "checked"] {
-            let detail = try await statements(database) {
+            let detail = try await tracedStatements(database) {
                 let entry = try await log.workout(id: id, for: .owner)
                 #expect(entry != nil)
             }
@@ -448,4 +436,16 @@ struct SQLiteEnergyCheckHistoryTests {
         }
     }
 
+}
+
+/// The statements a read runs, listed again each time one runs again.
+func tracedStatements(_ database: IronroadDatabase, during read: () async throws -> Void) async throws -> [String] {
+    final class Log: @unchecked Sendable { var statements: [String] = [] }
+    let log = Log()
+    try await database.writer.write { db in
+        db.trace { event in if case let .statement(statement) = event { log.statements.append(statement.sql) } }
+    }
+    try await read()
+    try await database.writer.write { db in db.trace() }
+    return log.statements
 }
