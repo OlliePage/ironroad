@@ -6015,6 +6015,19 @@
       "updated": "2026-12-27"
     },
     {
+      "id": "sh-workout-source",
+      "area": "shell",
+      "title": "Show imported workout sources and keep XP together",
+      "status": "active",
+      "size": "M",
+      "summary": "Leave native workouts unbranded across Home, Log, Connectors and pending workouts. Keep total XP on one line.",
+      "session": "Codex/sh-workout-source — Show imported workout sources and keep XP together",
+      "depends": [],
+      "evidence": [],
+      "updated": "2027-01-01",
+      "releaseExemption": "Approved TestFlight follow-up on 1 January 2027. This improves an existing feature after the production readiness milestone."
+    },
+    {
       "id": "sh-watch-connection-ownership",
       "area": "shell",
       "title": "Watch-owned connection and optional sync",
