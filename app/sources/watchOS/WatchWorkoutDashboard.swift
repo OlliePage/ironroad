@@ -69,7 +69,7 @@ enum WatchWorkoutDashboardDestination: Hashable, CaseIterable, Identifiable {
         case .tab(.settings): .bottomTrailing
         case .results: .secondaryTop
         case .energy: .secondaryBottom
-        case .tab(.map), .tab(.bag), .tab(.wiki), .tab(.train): .centre // excluded by shared Watch destination contract
+        case .tab(.map), .tab(.bag), .tab(.friends), .tab(.train): .centre // excluded by shared Watch destination contract
         }
     }
 }

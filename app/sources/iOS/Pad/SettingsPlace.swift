@@ -60,7 +60,13 @@ final class SettingsPlace {
 final class SettingsForm {
     /// The page the player chose. Nil until then: an iPad shows a page of its
     /// own choosing meanwhile, and a narrowed window shows the list.
-    var chosen: SettingsPage? { didSet { if oldValue == .bodyWeight, chosen != .bodyWeight { weight.dropUnusedPick() } } }
+    var chosen: SettingsPage? {
+        didSet {
+            if oldValue == .bodyWeight, chosen != .bodyWeight { weight.dropUnusedPick() }
+            if chosen != .wiki { wikiTopic = nil }
+        }
+    }
+    var wikiTopic: PhoneWikiTopic?
 
     var serverURLString = ""
     var readKey = ""

@@ -604,8 +604,8 @@ final class PhoneVisitorLifecycleTests: XCTestCase {
     }
 }
 
-private func visitorFixture(departsAt: Date, completed: Bool = false) -> RandomEventPayload {
-    .init(id: 42, visitorID: .roadwarden, templateID: .distanceOuting,
+private func visitorFixture(departsAt: Date, completed: Bool = false, id: Int64 = 42) -> RandomEventPayload {
+    .init(id: id, visitorID: .roadwarden, templateID: .distanceOuting,
           params: .init(skill: .endurance, target: 5_000), conditionText: "Cover 5 km in one outing",
           pitch: .atLevel, targetLevel: 20, lampGrade: .lesser, cosmeticAlreadyOwned: false,
           arrivedAt: departsAt.addingTimeInterval(-3_600), departsAt: departsAt,
@@ -647,6 +647,66 @@ extension PhoneRandomEventStoreTests {
 
 
 extension PhoneRandomEventStoreTests {
+    @Test func visitorDotIsScopedToTheVisibleUpdateAndNeverConsumesAVisitOrReward() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let settings = ConnectionSettings.preview()
+        settings.serverURLString = "https://visitors.example.test"
+        settings.readKey = "account-a"
+        let instant = Date()
+        let end = instant.addingTimeInterval(30)
+        let arrival = visitorFixture(departsAt: end)
+        let replacement = visitorFixture(departsAt: end, id: 43)
+        let completed = visitorFixture(departsAt: end, completed: true)
+        let persistence = PhoneRandomEventPersistence(rootOverride: root)
+        let cardio = CardioAwardStore(settings: settings, healthKit: NoEventHealth())
+        func loaded(_ event: RandomEventPayload?, reward: Bool = false) async -> PhoneRandomEventStore {
+            let store = PhoneRandomEventStore(settings: settings, cardioAwards: cardio, persistence: persistence,
+                fetchEvents: { _, _ in
+                    guard let event else { throw SkillsAPIError.transport }
+                    return .init(enabled: true, active: reward ? nil : event, completed: reward ? [event] : [], serverNow: instant)
+                }, now: { instant })
+            await store.refresh()
+            return store
+        }
+        let first = await loaded(arrival)
+        let dot = try #require(first.visitorUpdate)
+        #expect(dot.kind == .arrival(42))
+        first.setActive(false)
+        let failed = await loaded(nil)
+        await failed.saw(dot)
+        #expect(failed.visitorUpdate == dot)
+        failed.setActive(false)
+        let next = await loaded(replacement)
+        await next.saw(dot)
+        #expect(next.visitorUpdate?.kind == .arrival(43))
+        next.setActive(false)
+        let again = await loaded(arrival)
+        await again.saw(dot)
+        #expect(again.visitorUpdate == nil)
+        #expect(again.currentEvent?.id == 42)
+        #expect(again.presentationStage == "arrival")
+        again.setActive(false)
+        let restarted = await loaded(arrival)
+        #expect(restarted.visitorUpdate == nil)
+        restarted.setActive(false)
+        settings.readKey = "account-b"
+        let other = await loaded(arrival)
+        await other.saw(dot)
+        #expect(other.visitorUpdate?.kind == .arrival(42))
+        other.setActive(false)
+        settings.readKey = "account-a"
+        let earned = await loaded(completed, reward: true)
+        await earned.saw(dot)
+        let reward = try #require(earned.visitorUpdate)
+        #expect(reward.kind == .reward(42))
+        await earned.saw(reward)
+        #expect(earned.visitorUpdate == nil)
+        #expect(earned.presentationStage == "stamp")
+        #expect(earned.currentEvent?.rewardWorkoutID == "derived-proof")
+        earned.setActive(false)
+    }
+
     @Test func departureAcknowledgementSurvivesRestartAndDoesNotHideLateGrant() async throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
@@ -662,6 +722,7 @@ extension PhoneRandomEventStoreTests {
         await first.refresh()
         #expect(first.currentEvent?.id == 42)
         #expect(first.presentationStage == "farewell")
+        #expect(first.visitorUpdate == nil)
         #expect(!((await first.setPresentationStage("lamp"))))
         let cancelledAcknowledgement = Task { await first.setPresentationStage("finished", eventID: 42) }
         cancelledAcknowledgement.cancel()
@@ -745,6 +806,11 @@ extension PhoneRandomEventStoreTests {
             }, now: { instant })
         await first.refresh()
         #expect(first.smithOnHome)
+        let mark = try #require(first.visitorUpdate)
+        #expect(mark.kind == .offer(offer.id))
+        await first.saw(mark)
+        #expect(first.visitorUpdate == nil)
+        #expect(first.smithOnHome && first.smithWager == offer)
         await first.hideSmith(offer.id)
         #expect(!first.smithOnHome)
         #expect(first.smithWager == offer)
@@ -761,6 +827,7 @@ extension PhoneRandomEventStoreTests {
         #expect(!second.smithOnHome)
         #expect(await second.answerSmith(offer.id, accept: true))
         #expect(second.smithWager == accepted)
+        #expect(second.visitorUpdate == nil)
         #expect(try await persistence.load(scope: settings.accountScope).cachedPayload?.smithWager == accepted)
         #expect(!(await second.answerSmith(offer.id, accept: true)))
         settings.readKey = "account-b"

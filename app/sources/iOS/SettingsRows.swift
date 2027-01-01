@@ -200,8 +200,9 @@ struct SettingsRows: View {
         VStack(alignment: .leading, spacing: 0) {
             NotSentYetNotice()
             ForEach(list.sections) { section in
-                if section.title.isEmpty { rowView(section.rows[0]) } else {
-                    SettingsHeading(section.title)
+                if section.rows == [.page(.connectors)] { rowView(.page(.connectors)) } else {
+                    if !section.title.isEmpty { SettingsHeading(section.title) }
+                    else { Color.clear.frame(height: 14) }
                     // Not `SettingsCard`: the lit row's neck must lie over the rows after it.
                     VStack(spacing: 0) {
                         ForEach(section.rows, id: \.self) { row in

@@ -5,6 +5,9 @@ struct PhoneRandomEventDocument: Codable, Sendable, Equatable {
     struct Presentation: Codable, Sendable, Equatable {
         var stage: String = "arrival"
         var bestMetres: Int = 0
+        /// What was visible in Challenges. Neither receipt advances the encounter.
+        var sawArrival: Bool?
+        var sawReward: Bool?
         var returnDestination: String?
         var returnDestinationRecorded: Bool?
         /// Passed over on a first ever read. Never shown, so never reported as seen.
@@ -47,6 +50,7 @@ struct PhoneRandomEventDocument: Codable, Sendable, Equatable {
     var cachedPayload: RandomEventsPayload?
     var cachedAt: Date?
     var dismissedSmithID: String?
+    var seenSmithOfferID: String?
     /// Closing the farewell is separate from hiding the shortcut while he is visiting.
     var seenSmithFarewellID: String?
     var presentations: [String: Presentation] = [:]

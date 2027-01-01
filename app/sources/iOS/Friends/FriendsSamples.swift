@@ -18,7 +18,7 @@ extension FriendsStore {
 }
 
 #if DEBUG
-/// Made-up players for `--ironroad-open=skills/friends`, so a picture or a
+/// Made-up players for `--ironroad-open=friends`, so a picture or a
 /// screen test needs no server. More words: `player` opens one of them, `name`
 /// asks the player's own name, `passed` has somebody who went past them, `alone`
 /// has nobody else, `failed` has no signal.
@@ -26,13 +26,12 @@ struct FriendsSamples {
     let words: Set<String>
 
     static let asked: FriendsSamples? = {
-        let prefix = "--ironroad-open=skills/"
+        let prefix = "--ironroad-open="
         let words = ProcessInfo.processInfo.arguments.first { $0.hasPrefix(prefix) }?.dropFirst(prefix.count).split(separator: "/").map(String.init) ?? []
         return words.contains("friends") ? FriendsSamples(words: Set(words)) : nil
     }()
 
     @MainActor func open(_ place: FriendsPlace) {
-        place.open(in: nil)
         if words.contains("player") { place.choose(0) }
     }
 

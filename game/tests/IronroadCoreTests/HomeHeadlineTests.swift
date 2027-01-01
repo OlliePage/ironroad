@@ -76,10 +76,13 @@ struct HomeHeadlineTests {
         #expect(!watchSkills.contains("HomeHeadline.primaryTitle"), "Watch Skills tab must not lead with Power")
         #expect(!watchSkills.contains("totalLevel: viewModel.totalLevel"), "Watch Skills tab must build from viewModel.headline")
         #expect(phoneSkills.contains("TotalLevelLine(grid: viewModel") && phoneSkills.contains("FriendsCopy.totalLevel(grid.totalLevel)"),
-                "phone Skills tab leads with Total level")
+                "phone Skills shows the current total")
+        #expect(phone.contains("EquipmentWeapon") && !phone.contains("HomeHeadline.primaryTitle") && !phone.contains("bestFitnessLevel"))
         for (name, source) in [("phone", phone), ("watch", watch), ("watch launcher", launcher)] {
             #expect(source.contains("headline.primaryValue") || source.contains("headline?.primaryValue"), "\(name) Home must render headline.primaryValue")
-            #expect(source.contains("HomeHeadline.primaryTitle"), "\(name) Home must use the shared title")
+            if name != "phone" {
+                #expect(source.contains("HomeHeadline.primaryTitle"), "\(name) Home must use the shared title")
+            }
             #expect(!source.contains("\"TOTAL LEVEL\""), "\(name) Home must not lead with Total level")
         }
     }

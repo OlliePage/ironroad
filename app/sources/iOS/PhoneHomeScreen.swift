@@ -150,16 +150,11 @@ struct PhoneHomeScreen: View {
             .padding(.horizontal, 12)
 
             HStack(spacing: 14) {
-                VStack(spacing: 5) {
-                    Text(HomeHeadline.primaryTitle.uppercased()).font(IronroadStyle.gameFont(size: 15)).lineLimit(1)
-                    HStack(spacing: 6) {
-                        Image("EquipmentWeapon").resizable().interpolation(.none).scaledToFit()
-                            .frame(width: 26, height: 34)
-                        Text("\(viewModel.headline.primaryValue)").font(IronroadStyle.gameFont(size: 40))
-                    }
-                    if let best = viewModel.bestFitnessLevel {
-                        Text("best \(best)").font(IronroadStyle.gameFont(size: 16)).foregroundStyle(IronroadStyle.fadedLevel)
-                    }
+                HStack(spacing: 6) {
+                    Image("EquipmentWeapon").resizable().interpolation(.none).scaledToFit()
+                        .frame(width: 42, height: 42)
+                    Text("\(viewModel.headline.primaryValue)").font(IronroadStyle.gameFont(size: 36))
+                        .lineLimit(1).minimumScaleFactor(0.72)
                 }
                 .foregroundStyle(IronroadStyle.figure)
                 .frame(width: 92)

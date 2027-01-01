@@ -1,64 +1,69 @@
 import Observation
 import SwiftUI
 
-/// Where the player is in the list of everybody who plays, which lies over
-/// Skills. `SkillsPlace` holds it, so an iPad's window that is made narrower or
-/// wider shows the same place.
+/// Kept across an iPad resize. Human IDs are offsets in one answer, so a
+/// refreshed row must still describe the same person before it can be opened.
 @MainActor @Observable
 final class FriendsPlace {
-    private struct Shown {
-        /// The time the tab was opened that this belongs to: opened again on an
-        /// iPhone, the tab starts at the player's own skills. Nil from a
-        /// launch's own words, which come before there is one.
-        let opening: UUID?
-        var player: Int?
-    }
-
-    private var shown: Shown?
-    /// "Not now", until the app is started again.
+    private var selected: Int?
+    private var previous: FriendsPresentation.Row?
+    private var namesakes = false
     var hasPutOffName = false
 
-    func isOpen(in opening: UUID) -> Bool { shown.map { $0.opening == nil || $0.opening == opening } ?? false }
+    func choose(_ id: Int?, in friends: FriendsPresentation? = nil) {
+        selected = id
+        previous = friends?.rows.first { $0.id == id }
+        namesakes = previous.map { friends?.hasNamesake($0) == true } ?? false
+    }
 
-    /// `FriendsPresentation.Row.id` of whose levels are open, over the list on an iPhone and beside it on an iPad.
-    func player(in opening: UUID) -> Int? { isOpen(in: opening) ? shown?.player : nil }
+    func player(in friends: FriendsPresentation) -> FriendsPresentation.Row? {
+        guard let row = friends.rows.first(where: { $0.id == selected }) else { return nil }
+        guard let previous, !row.isYou, !row.isRival else { return row }
+        guard previous.name == row.name else { return nil }
+        if namesakes || friends.hasNamesake(row) {
+            guard namesakes == friends.hasNamesake(row), previous == row else { return nil }
+        }
+        return row
+    }
 
-    func open(in opening: UUID?) { shown = Shown(opening: opening) }
-    func choose(_ player: Int?) { shown?.player = player }
-    func close() { shown = nil }
+    func reconcile(_ friends: FriendsPresentation?) {
+        guard let friends else { return choose(nil) }
+        choose(player(in: friends)?.id, in: friends)
+    }
 
     func clear() {
-        shown = nil
+        choose(nil)
         hasPutOffName = false
     }
 
-    /// The name is asked for once, over the list, of whoever has none.
     func asksName(_ friends: FriendsPresentation) -> Bool { friends.name == nil && !hasPutOffName }
 }
 
-extension View {
-    /// The page underneath stays mounted and keeps its place, but it is hidden,
-    /// because the panel behind both of them shows through.
-    func friendsOver(_ store: FriendsStore, place: FriendsPlace, opening: UUID, isPad: Bool, isInFront: Bool) -> some View {
-        let isOpen = place.isOpen(in: opening)
-        // What the player can see of it now: not while their name is asked for.
-        let order = isOpen && isInFront ? store.friends.flatMap { place.asksName($0) ? nil : $0.order } : nil
-        return ZStack(alignment: .top) {
-            self.opacity(isOpen ? 0 : 1).allowsHitTesting(!isOpen)
-            if isOpen {
-                Group {
-                    if isPad {
-                        PadFriendsPage(store: store, place: place, opening: opening, isOpen: isInFront)
-                    } else {
-                        PhoneFriendsPage(store: store, place: place, opening: opening)
-                    }
-                }
-                .background { PhoneDestinationBackground() }
-                .id(store.scope)
-                .preference(key: PhoneShellNavigationDepthPreferenceKey.self, value: PhoneShellNavigationDepth.firstPush)
-                .task(id: isInFront) { if isInFront { await store.refreshPage() } }
+private extension FriendsPresentation {
+    func hasNamesake(_ row: Row) -> Bool {
+        rows.contains { !$0.isYou && !$0.isRival && $0.id != row.id && $0.name == row.name }
+    }
+}
+
+struct FriendsPage: View {
+    let store: FriendsStore
+    let place: FriendsPlace
+    let isPad: Bool
+    let isInFront: Bool
+
+    var body: some View {
+        let order = isInFront ? store.friends.flatMap { place.asksName($0) ? nil : $0.order } : nil
+        Group {
+            if isPad {
+                PadFriendsPage(store: store, place: place, isOpen: isInFront)
+            } else {
+                PhoneFriendsPage(store: store, place: place)
             }
         }
+        .background { PhoneDestinationBackground() }
+        .id(store.scope)
+        .task(id: isInFront ? store.scope : nil) { if isInFront { await store.refreshPage() } }
+        .onChange(of: store.friends) { _, friends in place.reconcile(friends) }
         .onChange(of: order, initial: true) { _, order in store.shows(order) }
         .onDisappear { store.shows(nil) }
     }

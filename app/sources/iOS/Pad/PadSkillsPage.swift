@@ -15,7 +15,6 @@ struct PadSkillsPage: View {
     let isOpen: Bool
     let isPowerCardOpen: Bool
     let showPowerCard: () -> Void
-    let showFriends: () -> Void
     let refreshSkills: @MainActor () async -> Void
 
     @Environment(\.scenePhase) private var scenePhase
@@ -96,7 +95,7 @@ struct PadSkillsPage: View {
     private func gridColumn(_ layout: SkillsPageLayout) -> some View {
         PadSkillsGrid(grid: grid, layout: layout, chosen: isConnected ? open.skill : nil,
                       isPowerCardOpen: isPowerCardOpen, choose: { choose($0, byKey: false) },
-                      showPowerCard: showPowerCard, showFriends: showFriends, refresh: refreshEverything)
+                      showPowerCard: showPowerCard, refresh: refreshEverything)
     }
 
     @ViewBuilder
@@ -276,7 +275,6 @@ struct PadSkillsGrid: View {
     let isPowerCardOpen: Bool
     let choose: (Skill) -> Void
     let showPowerCard: () -> Void
-    let showFriends: () -> Void
     let refresh: @MainActor () async -> Void
 
     static func height(in layout: SkillsPageLayout) -> CGFloat {
@@ -302,8 +300,7 @@ struct PadSkillsGrid: View {
                     }
                 }
                 .padding(.bottom, SkillsPageLayout.tileGap)
-                TotalLevelLine(grid: grid, size: layout.room == .roomy ? 18 : 16, height: layout.totalHeight, open: showFriends)
-                    .padHover()
+                TotalLevelLine(grid: grid, size: layout.room == .roomy ? 18 : 16, height: layout.totalHeight)
                     .accessibilityIdentifier("pad.skills.total-level")
             }
         }
@@ -313,28 +310,19 @@ struct PadSkillsGrid: View {
     }
 
     private var powerRow: some View {
-        HStack(spacing: 6) {
-            if let pet = grid.activePet { PhoneActivePetBadge(skill: pet) }
+        ZStack(alignment: .trailing) {
             Button(action: showPowerCard) {
-                FadingHeadline(now: "Power level \(grid.fitnessLevel)", lost: grid.bestFitnessLevel.map { "best \($0)" },
-                               size: layout.room == .roomy ? 24 : 22)
-                    .minimumScaleFactor(0.8)
-                    .padding(.horizontal, isPowerCardOpen ? 12 : 0)
-                    .frame(height: SkillsPageLayout.powerRowHeight)
-                    // A finger's height, over the gaps above and below the words.
-                    .contentShape(Rectangle().inset(by: -6))
+                CombatHeadline(level: grid.fitnessLevel)
             }
             .buttonStyle(.plain)
             .padHover()
             .padChosen(isPowerCardOpen, joins: .bottom, gap: 8)
-            // The card is centred under what it is anchored to, and must not
-            // hang over the rail when the words stand at the page's own edge.
-            .frame(minWidth: min(PhoneFitnessGuide.padWidth, layout.gridWidth - (grid.activePet == nil ? 0 : 68)))
+            .frame(maxWidth: .infinity)
             .fitnessAnchor("skills")
             .accessibilityIdentifier("pad.skills.power-level")
+            .padding(.horizontal, grid.activePet == nil ? 0 : 32)
+            if let pet = grid.activePet { PhoneActivePetBadge(skill: pet) }
         }
-        .padding(.trailing, grid.activePet == nil ? 0 : 34)
-        .frame(maxWidth: .infinity)
         .frame(height: SkillsPageLayout.powerRowHeight)
         // The neck runs down over the tiles.
         .zIndex(1)

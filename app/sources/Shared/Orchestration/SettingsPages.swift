@@ -11,6 +11,7 @@ public enum SettingsPage: String, Hashable, CaseIterable, Sendable {
     case bodyWeight = "body-mass"
     case fadingSpeed = "fading-speed"
     case notifications
+    case wiki
     case whatsNew = "whats-new"
     case privacy
 
@@ -48,6 +49,7 @@ public enum SettingsPage: String, Hashable, CaseIterable, Sendable {
         case .bodyWeight: "Body weight"
         case .fadingSpeed: "Atrophy speed"
         case .notifications: "Notifications"
+        case .wiki: "Wiki"
         case .whatsNew: "What's new"
         case .privacy: "Privacy"
         case .connection: "Apple account"
@@ -80,6 +82,7 @@ public enum SettingsPage: String, Hashable, CaseIterable, Sendable {
         case .bodyWeight: "scalemass"
         case .fadingSpeed: "hourglass"
         case .notifications: "bell"
+        case .wiki: "book"
         case .whatsNew, .howItCounts: "newspaper"
         case .privacy: "hand.raised"
         case .health, .hevy: "figure.run"
@@ -108,10 +111,10 @@ public enum SettingsRow: Hashable, Sendable {
 /// training in or takes the player's name goes in Connectors instead.
 public struct SettingsList: Equatable, Sendable {
     public struct Section: Equatable, Sendable, Identifiable {
-        /// Empty over Connectors, which needs no heading.
+        /// Connectors and the guide need no section heading.
         public let title: String
         public let rows: [SettingsRow]
-        public var id: String { title }
+        public var id: SettingsRow { rows[0] }
     }
 
     public let sections: [Section]
@@ -129,7 +132,7 @@ public struct SettingsList: Equatable, Sendable {
             ("YOU", [.page(.name), .page(.bodyWeight)]),
             ("ATROPHY", [.page(.fadingSpeed), .pause]),
             ("ALERTS, SOUND AND FEEL", feel),
-            ("IRONROAD", [.page(.whatsNew), .page(.privacy)])
+            ("", [.page(.wiki), .page(.whatsNew), .page(.privacy)])
         ].compactMap { (title: String, rows: [SettingsRow]) in
             let rows = rows.filter { !missing.contains($0) }
             return rows.isEmpty ? nil : Section(title: title, rows: rows)
