@@ -837,19 +837,8 @@ private struct Fold {
         })
     }
 
-    private func total(for skill: Skill) -> Double {
-        currentTotals()[skill]!.total
-    }
-
     private func bestLiftingLevel() -> Int {
         currentTotals().values.filter(\.skill.isLifting).map(\.peakLevel).max() ?? LevelCurve.minimumLevel
-    }
-
-    private func levelForXP(_ xp: Double) -> Int {
-        let maximumXP = Double(LevelCurve.xp(forLevel: LevelCurve.maximumLevel))
-        guard xp.isFinite, xp > 0 else { return LevelCurve.minimumLevel }
-        guard xp < maximumXP else { return LevelCurve.maximumLevel }
-        return LevelCurve.level(forXP: Int(xp.rounded(.down)))
     }
 
     // MARK: Decay
@@ -952,15 +941,7 @@ private struct Fold {
     // MARK: Output
 
     func state(at date: Date) -> ProjectionState {
-        let totals = Skill.allCases.reduce(into: [Skill: SkillTotals]()) { result, skill in
-            result[skill] = SkillTotals(
-                skill: skill,
-                earned: earnedXP[skill] ?? 0,
-                granted: grantedXP[skill] ?? 0,
-                decayed: decayedXP[skill] ?? 0,
-                muscleMemory: muscleMemoryXP[skill] ?? 0
-            )
-        }
+        let totals = currentTotals()
         return ProjectionState(
             xpEvents: xpEvents,
             muscleMemoryEvents: muscleMemoryEvents,

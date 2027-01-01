@@ -12901,15 +12901,21 @@
       "id": "pr-projection-totals",
       "area": "progression",
       "title": "Share skill totals across projection reports and replay",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Build skill totals in one place for both the live projection and reports. Preserve each XP balance and the dates levels fall.",
-      "session": "Codex/pr-projection-totals — Reuse the existing skill totals when reporting a projection and check both incremental and full replay.",
       "depends": [
         "in-projection"
       ],
-      "evidence": [],
-      "updated": "2027-01-01"
+      "evidence": [
+        "game/sources/IronroadCore/Projection.swift",
+        "game/tests/IronroadCoreTests/IncrementalProjectionTests.swift",
+        "game/tests/IronroadCoreTests/ProjectionTests.swift",
+        "game/tests/IronroadPersistenceTests/SQLiteProjectionStoreTests.swift",
+        "game/tests/IronroadPersistenceTests/ScoringReplayAgreementTests.swift"
+      ],
+      "updated": "2027-01-01",
+      "branch": "Codex/pr-projection-totals"
     },
     {
       "id": "pr-rowing-muscles",
