@@ -15,12 +15,13 @@ struct SkillFadingTests {
         var local = Calendar(identifier: .gregorian)
         local.timeZone = TimeZone(secondsFromGMT: 3600)!
         let midnight = local.date(byAdding: .day, value: 1, to: local.startOfDay(for: now))!
-        let due = SkillFading(level: 36, best: 41, decayStartsAt: now, dropsAt: midnight, now: now)!
+        let morning = midnight.addingTimeInterval(4 * 3600)
+        let due = SkillFading(level: 36, best: 41, decayStartsAt: now, dropsAt: morning, now: now)!
         #expect(!due.isDueToday(at: midnight.addingTimeInterval(-1), calendar: local))
-        #expect(due.isDueToday(at: midnight.addingTimeInterval(-86_399), calendar: local))
-        #expect(due.isDueToday(at: midnight.addingTimeInterval(-60), calendar: local))
-        #expect(!due.isDueToday(at: midnight, calendar: local))
-        #expect(!due.isDueToday(at: midnight.addingTimeInterval(90), calendar: local))
+        #expect(due.isDueToday(at: midnight, calendar: local))
+        #expect(due.isDueToday(at: morning.addingTimeInterval(-60), calendar: local))
+        #expect(!due.isDueToday(at: morning, calendar: local))
+        #expect(!due.isDueToday(at: morning.addingTimeInterval(90), calendar: local))
         #expect(fading(level: 51, drops: nil)?.isDueToday(at: now) == false)
         #expect(fading(drops: 2)?.isDueToday(at: now) == false)
     }
