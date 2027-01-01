@@ -5447,10 +5447,11 @@
         "sh-rook-project",
         "sh-rook-privacy",
         "sh-rook-keepsakes",
-        "pr-chest-spotlight"
+        "pr-chest-spotlight",
+        "sh-chest-breakdown"
       ],
       "evidence": [],
-      "updated": "2026-12-31"
+      "updated": "2027-01-01"
     },
     {
       "id": "go-update-progress",
@@ -10823,6 +10824,20 @@
         "docs/operations/2026-09-23-health-results-release.md"
       ],
       "updated": "2026-09-28"
+    },
+    {
+      "id": "sh-chest-breakdown",
+      "area": "shell",
+      "title": "Keep workout details in the frame",
+      "status": "active",
+      "size": "S",
+      "summary": "Show the full skill breakdown inside the workout finish screen, with Done returning to the chest and its highlights.",
+      "session": "Codex/sh-chest-breakdown — Check the workout breakdown and Done button inside the training frame",
+      "depends": [
+        "pr-chest-spotlight"
+      ],
+      "evidence": [],
+      "updated": "2027-01-01"
     },
     {
       "id": "sh-achievements-tab-home",
