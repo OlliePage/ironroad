@@ -3808,18 +3808,18 @@
       "id": "sh-friends-gear",
       "area": "shell",
       "title": "Show everyone’s equipped kit in Friends",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Everyone sees each friend’s equipped kit. Only the current player’s rival belongs on their list.",
       "depends": [
         "sh-skills-friends"
       ],
       "evidence": [
-        "app/tests/iOS/FriendsStoreTests.swift"
+        "app/tests/iOS/FriendsStoreTests.swift",
+        "teardown 2027-01-01: freed 0.0 GB; worktree removed"
       ],
       "updated": "2027-01-01",
-      "releaseExemption": "Follow-up to the Friends tab after release readiness.",
-      "branch": "Codex/sh-friends-gear"
+      "releaseExemption": "Follow-up to the Friends tab after release readiness."
     },
     {
       "id": "sh-friends-own-name",
