@@ -5245,7 +5245,8 @@
         "sh-rook-river-live",
         "sh-rook-career-play",
         "ch-wardrobe-94",
-        "ch-item-intake"
+        "ch-item-intake",
+        "ch-rook-fittings"
       ],
       "evidence": [],
       "updated": "2027-01-01"
@@ -14132,6 +14133,20 @@
         "teardown 2026-10-15: kept resources — Controller retains clean reward-art-provenance-20261015 worktree (1.22 GiB) for merged source/provenance verification and scoped cleanup; owner current backlog controller, next action verify processes and remove accepted checkout after PR integration completes"
       ],
       "updated": "2026-12-27"
+    },
+    {
+      "id": "ch-rook-fittings",
+      "area": "character",
+      "title": "Draw Rook in his own clothes for both grips",
+      "status": "active",
+      "size": "M",
+      "summary": "Replace cut-out arms and spliced belts for partial outfits with complete dressed poses. Check the rival after a find.",
+      "session": "Codex/ch-rook-fittings — Repair Rook in Friends.",
+      "depends": [
+        "ch-wardrobe-94"
+      ],
+      "evidence": [],
+      "updated": "2027-01-01"
     },
     {
       "id": "ch-rounded-v4-source-preservation",
