@@ -48,6 +48,8 @@ public struct HeartRace: Sendable, Equatable {
     /// How much of the race's time a win takes. It is about three beats a minute,
     /// because the same work is a few beats more on one day than on another (Ollie, 29 December 2026).
     public static let margin = 0.03
+    /// How far off a whole bicycle is still on an iPhone's road, in `GhostScale`'s metres.
+    private static let roadHolds = 27.0
 
     public let rider: HeartRider
     /// The road, for the picture.
@@ -78,10 +80,10 @@ public struct HeartRace: Sendable, Equatable {
                       distanceMetres: road.metres, headStartMetres: 0)
         self.plannedSeconds = plannedSeconds
         state = RaceState(activity: activity, plannedMetres: nil, ghost: ghost)
-        // A lead that wins is most of half a kilometre, and the road shows a fifth of one. So it is drawn
-        // closer, and the ghost is out of sight only a little beyond where you win.
+        // A lead that wins is most of half a kilometre, and the road of an iPhone holds a fifth of one. So it is
+        // drawn closer, and the ghost leaves the road about where you win.
         let win = Self.needs(for: plannedSeconds ?? rival.trace.raceSeconds) * usual
-        state.gapScale = min(1, GhostScale.farthest * kit.metresToOne / (1.25 * win))
+        state.gapScale = min(1, Self.roadHolds * kit.metresToOne / win)
     }
 
     // MARK: - As it is ridden

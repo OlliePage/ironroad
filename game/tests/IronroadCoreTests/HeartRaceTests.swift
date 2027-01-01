@@ -247,16 +247,18 @@ struct HeartFairnessTests {
 
 @Suite("How a race by heart rate is drawn")
 struct HeartRoadDrawingTests {
-    @Test("The ghost is on the road until you lead by enough to win, and what is said there is in seconds")
-    func seen() throws {
-        var ride = try ride(against: 150)
-        ride.go(to: 900) { _ in 153 }
-        let close = ride.race.state.instant(atRaceSeconds: 900), kit = JourneyKit.cycling
-        let apart = close.you - (try #require(close.ghost))
-        #expect(apart > 0 && GhostScale.isOnScreen(gap: apart / kit.metresToOne) && close.isTie)
-        #expect(close.gapWords == HeartWords.gap(ride.race.gapSeconds) && close.name == RaceWords.lastTime)
-        ride.go(to: 1_800) { _ in 165 }
-        #expect(!ride.race.state.instant(atRaceSeconds: 1_800).isTie)
+    @Test("The ghost is on an iPhone's road until about where you win, and what is said there is in seconds", arguments: [
+        (153.0, true), (155.5, true), (158, false), (147, true), (141, false),
+    ])
+    func seen(beats: Double, isSeen: Bool) throws {
+        var ride = Ride(race: try #require(HeartRace(
+            against: .init(rider: .init(place: .kept(UUID()), kind: .lastTime, name: RaceWords.lastTime, startedAt: at(-86_400)), trace: trace(1_800) { _ in 150 }),
+            reference: scale, constants: constants, activity: .cycling, plannedSeconds: 1_800)))
+        ride.go(to: 840) { _ in beats }
+        let instant = ride.race.state.instant(atRaceSeconds: 840), frame = JourneyFrame(instant, kit: .cycling, width: 402, height: 352)
+        #expect(frame.ghosts.isEmpty != isSeen, "\(ride.race.gapSeconds) s")
+        #expect(instant.gapWords == HeartWords.gap(ride.race.gapSeconds) && instant.name == RaceWords.lastTime)
+        #expect(instant.isTie == (ride.race.gapSeconds >= 0 && ride.race.gapSeconds < 54))
     }
 
     @Test("Every word of it is told in time and beats", arguments: [(41.9, "+0:41"), (-8.2, "−0:08"), (0.4, "0:00"), (-0.9, "0:00"), (72, "+1:12")])
