@@ -1,0 +1,442 @@
+{
+  "version": 3,
+  "one": {
+    "body": "rest-base.png",
+    "width": 1024,
+    "height": 1536,
+    "grips": [
+      [
+        220,
+        819
+      ],
+      [
+        770,
+        818
+      ]
+    ],
+    "frontHands": [
+      "M180 797 Q186 757 214 763 L242 775 262 797 270 832 260 856 241 859 Q221 882 185 847Z"
+    ],
+    "offHand": {
+      "defaultSize": 486,
+      "sizes": {
+        "book_of_the_dead": 299,
+        "basalt_tower_shield": 640
+      }
+    },
+    "weapons": {
+      "moor_cudgel": {
+        "style": "thorn",
+        "heading": -118,
+        "shaft": [
+          -93,
+          412
+        ],
+        "radius": 21
+      },
+      "rusted_dirk": {
+        "style": "dirk",
+        "heading": -115,
+        "shaft": [
+          -90,
+          259
+        ],
+        "radius": 20
+      },
+      "wood_axe": {
+        "style": "axe",
+        "heading": -121,
+        "shaft": [
+          -104,
+          435
+        ],
+        "radius": 21
+      },
+      "pitch_torch": {
+        "style": "torch",
+        "heading": -125,
+        "shaft": [
+          -95,
+          333
+        ],
+        "radius": 21
+      },
+      "iron_maul": {
+        "style": "maul",
+        "heading": -119,
+        "shaft": [
+          -97,
+          472
+        ],
+        "radius": 22
+      },
+      "ash_spear": {
+        "style": "spear",
+        "heading": -100,
+        "shaft": [
+          -244,
+          768
+        ],
+        "radius": 16
+      },
+      "quarry_blade": {
+        "style": "quarry",
+        "heading": -114,
+        "shaft": [
+          -92,
+          572
+        ],
+        "radius": 21
+      },
+      "ember_brand": {
+        "style": "ember",
+        "heading": -115,
+        "shaft": [
+          -96,
+          548
+        ],
+        "radius": 21
+      },
+      "reeve_hammer": {
+        "style": "reeve",
+        "heading": -120,
+        "shaft": [
+          -104,
+          477
+        ],
+        "radius": 21
+      },
+      "hart_spear": {
+        "style": "antler",
+        "heading": -100,
+        "shaft": [
+          -239,
+          753
+        ],
+        "radius": 16
+      },
+      "abbot_blade": {
+        "style": "abbot",
+        "heading": -113,
+        "shaft": [
+          -89,
+          576
+        ],
+        "radius": 20
+      },
+      "ash_king_brand": {
+        "style": "crown",
+        "heading": -115,
+        "shaft": [
+          -95,
+          541
+        ],
+        "radius": 22
+      },
+      "stack_pin_dirk": {
+        "style": "pin",
+        "heading": -117,
+        "shaft": [
+          -84,
+          269
+        ],
+        "radius": 18
+      },
+      "plate_flail": {
+        "style": "chain",
+        "heading": -134,
+        "shaft": [
+          -81,
+          241
+        ],
+        "radius": 21
+      },
+      "braemar_hammer": {
+        "style": "ball",
+        "heading": -113,
+        "shaft": [
+          -98,
+          533
+        ],
+        "radius": 20
+      },
+      "fellrunners_spear": {
+        "style": "pennant",
+        "heading": -100,
+        "shaft": [
+          -218,
+          744
+        ],
+        "radius": 15
+      },
+      "sandbag_cosh": {
+        "style": "sack",
+        "heading": -127,
+        "shaft": [
+          -97,
+          276
+        ],
+        "radius": 21
+      },
+      "chalked_hatchet": {
+        "style": "hatchet",
+        "heading": -122,
+        "shaft": [
+          -90,
+          378
+        ],
+        "radius": 22
+      },
+      "skipping_rope_lash": {
+        "style": "cord",
+        "heading": -142,
+        "shaft": [
+          -82,
+          172
+        ],
+        "radius": 19
+      }
+    },
+    "units": "Master pixels in the standing portrait. Zero is the centre of the weapon hand. Each rigid section has a local longitudinal centreline. Suspended parts use gravity in portrait space.",
+    "weaponFrame": [
+      -225,
+      -40,
+      1440,
+      1610
+    ]
+  },
+  "two": {
+    "body": "grip-base.png",
+    "width": 1024,
+    "height": 1536,
+    "grips": [
+      [
+        216,
+        685
+      ],
+      [
+        512,
+        459
+      ]
+    ],
+    "frontHands": [
+      "M162 680 Q165 649 202 641 L224 638 Q245 627 259 651 Q281 667 280 687 Q280 698 266 701 L248 716 228 730 Q218 746 198 732 L173 712Z",
+      "M462 474 L468 469 Q465 452 477 451 Q474 439 491 434 Q494 417 503 418 Q514 407 530 415 L550 423 Q569 439 568 466 L568 490 Q561 524 531 525 L503 518 480 504 Q453 486 462 474Z"
+    ],
+    "weapons": {
+      "ironbound_barbell": {
+        "style": "iron",
+        "shaft": [
+          -71,
+          986
+        ],
+        "plateCentres": [
+          700,
+          738,
+          778,
+          818,
+          853
+        ],
+        "radii": [
+          110,
+          138,
+          149,
+          140,
+          109
+        ],
+        "steelRadius": 19.5,
+        "sleeve": 639,
+        "pin": "part of shaft past last plate",
+        "inspection": "One continuous rod. Toggle the entire plate group to reveal it.",
+        "frontAnchors": [
+          [
+            83,
+            34,
+            113.6
+          ],
+          [
+            77,
+            38,
+            112
+          ],
+          [
+            61,
+            43,
+            105.8
+          ],
+          [
+            81,
+            38,
+            113.6
+          ]
+        ]
+      },
+      "blued_steel_barbell": {
+        "style": "blue",
+        "shaft": [
+          -71,
+          975
+        ],
+        "plateCentres": [
+          675,
+          714,
+          757,
+          801,
+          836
+        ],
+        "radii": [
+          98,
+          130,
+          153,
+          132,
+          95
+        ],
+        "steelRadius": 19.5,
+        "sleeve": 639,
+        "pin": "part of shaft past last plate",
+        "inspection": "One continuous rod. Toggle the entire plate group to reveal it."
+      },
+      "star_iron_barbell": {
+        "style": "star",
+        "shaft": [
+          -377,
+          749.412
+        ],
+        "ends": [
+          -202,
+          574.412
+        ],
+        "sleeve": 21
+      },
+      "lodestone_barbell": {
+        "style": "magnet",
+        "shaft": [
+          -377,
+          749.412
+        ],
+        "ends": [
+          -202,
+          574.412
+        ],
+        "sleeve": 21
+      },
+      "wheelwrights_axle": {
+        "style": "wheel",
+        "shaft": [
+          -273,
+          645.412
+        ],
+        "ends": [
+          -157,
+          529.412
+        ],
+        "sleeve": 29
+      },
+      "hex_bar_halberd": {
+        "style": "halberd",
+        "shaft": [
+          -131,
+          1007
+        ]
+      },
+      "tidewrack_greatsword": {
+        "style": "sword",
+        "shaft": [
+          -94,
+          1035
+        ]
+      },
+      "larch_caber": {
+        "style": "log",
+        "shaft": [
+          -130,
+          957
+        ],
+        "radii": [
+          25,
+          79
+        ]
+      }
+    },
+    "weaponFrame": [
+      -135,
+      -36,
+      1280,
+      1610
+    ]
+  },
+  "pilotFits": {
+    "source": "TravellerFront40",
+    "behindArm": "M460 478 Q463 449 501 415 Q522 395 559 436 L641 444 686 445 696 543 595 539 Q488 540 460 478Z",
+    "items": {
+      "plate_cuirass": [
+        192,
+        236,
+        449,
+        423
+      ],
+      "leather_jerkin": [
+        186,
+        236,
+        458,
+        419
+      ],
+      "strongmans_harness": [
+        162,
+        227,
+        515,
+        432
+      ],
+      "blackiron_cuirass": [
+        85,
+        228,
+        679,
+        431
+      ],
+      "tattered_cape": [
+        109,
+        258,
+        631,
+        995
+      ]
+    },
+    "rest": {
+      "plate_cuirass": [
+        263,
+        245,
+        459,
+        423
+      ],
+      "leather_jerkin": [
+        258,
+        247,
+        472,
+        421
+      ],
+      "strongmans_harness": [
+        226,
+        235,
+        537,
+        432
+      ],
+      "blackiron_cuirass": [
+        142,
+        240,
+        695,
+        430
+      ],
+      "tattered_cape": [
+        151,
+        268,
+        675,
+        995
+      ]
+    }
+  },
+  "rules": [
+    "Resolve actual equipped item IDs. A two-handed weapon clears the off-hand slot. An off-hand clears a two-handed weapon.",
+    "Use grip coordinates to construct a single rigid weapon transform. A weighted end must share the haft centreline.",
+    "Inside the guard pose, a body is followed by the rigid weapon and the clipped front fingers. A glove needs corresponding front fingers.",
+    "Reference front fittings and workout coverage are separate from the new pose work."
+  ]
+}

@@ -108,7 +108,6 @@ struct PhoneRootScreen: View {
     @AppStorage("ironroad.shell.resource.horizontal") private var resourceHorizontal = 0.5
     @AppStorage("ironroad.shell.resource.vertical") private var resourceVertical = 1.0
     @State private var resourceDrag: CGSize = .zero
-    @State private var fitnessGuideSize = CGSize(width: 264, height: 280)
     private var chrome: ShellChrome {
         ShellChrome(destination: shell.openDestination, inFight: fight.isInFight,
                     isConnected: settings.configuration != nil)
@@ -487,6 +486,7 @@ struct PhoneRootScreen: View {
                     // On iPhone the shrunk workout stands where the figures do.
                     if chrome.capsule != .hidden, layout.style == .pad || layout.liveBar == nil {
                         floatingResources(in: layout)
+                            .allowsHitTesting(fitnessGuideSource == nil)
                     }
 
                     if let rail = layout.rail {
@@ -536,28 +536,24 @@ struct PhoneRootScreen: View {
                             .position(x: beside.midX, y: beside.midY)
                             .keyboardShortcut(.cancelAction)
                             .accessibilityIdentifier("phone.fitness.dismiss")
-                        let anchor = fitnessAnchors[source] ?? CGRect(x: 0, y: well.minY + 60, width: 0, height: 0)
-                        let guideFrame = FloatingResourcePosition.guideFrame(
-                            anchor: anchor, size: fitnessGuideSize, in: well)
-                        ScrollView {
-                            PhoneFitnessGuide(guide: fitnessGuide) {
-                                fitnessGuideSource = nil
-                                wikiTopic = .fitness
-                                openDestination(.wiki)
-                            }
-                            .background {
-                                GeometryReader { guideProxy in
-                                    Color.clear.preference(key: PhoneFitnessGuideSize.self, value: guideProxy.size)
-                                }
+                        let panel = FloatingResourcePosition.guidePanel(
+                            in: layout.panel, liveBar: layout.liveBar,
+                            pill: layout.resources ?? (layout.liveBar == nil && chrome.capsule != .hidden
+                                ? CGRect(x: well.minX, y: well.maxY - ShellLayout.resourceHeight,
+                                         width: well.width, height: ShellLayout.resourceHeight) : nil))
+                        let card = PhoneFitnessGuide(guide: fitnessGuide, worn: widgetPublisher.portraitWorn) {
+                            fitnessGuideSource = nil
+                        }
+                        PhoneGuidePlacement(anchor: source == "island" ? nil : fitnessAnchors[source],
+                                            panel: panel, width: layout.style == .pad ? PhoneFitnessGuide.padWidth : 264) {
+                            ViewThatFits(in: .vertical) {
+                                card.fixedSize(horizontal: false, vertical: true)
+                                ScrollView { card }.scrollIndicators(.hidden)
                             }
                         }
-                        .scrollIndicators(.hidden)
-                        .frame(width: guideFrame.width, height: guideFrame.height)
-                        .position(x: guideFrame.midX, y: guideFrame.midY)
                     }
                 }
                 .onPreferenceChange(PhoneFitnessAnchors.self) { fitnessAnchors = $0 }
-                .onPreferenceChange(PhoneFitnessGuideSize.self) { if $0.height > 0 { fitnessGuideSize = $0 } }
                 .overlay(alignment: .topTrailing) {
                     PhoneNotificationOverlay(inbox: outcomeInbox,
                         showsBell: !fight.isInFight && (shell.openDestination == .home || shell.openDestination == .adventureLog)
@@ -938,7 +934,8 @@ struct PhoneRootScreen: View {
             .frame(width: moved.width, height: moved.height)
             .contentShape(Capsule())
             .fitnessAnchor("island")
-            .position(x: moved.midX, y: moved.midY)
+            .position(x: moved.midX, y: fitnessGuideSource != nil && layout.resources == nil
+                      ? well.maxY - moved.height / 2 : moved.midY)
             // High priority, or a drag by one of its numbers also presses it.
             .highPriorityGesture(DragGesture(minimumDistance: 12)
                 .onChanged { resourceDrag = $0.translation }

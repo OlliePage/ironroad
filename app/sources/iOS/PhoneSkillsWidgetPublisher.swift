@@ -94,6 +94,27 @@ final class PhoneSkillsWidgetPublisher: ObservableObject {
         schedule()
     }
 
+    /// Keep a cold or superseded outfit distinct from an empty one. A cached
+    /// Barbell is valid only for the very same observation of the player's bag.
+    var portraitWorn: [WornSlot: ItemID]? {
+        let current = ReadRequestIdentity.current(settings)
+        guard settings.configuration != nil, current == identity,
+              let read = skills.acceptedRead, read.identity == current,
+              let outfit = read.outfitForDisplay(bag: bag?.wardrobeOutfit) else { return nil }
+        if equipment.inventoryReady, let equipped = equipment.acceptedRead, equipped.identity == current {
+            guard (try? ReadPayloadValidation.equipment(equipped.payload)) != nil else { return nil }
+            let newer = (equipment.lastSuccessfulReadStartedAt ?? .distantPast) > barbellClearedAt
+            return WornLoadout(equipment: newer ? equipped.payload : nil, bagWorn: outfit.worn)
+                .bySlot.mapValues(\.itemID)
+        }
+        var worn = outfit.worn
+        if let savedAppearance, savedAppearance.scope == current.scope, savedAppearance.observedAt == outfit.readAt,
+           savedAppearance.value == .ironbound, worn[.weapon] == nil, worn[.shield] == nil {
+            worn[.weapon] = ItemID(rawValue: EquipmentItemID.ironboundBarbell.rawValue)
+        }
+        return worn
+    }
+
     private func widgetEquipment(for read: SkillGridAcceptedRead, current: ReadRequestIdentity) throws -> SkillsWidgetEquipment? {
         var portrait: SkillsWidgetEquipment?
         guard let outfit = read.outfitForDisplay(bag: bag?.wardrobeOutfit) else { return nil }

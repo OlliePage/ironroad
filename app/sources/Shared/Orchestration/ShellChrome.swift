@@ -65,11 +65,28 @@ struct FloatingResourcePosition: Equatable {
                       width: width, height: height)
     }
 
-    static func guideFrame(anchor: CGRect, size: CGSize, in well: CGRect) -> CGRect {
+    static func guidePanel(in panel: CGRect, liveBar: CGRect?, pill: CGRect?) -> CGRect {
+        var area = panel
+        for bar in [liveBar, pill].compactMap({ $0 }) where area.intersects(bar) {
+            if bar.midY < area.midY {
+                let bottom = area.maxY
+                area.origin.y = min(bottom, bar.maxY + 6)
+                area.size.height = bottom - area.minY
+            } else {
+                area.size.height = max(0, bar.minY - 6 - area.minY)
+            }
+        }
+        return area
+    }
+
+    static func guideFrame(anchor: CGRect?, size: CGSize, in well: CGRect) -> CGRect {
         let width = min(size.width, well.width)
         let height = min(size.height, well.height)
+        let centred = CGRect(x: well.midX - width / 2, y: well.midY - height / 2, width: width, height: height)
+        guard let anchor else { return centred }
         let below = anchor.maxY + 8
         let above = anchor.minY - height - 8
+        guard below + height <= well.maxY || above >= well.minY else { return centred }
         let y = below + height <= well.maxY ? below : above
         return CGRect(x: min(max(well.minX, anchor.midX - width / 2), well.maxX - width),
                       y: min(max(well.minY, y), well.maxY - height), width: width, height: height)
