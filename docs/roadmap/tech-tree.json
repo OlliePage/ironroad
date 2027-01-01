@@ -3808,7 +3808,7 @@
       "id": "sh-friends-avatar-kit",
       "area": "shell",
       "title": "One avatar and equipment view for every Friends profile",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Keep the tabs still, switch between a full portrait and the Equipment slots, and keep the traveller recognisable with gear hidden.",
       "depends": [
@@ -3816,11 +3816,12 @@
       ],
       "evidence": [
         "app/tests/iOS/EquippedPortraitTests.swift",
-        "app/tests/iOS/FriendsStoreTests.swift"
+        "app/tests/iOS/FriendsStoreTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/888",
+        "teardown 2027-01-01: freed 0.0 GB; worktree removed"
       ],
       "updated": "2027-01-01",
-      "releaseExemption": "Follows up on player feedback after Friends shipped in version 78.",
-      "branch": "Codex/sh-friends-avatar-kit"
+      "releaseExemption": "Follows up on player feedback after Friends shipped in version 78."
     },
     {
       "id": "sh-friends-gear",
