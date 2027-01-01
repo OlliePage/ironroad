@@ -3848,6 +3848,19 @@
       "releaseExemption": "Completed owner setup usability fix, retained as history; clean friend setup is pl-friend-build."
     },
     {
+      "id": "sh-crumbling-stone",
+      "area": "shell",
+      "title": "Show a level at risk with crumbling stone",
+      "status": "active",
+      "size": "M",
+      "summary": "Distinguish past wear from an imminent drop with a broken edge on a sharper stone.",
+      "session": "Codex/sh-crumbling-stone — Show a level at risk with crumbling stone",
+      "depends": [],
+      "evidence": [],
+      "updated": "2027-01-01",
+      "releaseExemption": "Approved TestFlight follow-up on 1 January 2027. This improves an existing feature after the production readiness milestone."
+    },
+    {
       "id": "pl-fly",
       "area": "platform",
       "title": "Fly deployment",
