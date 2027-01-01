@@ -4901,7 +4901,8 @@
         "pl-inventory-routes",
         "pl-route-groups",
         "pl-history-reads",
-        "in-workout-save"
+        "in-workout-save",
+        "pl-release-76"
       ],
       "evidence": [],
       "updated": "2027-01-01"
@@ -15323,6 +15324,24 @@
         "teardown 2026-12-27: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; the worktrees and build output of this work were removed by hand after the release"
       ],
       "updated": "2026-12-27"
+    },
+    {
+      "id": "pl-release-76",
+      "area": "platform",
+      "title": "Version 76 on Fly and TestFlight",
+      "status": "active",
+      "size": "S",
+      "summary": "Ship saved-lift recovery, the workout highlights and Apple sign-in with a verified database upgrade.",
+      "session": "Codex/pl-release-76 — Align the four unshipped notes with this release and check the server and iPhone together",
+      "depends": [
+        "pl-playtest-reliability",
+        "sh-chest-breakdown",
+        "in-workout-save",
+        "sh-phone-edge-to-edge",
+        "sh-welcome-apple"
+      ],
+      "evidence": [],
+      "updated": "2027-01-01"
     },
     {
       "id": "pl-release-check-follows",
