@@ -4865,6 +4865,20 @@
       "updated": "2026-12-27"
     },
     {
+      "id": "qa-friends-route-count",
+      "area": "quality",
+      "title": "Check player and Watch access after retiring the outfit switch",
+      "status": "active",
+      "size": "S",
+      "summary": "Exercise the remaining 139 player routes and verify the outfit preferences write route is gone.",
+      "session": "Codex/qa-friends-route-count — Check access for players and Watch after the gear change.",
+      "depends": [
+        "sh-friends-gear"
+      ],
+      "evidence": [],
+      "updated": "2027-01-01"
+    },
+    {
       "id": "qa-branch-merge",
       "area": "quality",
       "title": "Merge the long-lived branches",
