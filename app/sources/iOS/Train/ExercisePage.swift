@@ -92,7 +92,7 @@ struct ExercisePage: View {
                 .scrollBounceBehavior(.basedOnSize)
             } else if let hearts {
                 ScrollView {
-                    HeartPicker(hearts: hearts, plannedSeconds: aim.target.seconds)
+                    HeartPicker(hearts: hearts, plannedSeconds: aim.target.seconds) { showsHistory = true }
                         .modifier(ExerciseColumn(isPad: isPad))
                         .padding(.top, isPad ? 24 : 12)
                         .frame(maxWidth: .infinity)
@@ -128,6 +128,13 @@ struct ExercisePage: View {
         }
         .overlay {
             if let ghosts, showsHistory { TrainRunHistoryPanel(runs: ghosts, order: history ?? .newest) { showsHistory = false } }
+        }
+        .overlay {
+            if let hearts {
+                FinishSheet(isOpen: showsHistory, width: isPad ? 620 : nil, putAway: { showsHistory = false }) {
+                    HeartHistory(hearts: hearts) { showsHistory = false }
+                }
+            }
         }
         .onChange(of: aim) { live?.cancelRowOffer() }
         .onChange(of: runs?.ghost) { live?.cancelRowOffer() }

@@ -110,7 +110,7 @@ final class WrittenHearts: RunSource {
     func start(_ aim: RunAim, against ghost: Ghost?, medals: [MedalGhost], planID: String?) async {}
 }
 
-/// `--ironroad-heart-race`: the app's own recorder on a gym bike, with a ride of ten minutes at 150 behind it and a heart that beats at 170.
+/// `--ironroad-heart-race`: the app's own recorder on a gym bike, with three rides of ten minutes behind it, yesterday's at 150, and a heart that beats at 170.
 /// Only the heart, Health and the server are not real.
 @MainActor
 enum HeartRaceTrial {
@@ -133,11 +133,14 @@ enum HeartRaceTrial {
 
     static func begin() -> LiveRun {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("heart-race-\(UUID().uuidString)", isDirectory: true)
-        let hearts = HeartTraceFiles(folder: folder), scope = "heart-race", start = Date.now.addingTimeInterval(-86_400)
-        var earlier = RunBody(runID: UUID(), activity: .cycling, isIndoor: true, plannedMetres: nil, startedAt: start, distanceSource: .typed)
-        for second in stride(from: 0.0, through: 600, by: 5) { hearts.add(.init(raceSeconds: second, beats: 150), to: earlier.runID, scope: scope) }
-        earlier.clock.pause(at: start + 600)
-        hearts.keep(earlier, until: start + 600, scope: scope)
+        let hearts = HeartTraceFiles(folder: folder), scope = "heart-race"
+        for (days, beats) in [(1.0, 150.0), (4, 158), (9, 144)] {
+            let start = Date.now.addingTimeInterval(-86_400 * days)
+            var earlier = RunBody(runID: UUID(), activity: .cycling, isIndoor: true, plannedMetres: nil, startedAt: start, distanceSource: .typed)
+            for second in stride(from: 0.0, through: 600, by: 5) { hearts.add(.init(raceSeconds: second, beats: beats), to: earlier.runID, scope: scope) }
+            earlier.clock.pause(at: start + 600)
+            hearts.keep(earlier, until: start + 600, scope: scope)
+        }
         var aim = RunAim()
         aim.kind = bike
         aim.target = .seconds(600)

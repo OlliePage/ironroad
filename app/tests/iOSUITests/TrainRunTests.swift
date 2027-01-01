@@ -247,12 +247,18 @@ final class TrainRunTests: XCTestCase {
         collect()
     }
 
-    /// The same bike with a heart to hear: yesterday's ride is on the road, it runs on and wins when you stop, and the next race is against it again.
+    /// The same bike with a heart to hear: a ride picked from History is on the road, it runs on and wins when you stop, and the next race is against it again.
     /// The recorder is the app's own (`HeartRaceTrial`).
     func testARideIsRacedByHeartRate() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone)
         openRun("cycling.indoor", "--ironroad-heart-race")
         see("train.run.hearts.lastTime")
+        tap("train.run.hearts.picked")
+        see("train.run.hearts.history")
+        sleep(1)
+        photograph("53 Rides to race")
+        app.buttons.matching(identifier: "train.run.hearts.history.row").element(boundBy: 2).tap()
+        XCTAssertTrue(element("train.run.hearts.history").waitForNonExistence(timeout: 5))
         photograph("54 Whose heart to race")
         tap("train.run.start")
         see("train.run.heart-race")
@@ -266,7 +272,7 @@ final class TrainRunTests: XCTestCase {
         XCTAssertTrue(element("train.run.race.title").label.hasPrefix("You stopped at "), element("train.run.race.title").label)
         photograph("56 Stopped short")
         tap("train.run.race.again")
-        see("train.run.hearts.lastTime")
+        see("train.run.hearts.picked")
         photograph("57 The same heart again")
     }
 
