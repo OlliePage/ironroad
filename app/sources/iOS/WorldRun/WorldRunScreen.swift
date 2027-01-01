@@ -104,7 +104,9 @@ struct WorldRunScreen: View {
     private var playing: some View {
         if let run {
             GeometryReader { proxy in
-                let well = ShellLayout.make(size: proxy.size, inFight: run.fight != nil, showsTrain: true).well
+                let style = ShellLayout.style(windowWidth: proxy.size.width, previous: nil)
+                let size = style.frameSize(in: proxy.size)
+                let well = ShellLayout.make(size: size, style: style, inFight: run.fight != nil, showsTrain: true, liveBarHeight: 0).well
                 ZStack(alignment: .topLeading) {
                     world(run)
                         .frame(width: well.width, height: well.height)
@@ -123,9 +125,10 @@ struct WorldRunScreen: View {
                         ask(run).frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
                 }
+                .frame(width: size.width, height: size.height)
+                .padding(.horizontal, style.margin)
                 .onChange(of: well.size, initial: true) { run.show(size: $1) }
             }
-            .padding(.horizontal, ShellLayout.outerMargin)
         }
     }
 

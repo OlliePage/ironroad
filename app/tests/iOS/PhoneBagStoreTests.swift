@@ -204,6 +204,7 @@ struct PhoneBagStoreTests {
         #expect(outfit.worn == [.feet: "wayfarer_boots"])
         #expect(stale.payload.wornBySlot == [:])
         #expect(stale.outfitObservedAt < outfit.readAt)
+        #expect(restoredSkills.ownBody(bag: outfit)?.worn == [.feet: "wayfarer_boots"])
         #expect(stale.updatedAt > outfit.readAt)
         #expect(restoredSkills.lastSuccessfulUpdate == stale.updatedAt)
         #expect(restoredSkills.lastSuccessfulReadStartedAt == nil)

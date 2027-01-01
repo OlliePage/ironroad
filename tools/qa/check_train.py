@@ -18,7 +18,6 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 from pathlib import Path
-import re
 import signal
 import ssl
 import subprocess
@@ -28,11 +27,11 @@ from urllib.parse import quote, urlencode
 import uuid
 
 import journeys
+from practice_simulator import APP, Lease, for_test
 from practice_world import (REPOSITORY, PracticeWorld, iso, perform, practice_library, require, runnable, setup_code,
                             xcode_command)
 
 ZONE = 'Europe/London'
-APP = 'uk.co.ollie.ironroad'
 PLAYERS = ('trained', 'beginner', 'strong', 'runner', 'fading')
 
 
@@ -251,11 +250,12 @@ class Lifts:
 
 # MARK: phone
 
-def installs(simulator: str, before: Path | None, now: Path) -> dict:
+def installs(device: Lease, before: Path | None, now: Path) -> dict:
     """For an update in the middle of a test: the app of the release before on an iPhone that never had one, and this build
     over it, which leaves all that the app kept, as TestFlight does."""
     def simctl(*arguments: str) -> None:
-        subprocess.run(['xcrun', 'simctl', arguments[0], simulator, *arguments[1:]], check=True)
+        device.idle(updating=True)
+        subprocess.run(['xcrun', 'simctl', arguments[0], device.udid, *arguments[1:]], check=True)
 
     def first() -> None:
         simctl('uninstall', APP)
@@ -330,48 +330,28 @@ def require_one_pass(summary: dict, tree: dict, test: str) -> None:
     require(ran == [test + '()'], f'{ran} ran, not {test}.')
 
 
-def require_own_simulator(name: str) -> None:
-    """The app on it is removed and its keychain emptied, so it must be one a roadmap card made for itself."""
-    require(re.match(r'[a-z0-9]+(-[a-z0-9]+)+ ', name), f'{name} is not named after a roadmap card, as in "sh-train-run iPhone".')
-
-
-def prepare_simulator(simulator: str, derived_data: Path, certificate: Path) -> None:
-    """The Simulator as a new phone: no Ironroad, no saved connection, and the practice certificate trusted."""
-    devices = json.loads(subprocess.check_output(['xcrun', 'simctl', 'list', 'devices', '--json']))
-    device = next((value for group in devices['devices'].values() for value in group if value['udid'] == simulator), None)
-    require(device is not None, 'there is no such Simulator.')
-    require_own_simulator(device['name'])
-    require(not (REPOSITORY / 'Secrets/worlds.json').exists(), 'Secrets/worlds.json must be absent.')
-    app = derived_data / 'Build/Products/Debug-iphonesimulator/Ironroad.app'
-    require(app.is_dir(), f'there is no built app at {app}.')
-    require(not (app / 'BundledWorlds.json').exists(), 'the built app carries the keys of a real server.')
-    if device['state'] != 'Booted':
-        subprocess.run(['xcrun', 'simctl', 'boot', simulator], check=True)
-        subprocess.run(['xcrun', 'simctl', 'bootstatus', simulator, '-b'], check=True, stdout=subprocess.DEVNULL)
-    # Quiet when it was never installed. The keychain outlives the app, and would give this run
-    # the last one's connection, to a server that is gone.
-    subprocess.run(['xcrun', 'simctl', 'uninstall', simulator, APP], check=True)
-    subprocess.run(['xcrun', 'simctl', 'keychain', simulator, 'reset'], check=True)
-    subprocess.run(['xcrun', 'simctl', 'keychain', simulator, 'add-root-cert', str(certificate)], check=True)
-
-
 def phone(world: PracticeWorld, options: argparse.Namespace) -> None:
     log, bundle = (options.output_prefix.resolve().with_suffix(suffix) for suffix in ('.log', '.xcresult'))
     require(not log.exists() and not bundle.exists(), 'use a fresh --output-prefix, so earlier evidence is kept.')
     log.parent.mkdir(parents=True, exist_ok=True)
     derived_data = options.derived_data.resolve(strict=True)
-    prepare_simulator(options.simulator, derived_data, options.certificate)
-    more = installs(options.simulator, options.before, derived_data / 'Build/Products/Debug-iphonesimulator/Ironroad.app')
-    library = json.loads(options.routines.read_text()) if options.routines else practice_library()[0]
-    routine = chosen_routine(library, options.routine) if options.routine else library['routines'][0]
-    if options.player == 'trained':
-        world.seed(library=library)
-        # Low enough to cost XP, so that a preview that forgot it would be seen.
-        world.pay_as_live(energy=15)
-    else:
-        world.seed_player(options.player)
-    with Control(world, Lifts(world, routine), options.certificate, options.key, more) as control, walking(options):
-        run_test(settings_for(options.player, world, control, routine), options, log, bundle, derived_data)
+    require(not (REPOSITORY / 'Secrets/worlds.json').exists(), 'Secrets/worlds.json must be absent.')
+    app = derived_data / 'Build/Products/Debug-iphonesimulator/Ironroad.app'
+    require(app.is_dir(), f'there is no built app at {app}.')
+    require(not (app / 'BundledWorlds.json').exists(), 'the built app carries the keys of a real server.')
+    with for_test(options.simulator, log.parent, options.certificate) as device:
+        options.simulator = device.udid
+        more = installs(device, options.before, app)
+        library = json.loads(options.routines.read_text()) if options.routines else practice_library()[0]
+        routine = chosen_routine(library, options.routine) if options.routine else library['routines'][0]
+        if options.player == 'trained':
+            world.seed(library=library)
+            # Low enough to cost XP, so that a preview that forgot it would be seen.
+            world.pay_as_live(energy=15)
+        else:
+            world.seed_player(options.player)
+        with Control(world, Lifts(world, routine), options.certificate, options.key, more) as control, walking(options):
+            run_test(settings_for(options.player, world, control, routine), options, log, bundle, derived_data)
 
 
 @contextmanager
@@ -435,7 +415,7 @@ def main() -> None:
         command.add_argument('--routine', help='a routine ID from tools/qa/practice/routines.json')
         if name == 'phone':
             command.add_argument('--test', required=True, help='Class/testName')
-            command.add_argument('--simulator', required=True, help='UDID; its name starts with a roadmap card, as in "sh-train-run iPhone"')
+            command.add_argument('--simulator', required=True, help='UDID for the model and runtime of a new, disposable Simulator')
             command.add_argument('--derived-data', required=True, type=Path)
             command.add_argument('--output-prefix', required=True, type=Path, help='for the log and the result bundle')
             command.add_argument('--routines', type=Path, help='a file of other routines, such as tools/qa/practice/short-rests.json')

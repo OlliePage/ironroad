@@ -2,19 +2,21 @@ import Foundation
 import Testing
 @testable import IronroadAppOrchestration
 
-/// `size` is what the shell's `GeometryReader` measures: the window less its
-/// safe areas and the shell's own margin of 7 points each side and 3 below.
+/// The frame is measured inside the safe area. Only the iPad rail has an outer margin.
 @Suite("Shell layout")
 struct ShellLayoutTests {
     private static func shell(window width: CGFloat, height: CGFloat = 900) -> CGSize {
         CGSize(width: width - 2 * ShellLayout.outerMargin, height: height)
     }
 
-    @Test("Every iPhone width keeps the frames it has always had",
+    @Test("The phone uses the whole safe width and keeps the tabs clear of the page",
           arguments: [375, 393, 402, 430, 440] as [CGFloat], [false, true])
-    func phoneFramesAreUnchanged(width: CGFloat, inFight: Bool) {
-        let size = Self.shell(window: width, height: 756)
-        let layout = ShellLayout.make(size: size, inFight: inFight)
+    func phoneFrames(width: CGFloat, inFight: Bool) {
+        let window = CGSize(width: width, height: 756)
+        let style = ShellLayout.style(windowWidth: width, previous: nil)
+        let size = style.frameSize(in: window)
+        #expect(size == window)
+        let layout = ShellLayout.make(size: size, style: style, inFight: inFight, showsTrain: true, liveBarHeight: 0)
         let top: CGFloat = inFight ? 0 : 79
         #expect(layout.style == .phone)
         #expect(layout.rail == nil)
@@ -36,8 +38,10 @@ struct ShellLayoutTests {
                       (690, .pad, .pad), (689, .pad, .phone), (699, .phone, .phone)]
               as [(CGFloat, ShellLayout.Style?, ShellLayout.Style)])
     func threshold(width: CGFloat, previous: ShellLayout.Style?, expected: ShellLayout.Style) {
-        let layout = ShellLayout.make(size: Self.shell(window: width), inFight: false, previous: previous)
-        #expect(layout.style == expected)
+        let style = ShellLayout.style(windowWidth: width, previous: previous)
+        #expect(style == expected)
+        let size = style.frameSize(in: CGSize(width: width, height: 900))
+        #expect(size == (expected == .pad ? CGSize(width: width - 14, height: 897) : CGSize(width: width, height: 900)))
     }
 
     @Test("On iPad the page fills everything beside the rail",

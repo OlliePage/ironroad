@@ -9,7 +9,38 @@ import Testing
 @Suite("Private rival equipment wagers")
 struct RivalWagerTests {
     private static let start = Date(timeIntervalSince1970: 1_743_375_600)
-    private static let terms = RivalWagerRequest(revision: 1, season: 1, yourItem: "leather_jerkin", rivalItem: "blackiron_cuirass")
+    private static let terms = RivalWagerRequest(revision: 1, season: 1, yourItem: "leather_jerkin", rivalItem: "leather_hood")
+
+    /// The comparison requires previous working sets on both sides.
+    static func priorSession(in database: IronroadDatabase, at date: Date) async throws {
+        let when = date.addingTimeInterval(-86_400).timeIntervalSinceReferenceDate
+        try await database.writer.write { db in
+            let session = #"""
+                {"id":"prior","title":"Press","work":["Prior sets"],"skillXP":{},"found":[],
+                 "beforeLevels":{},"afterLevels":{},"energyBefore":100,"energyAfter":90,
+                 "lifts":{"press":[{"kilograms":80,"reps":8}],
+                          "79D0BB3A":[{"kilograms":80,"reps":8}],
+                          "bench":[{"kilograms":80,"reps":5},{"kilograms":80,"reps":5},{"kilograms":80,"reps":5},{"kilograms":80,"reps":5},{"kilograms":80,"reps":5}],
+                          "row":[{"kilograms":80,"reps":5},{"kilograms":80,"reps":5},{"kilograms":80,"reps":5},{"kilograms":80,"reps":5},{"kilograms":80,"reps":5}]}}
+                """#
+            try db.execute(sql: """
+                UPDATE rival_profile SET career_json =
+                    json_set(career_json, '$.history', json_array(json_set(?, '$.date', ?)))
+                WHERE user_id = 'owner'
+                """, arguments: [session, when])
+        }
+    }
+
+    /// A previous win, separate from the empty introductory wardrobe.
+    static func giveRivalKit(in database: IronroadDatabase, for user: UserID = .owner) async throws {
+        try await database.writer.write { db in
+            try db.execute(sql: """
+                UPDATE rival_profile SET career_json =
+                    json_insert(career_json, '$.wardrobe.kit[#]', json_object('id', 'leather_hood'))
+                WHERE user_id = ?
+                """, arguments: [user.rawValue])
+        }
+    }
 
     private static func seedTraining(in db: Database, for user: UserID) throws {
         // Two days per week makes it certain the opponent will train.
@@ -37,6 +68,7 @@ struct RivalWagerTests {
         }
         let store = SQLiteRivalProfileStore(database: database)
         _ = try await store.save(.init(state: .active), at: start, for: user)
+        try await giveRivalKit(in: database, for: user)
         let terms = RivalWagerRequest(revision: 1, season: 1, yourItem: gloves, rivalItem: Self.terms.rivalItem)
         _ = try await store.wager(terms, at: start, for: user)
         #expect(try await database.writer.read { try SQLiteRowRivalDrop.candidate(in: $0, for: user) } == nil)
@@ -58,7 +90,61 @@ struct RivalWagerTests {
         let initial = try await store.save(.init(state: .active), at: Self.start, for: .owner)
         #expect(initial.wager?.available == ["leather_jerkin"])
         #expect(initial.season?.daysPerWeek == 2)
+        #expect(initial.season?.equipped == [])
+        try await Self.giveRivalKit(in: database)
         return database
+    }
+
+    @Test("Earned gear keeps its source and a spare cannot bypass wear or skill requirements")
+    func privateGear() throws {
+        let raw = #"""
+            {"id":"prior","date":0,"title":"Push","work":[],"skillXP":{},"found":["leather_hood","blackiron_helm"],
+             "beforeLevels":{},"afterLevels":{},"energyBefore":100,"energyAfter":90}
+            """#
+        let session = try JSONDecoder().decode(RivalSession.self, from: Data(raw.utf8))
+        var wardrobe = RivalWardrobe()
+        let novice = FriendLevels(levelsBySkill: [:])
+        wardrobe.dress(at: novice, after: session)
+        #expect(wardrobe.equipped == ["leather_hood"])
+        #expect(wardrobe.reserve == ["blackiron_helm"])
+        #expect(wardrobe.sources["leather_hood"] == "prior")
+        for _ in 0..<GearWear.lifetime(.workout) { wardrobe.wear(["leather_hood"]) }
+        wardrobe.dress(at: novice, after: session)
+        #expect(wardrobe.equipped.isEmpty)
+        wardrobe.dress(at: FriendLevels(levelsBySkill: [.chest: 99]))
+        #expect(wardrobe.equipped == ["blackiron_helm"])
+    }
+
+    @Test("Upgrade preserves a live stake and retires only the unproven starter copies")
+    func legacyHold() async throws {
+        let database = try await setup()
+        let store = SQLiteRivalProfileStore(database: database)
+        _ = try await store.wager(Self.terms, at: Self.start, for: .owner)
+        try await database.writer.write { db in
+            try db.execute(sql: """
+                UPDATE rival_profile SET career_json = json_set(json_remove(career_json, '$.version'),
+                    '$.wardrobe.hold.rival.id', 'blackiron_cuirass',
+                    '$.wardrobe.kit', json_array(json_object('id', 'blackiron_helm'), json_object('id', 'leather_hood')))
+                WHERE user_id = 'owner'
+                """)
+        }
+        let migrated = try await store.profile(at: Self.start, for: .owner)
+        #expect(migrated.wager?.locked?.rivalItem == "blackiron_cuirass")
+        #expect(migrated.season?.equipped == ["leather_hood"])
+        #expect(migrated.reserveGear == [])
+        let after = try await store.profile(at: Self.nextSeason, for: .owner)
+        #expect(after.wager?.last?.status == "lost")
+        #expect(after.wager?.locked == nil)
+        #expect(after.season?.equipped.contains("blackiron_cuirass") == false)
+        #expect(after.reserveGear?.contains("blackiron_cuirass") == false)
+        #expect(try await store.profile(at: Self.nextSeason, for: .owner) == after)
+        let held = try await database.writer.read { db in
+            try Int.fetchOne(db, sql: """
+                SELECT json_array_length(career_json, '$.wardrobe.quarantine')
+                FROM rival_profile WHERE user_id = 'owner' AND json_extract(career_json, '$.original') IS NOT NULL
+                """)
+        }
+        #expect(held == 2)
     }
 
     @Test("Only the exact lost gloves can return, once, to the same player")
@@ -149,7 +235,7 @@ struct RivalWagerTests {
         let change = RivalSettings(revision: 1, state: .active, difficulty: .easy)
         await #expect(throws: RivalError.unavailable) { try await store.save(change, at: Self.start, for: .owner) }
         if win {
-            try await SQLiteSkillXPStore(database: database).append(workoutID: "big", xpBySkill: [.back: 500_000], kind: .earned,
+            try await SQLiteSkillXPStore(database: database).append(workoutID: "big", xpBySkill: [.back: 100_000_000], kind: .earned,
                                                                   occurredAt: Self.start.addingTimeInterval(3600), for: .owner)
         }
         let after = Self.start.addingTimeInterval(170 * 86400)
@@ -167,21 +253,22 @@ struct RivalWagerTests {
     }
 
     @Test("The staked workout has one plan across devices and settles from its recorded sets or returns both pieces on timeout",
-          arguments: [true, false])
-    func workout(finish: Bool) async throws {
+          arguments: [(true, 601), (true, 86401), (false, 86401)])
+    func workout(finish: Bool, firstCheck: Int) async throws {
         let database = try await setup()
         let store = SQLiteRivalProfileStore(database: database)
         let now = Self.start, id = UUID()
+        try await Self.priorSession(in: database, at: now)
         let lift = LoggedSet(kind: "normal", weightKilograms: 80, repetitions: 8)
         let start = TrainStartPayload(
             schemaVersion: 1, routineID: "push", title: "Push",
-            exercises: [.init(templateID: "press", title: "Press", notes: nil, supersetID: nil, restSeconds: 90, targets: [lift])],
+            exercises: [.init(templateID: "79D0BB3A", title: "Press", notes: nil, supersetID: nil, restSeconds: 90, targets: [lift])],
             figures: .init(
                 player: .init(schemaVersion: 1, scoringVersion: 9, instant: now, bodyMassKilograms: 80, energyMultiplier: 1,
                               trainingMultiplier: nil, comebackMultiplier: nil, drinkMultiplier: nil, totalsBefore: []),
-                exercises: [.init(templateID: "press", title: "Press", entryKind: .weighted, needsWeight: true,
+                exercises: [.init(templateID: "79D0BB3A", title: "Press", entryKind: .weighted, needsWeight: true,
                                   shares: [.init(skill: "chest", share: 1)],
-                                  rollingBest: .init(exerciseID: "press", peak: 100, referenceValue: 100, lastObservation: now),
+                                  rollingBest: .init(exerciseID: "79D0BB3A", peak: 100, referenceValue: 100, lastObservation: now),
                                   lastSets: [lift])]),
             lastXP: 900)
         let invite = RivalMeetingRequest(workoutID: id, revision: 1, weekStart: now, routineID: start.routineID)
@@ -198,7 +285,7 @@ struct RivalWagerTests {
             let set = LoggedSet(kind: "normal", weightKilograms: rival.kilograms, repetitions: rival.reps)
             let sent = LoggedWorkoutSubmission(schemaVersion: 1, id: id.uuidString.lowercased(), routineID: "push",
                                                title: "Push", startedAt: now, endedAt: now.addingTimeInterval(600),
-                                               keepBoth: false, exercises: [.init(templateID: "press", title: "Press",
+                                               keepBoth: false, exercises: [.init(templateID: "79D0BB3A", title: "Press",
                                                                                  supersetID: nil, sets: [set])])
             try await database.writer.write { db in
                 let key = LoggedWorkouts.workoutID(for: sent.id)
@@ -215,7 +302,7 @@ struct RivalWagerTests {
                     """, arguments: [key, try APIJSONCoding.encode(sent), now.timeIntervalSince1970, end, end])
             }
         }
-        let later = now.addingTimeInterval(finish ? 601 : 86401)
+        let later = now.addingTimeInterval(Double(firstCheck))
         let settled = try await store.profile(at: later, for: .owner)
         #expect(settled.wager?.last?.status == "draw")
         #expect(((settled.wager?.last?.playerXP ?? 0) > 0) == finish)
@@ -230,6 +317,18 @@ struct RivalWagerTests {
             try String.fetchOne($0, sql: "SELECT outcome FROM rook_result WHERE mode = 'gear'")
         }
         #expect(result == (finish ? "draw" : nil))
+        // Opening the result after midnight must still use the joint lift
+        // for the first unsettled day. A second read cannot roll it again.
+        let tomorrow = now.addingTimeInterval(86401)
+        let profile = try await store.profile(at: tomorrow, for: .owner)
+        let sessions = (profile.season?.sessions ?? []).filter { $0.date == now.addingTimeInterval(600) }
+        if finish {
+            #expect(sessions.count == 1)
+            #expect(sessions.first?.lifts == match.careerLifts)
+        } else {
+            #expect(sessions.isEmpty)
+        }
+        #expect(try await store.profile(at: tomorrow, for: .owner) == profile)
         let next = now.addingTimeInterval(21 * 86400)
         let fresh = RivalMeetingRequest(workoutID: UUID(), revision: 1, weekStart: next, routineID: start.routineID)
         #expect(try await store.meet(fresh, start: start, at: next, for: .owner).match != nil)

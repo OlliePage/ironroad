@@ -18,7 +18,7 @@ extension SleepRecoveryConnectionState {
     func detail(on device: String) -> String {
         switch self {
         case .notEnabled:
-            "Apple Health sleep is optional. While it is off, Iron Road counts a standard 8-hour night each morning."
+            "Apple Health sleep is optional. While it is off, Ironroad counts a standard 8-hour night each morning."
         case .unavailable:
             "Apple Health is not available on this device. Passive recovery still works."
         case .enabledNoData:
@@ -339,7 +339,7 @@ extension RecoveryEnergyXPTier {
 
 enum EnergyExplainer {
     static let fullXPForNow = "FULL XP FOR NOW"
-    static let connectionRequired = "Connect fully in Settings → Connection to use Energy."
+    static let connectionRequired = ConnectionCopy.needsFullAccess(to: "use Energy")
 
     static func effectivePolicy(live: WorkoutXPFinalizationPolicy?,
                                 workouts: [WorkoutSummaryPayload]) -> WorkoutXPFinalizationPolicy? {

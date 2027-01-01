@@ -26,7 +26,7 @@ TESTS = dict(testNodes=[dict(nodeType='Test Plan', children=[dict(
 class WorkoutPhoneRunnerTests(unittest.TestCase):
     def run_harness(self, *, summary=None, tests=None, bundle=True, mass=None,
                     total_level=15, unseen=0, items=None, xcode_exit=0,
-                    uninstall_exit=0, installed=True, xcode_timeout=False, unreadable_bundle=False):
+                    unavailable=False, xcode_timeout=False, unreadable_bundle=False):
         summary = deepcopy(SUMMARY if summary is None else summary)
         tests = deepcopy(TESTS if tests is None else tests)
         mass = deepcopy(mass if mass is not None else dict(
@@ -50,13 +50,7 @@ class WorkoutPhoneRunnerTests(unittest.TestCase):
                     '--output-prefix', str(prefix)]
 
             def check_output(command, **kwargs):
-                if command[:4] == ['xcrun', 'simctl', 'list', 'devices']:
-                    value = dict(devices={'iOS': [dict(udid='disposable-qa', name='Ironroad QA', state='Booted')]})
-                elif command[:3] == ['xcrun', 'simctl', 'listapps']:
-                    return b'private app list passed directly to plutil'
-                elif command[0] == 'plutil':
-                    value = {'uk.co.ollie.ironroad': {}} if installed else {}
-                elif command[:4] == ['xcrun', 'xcresulttool', 'get', 'test-results']:
+                if command[:4] == ['xcrun', 'xcresulttool', 'get', 'test-results']:
                     if unreadable_bundle:
                         return b'not a result summary'
                     value = summary if command[4] == 'summary' else tests
@@ -66,15 +60,12 @@ class WorkoutPhoneRunnerTests(unittest.TestCase):
 
             def run(command, **kwargs):
                 if command[0] == 'xcodebuild':
+                    self.assertIn('id=fresh-phone', command)
                     if xcode_timeout:
                         raise subprocess.TimeoutExpired(command, 300)
                     if bundle:
                         Path(command[command.index('-resultBundlePath') + 1]).mkdir()
                     return subprocess.CompletedProcess(command, xcode_exit)
-                if command[:3] == ['xcrun', 'simctl', 'uninstall']:
-                    if uninstall_exit and kwargs.get('check'):
-                        raise subprocess.CalledProcessError(uninstall_exit, command)
-                    return subprocess.CompletedProcess(command, uninstall_exit)
                 self.fail('Unexpected external action in phone runner control.')
 
             def urlopen(request, **kwargs):
@@ -86,10 +77,14 @@ class WorkoutPhoneRunnerTests(unittest.TestCase):
                 return io.BytesIO(b'' if value is None else json.dumps(value).encode())
 
             with patch('sys.argv', argv), patch('sys.stdout', output), \
+                 patch('practice_simulator.for_test') as device, \
                  patch('subprocess.check_output', side_effect=check_output), \
                  patch('subprocess.run', side_effect=run) as process, \
                  patch('subprocess.Popen', return_value=server) as popen, \
                  patch('ssl.create_default_context'), patch('urllib.request.urlopen', side_effect=urlopen):
+                device.return_value.__enter__.return_value.udid = "fresh-phone"
+                if unavailable:
+                    device.side_effect = SystemExit("no owned Simulator")
                 try:
                     runpy.run_path(str(SCRIPT), run_name='__main__')
                 except SystemExit as error:
@@ -176,15 +171,11 @@ class WorkoutPhoneRunnerTests(unittest.TestCase):
                 self.assertNotEqual(code, 0)
                 self.assertIsNone(receipt)
 
-    def test_failed_app_profile_removal_stops_before_starting_server(self):
-        code, receipt, _, server_started = self.run_harness(uninstall_exit=1)
+    def test_no_owned_simulator_stops_before_starting_server(self):
+        code, receipt, _, server_started = self.run_harness(unavailable=True)
         self.assertNotEqual(code, 0)
         self.assertFalse(server_started)
         self.assertIsNone(receipt)
-
-    def test_fresh_simulator_without_installed_app_is_supported(self):
-        code, _, _, _ = self.run_harness(installed=False, uninstall_exit=1)
-        self.assertEqual(code, 0)
 
     def test_xcode_failure_and_timeout_still_clean_up(self):
         for state in [dict(xcode_exit=65), dict(xcode_timeout=True)]:

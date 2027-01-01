@@ -451,14 +451,6 @@ private struct WatchWardrobe: ViewModifier {
     @ObservedObject var bag: WatchBagReadModel
 
     func body(content: Content) -> some View {
-        let skillRead = skills.acceptedRead
-        let worn: [WornSlot: ItemID]?
-        if settings.wardrobe.isEnabled, let outfit = bag.wardrobeOutfit,
-           skillRead?.payload.wornBySlot == nil || outfit.readAt >= (skills.lastSuccessfulReadStartedAt ?? skillRead?.updatedAt ?? .distantPast) {
-            worn = outfit.worn
-        } else {
-            worn = nil
-        }
-        return content.wardrobe(for: settings, body: skills.ownBody(worn: worn), bodyScope: skillRead?.identity.scope)
+        content.wardrobe(for: settings, body: skills.ownBody(bag: bag.wardrobeOutfit), bodyScope: skills.acceptedRead?.identity.scope)
     }
 }

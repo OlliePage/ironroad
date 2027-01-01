@@ -2893,6 +2893,10 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v129-rook-keepsakes") { db in
             try migrateRookScorebook(in: db)
         }
+        // The periodic retry reads only one player's lifts, oldest first.
+        migrator.registerMigration("v130-logged-workout-retry") { db in
+            try db.execute(sql: "CREATE INDEX idx_logged_workout_user_end ON logged_workout (user_id, ended_at, workout_id)")
+        }
         return migrator
     }
 }

@@ -16,9 +16,9 @@
       "report": "docs/roadmap/2026-09-09-active-work-audit.md"
     },
     "release": {
-      "label": "Version 73.1, TestFlight build 3687",
-      "commit": "7eb828178 / 6edc02471",
-      "date": "2026-12-31"
+      "label": "Version 76, TestFlight build 3692",
+      "commit": "cd3b14666",
+      "date": "2027-01-01"
     }
   },
   "statuses": [
@@ -231,6 +231,28 @@
         "game/sources/IronroadServer/RawBodyArchive.swift"
       ],
       "updated": "2026-09-01"
+    },
+    {
+      "id": "in-workout-save",
+      "area": "ingest",
+      "title": "Save the complete workout score together",
+      "status": "live",
+      "size": "M",
+      "summary": "Pass the trace, Energy debit, draws and activity awards together. Preserve retries, replays and the single database transaction.",
+      "depends": [
+        "in-scoring-version",
+        "in-activity-loot",
+        "in-equipment-xp-loot"
+      ],
+      "evidence": [
+        "game/tests/IronroadPersistenceTests/ActivityIngestIntegrationTests.swift",
+        "game/tests/IronroadPersistenceTests/HevyOutcomeCharacterizationTests.swift",
+        "game/tests/IronroadPersistenceTests/ScoringReplayAgreementTests.swift",
+        "game/tests/IronroadServerTests/ScoringWorkoutProcessorTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/876",
+        "teardown 2027-01-01: freed 0.0 GB; worktree removed"
+      ],
+      "updated": "2027-01-01"
     },
     {
       "id": "in-xp-engine",
@@ -3976,6 +3998,50 @@
       "pauseReason": "Signed builds installed and verified on both devices (0.1.0 (2290), 24 Sep); 77 Watch tests pass on the real Ultra. Ollie 24 Sep: the maximum heart rate shown is right; inventory dragging works on iPhone and Watch; the real-device accessibility check is dropped in favour of the Simulator tests. Manual interaction checks, phone-away use and HealthKit background delivery remain; they are postponed questions for Ollie."
     },
     {
+      "id": "pl-playtest-guide",
+      "releaseExemption": "The guides and screenshots ship in the repository independently of the apps and server.",
+      "area": "platform",
+      "title": "A first workout for playtesters",
+      "status": "done",
+      "size": "M",
+      "summary": "Refresh the public and app guides with new simulator pictures and a first playtest through training, rewards and rival visits.",
+      "depends": [
+        "pl-readme-rivals"
+      ],
+      "evidence": [
+        "docs/images/playtest",
+        "docs/playtesting.md",
+        "teardown 2026-12-31: freed 0.0 GB; worktree removed"
+      ],
+      "updated": "2026-12-31"
+    },
+    {
+      "id": "pl-playtest-reliability",
+      "area": "platform",
+      "title": "Reliable workout results and consistent playtest screens",
+      "status": "live",
+      "size": "M",
+      "summary": "Recover accepted lifts, settle Rook fairly across days and keep accounts, equipment and artwork consistent across devices.",
+      "depends": [
+        "in-train-log"
+      ],
+      "evidence": [
+        "app/tests/iOS/EnergyForecastTests.swift",
+        "app/tests/iOS/OwnBodyArtTests.swift",
+        "app/tests/iOS/PhoneBagStoreTests.swift",
+        "app/tests/iOS/PhoneConnectPromptTests.swift",
+        "app/tests/iOS/PhoneSkillsWidgetTests.swift",
+        "app/tests/watchOS/WatchEquipmentReadTests.swift",
+        "game/tests/IronroadAppOrchestrationTests/WardrobeCacheTests.swift",
+        "game/tests/IronroadPersistenceTests/MigrationLedgerTests.swift",
+        "game/tests/IronroadPersistenceTests/OthersLiftsTests.swift",
+        "game/tests/IronroadPersistenceTests/RivalWagerTests.swift",
+        "game/tests/IronroadPersistenceTests/SQLiteIngestLedgerTests.swift",
+        "teardown 2026-12-31: freed 0.0 GB; worktree removed"
+      ],
+      "updated": "2027-01-01"
+    },
+    {
       "id": "pl-backups",
       "area": "platform",
       "title": "Backups and restore rehearsal",
@@ -4354,6 +4420,26 @@
       "switchedOffBy": "Nobody but the owner has been let in"
     },
     {
+      "id": "pl-history-reads",
+      "area": "platform",
+      "title": "Read workout history once for the Log and skip unused forecast work",
+      "status": "live",
+      "size": "M",
+      "summary": "Use the same saved originals for rows, personal bests and comparisons. Look up previous sets only for forecasts that display them.",
+      "depends": [
+        "pl-workout-history-scoping",
+        "pr-xp-forecast-api"
+      ],
+      "evidence": [
+        "game/tests/IronroadPersistenceTests/TrainServiceTests.swift",
+        "game/tests/IronroadPersistenceTests/WorkoutHistoryAccountIsolationTests.swift",
+        "game/tests/IronroadPersistenceTests/XPForecastServiceTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/871",
+        "teardown 2027-01-01: freed 0.0 GB; worktree removed"
+      ],
+      "updated": "2027-01-01"
+    },
+    {
       "id": "pl-privacy-policy",
       "area": "platform",
       "title": "Privacy policy and distribution",
@@ -4537,6 +4623,29 @@
         "AppsTests"
       ],
       "updated": "2026-12-27"
+    },
+    {
+      "id": "qa-test-reuse",
+      "area": "quality",
+      "title": "Share journey test setup and reuse the app source snapshot",
+      "status": "done",
+      "size": "S",
+      "summary": "Keep all the checks and separate test databases. Share the code that sets up a paid workout and avoid repeated reads of the same app files.",
+      "depends": [
+        "qa-linux-suite-speed"
+      ],
+      "evidence": [
+        "game/tests/IronroadCoreTests/BackupListTests.swift",
+        "game/tests/IronroadCoreTests/PhoneKeepsPlayersApartTests.swift",
+        "game/tests/IronroadCoreTests/SwiftLiteralMask.swift",
+        "game/tests/IronroadPersistenceTests/JourneyWorkoutFixture.swift",
+        "game/tests/IronroadPersistenceTests/SQLiteJourneyGatherTests.swift",
+        "game/tests/IronroadPersistenceTests/SQLiteJourneyNodeTests.swift",
+        "game/tests/IronroadPersistenceTests/SQLiteJourneyStoreTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/872",
+        "teardown 2027-01-01: freed 0.0 GB; worktree removed"
+      ],
+      "updated": "2027-01-01"
     },
     {
       "id": "qa-ci",
@@ -4791,10 +4900,15 @@
         "pl-train-next",
         "pl-night-1",
         "pl-join-train",
-        "pl-rehearsal-settings"
+        "pl-rehearsal-settings",
+        "pl-inventory-routes",
+        "pl-route-groups",
+        "pl-history-reads",
+        "in-workout-save",
+        "pl-release-76"
       ],
       "evidence": [],
-      "updated": "2026-12-28"
+      "updated": "2027-01-01"
     },
     {
       "id": "go-devices",
@@ -4831,10 +4945,13 @@
         "sh-skill-history-refresh",
         "sh-release-log",
         "nt-push-registration-recovery",
-        "nt-level-up-push-siblings"
+        "nt-level-up-push-siblings",
+        "pl-playtest-reliability",
+        "sh-unused-views",
+        "sh-phone-lifecycle"
       ],
       "evidence": [],
-      "updated": "2026-12-21"
+      "updated": "2027-01-01"
     },
     {
       "id": "go-master-truth",
@@ -4938,10 +5055,11 @@
         "in-activity-loot",
         "pr-bonus-weekends-on",
         "pr-neglect-bonus-on",
-        "pr-xp-forecast-wait-ends"
+        "pr-xp-forecast-wait-ends",
+        "pr-projection-totals"
       ],
       "evidence": [],
-      "updated": "2026-12-25"
+      "updated": "2027-01-01"
     },
     {
       "id": "go-game-loop",
@@ -5000,7 +5118,8 @@
         "sh-rook-river",
         "sh-rook-return",
         "sh-rook-evidence",
-        "sh-rook-river-live"
+        "sh-rook-river-live",
+        "sh-rook-career-play"
       ],
       "evidence": [],
       "updated": "2026-12-31"
@@ -5270,6 +5389,7 @@
         "go-friends",
         "qa-release-rehearsal",
         "sh-power-forge-feedback",
+        "sh-rook-rivalry",
         "sh-rook-asides",
         "sh-rook-work-in",
         "sh-rook-match",
@@ -5330,10 +5450,12 @@
         "sh-rook-visitors",
         "sh-rook-project",
         "sh-rook-privacy",
-        "sh-rook-keepsakes"
+        "sh-rook-keepsakes",
+        "pr-chest-spotlight",
+        "sh-chest-breakdown"
       ],
       "evidence": [],
-      "updated": "2026-12-31"
+      "updated": "2027-01-01"
     },
     {
       "id": "go-update-progress",
@@ -5946,7 +6068,7 @@
       "id": "sh-welcome-apple",
       "area": "shell",
       "title": "Join with Apple from the welcome",
-      "status": "branch",
+      "status": "live",
       "size": "S",
       "summary": "A new player signs in with Apple on iPhone and iPad. A refusal leads to the account page with the reason. Setup codes stay in Developer settings except for App Review, which takes a test server code through Help signing in.",
       "depends": [
@@ -5956,10 +6078,11 @@
       "evidence": [
         "app/tests/iOS/PadPlacesTests.swift",
         "app/tests/iOSUITests/IronroadJourneyTests.swift",
-        "docs/operations/a-friend-comes-in.md"
+        "docs/operations/a-friend-comes-in.md",
+        "https://github.com/OlliePage/ironroad/pull/819",
+        "teardown 2027-01-01: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2026-12-30",
-      "branch": "Codex/sh-welcome-apple"
+      "updated": "2027-01-01"
     },
     {
       "id": "sh-watch-workout-dashboard",
@@ -6013,6 +6136,25 @@
         "docs/superpowers/plans/2026-09-09-unified-phone-workout-loop.md"
       ],
       "updated": "2026-10-14"
+    },
+    {
+      "id": "sh-unused-views",
+      "area": "shell",
+      "title": "Retire unused phone and Watch views",
+      "status": "live",
+      "size": "S",
+      "summary": "Remove private display helpers with no callers and check the current phone and Watch still compile in Debug and Release.",
+      "depends": [
+        "sh-workout-log",
+        "sh-iphone",
+        "sh-watch"
+      ],
+      "evidence": [
+        "game/tests/IronroadCoreTests/typography-allowlist.txt",
+        "https://github.com/OlliePage/ironroad/pull/874",
+        "teardown 2027-01-01: freed 0.0 GB; worktree removed"
+      ],
+      "updated": "2027-01-01"
     },
     {
       "id": "sh-watch-visual-contract",
@@ -6541,6 +6683,20 @@
       "releaseRequired": true,
       "branch": "claude/qa-economy-balance",
       "session": "claude/qa-economy-balance — Whole careers in weeks: lifting, outings and quiet sittings together, over five years"
+    },
+    {
+      "id": "qa-feedback-design-20261231",
+      "area": "quality",
+      "title": "TestFlight design review, 31 December",
+      "status": "done",
+      "size": "S",
+      "summary": "Separate visual fixes from new features and check older reports against released builds.",
+      "depends": [],
+      "evidence": [
+        "docs/product/2026-12-31-testflight-design.md",
+        "teardown 2026-12-31: freed 0.0 GB; worktree removed"
+      ],
+      "updated": "2026-12-31"
     },
     {
       "id": "qa-content-complete",
@@ -8041,6 +8197,24 @@
       "updated": "2026-09-11"
     },
     {
+      "id": "sh-phone-lifecycle",
+      "area": "shell",
+      "title": "Share phone lifecycle updates",
+      "status": "live",
+      "size": "S",
+      "summary": "Keep the phone services in step on launch and resume while preserving the Bag review, pause and account-change rules.",
+      "depends": [
+        "sh-iphone",
+        "sh-unified-phone-app"
+      ],
+      "evidence": [
+        "app/tests/iOS/PhoneDecayPauseStoreTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/875",
+        "teardown 2027-01-01: freed 0.0 GB; worktree removed"
+      ],
+      "updated": "2027-01-01"
+    },
+    {
       "id": "sh-phone-feedback",
       "area": "shell",
       "title": "Immersive stable iPhone panels",
@@ -8909,6 +9083,25 @@
         "teardown 2026-12-30: kept resources — Codex/pr-chest-finish owns /Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/pr-chest-finish and /Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/pr-chest-finish/02585876-27b6-41e5-b46b-58e396c5846e for internal TestFlight run 20261230T161730Z-90b0e12f. Review on availability or by 17:30 GMT on 30 December 2026."
       ],
       "updated": "2026-12-30"
+    },
+    {
+      "id": "pr-chest-spotlight",
+      "area": "progression",
+      "title": "Centre the workout chest",
+      "status": "live",
+      "size": "M",
+      "summary": "Group workout highlights in one strip and let light spill from the chest when it opens.",
+      "depends": [
+        "pr-chest-finish"
+      ],
+      "evidence": [
+        "app/sources/iOS/Train/WorkoutPourPieces.swift",
+        "app/sources/iOS/Train/WorkoutPourScreen.swift",
+        "app/sources/iOS/TrainAssets.xcassets/WorkoutParchment.imageset/WorkoutParchment.png",
+        "app/tests/iOSUITests/IronroadTrainTests.swift",
+        "teardown 2026-12-31: freed 0.0 GB; worktree removed"
+      ],
+      "updated": "2027-01-01"
     },
     {
       "id": "pr-activity-calibration",
@@ -10640,6 +10833,25 @@
       "updated": "2026-09-28"
     },
     {
+      "id": "sh-chest-breakdown",
+      "area": "shell",
+      "title": "Keep workout details in the frame",
+      "status": "live",
+      "size": "S",
+      "summary": "Show the full skill breakdown inside the workout finish screen, with Done returning to the chest and its highlights.",
+      "depends": [
+        "pr-chest-spotlight"
+      ],
+      "evidence": [
+        "app/sources/iOS/Train/WorkoutPourPieces.swift",
+        "app/sources/iOS/Train/WorkoutPourScreen.swift",
+        "app/tests/iOSUITests/IronroadTrainTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/877",
+        "teardown 2027-01-01: freed 0.0 GB; worktree removed"
+      ],
+      "updated": "2027-01-01"
+    },
+    {
       "id": "sh-achievements-tab-home",
       "area": "shell",
       "title": "Achievements tab goes home",
@@ -10738,7 +10950,7 @@
       "id": "sh-phone-edge-to-edge",
       "area": "shell",
       "title": "Carry the iPhone frame to the edges of the screen",
-      "status": "branch",
+      "status": "live",
       "size": "S",
       "summary": "Let the stone bars fill the screen around the system controls, with full-width pages and search in the same shell.",
       "releaseExemption": "An improvement to the existing iPhone layout. The game can launch without it.",
@@ -10746,10 +10958,11 @@
         "sh-shell-floating-bar"
       ],
       "evidence": [
-        "app/tests/iOSUITests/IronroadTrainRoutineTests.swift"
+        "app/tests/iOSUITests/IronroadTrainRoutineTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/850",
+        "teardown 2027-01-01: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2026-12-30",
-      "branch": "Codex/sh-phone-edge-to-edge"
+      "updated": "2027-01-01"
     },
     {
       "id": "sh-lift-row-tap",
@@ -12224,6 +12437,23 @@
       "updated": "2026-12-30"
     },
     {
+      "id": "sh-rook-career-play",
+      "area": "shell",
+      "title": "Rook earns his own kit and trains alongside you",
+      "status": "live",
+      "size": "L",
+      "summary": "Shared training rules, independent equipment and progression, clear profiles and forecast.",
+      "depends": [
+        "sh-rook-rivalry"
+      ],
+      "evidence": [
+        "game/tests/IronroadCoreTests/RivalProgressTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/865",
+        "teardown 2026-12-31: freed 8.9 GB; worktree removed"
+      ],
+      "updated": "2026-12-31"
+    },
+    {
       "id": "sh-rook-evidence",
       "area": "shell",
       "title": "Find the two recorded rows behind a Rook challenge",
@@ -12265,7 +12495,7 @@
       "id": "sh-rook-keepsakes",
       "area": "shell",
       "title": "Rook’s three keepsakes",
-      "status": "branch",
+      "status": "live",
       "size": "L",
       "summary": "Win a plum ribbon, unlock your private scorebook and find a patched cloak when your rival visits.",
       "depends": [
@@ -12278,10 +12508,10 @@
         "docs/product/2026-12-31-rook-visitors.md",
         "game/tests/IronroadPersistenceTests/RookKeepsakeTests.swift",
         "game/tests/IronroadPersistenceTests/RookVisitTests.swift",
-        "game/tests/IronroadPersistenceTests/RookWagerTests.swift"
+        "game/tests/IronroadPersistenceTests/RookWagerTests.swift",
+        "teardown 2026-12-31: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2026-12-31",
-      "branch": "Codex/sh-rook-keepsakes"
+      "updated": "2026-12-31"
     },
     {
       "id": "sh-rook-match",
@@ -12419,6 +12649,24 @@
         "game/tests/IronroadPersistenceTests/RivalWagerTests.swift",
         "game/tests/IronroadPersistenceTests/SQLiteRowRivalEvidenceTests.swift",
         "teardown 2026-12-31: kept resources — Release owner is using the merged checkout for version 71 rehearsal, deployment and receipts. Recheck after upload."
+      ],
+      "updated": "2026-12-31"
+    },
+    {
+      "id": "sh-rook-rivalry",
+      "area": "shell",
+      "title": "Rook remembers the season",
+      "status": "live",
+      "size": "M",
+      "summary": "Let Rook recall settled encounters and keepsakes, vary his stories locally and keep authored dialogue ready.",
+      "depends": [
+        "sh-rook-asides",
+        "sh-rook-keepsakes"
+      ],
+      "evidence": [
+        "docs/product/rook-soul.md",
+        "game/tests/IronroadCoreTests/RookVoiceTests.swift",
+        "teardown 2026-12-31: freed 0.0 GB; worktree removed"
       ],
       "updated": "2026-12-31"
     },
@@ -12719,6 +12967,27 @@
         "docs/operations/2026-12-22-joint-release.md (the live server, c58f89f, scores by version 7)"
       ],
       "updated": "2026-12-22"
+    },
+    {
+      "id": "pr-projection-totals",
+      "area": "progression",
+      "title": "Share skill totals across projection reports and replay",
+      "status": "live",
+      "size": "S",
+      "summary": "Build skill totals in one place for both the live projection and reports. Preserve each XP balance and the dates levels fall.",
+      "depends": [
+        "in-projection"
+      ],
+      "evidence": [
+        "game/sources/IronroadCore/Projection.swift",
+        "game/tests/IronroadCoreTests/IncrementalProjectionTests.swift",
+        "game/tests/IronroadCoreTests/ProjectionTests.swift",
+        "game/tests/IronroadPersistenceTests/SQLiteProjectionStoreTests.swift",
+        "game/tests/IronroadPersistenceTests/ScoringReplayAgreementTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/873",
+        "teardown 2027-01-01: freed 0.0 GB; worktree removed"
+      ],
+      "updated": "2027-01-01"
     },
     {
       "id": "pr-rowing-muscles",
@@ -13317,6 +13586,35 @@
       ],
       "updated": "2026-12-28",
       "releaseExemption": "One day's release; the iPhone game does not wait for it."
+    },
+    {
+      "id": "pl-route-groups",
+      "area": "platform",
+      "title": "Group server inputs and separate device and diary routes",
+      "status": "live",
+      "size": "M",
+      "summary": "Group dependencies around the features they serve, check readiness by group, and separate notification, device and diary handlers without changing who may use them.",
+      "depends": [
+        "pl-inventory-routes"
+      ],
+      "evidence": [
+        "game/sources/IronroadServer/DiaryRoutes.swift",
+        "game/sources/IronroadServer/NotificationRoutes.swift",
+        "game/sources/IronroadServer/ServerComposition.swift",
+        "game/sources/IronroadServer/WebhookRouter+Build.swift",
+        "game/sources/IronroadServer/WebhookRouter+Inputs.swift",
+        "game/sources/IronroadServer/WebhookRouter.swift",
+        "game/tests/IronroadPersistenceTests/OperatorSummaryTests.swift",
+        "game/tests/IronroadPersistenceTests/SQLiteDiaryStoreTests.swift",
+        "game/tests/IronroadPersistenceTests/SignInServerTests.swift",
+        "game/tests/IronroadServerTests/DevicePushRouteTests.swift",
+        "game/tests/IronroadServerTests/DiaryRouteTests.swift",
+        "game/tests/IronroadServerTests/NotificationPreferenceRouteTests.swift",
+        "game/tests/IronroadServerTests/WatchKeyRouteTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/869",
+        "teardown 2026-12-31: freed 0.0 GB; worktree kept (no worktree at that path)"
+      ],
+      "updated": "2027-01-01"
     },
     {
       "id": "sh-welcome-frames",
@@ -14337,6 +14635,24 @@
       "updated": "2026-12-27"
     },
     {
+      "id": "qa-journey-ownership",
+      "area": "quality",
+      "title": "Give each practice run its own Simulator",
+      "status": "done",
+      "size": "M",
+      "summary": "Select journeys when their test changes, including those outside the UI test folder. Verify the run owns its Simulator before resetting anything and retire that Simulator when the journey ends.",
+      "depends": [
+        "qa-practice-server-command"
+      ],
+      "evidence": [
+        "docs/operations/qa-rig.md",
+        "https://github.com/OlliePage/ironroad/pull/870",
+        "teardown 2027-01-01: freed 0.0 GB; worktree removed",
+        "tools/qa/test_practice_simulator.py"
+      ],
+      "updated": "2027-01-01"
+    },
+    {
       "id": "qa-journeys-after-69",
       "area": "quality",
       "title": "The full check passes again after version 69",
@@ -15018,6 +15334,27 @@
         "teardown 2026-12-27: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; the worktrees and build output of this work were removed by hand after the release"
       ],
       "updated": "2026-12-27"
+    },
+    {
+      "id": "pl-release-76",
+      "area": "platform",
+      "title": "Version 76 on Fly and TestFlight",
+      "status": "done",
+      "size": "S",
+      "summary": "Ship saved-lift recovery, the workout highlights and Apple sign-in with a verified database upgrade.",
+      "depends": [
+        "pl-playtest-reliability",
+        "sh-chest-breakdown",
+        "in-workout-save",
+        "sh-phone-edge-to-edge",
+        "sh-welcome-apple"
+      ],
+      "evidence": [
+        "app/sources/Shared/releases.json",
+        "https://github.com/OlliePage/ironroad/pull/878",
+        "teardown 2027-01-01: freed 0.0 GB; worktree removed"
+      ],
+      "updated": "2027-01-01"
     },
     {
       "id": "pl-release-check-follows",
@@ -16273,6 +16610,27 @@
         "teardown 2026-12-25: kept resources — the 2 TB drive the teardown check needs is not attached to this Mac; worktrees are removed by hand after the release"
       ],
       "updated": "2026-12-27"
+    },
+    {
+      "id": "pl-inventory-routes",
+      "area": "platform",
+      "title": "Separate the Bag and shop server routes",
+      "status": "live",
+      "size": "M",
+      "summary": "Move inventory and trading handlers out of the main router. Keep one caller check, Watch permissions, response formats and settlement order.",
+      "depends": [
+        "it-bag-server",
+        "wd-coins-shop"
+      ],
+      "evidence": [
+        "game/sources/IronroadServer/BagRoutes.swift",
+        "game/sources/IronroadServer/ShopRoutes.swift",
+        "game/tests/IronroadPersistenceTests/SQLiteOpenFightTests.swift",
+        "game/tests/IronroadServerTests/PlayerRouteAccessTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/869",
+        "teardown 2026-12-31: freed 0.0 GB; worktree removed"
+      ],
+      "updated": "2027-01-01"
     },
     {
       "id": "pl-smaller-app",

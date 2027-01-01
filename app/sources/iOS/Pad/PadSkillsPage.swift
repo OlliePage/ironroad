@@ -270,7 +270,6 @@ struct PadSkillsJoin: PreferenceKey {
 
 /// Fifteen skills, the Power level over them and their total under them.
 struct PadSkillsGrid: View {
-    @Environment(\.ownBody) private var traveller
     @ObservedObject var grid: SkillGridViewModel
     let layout: SkillsPageLayout
     let chosen: Skill?
@@ -317,11 +316,9 @@ struct PadSkillsGrid: View {
         HStack(spacing: 6) {
             if let pet = grid.activePet { PhoneActivePetBadge(skill: pet) }
             Button(action: showPowerCard) {
-                HStack(spacing: 6) {
-                    if let traveller { TravellerPortrait(traveller: traveller).frame(height: SkillsPageLayout.powerRowHeight) }
-                    FadingHeadline(now: "Power level \(grid.fitnessLevel)", lost: grid.bestFitnessLevel.map { "best \($0)" },
-                                   size: layout.room == .roomy ? 24 : 22)
-                }
+                FadingHeadline(now: "Power level \(grid.fitnessLevel)", lost: grid.bestFitnessLevel.map { "best \($0)" },
+                               size: layout.room == .roomy ? 24 : 22)
+                    .minimumScaleFactor(0.8)
                     .padding(.horizontal, isPowerCardOpen ? 12 : 0)
                     .frame(height: SkillsPageLayout.powerRowHeight)
                     // A finger's height, over the gaps above and below the words.
@@ -332,18 +329,16 @@ struct PadSkillsGrid: View {
             .padChosen(isPowerCardOpen, joins: .bottom, gap: 8)
             // The card is centred under what it is anchored to, and must not
             // hang over the rail when the words stand at the page's own edge.
-            .frame(minWidth: min(PhoneFitnessGuide.padWidth, layout.gridWidth - (grid.activePet == nil ? 0 : 34)),
-                   alignment: isAcross ? .leading : .center)
+            .frame(minWidth: min(PhoneFitnessGuide.padWidth, layout.gridWidth - (grid.activePet == nil ? 0 : 68)))
             .fitnessAnchor("skills")
             .accessibilityIdentifier("pad.skills.power-level")
         }
-        .frame(maxWidth: .infinity, alignment: isAcross ? .leading : .center)
+        .padding(.trailing, grid.activePet == nil ? 0 : 34)
+        .frame(maxWidth: .infinity)
         .frame(height: SkillsPageLayout.powerRowHeight)
         // The neck runs down over the tiles.
         .zIndex(1)
     }
-
-    private var isAcross: Bool { layout.arrangement == .gridAbove }
 }
 
 /// One skill: its name, its picture and its level over its progress.

@@ -106,7 +106,7 @@ enum WikiArticle {
                 "For example, 1,000 XP before the Energy multiplier becomes 1,100 with Fresh legs, 1,000 at Normal, 750 at Low Energy or 250 at Exhausted. Even at zero Energy, a workout can still earn XP."
             ]),
             Section(heading: "Restoring your Energy", paragraphs: [
-                "Energy recovers by one point every three hours, up to 100. When you share sleep through Apple Health, recorded sleep restores more. With Sleep switched off in Settings, or when no sleep has been recorded for about 36 hours, Iron Road counts a standard 8-hour night (+24) each morning instead. Sleep restores Energy; it does not award skill XP.",
+                "Energy recovers by one point every three hours, up to 100. When you share sleep through Apple Health, recorded sleep restores more. With Sleep switched off in Settings, or when no sleep has been recorded for about 36 hours, Ironroad counts a standard 8-hour night (+24) each morning instead. Sleep restores Energy without awarding skill XP.",
                 "Longer workouts use more Energy. A workout costs between 8 and 35 points, set by how long it lasts, so a hard day on one muscle group does not hold back training a different one the next day. Below zero counts as Exhausted. Tap the Energy card to see your balance and recovery history. The card shows your reserves now; an earlier workout uses the balance at its own start."
             ]),
             Section(heading: "XP straight away", paragraphs: [

@@ -22,7 +22,7 @@ extension FirstRunSignInPage {
                             .opacity(0).allowsHitTesting(false)
                     }
             }
-            setupCode.padding(.top, 12)
+            help.padding(.top, 12)
             privacy
         }
     }
@@ -41,7 +41,7 @@ extension FirstRunWaitingPage {
             FirstRunPadLine(FirstRunCopy.waitingLine, size: arrangement.size(29, atLeast: 22))
                 .shadow(color: .black, radius: 4)
                 .padding(.top, 16)
-            VStack(spacing: 0) { waysOn }
+            retry
                 .padding(.top, 8)
         }
     }

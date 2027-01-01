@@ -837,19 +837,8 @@ private struct Fold {
         })
     }
 
-    private func total(for skill: Skill) -> Double {
-        currentTotals()[skill]!.total
-    }
-
     private func bestLiftingLevel() -> Int {
         currentTotals().values.filter(\.skill.isLifting).map(\.peakLevel).max() ?? LevelCurve.minimumLevel
-    }
-
-    private func levelForXP(_ xp: Double) -> Int {
-        let maximumXP = Double(LevelCurve.xp(forLevel: LevelCurve.maximumLevel))
-        guard xp.isFinite, xp > 0 else { return LevelCurve.minimumLevel }
-        guard xp < maximumXP else { return LevelCurve.maximumLevel }
-        return LevelCurve.level(forXP: Int(xp.rounded(.down)))
     }
 
     // MARK: Decay
@@ -952,15 +941,7 @@ private struct Fold {
     // MARK: Output
 
     func state(at date: Date) -> ProjectionState {
-        let totals = Skill.allCases.reduce(into: [Skill: SkillTotals]()) { result, skill in
-            result[skill] = SkillTotals(
-                skill: skill,
-                earned: earnedXP[skill] ?? 0,
-                granted: grantedXP[skill] ?? 0,
-                decayed: decayedXP[skill] ?? 0,
-                muscleMemory: muscleMemoryXP[skill] ?? 0
-            )
-        }
+        let totals = currentTotals()
         return ProjectionState(
             xpEvents: xpEvents,
             muscleMemoryEvents: muscleMemoryEvents,
@@ -987,5 +968,46 @@ private struct Fold {
             // A skill's fading is only reached when it is next trained, so these are not in order yet.
             bestsHeld: xpChanges.map { changes in HeadlineNumbers.bestsHeld(changes.sorted { $0.at < $1.at }) }
         )
+    }
+}
+
+extension Projection.Accumulator {
+    /// A compact continuation for a private training simulation. Report rows,
+    /// traces and the last exercise are outputs, never inputs to the next fold.
+    /// The opening grant has a fading anchor but earns no XP or reward.
+    struct TrainingCheckpoint: Codable, Sendable {
+        struct Best: Codable, Sendable {
+            let peak, reference: Double
+            let date: Date
+        }
+
+        var earned, granted, memory, decayed: [Skill: Double]
+        var fed, faded: [Skill: Date]
+        var version, day: [Skill: Int]
+        var bests: [String: Best]
+    }
+
+    init(checkpoint: TrainingCheckpoint) {
+        self.init(versions: ScoringVersion.registry)
+        fold.earnedXP = checkpoint.earned
+        fold.grantedXP = checkpoint.granted
+        fold.muscleMemoryXP = checkpoint.memory
+        fold.decayedXP = checkpoint.decayed
+        fold.lastFedAt = checkpoint.fed
+        fold.fadedThrough = checkpoint.faded
+        fold.lastFedVersion = checkpoint.version
+        fold.lastEvaluatedDecayDay = checkpoint.day
+        fold.rollingBests = checkpoint.bests.mapValues {
+            .init(peak: $0.peak, referenceValue: $0.reference, lastObservation: $0.date)
+        }
+    }
+
+    var trainingCheckpoint: TrainingCheckpoint {
+        .init(earned: fold.earnedXP, granted: fold.grantedXP, memory: fold.muscleMemoryXP,
+              decayed: fold.decayedXP, fed: fold.lastFedAt, faded: fold.fadedThrough,
+              version: fold.lastFedVersion, day: fold.lastEvaluatedDecayDay,
+              bests: fold.rollingBests.mapValues {
+                  .init(peak: $0.peak, reference: $0.referenceValue, date: $0.lastObservation)
+              })
     }
 }

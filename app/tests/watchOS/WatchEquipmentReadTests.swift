@@ -699,6 +699,43 @@ struct WatchBagReadTests {
         #expect(relaunched.hasLoadedOnce && relaunched.lastSuccessfulReadStartedAt == nil)
     }
 
+    @Test("A late bag or skills reply cannot reverse the outfit when the Watch restarts offline")
+    func outfitAfterOfflineRelaunch() async throws {
+        for slowBag in [true, false] {
+            let fixture = EquipmentReadFixture()
+            defer { fixture.clean() }
+            let held = HeldRead(())
+            let cache = ReadSnapshotCache<SkillsPayload>.skills(rootURL: fixture.root)
+            let skills = SkillGridViewModel(settings: fixture.settings, cache: cache, request: { _, _ in
+                if !slowBag { await held.get() }
+                return .init(skills: [], totalLevel: 1, worn: [])
+            })
+            let bag = WatchBagReadModel(settings: fixture.settings, rootURL: fixture.root, request: { _, _ in
+                if slowBag { await held.get() }
+                return .init(stacks: [.init(itemID: "wayfarer_boots", quantity: 1)],
+                             worn: [.init(slot: "feet", itemID: "wayfarer_boots")], coins: 0)
+            })
+            let earlier = Task {
+                if slowBag { await bag.refresh() } else { await skills.refresh() }
+            }
+            try await held.waitUntilCalled()
+            if slowBag { await skills.refresh() } else { await bag.refresh() }
+            await held.release()
+            await earlier.value
+            let expected: [WornSlot: ItemID] = slowBag ? [:] : [.feet: "wayfarer_boots"]
+            #expect(skills.ownBody(bag: bag.wardrobeOutfit)?.worn == expected)
+
+            let offlineSkills = SkillGridViewModel(settings: fixture.settings, cache: cache)
+            let offlineBag = WatchBagReadModel(settings: fixture.settings, rootURL: fixture.root)
+            #expect(offlineBag.wardrobeOutfit != nil)
+            #expect(!offlineBag.hasAnswered(since: .distantPast))
+            #expect(offlineSkills.ownBody(bag: offlineBag.wardrobeOutfit)?.worn == expected)
+            fixture.configure(host: "b")
+            #expect(offlineBag.wardrobeOutfit == nil)
+            #expect(offlineSkills.ownBody(bag: offlineBag.wardrobeOutfit) == nil)
+        }
+    }
+
     @Test("A successful bag read survives offline reconstruction")
     func cacheSurvivesOfflineRelaunch() async throws {
         let fixture = EquipmentReadFixture()

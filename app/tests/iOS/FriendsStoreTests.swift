@@ -1,6 +1,7 @@
 import Foundation
 import IronroadCore
 import Testing
+import UIKit
 
 @testable import Ironroad
 
@@ -17,6 +18,70 @@ struct FriendsStoreTests {
     nonisolated private static func totals(_ others: KeyValuePairs<String, Int>) -> FriendsPayload {
         FriendsPayload(name: "Alex", you: FriendLevels(totalLevel: 100, skills: []),
                        friends: others.map { FriendPayload(name: $0.key, levels: FriendLevels(totalLevel: $0.value, skills: [])) })
+    }
+
+    @Test("Rook starts empty and only his worn pieces fill the board")
+    func rivalKit() throws {
+        let empty = RivalKit(equipped: [], reserve: ["abbey_handwraps"])
+        #expect(empty.worn.bySlot.isEmpty)
+        #expect(empty.reserve == ["abbey_handwraps"])
+        let partial = RivalKit(equipped: ["abbey_handwraps"], reserve: ["abbey_cowl"])
+        #expect(partial.worn.bySlot == [.hands: .bagItem("abbey_handwraps")])
+
+        // Include every socket for which the catalogue has a one-handed outfit.
+        let outfit = WornSlot.allCases.compactMap { slot in
+            ItemCatalog.all.first { $0.slot == slot && !$0.twoHanded }
+        }
+        let full = RivalKit(equipped: outfit.map { $0.id.rawValue }, reserve: [])
+        for piece in outfit {
+            let slot = try #require(piece.slot)
+            #expect(full.worn.bySlot[slot]?.itemID == piece.id)
+        }
+        let bar = EquipmentItemID.ironboundBarbell.rawValue
+        let blocked = RivalKit(equipped: [bar, "basalt_tower_shield"], reserve: [])
+        #expect(blocked.worn.bySlot[.shield] == nil)
+        #expect(PhoneShieldSlotBlock.blockingWeaponName(loadout: blocked.worn) == "Ironbound Barbell")
+        #expect(RivalKit.availableStakes([bar, "abbey_handwraps"], sources: [bar: "private"]) == ["abbey_handwraps"])
+        #expect(RivalKit.availableStakes([bar], sources: nil) == [bar])
+    }
+
+    @Test("Every Equipment socket remains tappable on both rival boards")
+    func rivalSockets() {
+        #expect(PhoneWornSlot.allCases.compactMap(\.core).count == 11)
+        for board in [RivalKit.compact, KitPageLayout.lattice(in: CGSize(width: 320, height: 368))] {
+            let bounds = CGRect(origin: .zero, size: board.size)
+            var occupied = [CGRect]()
+            for slot in PhoneWornSlot.allCases {
+                let tile = CGRect(x: slot.position.x * bounds.width - board.socket / 2,
+                                  y: slot.position.y * bounds.height - board.socket / 2,
+                                  width: board.socket, height: board.socket)
+                #expect(bounds.contains(tile))
+                #expect(board.socket >= 44)
+                #expect(!occupied.contains { $0.intersects(tile) })
+                occupied.append(tile)
+            }
+        }
+    }
+
+    @Test("A friend's longest skill and level 99 fit their own rows on a phone and in a narrow pane")
+    func levelRows() throws {
+        let face = try #require(IronroadStyle.runeScapeFontName)
+        let widths: [(CGFloat, Bool)] = [(320, false), (375, false), (402, false), (430, false), (265, true), (480, true)]
+        for (screen, pad) in widths {
+            let width = screen - 48
+            let name = try #require(UIFont(name: face, size: pad ? PadPanes.Size.body : 16))
+            let level = try #require(UIFont(name: face, size: pad ? PadPanes.Size.pageTitle : 28))
+            let count = FriendLevelsGrid.columnsThatFit(width: width, name: name.pointSize, level: level.pointSize, maximum: 3)
+            if screen >= 402 { #expect(count == 3) }
+            let inner = floor((width - 2 - CGFloat(count - 1) * 6) / CGFloat(count)) - 10
+            let number = ("99" as NSString).size(withAttributes: [.font: level]).width
+            #expect(30 + 6 + number <= inner)
+            for skill in Skill.allCases {
+                let label = (skill.displayName as NSString).size(withAttributes: [.font: name]).width
+                #expect(label <= inner)
+            }
+            #expect(Skill.grid(across: count) == Skill.gridOrder)
+        }
     }
 
     @MainActor private final class Device {

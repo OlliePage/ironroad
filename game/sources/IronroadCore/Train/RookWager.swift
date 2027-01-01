@@ -126,11 +126,14 @@ extension RookWager {
 /// faces. Never give the client the roll, even on recovery, before settlement.
 public struct RookDice: Codable, Sendable {
     let dice: [[Int]]
+    // Older contracts froze only scores. Their missing lift evidence stays absent.
+    private var facesBySet: [[RookLift]]?
     public let terms: RookWager.Terms
 
     public init?(baseline: [RookWager.Set], figures: TrainFiguresPayload, at now: Date, conservativeXP: Int? = nil) {
         guard (2...24).contains(baseline.count), let scorer = LiveWorkoutScorer(figures) else { return nil }
         var dice: [[Int]] = []
+        var lifts: [[RookLift]] = []
         var total = 0
         for slot in baseline {
             let id = slot.templateID
@@ -144,7 +147,9 @@ public struct RookDice: Codable, Sendable {
             let last = LoggedSet(kind: "normal", weightKilograms: lift.kilograms, repetitions: lift.reps)
             guard let xp = try? scorer.rivalXP([(id, last)]), xp > 0 else { return nil }
             total += xp
-            let faces = RivalMatch.faces(id: id, last: lift, scorer: scorer).map(\.xp)
+            let draws = RivalMatch.faces(id: id, last: lift, scorer: scorer)
+            lifts.append(draws.map(\.lift))
+            let faces = draws.map(\.xp)
             guard faces.count >= 4, let low = faces.first, let high = faces.last,
                   low < xp, xp < high else { return nil }
             dice.append(faces)
@@ -154,6 +159,7 @@ public struct RookDice: Codable, Sendable {
               let chance = Self.decisivePercent(dice, baseline: floor),
               let terms = RookWager.Terms(baseline: total, chance: chance) else { return nil }
         self.dice = dice
+        facesBySet = lifts
         self.terms = terms
     }
 
@@ -185,11 +191,24 @@ public struct RookDice: Codable, Sendable {
     }
 
     public func draw<R: RandomNumberGenerator>(using random: inout R) -> Int {
-        dice.reduce(0) { sum, die in
+        performance(using: &random).xp
+    }
+
+    /// Preserve the exact lifts producing the paid result. A later career
+    /// settlement uses the same work with the athlete's own scoring inputs.
+    public func performance<R: RandomNumberGenerator>(using random: inout R) -> (xp: Int, lifts: [RookLift]?) {
+        var score = 0
+        var performed: [RookLift] = []
+        for (index, die) in dice.enumerated() {
             let first = Int.random(in: die.indices, using: &random)
             let second = Int.random(in: die.indices, using: &random)
             let selector = Int.random(in: 0..<4, using: &random)
-            return sum + die[RivalMatch.normalIndex(first, second, selector)]
+            let face = RivalMatch.normalIndex(first, second, selector)
+            score += die[face]
+            if let facesBySet, facesBySet.indices.contains(index), facesBySet[index].indices.contains(face) {
+                performed.append(facesBySet[index][face])
+            }
         }
+        return (score, performed.count == dice.count ? performed : nil)
     }
 }

@@ -1,199 +1,113 @@
-# iPhone and watch apps
+# Ironroad on iPhone, iPad and Apple Watch
 
-For day-to-day physical-device updates, use `make -C tools update` and check progress with
-`make -C tools update-status`. It installs the latest merged master on the existing iPhone
-and Watch apps without opening Xcode. Both Settings screens show the version and
-source commit. See the [app update guide](../docs/operations/app-updates.md) for
-device requirements, logs and the distinction from Fly deployment.
+[Play your first workout](../docs/playtesting.md) · [Run a private copy](../docs/setup.md) · [Server and game rules](../docs/technical-guide.md)
 
-`app/Ironroad.xcodeproj` contains two runnable SwiftUI targets:
+On a fresh iPhone or iPad, **BEGIN** opens the welcome. The first few taps
+demonstrate a lift, a drop and recovery. Sign in with Apple to keep progress.
+**Settings → Connectors** is where you manage your account, Hevy, Apple Health
+and Watch. The TestFlight service uses individual accounts. It won't take a
+shared setup code.
 
-- `Ironroad` — the companion iPhone app. Its preview and reference simulator
-  are configured for iPhone 17 Pro.
-- `IronroadWatch` — the single-target watchOS app embedded in the iPhone app.
+## Find your way around
 
-Both targets use the approved rich **Iron Road** app icon from 8 September
-2026. The [brand kit](../design/branding/index.html) contains the source,
-downloadable size variants and matching companion emblems; export details are
-in [SkillAssets.md](sources/Shared/SkillAssets.md#app-icon).
+| Open | Try |
+|---|---|
+| Home | Check Energy, fading skills and your plan for the week. |
+| Train | Start with Push, Pull or Legs, pick your own routine or repeat a past session. Log sets, rest, finish and save. Try a timed stretch or an outing. |
+| Skills | Tap a skill for its history, **Power level** for your traveller or **Total level** for Friends on iPhone. |
+| Log | Open a saved workout to check the sets, XP and personal bests. Look in Collections for pets and visitor keepsakes. |
+| Challenges | Read a visitor's terms. A free challenge, a practice match and a wager have different rewards. |
+| Inventory | Inspect a drop, use a lamp, change kit or repair worn gear with Kinetics. |
+| Map | The gate is closed during this playtest. The route drawn during a run is a separate map. |
 
-Open the project in Xcode 26 or later, choose either shared scheme, select a
-matching simulator and press Run. The iPhone shell uses the accepted tab
-panels: Skills, Challenges (formerly Quests, then Notice Board; renamed 28 Sep 2026),
-Inventory and Worn Equipment across the upper rail;
-Map, Home, Adventure Log and Settings across the lower rail. Each opens a
-translucent, full-height panel connected to its own tab, revealing over 450 ms
-from the appropriate edge. Tap the same tab or the close button to return to
-the journey. Skills and Inventory fill their panels; Map opens the parchment
-terrain chart with native zoom, pan, position and landmark inspection. See
-[`native tab overlays`](../docs/product/2026-09-08-native-tab-overlays.md).
-Open Settings from the lower-right
-control and enter the deployed server's HTTPS URL, `READ_API_KEY`, the
-iPhone-only `APP_WRITE_API_KEY`, and the scoped `NOTIFICATION_WRITE_API_KEY`.
-The logically distinct values are stored atomically in one device-only iPhone
-Keychain record. Only the read and notification-write keys are included in the
-versioned context transferred to the paired Watch; the app-write key and APNs
-tokens are explicitly excluded. Beside it travels one more record, `WatchGrant`:
-the Watch's own narrow key, which the iPhone asks the server for. With it the Watch
-opens boxes, rubs lamps, changes gear and sends finished outings by itself. See
-[the design](../docs/superpowers/specs/2026-12-26-watch-key-design.md). Both grids retain a
-URL-scoped cache of the last successful response; `PreviewSkillState.swift` is
-used only by Xcode previews.
+## Run a screen in Xcode
 
-Both targets bundle and register the unmodified RuneScape UF bitmap font from
-`app/sources/Shared/Fonts`. It is intentionally limited to this local prototype: the
-download page and the font's embedded licence/embedding metadata disagree, so
-read `app/sources/Shared/Fonts/README.md` and obtain clarification before distributing
-the app.
+Open [Ironroad.xcodeproj](Ironroad.xcodeproj) in Xcode 26 or later. The
+**Ironroad** scheme runs on iPhone and iPad (deployment target 18).
+**IronroadWatch** runs on watchOS 11 or later. Install both simulator platforms.
+The live outing recorder on iPhone and iPad requires system version 26 or later.
 
-Both skill grids use the fifteen supplied illustrations from
-`design/SKILL LOGOS`. Their label-free transparent derivatives live in the
-shared `SkillIcons.xcassets` catalogue, so iPhone, Watch and workout XP
-attribution always use the same art. `tools/scripts/extract-skill-logos.swift`
-rebuilds those assets deterministically without modifying the source designs;
-the exact source-to-skill map and provenance are in `app/sources/Shared/SkillAssets.md`.
-The surrounding cells are rendered separately as a near-square, stepped-corner
-slate lattice, which keeps live levels, progress and decay state independent of
-the artwork.
+For sample data without an account, edit the scheme's **Run → Arguments** in
+Debug. Enable one row at a time. Enter each option and each value as a separate argument.
+Keep options containing `=` together. Clear them again before testing a real sign-in.
 
-The Adventure Log reads `GET /workouts` and drills into
-`GET /workouts/{id}` with that same read key. Detailed exercise/set attribution
-exists only for workouts scored after the server's additive workout-history
-migration. Earlier awards remain honest summary-only rows; the app does not ask
-the server to fetch or re-score old Hevy data.
+| Scheme | Launch arguments | What opens |
+|---|---|---|
+| Ironroad | `--ironroad-open=welcome` | Welcome tour |
+| Ironroad on iPhone | `--ironroad-train-state TrainRoutines` and `--ironroad-open=skills` | Populated skill grid |
+| Ironroad | `--ironroad-train-state TrainRoutines` | Routine chooser |
+| Ironroad | `--ironroad-train-state Main` | A bench session in progress |
+| Ironroad on iPad | `--ironroad-train-state PadRestStart` and `--ironroad-rook-rest` | Rest during a match |
+| IronroadWatch | `--ironroad-train-state WatchSet` | Set entry on the wrist |
 
-Each iPhone Skill Detail also reads `GET /skills/{skill}/ledger`. Its Active
-Boosts & Buffs panel renders only server-provided effects. It reports the
-equipped Ironbound Barbell's +5% effect on qualifying Chest/barbell exercise XP
-and otherwise reports base XP; no lamp, event or pet bonus is inferred
-on-device. Tapping the XP Ledger card opens newest-first entries.
-Post-migration earned XP is itemised by exercise occurrence with its
-contributing-set count. Tapping one of those exercises lazily reads the saved
-workout trace and shows every original set in source order: recorded weight,
-reps, distance or duration, RPE, scored status and the exact selected-skill XP.
-Zero-XP and unscored sets remain visible with the server's reason. Granted XP
-and pre-migration awards remain clearly identified aggregate rows with no false
-drill-down affordance.
+The [phone and iPad fixtures](sources/iOS/Train/TrainFixture.swift) and
+[Watch fixtures](sources/watchOS/Train/WatchTrainPractice.swift) hold sample
+figures and clocks for inspection. For saving and reading back a workout, use
+[stage 2 of setup](../docs/setup.md#stage-2-the-app-in-the-simulator).
 
-The Skills footer shows Total Level and links to Worn Equipment. Its fifteen
-cells fill the available height; larger accessibility text reflows and scrolls.
-The avatar and equipment presentations remain driven by the existing models. Inventory
-and Worn Equipment read `GET /equipment`; the first slot can hold the unique
-common Ironbound Barbell after it drops from a terminal scored workout.
-Equipping it through the iPhone-only write route fills the weapon socket and
-avatar layer and activates +5% Chest XP on standard Chest/barbell Hevy
-templates. The other ten sockets and 27 backpack slots remain honest empty
-extension points.
+## One row on two screens
 
-The checked-in project is generated from `app/project.yml` with XcodeGen 2.46.0.
-You only need XcodeGen when changing project structure, not to open or run it.
+<p align="center">
+  <img src="../docs/images/playtest/pad-race.jpg" width="43%" alt="iPad recording a 5,000 m row with Rook three metres ahead">
+  <img src="../docs/images/playtest/watch-race.png" width="32%" alt="The Watch view of the river at 3,458 m">
+</p>
+
+The iPad owns the clock, distance and save. The Watch can control the row
+and show the gaps. These are separate simulator samples of the same point
+in a race. For a hardware check, follow the [pairing guide](../docs/operations/2026-12-30-rook-river.md)
+and confirm a single saved row after reconnecting.
+
+## Follow a workout in the source
+
+- [First run](sources/iOS/FirstRun/PhoneFirstRunHost.swift) decides whether to
+  show the welcome. [Connectors](sources/iOS/ConnectorPages.swift) routes later
+  changes. A signed-in Watch can play on its own. A paired Watch uses a
+  [scoped grant](sources/Shared/Orchestration/WatchGrant.swift) for actions
+  such as saving lifts, changing gear and opening loot.
+- [LiveWorkoutStore](sources/Shared/Train/LiveWorkoutStore.swift) saves the
+  draft under the player's account before the view changes. The workout page,
+  rest timer and Lock Screen use the same session. Look here first if resuming
+  loses a set. [RunRecording](sources/iOS/Train/RunRecording.swift) selects
+  the distance source. The iPad uses a connected machine or manual distance.
+- [Rival profile](sources/iOS/Friends/RivalProfileView.swift) holds the season,
+  gear and keepsakes. [The wager card](sources/iOS/Train/RookWagerCard.swift)
+  handles offers and interrupted replies. Check the
+  [settlement rules](../docs/operations/2026-12-31-rook-positive-ev.md) before
+  changing what happens on retry.
+- [Workout results](sources/iOS/PhoneWorkoutOutcomeScreen.swift) and the
+  [Log](sources/iOS/PhoneAdventureLogScreen.swift) show what the server awarded.
+  Historical workouts can have summary totals without a saved breakdown.
+  [The skill page](sources/iOS/PhoneSkillDetailScreen.swift) links progress
+  back to the available training history.
 
 ## Energy and Apple Health sleep
 
-The iPhone Home screen includes the golden-boot Energy card and an Energy
-detail/history screen. Completed workouts spend Energy, complete three-hour
-rest intervals restore it, and an optional Apple Health sleep connection can
-add a moon-labelled restoration event. Workout results also show the persisted
-Energy cost. Sleep never earns XP and Energy never blocks workout ingestion.
-The complete balance immediately before workout start finalises the existing
-base XP at `1.10x` when exactly 100 (Fresh legs), `1.00x` at 30–99, `0.75x` at
-10–29, or `0.25x` below 10 (Exhausted).
-The boot and moon are transparent shared assets extracted from the supplied
-concept sheets; their source files and provenance are recorded in
-`app/sources/Shared/SkillAssets.md`.
-
-The iPhone is the owner of the combined `0...100` ledger. It fetches immutable
-workout debit intents from `GET /energy/workout-debits`, then folds them with
-local passive-rest and sleep events. The per-server document is stored under
-Application Support with atomic replacement, backup exclusion and data
-protection. The Watch HUD and tap-through history render a monotonic replica:
-one versioned WatchConnectivity generation carries the server URL/read key plus
-the balance, state and at most 20 privacy-bounded ledger rows. Sleep rows retain
-only a generic cause and applied Energy delta—never sleep or Deep duration. No
-raw sample, stage, source, UUID, or HealthKit cursor crosses that boundary, and
-the last accepted Watch snapshot remains available offline, in a file that is
-left out of backups too (`BodyFigures`).
-
-Sleep recovery is off by default. Enabling it in Settings asks for read access
-only to Apple Health `sleepAnalysis`. The app does not request write access. The
-Watch app reads finished outings and cycling power from Health, and never sleep or
-heart rate. The iPhone's observer/background delivery
-is best-effort, so launch and foreground refresh also run an anchored
-reconciliation. Duplicate and overlapping samples are unioned, tracker sources
-are selected deterministically, and explicit additions/deletions correct the
-same stable night event rather than crediting it twice. At least 90 minutes of
-exact automatic Deep sleep creates a separate visible top-up (for example,
-`+27`, then `+3`). When sleep is enabled, missing or stale evidence keeps XP
-pending and can only fall back to neutral `1.00x`; it is never treated as Low or
-Exhausted. Explicitly disabling sleep makes the non-sleep ledger authoritative,
-and passive recovery always continues. Disabling the feature stops
-observation and removes the local sample index and anchor while retaining the
-derived Energy ledger.
+The [Energy store](sources/iOS/RecoveryEnergyStore.swift) combines workout
+costs, passive recovery and optional sleep evidence. Sleep restores Energy
+without awarding XP. Check [the Energy rules](../docs/technical-guide.md#energy-and-sleep-recovery)
+when comparing a preview with the saved award. Health access for sleep is
+separate from recording workouts and reading heart rate.
 
 ## Completed workout notifications
 
-Notifications describe only completed Hevy workouts whose Recovery Energy
-result is terminal. Ironroad receives no live start/progress data from Hevy, so
-there is intentionally no active-workout Live Activity, timer or distance
-banner. The server freezes the effective XP, level transitions and versioned
-copy before it creates any delivery intent; the clients never derive those
-facts from a push payload.
+The [inbox](sources/iOS/PhoneOutcomeInbox.swift) reads the saved outcome
+when a notification opens. Check the Log if an alert never arrives. Alerts
+are granted per device. A live rest timer for a workout started in Train
+is independent of a notification for a completed Hevy workout.
 
-Notification permission is requested only after the user taps Enable in each
-app's Settings. iPhone and Watch register independent APNs tokens and topics,
-persist failed registration/disable work in their own Keychains, and rotate by
-revision. Denial causes no repeat prompt and does not hide unseen outcomes.
-The iPhone also exposes six server-backed content preferences with optimistic
-revision conflict handling. The Watch has no screen for them, though its own key
-may change them.
+Use the [notification fixtures](sources/Fixtures/Notifications) and
+[push guide](../docs/operations/push-notifications.md) for routing checks.
+Use physical devices to verify Health permissions, background delivery,
+Watch handoff, Bluetooth equipment and push delivery.
 
-In the foreground, iPhone suppresses the duplicate system banner and queues
-one OSRS-style stone banner. The Home and Adventure Log badges lead to a
-server-backed oldest-first inbox. A single unseen result opens directly; two
-or three offer a waiting-results choice; four or more open the inbox. A tapped
-notification routes by the validated event ID, fetches canonical facts, shows
-the workout summary and RuneScape-style level-up reveal, and marks it seen only
-after factual UI renders. Offline alert copy is bounded fallback context, not
-authority. Malformed metadata opens the safe inbox and writes no receipt.
+## Maintaining the app
 
-Watch uses its native long-look notification and then a four-beat compact
-reveal with success/level-up haptics. Skip and Reduce Motion reveal final facts
-immediately on both clients. Phase 1 never shows a loot claim when `reward` is
-null.
+The project is checked in. Change [project.yml](project.yml) and run
+`tools/scripts/regenerate-project.sh` from the repository root for structural
+changes. See the [build notes](../docs/technical-guide.md#running-it),
+[device update guide](../docs/operations/app-updates.md) and
+[TestFlight runbook](../docs/operations/testflight.md) for separate workflows.
 
-Five `.apns` fixtures under `app/sources/Fixtures/Notifications` cover a summary,
-multi-level gain, zero XP, malformed metadata and an unknown event. Simulator
-commands, Apple App ID/profile setup, exact topics, credential handling and
-rollback are in
-[`docs/operations/push-notifications.md`](../docs/operations/push-notifications.md).
-
-After changing app structure or capabilities, regenerate and run both compile
-gates:
-
-```sh
-tools/scripts/regenerate-project.sh
-xcodebuild -project app/Ironroad.xcodeproj -scheme Ironroad \
-  -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
-xcodebuild -project app/Ironroad.xcodeproj -scheme IronroadWatch \
-  -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO build
-```
-
-Those builds compile the HealthKit and WatchConnectivity paths but cannot prove
-them. Before treating the feature as device-verified, install normally signed
-builds on a physical iPhone and its paired Watch, then:
-
-1. Confirm launch starts at 100 without prompting for sleep access.
-2. Enable sleep recovery, grant Apple Health sleep read access, and reconcile a
-   known night containing overlapping intervals.
-3. Redeliver, correct and delete samples; confirm one moon event is updated
-   rather than duplicated, including after a background observer wake-up.
-4. Confirm the Watch converges to the phone's balance, retains it offline and
-   rejects an older snapshot.
-5. Disable sleep recovery; confirm passive recovery and derived history remain
-   while locally retained sample/anchor data is purged.
-
-The implementation and generic simulator builds pass locally. Physical
-iPhone/Watch HealthKit authorisation, background delivery, correction/deletion,
-paired-device convergence, APNs registration/delivery and the closed-app
-completed-workout proof remain pending operator work. No Energy or notification
-server changes have been deployed to production.
+The [asset notes](sources/Shared/SkillAssets.md), [field guide](../docs/art/field-guide.md)
+and [font notes](sources/Shared/Fonts/README.md) cover the shared illustrations,
+icons and distribution limits.

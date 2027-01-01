@@ -15,6 +15,9 @@ cp "$exports/iron-road-icon-1024.png" \
 cp "$exports/iron-road-icon-1024.png" \
   "$root/app/sources/Shared/SkillAssets.xcassets/WatchAppIcon.appiconset/WatchAppIcon.png"
 
+cp "$exports/iron-road-icon-1024.png" \
+  "$root/app/sources/watchOS/WristBrand.xcassets/WatchAppIcon.appiconset/WatchAppIcon.png"
+
 for treatment in painted gold; do
   for size in 512 256 128; do
     sips -z "$size" "$size" "$brand/iron-road-maul-$treatment.png" \

@@ -1,6 +1,8 @@
 import Foundation
 import GRDB
 import HevyKit
+import Hummingbird
+import HummingbirdTesting
 import IronroadCore
 @testable import IronroadServer
 import Testing
@@ -569,6 +571,64 @@ struct TrainServiceTests {
         #expect(try await world.figures(at: end).player.flexibilityMinutesEarlierToday == minutes)
         #expect(try await world.train.figures(ids: [], startedAt: nil, at: end, energy: nil, for: somebodyElse)
             .player.flexibilityMinutesEarlierToday == 0)
+    }
+
+    @Test("The Log reads the originals once, even with a new best and a comparison beyond the page")
+    func logReadsOriginalsOnce() async throws {
+        let world = try await World([Self.routine("push", [Self.bench(80)])])
+        try await world.done("push", [Self.bench(80)], at: Self.days(-4))
+        try await world.done("push", [Self.bench(90)], at: Self.days(-2))
+        try await SQLiteLiftHistoryImportStore(database: world.database).complete(at: Self.now, for: .owner)
+        let history = world.stores.workoutHistory
+        let both = try await history.recentWorkouts(limit: 2, for: .owner)
+        try #require(both.count == 2)
+        let expected = WorkoutPourPlan.gainOnLastTime(total: both[0].totalXPIncludingMuscleMemory,
+                                                       last: both[1].totalXPIncludingMuscleMemory)
+        struct Idle: WorkoutProcessor { func process(workoutID: String) async throws {} }
+        let key = "read-workout-comparison-for-testing"
+        let ingest = WebhookIngestService(authenticator: WebhookAuthenticator(expectedHeader: "test-webhook"),
+            ledger: InMemoryIngestLedger(), processor: Idle(), archive: InMemoryRawBodyArchive(), runner: ImmediateBackgroundRunner())
+        let app = Application(router: WebhookRouter.build(
+            ingest: ingest, webhookPath: "/webhooks/hevy", xpStore: InMemorySkillXPStore(), readAPIKey: key,
+            workoutHistory: history, workoutHistoryConstants: .init(recentWorkoutLimit: 1),
+            liftRecords: world.stores.liftRecords, liftHistoryEnabled: true, train: world.train))
+        try await app.test(.router) { client in
+            let queries = try await tracedStatements(world.database) {
+                let result = try await client.execute(uri: "/workouts", method: .get, headers: [.authorization: key])
+                #expect(result.status == .ok)
+                let rows = try JSONDecoder().decode(WorkoutListPayload.self, from: Data(buffer: result.body)).workouts
+                #expect(rows.map(\.id) == [both[0].id])
+                let latest = try #require(rows.first)
+                #expect(latest.hasNewBest)
+                #expect(latest.comparison?.lastEndedAt == Self.days(-4))
+                #expect(latest.comparison?.gain == expected)
+            }
+            #expect(queries.count { $0.contains("FROM energy_history_origin_amount") } == 1)
+        }
+    }
+
+    @Test("An unavailable comparison leaves a confirmed best alone and checks only the remaining rows")
+    func comparisonUnavailable() async throws {
+        struct Unavailable: Error {}
+        let world = try await World(nil)
+        let replies = ComparisonReplies(train: world.train, tracks: nil, logger: .init(label: "comparison-test"))
+        let rows = ["best", "other"].map {
+            WorkoutSummaryPayload(id: $0, title: "Lift", startedAt: nil, endedAt: Self.now,
+                                  exerciseCount: 1, attributions: [], detailsAvailable: true)
+        }
+        try await confirmation("Only the second workout needs a further check") { checked in
+            var page = WorkoutHistoryPage(workouts: rows, classify: { ids in
+                if ids == ["best"] { return [] }
+                #expect(ids == ["other"])
+                checked()
+                throw Unavailable()
+            }, previousTotals: { _ in [:] })
+            let frozen = try await page.frozenWorkoutIDs(among: ["best"])
+            page.workouts[0].hasNewBest = !frozen.contains("best")
+            await replies.add(to: &page, for: Caller(user: .owner, signInID: nil))
+            #expect(page.workouts.map(\.hasNewBest) == [true, false])
+            #expect(page.workouts.allSatisfy { $0.comparison == nil })
+        }
     }
 
     // MARK: The tab

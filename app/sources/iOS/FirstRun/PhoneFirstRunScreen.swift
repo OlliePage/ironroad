@@ -79,8 +79,8 @@ struct PhoneFirstRunScreen: View {
         case .levelUp: FirstRunLiftPage(lift: $progress.lift, next: next)
         case .loot: FirstRunLootPage(next: next)
         case .rest: FirstRunRestPage(hasSlept: $progress.hasSlept, next: next)
-        case .signIn: FirstRunSignInPage(signIn: signIn, useCode: { flow.leaveForConnection() })
-        case .waiting: FirstRunWaitingPage(words: words, signIn: signIn, useCode: { flow.leaveForConnection() })
+        case .signIn: FirstRunSignInPage(signIn: signIn, review: { flow.openReview() })
+        case .waiting: FirstRunWaitingPage(words: words, signIn: signIn)
         case .name:
             FirstRunNamePage(typed: $progress.name, suggested: services.suggestedName(), save: services.saveName) {
                 progress.hasMetName = true

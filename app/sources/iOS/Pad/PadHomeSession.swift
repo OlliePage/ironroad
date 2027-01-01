@@ -96,6 +96,9 @@ struct PadHomeSession: View {
     private func list(chosen: String?) -> some View {
         XPForecastSessionReading(store: store, planID: session.planID) {
             VStack(alignment: .leading, spacing: 10) {
+                if let suggestion = store.rivalDay(session.plannedAt)?.suggestion(for: session) {
+                    RivalForecastLabel(suggestion)
+                }
                 notice
                 VStack(alignment: .leading, spacing: 6) {
                     heading("LEVEL UPS", detail: session.levelUps.isEmpty ? "None this time" : "")

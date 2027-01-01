@@ -156,6 +156,7 @@ struct WorkoutPourScreen<List: View>: View {
     @ViewBuilder let list: (_ isUpright: Bool) -> List
 
     @State private var isChestOpen = false
+    @State private var breakdown: [FinishRecordGroup]?
     private enum Step { case xp, forge, checking, unavailable, cancelled, result }
     @State private var match: RookResult?
     @State private var step = Step.xp
@@ -171,7 +172,6 @@ struct WorkoutPourScreen<List: View>: View {
     @Environment(\.celebrationFeedback) private var feedback
     @Environment(\.scenePhase) private var scenePhase
 
-    /// An upright iPad has a line for the chest alone. A wide one has it at the end of the prizes.
     private var isTall: Bool { isPad && pageHeight >= 1_000 }
     private var sizes: FinishSizes {
         if isPad { return .pad }
@@ -205,6 +205,19 @@ struct WorkoutPourScreen<List: View>: View {
         .contentShape(Rectangle())
         // A tap completes the XP here. The forge has its own Skip.
         .gesture(TapGesture().onEnded { model.finishNow() }, including: model.isOver ? .subviews : .all)
+        .inFrameDetail(item: $breakdown, identifier: "train.finish.breakdown", title: { _ in "" }, hasOwnBack: true) { groups in
+            VStack(spacing: 16) {
+                ScrollView {
+                    FinishRecordList(groups: groups, sizes: .pad)
+                }
+                .scrollBounceBehavior(.basedOnSize)
+                Button(WorkoutLogCopy.done) { breakdown = nil }
+                    .buttonStyle(TrainStartButtonStyle(height: 54, text: 24))
+                    .accessibilityIdentifier("train.finish.details.done")
+            }
+            .padding(20)
+            .padding(.top, 10)
+        }
         .onAppear { isOnScreen = true }
         .onDisappear {
             isOnScreen = false
@@ -325,12 +338,9 @@ struct WorkoutPourScreen<List: View>: View {
     private func collected(_ frame: WorkoutPourPlan.Frame, isSmall: Bool, room: CGFloat) -> some View {
         // A chest opens after the match, never as a shortcut past the forge.
         let hasChest = self.hasChest && !hasMatch
-        let isBeside = isPad && !isTall
-        let chest: CGFloat = isTall ? 276 : isPad ? 180 : 150
-        let prizes: FinishPrizes.Sizes = isTall ? .tall : isPad ? .pad : .phone, records = hasColumn ? [] : model.records
+        let prizes: FinishPrizes.Sizes = isTall ? .tall : isPad ? .pad : .phone
+        let records = hasColumn ? [] : model.records
         let pets = hasColumn ? [] : self.pets
-        // At the chest's left on an iPhone, unless the records have that place.
-        let isPetByChest = !isPad && records.isEmpty
         return VStack(spacing: 0) {
             VStack(spacing: 0) {
                 ForEach(frame.rows, id: \.skill) { row in
@@ -352,47 +362,40 @@ struct WorkoutPourScreen<List: View>: View {
                     .padding(.horizontal, isPad ? 0 : 6)
                     .padding(.top, 12)
                 }
-                finishPrizes(prizes)
-                    .padding(.trailing, isBeside && hasChest ? 162 : 0)
-                    .padding(.top, isTall ? 32 : isSmall ? 12 : isPad ? 6 : 22)
-                if !pets.isEmpty, !isPetByChest {
+                if hasChest {
+                    FinishPrizes(tiles: model.tiles, sizes: prizes, details: records) { breakdown = $0 }
+                        .padding(.top, isTall ? 28 : 12)
+                } else {
+                    finishPrizes(prizes)
+                        .padding(.top, isTall ? 32 : isSmall ? 12 : isPad ? 6 : 22)
+                }
+                if !pets.isEmpty {
                     PetWinCard(pets: pets, look: isPad ? .padFinish : .finish).modifier(FinishCardGround())
-                        .padding(.trailing, isBeside && hasChest ? 176 : 0)
                         .padding(.top, isTall ? 30 : 14)
                 }
-                if !records.isEmpty {
-                    // The chest stands at its side, so that both are on the page at once.
-                    HStack(alignment: .top, spacing: 0) {
-                        FinishRecordList(groups: records, sizes: prizes)
-                        if hasChest, !isBeside { chestPicture(chest).padding(.top, -chest * 0.27) }
-                    }
-                    .padding(.trailing, isBeside && hasChest ? 176 : 0)
-                    .padding(.top, isTall ? 30 : isPad ? 10 : 14)
-                    .padding(.bottom, 8)
-                } else if !pets.isEmpty, isPetByChest {
-                    Spacer(minLength: 8)
-                    HStack(alignment: .bottom, spacing: 0) {
-                        PetWinCard(pets: pets, look: .finish).modifier(FinishCardGround())
-                            .padding(.bottom, 4)
-                        if hasChest { chestPicture(chest).padding(.top, -chest * 0.27) }
-                    }
-                } else if hasChest, !isBeside {
-                    Spacer(minLength: 8)
-                    chestPicture(chest)
-                        // The top quarter of the picture is empty.
-                        .padding(.top, -chest * 0.27)
-                        .padding(.bottom, isTall ? 58 : 0)
+                if hasChest {
+                    // Use the space left by the actual rows. Long workouts can
+                    // still scroll, with the same action fixed at the foot.
+                    Color.clear
+                        .frame(minHeight: isPad ? 156 : 128, maxHeight: .infinity)
+                        .overlay {
+                            GeometryReader { proxy in
+                                let side = min(isPad ? 300.0 : 234.0, proxy.size.width * 0.68, proxy.size.height / 0.82)
+                                WaitingWorkoutChest(side: side, still: moment != nil)
+                                    .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
+                                    .contentShape(Rectangle())
+                                    .onTapGesture(perform: openChest)
+                            }
+                        }
+                } else if !records.isEmpty {
+                    FinishRecordList(groups: records, sizes: prizes)
+                        .padding(.top, isTall ? 30 : isPad ? 10 : 14)
+                        .padding(.bottom, 8)
                 }
             }
             .modifier(FadesIn(isShown: frame.isFinished, isStill: moment != nil))
         }
         .frame(maxWidth: .infinity, minHeight: room, alignment: .top)
-        .overlay(alignment: .bottomTrailing) {
-            if hasChest, isBeside {
-                chestPicture(chest).padding(.bottom, 26).offset(x: 3)
-                    .modifier(FadesIn(isShown: frame.isFinished, isStill: moment != nil))
-            }
-        }
     }
 
     /// Keep the ordinary prizes whenever there is a record or a shortfall to tell.
@@ -421,12 +424,6 @@ struct WorkoutPourScreen<List: View>: View {
         } else {
             FinishPrizes(tiles: tiles, sizes: sizes)
         }
-    }
-
-    private func chestPicture(_ width: CGFloat) -> some View {
-        Image(RoadwardenCasketRig.closedImageName).resizable().scaledToFit().frame(width: width, height: width)
-            .contentShape(Rectangle())
-            .onTapGesture(perform: openChest)
     }
 
     private func foot(isFinished: Bool) -> some View {
@@ -844,6 +841,7 @@ private struct WorkoutChestContents: View {
     let opening: SealedRewardOpening
     let done: () -> Void
     @State private var raised = false
+    @State private var lidOpen = false
 
     var body: some View {
         GeometryReader { proxy in
@@ -870,11 +868,13 @@ private struct WorkoutChestContents: View {
                                 }
                             }
                             .opacity(raised ? 1 : 0)
-                            .offset(y: raised ? 0 : art * 0.45)
+                            .scaleEffect(raised ? 1 : 0.18, anchor: .bottom)
+                            .offset(y: raised ? 0 : art * 0.50 + CGFloat(rows - row - 1) * side)
                         }
                         Spacer(minLength: 0)
-                        Image("RoadwardenCasketOpenLit").resizable().scaledToFit()
+                        RoadwardenCasketRig(isOpen: lidOpen)
                             .frame(width: art, height: art)
+                            .compositingGroup()
                             .shadow(color: .black, radius: 10, y: 6)
                         Spacer(minLength: 0)
                     }
@@ -902,8 +902,13 @@ private struct WorkoutChestContents: View {
             .overlay { CelebrationMetalFrame().allowsHitTesting(false) }
         }
         .onAppear {
-            if opening.freshOpenID == nil { raised = true }
-            else { withAnimation(.easeOut(duration: 0.55)) { raised = true } }
+            if opening.freshOpenID == nil {
+                lidOpen = true
+                raised = true
+            } else {
+                withAnimation(.easeInOut(duration: 0.48)) { lidOpen = true }
+                withAnimation(.easeOut(duration: 0.58).delay(0.22)) { raised = true }
+            }
             opening.finishShow()
         }
     }

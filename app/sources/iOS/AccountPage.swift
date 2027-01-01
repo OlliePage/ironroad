@@ -48,7 +48,7 @@ struct AccountPage: View {
 
     private var setupCodeCard: some View {
         VStack(alignment: .leading, spacing: 16) {
-            PadSettingsLabel(ConnectionCopy.setupCodeHeader)
+            PadSettingsLabel(form.isAppReview ? FirstRunCopy.review : ConnectionCopy.setupCodeHeader)
             HStack(spacing: 10) {
                 SetupCodeField(setupCode: $form.setupCode, placeholder: "")
                     .submitLabel(.go)

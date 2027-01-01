@@ -199,11 +199,10 @@ func readFrozenWorkout(id: String, stored: StoredEnergyHistory, in db: Database,
 
 /// Those of `ids` whose normal detail read shows the preserved original instead
 /// of the workout as it stands now, so a list can agree with the page it opens.
-func readFrozenWorkoutIDs(among ids: [String], in db: Database, for user: UserID) throws -> Set<String> {
-    let requested = Set(ids)
-    guard !requested.isEmpty else { return [] }
+func readFrozenWorkoutIDs(among ids: [String], stored: StoredEnergyHistory, in db: Database, for user: UserID) throws -> Set<String> {
     var frozen = Set<String>()
-    for source in try readHistoricalEnergySources(in: db, for: user) where source.kind == "award" && requested.contains(source.id) {
+    for id in Set(ids) {
+        guard let source = stored.award(id) else { continue }
         let debit = try Row.fetchOne(db, sql: """
             SELECT started_at, occurred_at FROM recovery_energy_workout_debit WHERE user_id = ? AND workout_id = ?
             """, arguments: [user.rawValue, source.id])

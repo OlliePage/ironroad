@@ -82,9 +82,8 @@ struct PhoneFirstRunHost: ViewModifier {
     let services: (ServerWorld?) -> FirstRunServices
     /// Set while the welcome hides the game, so a keyboard cannot reach it either.
     @Binding var hidesGame: Bool
-    /// Opens Settings › Connection at the setup code, for somebody who has one or
-    /// whom the server will not let in, with what it said, if anything.
-    let openConnection: (ServerWorld, String?) -> Void
+    /// Show the refusal or the test account for App Review.
+    let openConnection: (ServerWorld, String?, FirstRunEnding) -> Void
     /// A session has been scored and nothing else is on screen.
     let mayAskForAlerts: Bool
     /// What Apple Health may count was never asked here (`CardioAwardStore`).
@@ -131,11 +130,10 @@ struct PhoneFirstRunHost: ViewModifier {
                 if let (showing, services) = open {
                     PhoneFirstRunScreen(startingAt: start(showing, services),
                                         isTourOnly: showing == .tour, isReturning: showing == .returning, services: services) { ending, problem in
-                        // Whoever goes to Connection may have a setup code to
-                        // fetch, so the next launch does not start the welcome
-                        // again. Signing in there does.
+                        // Anyone who leaves for Settings still needs the name
+                        // and weight screens once they sign in with Apple.
                         if showing != .tour, showing != .alerts {
-                            if ending == .connection, !settings.isSignedIn {
+                            if ending != .game, !settings.isSignedIn {
                                 Self.oweOnceSignedIn(.standard)
                             } else {
                                 Self.markCompleted(.standard)
@@ -148,7 +146,7 @@ struct PhoneFirstRunHost: ViewModifier {
                             }
                         }
                         open = nil
-                        if ending == .connection, let world = showing.world { openConnection(world, problem) }
+                        if ending != .game, let world = showing.world { openConnection(world, problem, ending) }
                     }
                     .transition(.opacity)
                 }

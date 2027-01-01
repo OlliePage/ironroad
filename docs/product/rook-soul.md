@@ -31,6 +31,20 @@ You carry on with the workout. If you reach nine again he tells you why.
 
 If you draw with him below that mark and meet your target, he reckons he might get away with it. Skip the opening and there’s nothing to explain. Change the load, correct the set or switch workout and the old joke loses its footing.
 
+## The inn keeps score
+
+Rook might tell you a signwriter has put the winner’s name up at the inn. The rematch decides what he says when the forge is done. If you win he’s been handed a ladder and a brush. If he wins he’s paying the painter by the inch. When you draw the painter doubles his fee. At a later meeting the innkeeper has bought a blackboard.
+
+After three recorded workout wins against the same rival, you can hear a different story.
+
+> I’ve stopped mentioning you at the inn. We talk about the weather now.
+
+Win again and he has to admit it.
+
+> They’ve started asking about you anyway. Even the cook.
+
+Lose and he has news for the inn. A draw gives him another day of talking about the weather. Leave a workout unfinished and the story gets no invented ending.
+
 ## Give the player room
 
 - The phone and iPad can show a portrait and nameplate between seconds eight and twenty of a long enough rest. Personal notes, editors and the clock come first. Leave short rests and missed targets alone.
@@ -40,7 +54,11 @@ If you draw with him below that mark and meet your target, he reckons he might g
 
 ## Writing for Apple Intelligence
 
-The game picks the moment, the face and every fact. The on-device model chooses a detail from a small cast of props or pairs a kitchen job with a shift. Only the fictional scene goes into the prompt. Prepare during rest. If a choice is missing or late, keep the authored line. Never change words the player is already reading.
+The game picks the moment, the face and every fact. A first working set can call back to the current meeting’s Plum Knot, Last Laugh or Missing Page. The newest earlier results in the earned scorebook can bring a run of wins, losses or draws into the conversation. The phone keeps up to twelve visits in the existing player file. A different rival name starts a separate conversation.
+
+For ordinary banter there are six jokes per situation. The player’s best, lead, draw or one-rep deficit stays in the game’s own words. Rook gets a fictional line to rewrite for the second sentence. Only its words and the name of a prop leave the script for the on-device model. No player text, dates, names, scores or training history go into the prompt.
+
+The answer must fit in the box, stay in the vocabulary of the inn and keep the object that makes the joke work. The original is ready from the start. A missing model, a failed check or a late reply leaves it alone. Once the box appears the words stay put. The pot-washing story uses a separate choice of kitchen job and shift so the promise at the start still makes sense at the end.
 
 The writing reference lives here. The short runtime instructions and allowed details live in [RookLocalVoice](../../app/sources/iOS/Train/RookLocalVoice.swift). [RookAside](../../game/sources/IronroadCore/Train/RookAside.swift) checks the lift. [RookVoice](../../game/sources/IronroadCore/Train/RookVoice.swift) remembers confirmed visits.
 

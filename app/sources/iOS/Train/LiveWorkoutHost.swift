@@ -65,7 +65,7 @@ struct LiveWorkoutHost: ViewModifier {
                                 .fixedSize(horizontal: false, vertical: true)
                                 .onGeometryChange(for: CGFloat.self, of: \.size.height) { place.barHeight = $0 }
                                 // The shell stands this far in from the window.
-                                .offset(x: bar.minX + ShellLayout.outerMargin, y: bar.minY)
+                                .offset(x: bar.minX + layout.style.margin, y: bar.minY)
                                 .transition(.opacity)
                         }
                     }

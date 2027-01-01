@@ -956,12 +956,9 @@ at a time, never a general-purpose cheat menu.
 `tools/qa/check_workout_phone.py` runs the normal signed app against a fresh HTTPS
 QA server. It replays the owner's captured `full-body-a` workout under a fresh ID
 and shifted dates, preserving all exercises, sets and timestamp intervals. It does
-not connect to Hevy or Fly. Use an already isolated disposable Simulator whose
-name contains `QA`: the runner checks and removes its installed Ironroad app
-container before launch. Uninstall can retain Keychain, so this Simulator must
-have only disposable localhost QA credentials; a name check alone cannot prove that.
-Build without `Secrets/worlds.json` or bundled world credentials, and trust the
-supplied localhost certificate on that exact Simulator first.
+not connect to Hevy or Fly. Give it an available iPhone Simulator as the model and runtime reference.
+The runner trusts the localhost certificate on a new device and leaves the reference
+untouched. Build without `Secrets/worlds.json` or bundled world credentials.
 
 ```sh
 swift build --package-path game --product ironroad-qa-server --jobs 1
@@ -1030,8 +1027,12 @@ in the background, and never in front of a release.
 - It compiles nothing. It uses the app built in `~/Library/Caches/ironroad-<card>` and the server in the card's Scratch folder
   or in `.build`; the card is the branch's name, or `--node`. `--build` compiles both first, signed: an unsigned app cannot
   keep the key to a server.
-- It makes the certificate and Simulators called `<card> QA iPhone`, `<card> QA iPhone 2` and `<card> QA iPad`, which the
-  card's teardown removes. Everything on them is wiped.
+- Each lane creates a fresh Simulator and keeps its locked receipt beside the results. A second run of the same
+  card gets a different device and output folder. Each child must inherit the lock and match the parent process,
+  UUID and device directory before clearing the app and keychain. The notification test gets a fresh permission prompt.
+- A lane stops and deletes its own Simulator at the end, including on failure. If the identity changes or another
+  caller is using it, check the reason in `simulator-<run>.json` before trying to recover it.
+- A change to a registered test under `app/tests/iOS` or `app/tests/iOSUITests` selects its own journey.
 - macOS kills a practice server that was built unsigned, so it signs a copy and uses that.
 - Two run at a time, or one on a very busy Mac. Those that go by a clock, by GPS or on the Lock Screen run one by one.
 - Each has five minutes, with its server and its player; the strong player has eight, and the workout's one ten.
@@ -1095,9 +1096,8 @@ python3 tools/qa/check_train.py phone --routine r-legs-a \
 
 `phone` fills the same server and runs one named screen test of the built app, which
 connects through the real Settings (`app/tests/iOSUITests/PracticeServer.swift`). Build it
-first with `build-for-testing`, without `Secrets/worlds.json`. The Simulator's name must
-start with a roadmap card, as in `sh-train-run iPhone`, because the app on it is removed, its keychain
-emptied and the practice certificate trusted, so that every run begins as on a new phone.
+first with `build-for-testing`, without `Secrets/worlds.json`. `--simulator` supplies the model and runtime only.
+The runner creates a fresh device, trusts the practice certificate there and removes the device after the test.
 The eight weeks' results and celebrations are marked as read, or they would cover the
 first screen. Through a second listener on this Mac, with a key of its own, the test can stop
 and start the server, have Hevy send its own copy of the

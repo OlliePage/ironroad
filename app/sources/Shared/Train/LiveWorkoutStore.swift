@@ -1169,7 +1169,9 @@ final class LiveWorkoutStore {
                 && workout.rookWagerInvitation != nil && workout.canBindRookWager($0)
         } ?? false
         guard previewWager || workout.rookInvitation(at: workout.current) != nil else { return nil }
-        return services.files.withVoice(scope: scope) { $0.offer(for: workout, previewWager: previewWager) } ?? nil
+        return services.files.withVoice(scope: scope) {
+            $0.offer(for: workout, previewWager: previewWager, profile: rivalProfile)
+        } ?? nil
     }
 
     func begin(_ initial: LiveWorkout) {
@@ -1205,7 +1207,7 @@ final class LiveWorkoutStore {
         }
         guard profile.settings.state == .active, profile.meetingsThisWeek < profile.effectiveLimit,
               let joined = try? await client.meetRival(.init(workoutID: draft.id, revision: profile.settings.revision,
-                                                            weekStart: profile.weekStart, routineID: routine)),
+                                                            weekStart: profile.weekStart, routineID: routine, scheduled: profile.season?.plan == nil ? nil : true)),
               services.scope() == asked, scope == asked, joined.settings == profile.settings,
               joined.weekStart == profile.weekStart, joined.meetingsThisWeek > 0,
               joined.meetingsThisWeek <= joined.effectiveLimit else { return }
@@ -1268,7 +1270,9 @@ final class LiveWorkoutStore {
 
     #if DEBUG
     /// What a board shows, for its photograph.
-    func adopt(home: TrainHomePayload, routine: TrainStartPayload?, workout: LiveWorkout?, problem: HomeProblem?) {
+    func adopt(home: TrainHomePayload, routine: TrainStartPayload?, workout: LiveWorkout?, problem: HomeProblem?,
+               rivalProfile: RivalProfile? = nil) {
+        self.rivalProfile = rivalProfile
         self.home = home
         if let routine {
             routines.open(routine.routineID)

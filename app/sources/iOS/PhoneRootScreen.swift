@@ -287,7 +287,8 @@ struct PhoneRootScreen: View {
         let chosenEquipment = equipment ?? sharedEquipment
         _equipmentModel = StateObject(wrappedValue: chosenEquipment)
         _widgetPublisher = StateObject(wrappedValue: PhoneSkillsWidgetPublisher(
-            settings: settings, skills: viewModel, equipment: chosenEquipment, bag: sharedBag, enabled: runsLiveRefreshes))
+            settings: settings, skills: viewModel, equipment: chosenEquipment, bag: sharedBag, enabled: runsLiveRefreshes,
+            appearanceCache: .init(kind: "widget-appearance", validate: { _ in })))
         #if DEBUG
             let demoFight = CommandLine.arguments.contains("--ironroad-demo-fight")
         #else
@@ -373,9 +374,10 @@ struct PhoneRootScreen: View {
             }
 
             GeometryReader { proxy in
-                let layout = ShellLayout.make(size: proxy.size, inFight: fight.isInFight, previous: shellLayout.style,
-                                              showsTrain: showsTrain,
-                                              liveBarHeight: liveBarHeight(on: ShellLayout.style(shellWidth: proxy.size.width, previous: shellLayout.style)))
+                let style = ShellLayout.style(windowWidth: proxy.size.width, previous: shellLayout.style)
+                let size = style.frameSize(in: proxy.size)
+                let layout = ShellLayout.make(size: size, style: style, inFight: fight.isInFight,
+                                              showsTrain: showsTrain, liveBarHeight: liveBarHeight(on: style))
                 let well = layout.well
                 let pillarWidth = layout.style == .pad ? 0 : PhoneShellOverlayLayout.sideRailWidth
                 ZStack(alignment: .topLeading) {
@@ -445,8 +447,8 @@ struct PhoneRootScreen: View {
                         .allowsHitTesting(shell.isShowingJourney && !shellOverlayVisible)
                         PhoneShellPillar(isTrailing: true).frame(width: pillarWidth)
                     }
-                    .frame(width: proxy.size.width, height: well.height)
-                    .position(x: proxy.size.width / 2, y: well.midY)
+                    .frame(width: size.width, height: well.height)
+                    .position(x: size.width / 2, y: well.midY)
 
                     PhoneShellOverlay(
                         destination: shell.openDestination,
@@ -524,6 +526,7 @@ struct PhoneRootScreen: View {
                         )
                     } }
                 }
+                .frame(width: size.width, height: size.height)
                 .overlay(alignment: .topLeading) {
                     if let source = fitnessGuideSource {
                         // A tab opens its page and puts the card away, so the iPad's rail is left alone.
@@ -560,7 +563,7 @@ struct PhoneRootScreen: View {
                         showsBell: !fight.isInFight && (shell.openDestination == .home || shell.openDestination == .adventureLog)
                             // New routine stands there.
                             && !(layout.style == .phone && planHasFoot),
-                        topInset: layout.bell.y - 22, trailingInset: proxy.size.width - layout.bell.x - 22,
+                        topInset: layout.bell.y - 22, trailingInset: size.width - layout.bell.x - 22,
                         availableHeight: max(240, well.height - 76))
                         .environment(\.shellLayout, layout)
                 }
@@ -585,16 +588,21 @@ struct PhoneRootScreen: View {
                 }
                 // Retained panel outlines must not protrude beyond either rail.
                 .clipped()
+                .background {
+                    if style == .phone {
+                        PhoneFrameEdges(insets: proxy.safeAreaInsets, inFight: fight.isInFight)
+                    }
+                }
                 .coordinateSpace(name: "phone.shell")
                 .onPreferenceChange(PhoneShellTabFrames.self) { tabFrames = $0 }
                 .environment(\.shellLayout, layout)
+                .padding(.horizontal, style.margin)
+                .padding(.bottom, style.foot)
                 .onChange(of: layout, initial: true) { old, new in
                     shellLayout = new
                     if old.style == .pad, new.style == .phone { leavesOnePageForTheKit() }
                 }
             }
-            .padding(.horizontal, 7)
-            .padding(.bottom, 3)
         }
         .ignoresSafeArea(.keyboard, edges: .bottom)
         // Foreground notifications float over the app's top navigation, using
@@ -960,17 +968,6 @@ struct PhoneRootScreen: View {
             && outcomeInbox.notifications.contains { $0.workoutOutcome != nil }
     }
 
-    private var wardrobeBody: OwnBody? {
-        guard settings.wardrobe.isEnabled else { return viewModel.ownBody(worn: bagStore.snapshot?.wornBySlot) }
-        let skillRead = viewModel.acceptedRead
-        guard let outfit = bagStore.wardrobeOutfit,
-              skillRead?.payload.wornBySlot == nil ||
-                outfit.readAt >= (skillRead?.outfitObservedAt ?? .distantPast) else {
-            return viewModel.ownBody()
-        }
-        return viewModel.ownBody(worn: outfit.worn)
-    }
-
     // Keep layout and lifecycle as separate expressions so the complete shell
     // remains tractable for the SwiftUI type checker as services are added.
     var body: some View {
@@ -980,13 +977,13 @@ struct PhoneRootScreen: View {
         .environment(whetstones)
         .environment(liveWorkout)
         .environment(bestiary)
-        .wardrobe(for: settings, body: wardrobeBody, bodyScope: viewModel.acceptedRead?.identity.scope)
+        .wardrobe(for: settings, body: viewModel.ownBody(bag: bagStore.wardrobeOutfit), bodyScope: viewModel.acceptedRead?.identity.scope)
         .environment(\.openConnection, { openConnection() })
         .environment(\.openBodyWeight, { openBodyWeight() })
         .environment(\.signInHasEnded, settings.signInHasEnded)
         .modifier(workoutLifecycle)
         .modifier(PhoneFirstRunHost(settings: settings, services: firstRunServices(joining:), hidesGame: $firstRunHidesGame,
-                                    openConnection: openConnection(to:saying:), mayAskForAlerts: hasShownSession,
+                                    openConnection: openConnection(to:saying:ending:), mayAskForAlerts: hasShownSession,
                                     asksAboutHealth: cardioStore.asksAboutHealth && settings.writeConfiguration != nil,
                                     healthWasAsked: { await cardioStore.healthWasAsked() }))
         .onChange(of: keyboardTabs, initial: true) { _, tabs in keyboard?.available = tabs }
@@ -1015,6 +1012,10 @@ struct PhoneRootScreen: View {
             case .refresh: refreshNow()
             case nil: break
             }
+        }
+        .task(id: "\(xpForecast.connection?.scope ?? "")-\(scenePhase)-\(friends.rival?.settings.revision ?? -1)-\(liveWorkout.rivalProfile?.meetingsThisWeek ?? 0)-\(liveWorkout.workout?.id.uuidString ?? "")") {
+            guard scenePhase == .active, XPForecastFeature.isEnabled() else { return }
+            await xpForecast.followRivalSchedule()
         }
         // Pause restoration owns its own task: slow energy, Health or bag
         // requests must never delay protection status on launch/foreground.
@@ -1055,13 +1056,7 @@ struct PhoneRootScreen: View {
             // Read before anybody opens it, so the list is there at once.
             async let everybody: Void = friends.refresh()
             _ = await (energy, equipment, cardio, prayer, bodyMassHealth, everybody)
-            await randomEvents.refresh()
-            await bagStore.refresh()
-            await petStore.refresh()
-            await itemLogStore.refresh()
-            await clueScrolls.refresh()
-            await diaries.refresh()
-            if Self.previewsWorld { await journey.refresh() }
+            await refreshPlayerStores()
         }
         .onAppear {
             outcomeInbox.configureSmallXP(credentialsProvider: { [weak settings] in
@@ -1084,15 +1079,7 @@ struct PhoneRootScreen: View {
             liveWorkout.onUpdate = { [weak xpForecast] in xpForecast?.updated($0) }
             liveWorkout.onRoutinesSaved = { [weak xpForecast] in xpForecast?.routinesWereSaved() }
             bagStore.onPayChanged = { [weak xpForecast] in Task { await xpForecast?.refreshShown() } }
-            workoutCoordinator.setActive(runsLiveRefreshes && scenePhase == .active)
-            randomEvents.setActive(runsLiveRefreshes && scenePhase == .active)
-            bagStore.setActive((runsLiveRefreshes || runsMixingReview) && scenePhase == .active)
-            petStore.setActive(runsLiveRefreshes && scenePhase == .active)
-            itemLogStore.setActive(runsLiveRefreshes && scenePhase == .active)
-            shopStore.setActive(runsLiveRefreshes && scenePhase == .active)
-            clueScrolls.setActive(runsLiveRefreshes && scenePhase == .active)
-            decayPause.setActive(runsPauseRefreshes && scenePhase == .active)
-            diaries.setActive(runsLiveRefreshes && scenePhase == .active)
+            updateServiceActivity(for: scenePhase)
         }
         .onChange(of: PhoneOutcomeSmallXPCredentials.current(settings)) { _, _ in
             outcomeInbox.configureSmallXP(credentialsProvider: { [weak settings] in
@@ -1103,15 +1090,7 @@ struct PhoneRootScreen: View {
         .onChange(of: scenePhase) { old, phase in
             outcomeInbox.setSmallXPActive(phase == .active)
             if phase == .active { Task { await outcomeInbox.acknowledgeShown() } }
-            workoutCoordinator.setActive(runsLiveRefreshes && phase == .active)
-            randomEvents.setActive(runsLiveRefreshes && phase == .active)
-            bagStore.setActive((runsLiveRefreshes || runsMixingReview) && phase == .active)
-            petStore.setActive(runsLiveRefreshes && phase == .active)
-            itemLogStore.setActive(runsLiveRefreshes && phase == .active)
-            shopStore.setActive(runsLiveRefreshes && phase == .active)
-            clueScrolls.setActive(runsLiveRefreshes && phase == .active)
-            decayPause.setActive(runsPauseRefreshes && phase == .active)
-            diaries.setActive(runsLiveRefreshes && phase == .active)
+            updateServiceActivity(for: phase)
             if phase == .background { notifications.didEnterBackground() }
             // Coming back, not a glance at a notification: each forecast
             // replays the player's whole history on the server.
@@ -1425,6 +1404,30 @@ struct PhoneRootScreen: View {
             &+ cardioStore.awardRevision &+ prayerStore.awardRevision
     }
 
+    private func updateServiceActivity(for phase: ScenePhase) {
+        let live = runsLiveRefreshes && phase == .active
+        workoutCoordinator.setActive(live)
+        randomEvents.setActive(live)
+        bagStore.setActive((runsLiveRefreshes || runsMixingReview) && phase == .active)
+        petStore.setActive(live)
+        itemLogStore.setActive(live)
+        shopStore.setActive(live)
+        clueScrolls.setActive(live)
+        decayPause.setActive(runsPauseRefreshes && phase == .active)
+        diaries.setActive(live)
+    }
+
+    private func refreshPlayerStores() async {
+        await randomEvents.refresh()
+        await bagStore.refresh()
+        await petStore.refresh()
+        await itemLogStore.refresh()
+        await clueScrolls.refresh()
+        // Returning to the foreground can present a diary celebration.
+        await diaries.refresh()
+        if Self.previewsWorld { await journey.refresh() }
+    }
+
     /// Everything the game reads again when it comes to the front.
     private func refreshScene() {
         sceneRefreshTask?.cancel()
@@ -1438,18 +1441,7 @@ struct PhoneRootScreen: View {
             async let notifications: Void = notifications
                 .refreshAuthorizationAndRegistration()
             _ = await (energy, equipment, cardio, prayer, bodyMassHealth, notifications)
-            await randomEvents.refresh()
-            await bagStore.refresh()
-            await petStore.refresh()
-            await itemLogStore.refresh()
-            await clueScrolls.refresh()
-            // The primary moment (DESIGN.md §2): "the scene becomes
-            // active" is one of the celebration's own safe-moment
-            // triggers, so the diary book must be refreshed here too
-            // (coordinator review 28 Sep, blocker 3), not only when
-            // the player opens Challenges.
-            await diaries.refresh()
-            if Self.previewsWorld { await journey.refresh() }
+            await refreshPlayerStores()
         }
     }
 
@@ -1515,7 +1507,7 @@ struct PhoneRootScreen: View {
     }
 
     /// Every unconnected screen's CONNECT: Settings, opened fresh at
-    /// Connection, where the setup code goes at the top.
+    /// the Apple account page.
     private func openConnection() { openSettings(atConnection: true) }
 
     /// From a lift that waits for the player's weight.
@@ -1532,11 +1524,11 @@ struct PhoneRootScreen: View {
         if shell.openDestination != .settings { shell.select(.settings) }
     }
 
-    /// The same page from the welcome, open at the setup code.
-    private func openConnection(to world: ServerWorld, saying problem: String?) {
+    /// The same page from the welcome, with the reason for coming here.
+    private func openConnection(to world: ServerWorld, saying problem: String?, ending: FirstRunEnding) {
         openConnection()
         place.settings.form(for: settingsPresentationID, on: shellLayout.style, opensConnection: true, settings: settings)
-            .openSetupCode(for: world, saying: problem)
+            .openFromWelcome(for: world, saying: problem, review: ending == .review)
     }
 
     private var smithRoute: SmithRoute? {
@@ -2599,9 +2591,6 @@ private struct PhoneShellBoundary: View {
             PhoneShellPillar().frame(width: PhoneShellOverlayLayout.sideRailWidth)
             Spacer(minLength: 0)
             PhoneShellPillar(isTrailing: true).frame(width: PhoneShellOverlayLayout.sideRailWidth)
-        }
-        .overlay {
-            Rectangle().strokeBorder(IronroadStyle.phoneBronze.opacity(0.7), lineWidth: 1)
         }
     }
 }

@@ -87,7 +87,13 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
         limit: Int,
         for user: UserID
     ) async throws -> [WorkoutSummaryPayload] {
-        guard limit > 0 else { return [] }
+        try await workoutHistoryPage(limit: limit, for: user).workouts
+    }
+
+    public func workoutHistoryPage(limit: Int, for user: UserID) async throws -> WorkoutHistoryPage {
+        guard limit > 0 else {
+            return WorkoutHistoryPage(workouts: [], classify: { _ in [] }, previousTotals: { _ in [:] })
+        }
         let boundedLimit = min(limit, constants.recentWorkoutLimit)
 
         return try await database.writer.read { db in
@@ -205,7 +211,7 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
                 from: db
             )
 
-            return try rows.map { row in
+            let workouts = try rows.map { row in
                 let workoutID: String = row["workout_id"]
                 if let original = try readFrozenWorkout(id: workoutID, stored: stored, in: db, for: user) {
                     return WorkoutSummaryPayload(
@@ -247,6 +253,22 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
                     pictureTemplateID: try pictureTemplateID(ofEntry: workoutID, in: db, for: user)
                 )
             }
+
+            // Only the immutable originals travel with this player's page.
+            // Each later check reads live rows on its own database connection.
+            return WorkoutHistoryPage(workouts: workouts, classify: { ids in
+                try await database.writer.read { db in
+                    try readFrozenWorkoutIDs(among: ids, stored: stored, in: db, for: user)
+                }
+            }, previousTotals: { ids in
+                try await database.writer.read { db in
+                    var totals: [String: Double] = [:]
+                    for id in ids {
+                        totals[id] = try readWorkout(id: id, stored: stored, in: db, for: user)?.totalXPIncludingMuscleMemory
+                    }
+                    return totals
+                }
+            })
         }
     }
 
@@ -258,140 +280,147 @@ public struct SQLiteWorkoutHistoryStore: WorkoutHistoryStore {
     }
 
     public func frozenWorkoutIDs(among ids: [String], for user: UserID) async throws -> Set<String> {
-        try await database.writer.read { db in try readFrozenWorkoutIDs(among: ids, in: db, for: user) }
+        guard !ids.isEmpty else { return [] }
+        return try await database.writer.read { db in
+            try readFrozenWorkoutIDs(among: ids, stored: StoredEnergyHistory(in: db, for: user), in: db, for: user)
+        }
     }
 
     public func workout(id: String, frozenOriginal: Bool, for user: UserID) async throws -> WorkoutDetailPayload? {
         try await database.writer.read { db in
             let stored = try StoredEnergyHistory(in: db, for: user)
             if frozenOriginal { return try readFrozenWorkout(id: id, stored: stored, in: db, for: user) }
-            let effective = try EffectiveDebitCostSQL(in: db)
-            guard let row = try Row.fetchOne(
-                db,
-                sql: """
-                    SELECT
-                        award.workout_id,
-                        award.occurred_at,
-                        history.title,
-                        history.started_at,
-                        history.ended_at,
-                        debit.sequence AS energy_debit_sequence,
-                        debit.started_at AS energy_debit_started_at,
-                        debit.occurred_at AS energy_debit_occurred_at,
-                        debit.title AS energy_debit_title,
-                        \(effective.cost) AS energy_debit_cost,
-                        \(effective.formulaVersion) AS energy_debit_formula_version,
-                        CASE WHEN history.workout_id IS NULL THEN 0 ELSE 1 END
-                            AS details_available
-                    FROM xp_award award
-                    LEFT JOIN workout_log history
-                        ON history.workout_id = award.workout_id AND history.user_id = award.user_id
-                    LEFT JOIN recovery_energy_workout_debit debit
-                        ON debit.workout_id = award.workout_id AND debit.user_id = award.user_id
-                    \(effective.join)
-                    WHERE award.kind = 'earned' AND award.workout_id = ?
-                      AND award.user_id = ? AND history.deleted_at IS NULL
-                    """,
-                arguments: [id, user.rawValue]
-            ) else { return nil }
+            return try readWorkout(id: id, stored: stored, in: db, for: user)
+        }
+    }
 
-            let workoutID: String = row["workout_id"]
-            if let original = try readFrozenWorkout(id: workoutID, stored: stored, in: db, for: user,
-                                                   classifyCurrentSource: true) { return original }
-            let occurredAt: Double = row["occurred_at"]
-            let endedAt: Double? = row["ended_at"]
-            let startedAt: Double? = row["started_at"]
-            let title: String? = row["title"]
-            let detailsAvailable: Int = row["details_available"]
-            let attributions = try readWorkoutAttributions(
-                workoutIDs: [workoutID],
-                for: user,
-                from: db
-            )[workoutID] ?? []
-            let recoveryEnergyDebit = try readRecoveryEnergyWorkoutDebit(
-                from: row,
-                workoutID: workoutID
-            )
-            let energyXP = try readRecoveryEnergyXPOutcome(
-                workoutID: workoutID,
-                for: user,
-                from: db
-            )
+    private func readWorkout(id: String, stored: StoredEnergyHistory, in db: Database, for user: UserID) throws -> WorkoutDetailPayload? {
+        let effective = try EffectiveDebitCostSQL(in: db)
+        guard let row = try Row.fetchOne(
+            db,
+            sql: """
+                SELECT
+                    award.workout_id,
+                    award.occurred_at,
+                    history.title,
+                    history.started_at,
+                    history.ended_at,
+                    debit.sequence AS energy_debit_sequence,
+                    debit.started_at AS energy_debit_started_at,
+                    debit.occurred_at AS energy_debit_occurred_at,
+                    debit.title AS energy_debit_title,
+                    \(effective.cost) AS energy_debit_cost,
+                    \(effective.formulaVersion) AS energy_debit_formula_version,
+                    CASE WHEN history.workout_id IS NULL THEN 0 ELSE 1 END
+                        AS details_available
+                FROM xp_award award
+                LEFT JOIN workout_log history
+                    ON history.workout_id = award.workout_id AND history.user_id = award.user_id
+                LEFT JOIN recovery_energy_workout_debit debit
+                    ON debit.workout_id = award.workout_id AND debit.user_id = award.user_id
+                \(effective.join)
+                WHERE award.kind = 'earned' AND award.workout_id = ?
+                  AND award.user_id = ? AND history.deleted_at IS NULL
+                """,
+            arguments: [id, user.rawValue]
+        ) else { return nil }
 
-            guard detailsAvailable == 1 else {
-                // This award predates trace persistence. Returning the known
-                // aggregate is useful; inventing set XP would not be.
-                return WorkoutDetailPayload(
-                    id: workoutID,
-                    title: "Workout",
-                    startedAt: nil,
-                    endedAt: Date(timeIntervalSince1970: occurredAt),
-                    attributions: attributions,
-                    exercises: [],
-                    detailsAvailable: false,
-                    detailMessage: IngestCopy.earlierResultDetailUnavailable.message,
-                    recoveryEnergyDebit: recoveryEnergyDebit,
-                    recoveryEnergyXP: energyXP,
-                    bonusWeekend: try readBonusWeekend(workoutID: workoutID, in: db, for: user),
-                    comeback: try readComeback(sourceID: workoutID, in: db, for: user),
-                    drinks: try readUsedDrinks(workoutID: workoutID, in: db, for: user),
-                    badge: try logBadge(ofEntry: workoutID, in: db, for: user).rawValue
-                )
-            }
+        let workoutID: String = row["workout_id"]
+        if let original = try readFrozenWorkout(id: workoutID, stored: stored, in: db, for: user,
+                                               classifyCurrentSource: true) { return original }
+        let occurredAt: Double = row["occurred_at"]
+        let endedAt: Double? = row["ended_at"]
+        let startedAt: Double? = row["started_at"]
+        let title: String? = row["title"]
+        let detailsAvailable: Int = row["details_available"]
+        let attributions = try readWorkoutAttributions(
+            workoutIDs: [workoutID],
+            for: user,
+            from: db
+        )[workoutID] ?? []
+        let recoveryEnergyDebit = try readRecoveryEnergyWorkoutDebit(
+            from: row,
+            workoutID: workoutID
+        )
+        let energyXP = try readRecoveryEnergyXPOutcome(
+            workoutID: workoutID,
+            for: user,
+            from: db
+        )
 
-            let exercises = try readEnergyHistoryExercises(workoutID: workoutID, for: user, from: db)
-            // A derived award (`SQLiteDerivedAwardStore`) is a `workout_log`
-            // row with its earned XP recorded but deliberately no exercise
-            // trace — Decision 1 of the derived-awards plan: Move Points
-            // read `workout_set_xp`, which it has none of, on purpose. The
-            // bypass below is keyed on that (the award id carries
-            // `DerivedAwardConstants.awardIDPrefix`), never merely on "no
-            // exercise rows" — a Hevy workout with a title and earned XP but
-            // zero trace rows is corruption, not a derived award, and must
-            // still throw `attributionMismatch` below. `detailsAvailable` is
-            // false for a derived award, agreeing with the skill ledger's
-            // untraced branch: there is no trace to open.
-            let isDerivedAward = DerivedAwards.isDerivedAwardID(workoutID) || ActivityAwards.isActivityAwardID(workoutID)
-            // Stage 5, Task 2 (owner decision 6): a Hevy-held activity's
-            // receipt sits only under its own workout's exercise, never on
-            // an entry of its own — so `workout(id:)` on the activity's own
-            // synthetic id attaches `activity` only when it has no Hevy
-            // record, and `workout(id:)` on a real Hevy workout attaches
-            // `activities`, one per activity whose Hevy record came from it.
-            var activity: ActivityReceiptPayload?
-            var activities: [ActivityReceiptPayload]?
-            if ActivityAwards.isActivityAwardID(workoutID) {
-                if try !activityHasAHevyRecord(activityID: workoutID, in: db, for: user) {
-                    activity = try readActivityReceipt(activityID: workoutID, stored: stored, in: db, for: user)
-                }
-            } else if !DerivedAwards.isDerivedAwardID(workoutID) {
-                let receipts = try readHistoricalActivityReceiptsForWorkout(id: workoutID, stored: stored, in: db, for: user)
-                if !receipts.isEmpty { activities = receipts }
-            }
-            let detail = WorkoutDetailPayload(
+        guard detailsAvailable == 1 else {
+            // This award predates trace persistence. Returning the known
+            // aggregate is useful; inventing set XP would not be.
+            return WorkoutDetailPayload(
                 id: workoutID,
-                title: try shownTitle(title ?? "Workout", ofEntry: workoutID, in: db, for: user),
-                startedAt: startedAt.map(Date.init(timeIntervalSince1970:)),
-                endedAt: Date(timeIntervalSince1970: endedAt ?? occurredAt),
+                title: "Workout",
+                startedAt: nil,
+                endedAt: Date(timeIntervalSince1970: occurredAt),
                 attributions: attributions,
-                exercises: exercises,
-                detailsAvailable: !isDerivedAward,
-                detailMessage: nil,
+                exercises: [],
+                detailsAvailable: false,
+                detailMessage: IngestCopy.earlierResultDetailUnavailable.message,
                 recoveryEnergyDebit: recoveryEnergyDebit,
                 recoveryEnergyXP: energyXP,
                 bonusWeekend: try readBonusWeekend(workoutID: workoutID, in: db, for: user),
                 comeback: try readComeback(sourceID: workoutID, in: db, for: user),
                 drinks: try readUsedDrinks(workoutID: workoutID, in: db, for: user),
-                activity: activity,
-                activities: activities,
-                bonusAttributions: try readWorkoutBonus(id: workoutID, activities: activities ?? [], stored: stored, in: db, for: user),
                 badge: try logBadge(ofEntry: workoutID, in: db, for: user).rawValue
             )
-            if !isDerivedAward {
-                try validateReconciliation(detail, constants: constants)
-            }
-            return detail
         }
+
+        let exercises = try readEnergyHistoryExercises(workoutID: workoutID, for: user, from: db)
+        // A derived award (`SQLiteDerivedAwardStore`) is a `workout_log`
+        // row with its earned XP recorded but deliberately no exercise
+        // trace — Decision 1 of the derived-awards plan: Move Points
+        // read `workout_set_xp`, which it has none of, on purpose. The
+        // bypass below is keyed on that (the award id carries
+        // `DerivedAwardConstants.awardIDPrefix`), never merely on "no
+        // exercise rows" — a Hevy workout with a title and earned XP but
+        // zero trace rows is corruption, not a derived award, and must
+        // still throw `attributionMismatch` below. `detailsAvailable` is
+        // false for a derived award, agreeing with the skill ledger's
+        // untraced branch: there is no trace to open.
+        let isDerivedAward = DerivedAwards.isDerivedAwardID(workoutID) || ActivityAwards.isActivityAwardID(workoutID)
+        // Stage 5, Task 2 (owner decision 6): a Hevy-held activity's
+        // receipt sits only under its own workout's exercise, never on
+        // an entry of its own — so `workout(id:)` on the activity's own
+        // synthetic id attaches `activity` only when it has no Hevy
+        // record, and `workout(id:)` on a real Hevy workout attaches
+        // `activities`, one per activity whose Hevy record came from it.
+        var activity: ActivityReceiptPayload?
+        var activities: [ActivityReceiptPayload]?
+        if ActivityAwards.isActivityAwardID(workoutID) {
+            if try !activityHasAHevyRecord(activityID: workoutID, in: db, for: user) {
+                activity = try readActivityReceipt(activityID: workoutID, stored: stored, in: db, for: user)
+            }
+        } else if !DerivedAwards.isDerivedAwardID(workoutID) {
+            let receipts = try readHistoricalActivityReceiptsForWorkout(id: workoutID, stored: stored, in: db, for: user)
+            if !receipts.isEmpty { activities = receipts }
+        }
+        let detail = WorkoutDetailPayload(
+            id: workoutID,
+            title: try shownTitle(title ?? "Workout", ofEntry: workoutID, in: db, for: user),
+            startedAt: startedAt.map(Date.init(timeIntervalSince1970:)),
+            endedAt: Date(timeIntervalSince1970: endedAt ?? occurredAt),
+            attributions: attributions,
+            exercises: exercises,
+            detailsAvailable: !isDerivedAward,
+            detailMessage: nil,
+            recoveryEnergyDebit: recoveryEnergyDebit,
+            recoveryEnergyXP: energyXP,
+            bonusWeekend: try readBonusWeekend(workoutID: workoutID, in: db, for: user),
+            comeback: try readComeback(sourceID: workoutID, in: db, for: user),
+            drinks: try readUsedDrinks(workoutID: workoutID, in: db, for: user),
+            activity: activity,
+            activities: activities,
+            bonusAttributions: try readWorkoutBonus(id: workoutID, activities: activities ?? [], stored: stored, in: db, for: user),
+            badge: try logBadge(ofEntry: workoutID, in: db, for: user).rawValue
+        )
+        if !isDerivedAward {
+            try validateReconciliation(detail, constants: constants)
+        }
+        return detail
     }
 }
 

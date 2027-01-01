@@ -119,7 +119,7 @@ struct BackupListTests {
     func everyFile() throws {
         let writes = [".write(to:", "createFile(atPath:", "createDirectory(", "FileHandle(forWritingTo:", "FileHandle(forUpdating:", ".moveItem(",
                       ".copyItem(", ".replaceItem", "OutputStream(", "SecItemAdd(", "ModelContainer(", "NSPersistentContainer(", "OutOfBackups.makeFolder("]
-        let found = try Self.code().filter { file in writes.contains { Self.holds(file.code, $0) } }
+        let found = try SwiftLiteralMask.playerFiles.get().filter { file in writes.contains { Self.holds(file.code, $0) } }
         #expect(Set(found.map(\.name)).subtracting(Self.files.keys).sorted() == [],
                 "Is anything in it from Apple Health, or of the player's body? Then make its folder with OutOfBackups.makeFolder. Say on the list which it is.")
         #expect(Set(Self.files.keys).subtracting(found.map(\.name)).sorted() == [], "On the list, but no longer in the code")
@@ -139,7 +139,7 @@ struct BackupListTests {
     func everySetting() throws {
         var found: Set<String> = [], unnamed: Set<String> = []
         let saves = ["defaults.set(", "defaults?.set(", "preferences.set(", ".standard.set(", "@AppStorage(", "@SceneStorage("]
-        for file in try Self.code() {
+        for file in try SwiftLiteralMask.playerFiles.get() {
             // A queue has a name too, and keeps nothing.
             let names = file.code.components(separatedBy: "\n").filter { Self.holds($0, "\"ironroad.") && !Self.holds($0, "DispatchQueue(label:") }
                 .flatMap { $0.matches(of: #/"(ironroad\.[^"]*)"/#).map { String($0.1) } }
@@ -157,7 +157,7 @@ struct BackupListTests {
 
     @Test("Nothing is put in iCloud by the apps themselves")
     func noCloud() throws {
-        for file in try Self.code() {
+        for file in try SwiftLiteralMask.playerFiles.get() {
             for word in ["NSUbiquitousKeyValueStore", "CKContainer", "forUbiquityContainerIdentifier"] {
                 #expect(!Self.holds(file.code, word), "\(file.name)")
             }
@@ -165,14 +165,4 @@ struct BackupListTests {
     }
 
     private static func holds(_ code: String, _ words: String) -> Bool { code.range(of: words, options: .literal) != nil }
-
-    /// The apps without their comments, and without the pages that only a test or a review opens.
-    private static func code() throws -> [(name: String, code: String)] {
-        try SwiftLiteralMask.swiftFiles(under: "app/sources")
-            .filter { !$0.path.contains(#/(?:Proof|Fixture|Demo|Review|Samples|Practice|Scripted)\w*\.swift$/#) }
-            .map { file in
-                (String(file.path.split(separator: "/").last?.dropLast(".swift".count) ?? ""),
-                 String(decoding: SwiftLiteralMask.mask(file.source, keepingStrings: true), as: UTF8.self))
-            }
-    }
 }

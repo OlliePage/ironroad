@@ -141,8 +141,34 @@ struct MigrationLedgerTests {
         "v127-row-rival-return",
         "v124-rook-wagers",
         "v128-rook-positive-ev",
-        "v129-rook-keepsakes"
+        "v129-rook-keepsakes",
+        "v130-logged-workout-retry"
     ]
+
+    @Test("Retry index upgrades a populated workout store without changing its records")
+    func retryIndexUpgrade() throws {
+        let queue = try DatabaseQueue()
+        let migrations = IronroadDatabase.migrator
+        try migrations.migrate(queue, upTo: "v129-rook-keepsakes")
+        try queue.write { db in
+            try db.execute(sql: "INSERT INTO account (user_id, local_tag, joined_at) VALUES ('owner', ?, 0)",
+                           arguments: [String(repeating: "a", count: 64)])
+            try db.execute(sql: """
+                INSERT INTO logged_workout (workout_id, user_id, body, started_at, ended_at, received_at)
+                VALUES ('lift', 'owner', X'7B7D', 1, 2, 3)
+                """)
+        }
+        try migrations.migrate(queue)
+        try queue.read { db in
+            let body = try Data.fetchOne(db, sql: "SELECT body FROM logged_workout WHERE user_id = 'owner' AND workout_id = 'lift'")
+            #expect(body == Data("{}".utf8))
+            #expect(try db.indexes(on: "logged_workout").contains {
+                $0.columns == ["user_id", "ended_at", "workout_id"]
+            })
+            #expect(try Row.fetchAll(db, sql: "PRAGMA foreign_key_check").isEmpty)
+            #expect(try String.fetchOne(db, sql: "PRAGMA integrity_check") == "ok")
+        }
+    }
 
     @Test("The combined store upgrades the profile release and the isolated workout-wager schema without replacing either ledger",
           arguments: [true, false])

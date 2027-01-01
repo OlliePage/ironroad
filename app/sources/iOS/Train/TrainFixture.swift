@@ -369,7 +369,7 @@ enum TrainFixture {
         store.asDrawn = TrainBoards.drawn
         store.skillsAsDrawn = board.isFinish ? TrainBoards.finishGains : nil
         store.adopt(home: shelf.withLock { $0.shown }, routine: routine, workout: scene?.workout,
-                    problem: isOffline ? .noSignal : nil)
+                    problem: isOffline ? .noSignal : nil, rivalProfile: scene?.rivalProfile)
         if [Board.update, .padUpdate].contains(board) { Task { await store.refreshRoutines() } }
         // By the app's own way, so its XP is on its way as it would be.
         if let tap = scene?.tap { store.log(tap) }
@@ -382,12 +382,17 @@ enum TrainFixture {
         return store
     }
 
-    /// The workout as the Log has it, and a chest that is only looked at.
+    /// The workout as the Log has it, with sample rewards for the records board.
     @MainActor static var pourServices: WorkoutPourServices {
         WorkoutPourServices(readWorkout: { _ in
             guard let detail = board?.collected else { throw URLError(.notConnectedToInternet) }
             return detail
-        }, openSealedReward: { _ in throw URLError(.notConnectedToInternet) })
+        }, openSealedReward: { id in
+            guard board == .rushDoneRecords else { throw URLError(.notConnectedToInternet) }
+            return OpenDropsResponse(workoutID: id, items: [
+                .init(itemID: "lamp_lesser", quantity: 2), .init(itemID: "preservation_potion", quantity: 1)
+            ], opened: true, duplicate: false)
+        })
     }
 
     /// Its own, so that no real workout is touched, set out as the launch asks.

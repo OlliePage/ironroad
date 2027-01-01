@@ -369,7 +369,7 @@ public struct XPForecastService: Sendable {
         var exerciseXP: [Int: Double] = [:]
         if let date, date >= asOf {
             let upcoming = try await stillAhead(leavingOut: sessionID, at: asOf, calendar: XPForecastCalendar(timeZone: zone), for: user)
-            let context = try await planningContext(asOf: asOf, energy: energy, for: user)
+            let context = try await planningContext(asOf: asOf, energy: energy, for: user, includingPreviousSets: activity == nil)
             let others = try await plannedSessions(upcoming, context: context, for: user)
             let candidate = if let activity {
                 context.plannedSession(repeating: activity, title: routine.title, sessionID: sessionID, plannedAt: date, turn: turn)
@@ -706,8 +706,11 @@ public struct XPForecastService: Sendable {
         let past = try await forNudge ? [] : store.pastSessions(from: from, to: min(to.addingTimeInterval(86_400), asOf), for: user)
         let workouts = past.filter { $0.source == .workout && $0.occurredAt <= min(to, asOf) }.sorted { $0.occurredAt < $1.occurredAt }
         let ended = try await forNudge ? [] : endedPlans(from: from, to: to, after: past, at: asOf, calendar: calendar, for: user)
+        let window = from..<to
+        let showsLifts = upcoming.contains { window.contains($0.doneAt) && $0.plan.pastSession?.activity == nil }
         let context = try await planningContext(asOf: asOf, energy: energy, for: user,
-                                                checkpoints: boundaries + [from, to], creditsFrom: from)
+                                                checkpoints: boundaries + [from, to], creditsFrom: from,
+                                                includingPreviousSets: showsLifts)
         let templates = try await templatesFor(upcoming.map(\.plan.snapshot), for: user)
         let sessions = plannedSessions(upcoming, templates: templates, context: context)
         let period = try XPForecast.forecast(state: context.state, sessions: sessions, horizon: max(to, asOf))
@@ -728,7 +731,7 @@ public struct XPForecastService: Sendable {
         let unchanged = plannedSessions(changed.map { UpcomingPlan(plan: $0.plan.with(overrides: []), doneAt: $0.doneAt) },
                                         templates: templates, context: context)
         let unchangedByID = Dictionary(uniqueKeysWithValues: unchanged.map { ($0.id, $0) })
-        let sessionPayloads = period.sessions.filter { $0.plannedAt >= from && $0.plannedAt < to }.map {
+        let sessionPayloads = period.sessions.filter { window.contains($0.plannedAt) }.map {
             sessionPayload($0, planned: byID[$0.id]!, routineID: plansByID[$0.id]?.routineID, zone: zone,
                            previous: context.previous, repeating: plansByID[$0.id]?.pastSession?.occurredAt,
                            unchanged: unchangedByID[$0.id])
@@ -820,7 +823,7 @@ public struct XPForecastService: Sendable {
         /// `ScoringVersion.current`, whatever this server scores workouts under.
         let activityVersion: ScoringVersion
         let assumptions: [String]
-        /// The latest real sets per exercise id, for "previous".
+        /// Only session pages need the latest real sets per exercise.
         let previous: [String: XPForecastPreviousPayload]
 
         /// `state` with no comeback bonus or waiting drink in it, for the
@@ -862,7 +865,7 @@ public struct XPForecastService: Sendable {
     /// `asOf` is the request's one reading of the clock: a second, later one
     /// would put a period that has ended before the state it starts from.
     func planningContext(asOf: Date, energy: RecoveryEnergyXPTier?, for user: UserID, checkpoints: [Date] = [],
-                         creditsFrom: Date? = nil) async throws -> PlanningContext {
+                         creditsFrom: Date? = nil, includingPreviousSets: Bool = false) async throws -> PlanningContext {
         let inputs = try await store.inputs(at: asOf, for: user)
         let multiplier = RecoveryEnergyXPCalculator.multiplier(for: energy ?? .normal).value
         // Pauses are made effective through the farthest instant any part
@@ -883,15 +886,16 @@ public struct XPForecastService: Sendable {
         if folded.state.assumedPendingEnergy { assumptions.append(XPForecast.Assumption.pendingEnergyAtTodaysTier.copy) }
         if inputs.rawDecayPauses.contains(where: { $0.end == nil }) { assumptions.append(XPForecast.Assumption.pauseStaysOn.copy) }
         var previous: [String: XPForecastPreviousPayload] = [:]
-        // Storage indexes and backdated imports may change scan order. Previous
-        // sets must use the same explicit chronology as the scoring projection.
-        for entry in inputs.stream.sorted(by: { $0.precedes($1) }).reversed() {
-            guard case .workout(let workout) = entry, !workout.deleted, workout.occurredAt <= asOf else { continue }
-            for exercise in workout.exercises where previous[exercise.id] == nil && !exercise.sets.isEmpty {
-                previous[exercise.id] = XPForecastPreviousPayload(
-                    occurredAt: workout.occurredAt,
-                    sets: exercise.sets.map { .init(weightKilograms: $0.weightKilograms, repetitions: $0.repetitions,
-                                                    kind: XPForecastScoringContextPayload.kindName($0.kind)) })
+        if includingPreviousSets {
+            // Backdated imports can change scan order. Use the projection's chronology.
+            for entry in inputs.stream.sorted(by: { $0.precedes($1) }).reversed() {
+                guard case .workout(let workout) = entry, !workout.deleted, workout.occurredAt <= asOf else { continue }
+                for exercise in workout.exercises where previous[exercise.id] == nil && !exercise.sets.isEmpty {
+                    previous[exercise.id] = XPForecastPreviousPayload(
+                        occurredAt: workout.occurredAt,
+                        sets: exercise.sets.map { .init(weightKilograms: $0.weightKilograms, repetitions: $0.repetitions,
+                                                        kind: XPForecastScoringContextPayload.kindName($0.kind)) })
+                }
             }
         }
         let levels = folded.state.accumulator.currentTotals.mapValues(\.peakLevel)
@@ -1276,7 +1280,7 @@ public struct XPForecastService: Sendable {
             },
             activities: result.activities.map {
                 XPForecastActivityPayload(title: $0.title, xp: Self.credited($0.baseXPBySkill, from: result),
-                                          skills: XPForecastSkillAmountPayload.rows($0.baseXPBySkill))
+                                          skills: XPForecastSkillAmountPayload.rows($0.baseXPBySkill), activity: $0.activity)
             },
             scoringContext: planned.editableExerciseIDs.isEmpty ? nil : XPForecastScoringContextPayload(
                 session: planned, comebackMultiplier: result.comebackMultiplier, drinkMultiplier: result.drinkMultiplier,

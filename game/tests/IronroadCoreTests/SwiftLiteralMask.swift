@@ -14,9 +14,29 @@ enum SwiftLiteralMask {
         .deletingLastPathComponent()
         .deletingLastPathComponent()
 
+    // The checkout is fixed for a test run. Only the complete app tree is shared.
+    // A new process gets a fresh snapshot, and read failures reach every caller.
+    private static let appFiles = Result { try readFiles(under: "app/sources") }
+
+    /// App code checked for backups and player isolation. Keep the strings that
+    /// name files and settings, leaving out pages opened only by tests or reviews.
+    static let playerFiles = Result {
+        try appFiles.get()
+            .filter { !$0.path.contains(#/(?:Proof|Fixture|Demo|Review|Samples|Practice|Scripted)\w*\.swift$/#) }
+            .map { file in
+                (path: file.path, name: String(file.path.split(separator: "/").last?.dropLast(".swift".count) ?? ""),
+                 code: String(decoding: mask(file.source, keepingStrings: true), as: UTF8.self))
+            }
+    }
+
     /// Every `.swift` file under `directory` (relative to the repository),
     /// as (repository-relative path, contents), in a stable order.
     static func swiftFiles(under directory: String) throws -> [(path: String, source: String)] {
+        if directory == "app/sources" { return try appFiles.get() }
+        return try readFiles(under: directory)
+    }
+
+    private static func readFiles(under directory: String) throws -> [(path: String, source: String)] {
         let root = repositoryRoot.appendingPathComponent(directory)
         return try FileManager.default.subpathsOfDirectory(atPath: root.path)
             .filter { $0.hasSuffix(".swift") }

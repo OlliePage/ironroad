@@ -5,6 +5,7 @@ import Logging
 
 public protocol RivalProfileStore: Sendable {
     func rowReceipt(runID: UUID, for user: UserID) async throws -> RivalRowReceipt
+    func preview(at now: Date, for user: UserID) async throws -> RivalProfile
     func profile(at now: Date, for user: UserID) async throws -> RivalProfile
     func save(_ settings: RivalSettings, at now: Date, for user: UserID) async throws -> RivalProfile
     func wager(_ request: RivalWagerRequest, at now: Date, for user: UserID) async throws -> RivalProfile
@@ -40,6 +41,9 @@ extension WebhookRouter {
             return apiError(.serviceUnavailable, code: "service_unavailable", message: "Your rival is unavailable.")
         }
 
+        players.get("/rival/forecast", .read) { _, _, caller -> Response in
+            await answer { try await $0.preview(at: now(), for: caller.user) }
+        }
         players.get("/rival", .read) { _, _, caller -> Response in
             await answer { try await $0.profile(at: now(), for: caller.user) }
         }
@@ -68,7 +72,7 @@ extension WebhookRouter {
         }
         players.post("/rival/meet", .appWrite, watch: .ordinary) { request, _, caller -> Response in
             await answer { store in
-                let input: RivalMeetingRequest = try await read(request, keys: ["revision", "weekStart", "workoutID"], optional: ["routineID", "rowGhostID", "rowMetres"])
+                let input: RivalMeetingRequest = try await read(request, keys: ["revision", "weekStart", "workoutID"], optional: ["routineID", "rowGhostID", "rowMetres", "scheduled"])
                 if input.rowGhostID != nil || input.rowMetres != nil {
                     guard input.routineID == nil, input.rowMetres != nil,
                           let ghost = input.rowGhostID, !ghost.isEmpty else { throw RivalError.invalid }

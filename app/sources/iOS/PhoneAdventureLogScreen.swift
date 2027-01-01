@@ -516,51 +516,6 @@ extension View {
     }
 }
 
-private struct PhoneAdventureLogHero: View {
-    let workoutCount: Int
-    let title: String
-    let subtitle: String
-
-    var body: some View {
-        HStack(spacing: 13) {
-            PhoneLogIcon.journal
-                .frame(width: 54, height: 54)
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(IronroadStyle.gameFont(size: 25))
-                    .foregroundStyle(IronroadStyle.figure)
-                    .shadow(color: .black, radius: 0, x: 1, y: 1)
-
-                Text(subtitle)
-                    .font(IronroadStyle.font(.label))
-                    .tracking(0.7)
-                    .foregroundStyle(IronroadStyle.header)
-            }
-
-            Spacer(minLength: 6)
-
-            VStack(spacing: -2) {
-                IronroadStyle.numberText(CountFormat.whole(workoutCount), size: 25)
-                    .foregroundStyle(IronroadStyle.cream)
-                Text(workoutCount == 1 ? "ENTRY" : "ENTRIES")
-                    .font(IronroadStyle.font(.label, size: 12))
-                    .tracking(0.5)
-                    .foregroundStyle(IronroadStyle.header)
-            }
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .phoneLogSurface(
-            colour: IronroadStyle.phoneRail,
-            border: IronroadStyle.phoneBronze,
-            seed: 3_000,
-            shadow: true
-        )
-    }
-}
-
 struct PhoneWorkoutRow: View {
     let workout: WorkoutSummaryPayload
     var accountScope: String = ""

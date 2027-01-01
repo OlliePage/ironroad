@@ -12,13 +12,16 @@ final class RookDialogue {
     private var ending: String?
     private(set) var current: RookAside?
 
-    func follow(_ workout: LiveWorkout) {
+    private var recentIdeas: [RookQuip: [Int]] = [:]
+    private var ideaIndex: Int?
+
+    func follow(_ workout: LiveWorkout, profile: RivalProfile? = nil) {
         if let opening = heard, opening.workoutID != workout.id ||
             workout.row(opening.row)?.loggedAt != opening.loggedAt {
             heard = nil
             ending = nil
         }
-        let next = RookAside.latest(in: workout, heard: heard)
+        let next = RookAside.latest(in: workout, heard: heard)?.recalling(profile, in: workout)
         guard current != next else { return }
         if next?.isPayoff != true && next != heard {
             heard = nil
@@ -26,6 +29,13 @@ final class RookDialogue {
         }
         current = next
         prepared = nil
+        ideaIndex = nil
+        guard let next, !next.recallsSeason, let scene = RookQuip(next.beat) else { return }
+        let unused = scene.ideas.indices.filter { !(recentIdeas[scene] ?? []).contains($0) }
+        guard !unused.isEmpty else { return }
+        let index = unused[Int(next.row.row.uuid.0) % unused.count]
+        ideaIndex = index
+        prepared = scene.fact + " " + scene.ideas[index].line + "."
     }
 
     func words(for aside: RookAside) -> String {
@@ -35,14 +45,23 @@ final class RookDialogue {
 
     func displayed(_ aside: RookAside) {
         guard current == aside else { return }
+        if lastShown != aside, let index = ideaIndex, let scene = RookQuip(aside.beat) {
+            recentIdeas[scene] = Array(((recentIdeas[scene] ?? []) + [index]).suffix(3))
+        }
         lastShown = aside
         if aside.beat == .inn { heard = aside }
     }
 
-    func prepare(_ value: RookAside?, using write: (RookAside.Beat) async -> String? = RookLocalVoice.prepare) async {
-        guard let value, current == value, !value.isPayoff, value.beat != .improved,
+    func prepare(_ value: RookAside?, using write: ((RookAside.Beat) async -> String?)? = nil) async {
+        guard let value, current == value, !value.recallsSeason, !value.isPayoff, value.beat != .improved,
               value != lastShown || value.beat == .inn else { return }
-        guard let line = await write(value.beat), !Task.isCancelled, current == value else { return }
+        let draft: String?
+        if let write {
+            draft = await write(value.beat)
+        } else {
+            draft = await RookLocalVoice.prepare(value.beat, ideaIndex: ideaIndex)
+        }
+        guard let line = draft, !Task.isCancelled, current == value else { return }
         if value.beat == .inn {
             ending = line
         } else if value != lastShown {

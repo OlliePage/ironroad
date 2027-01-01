@@ -230,7 +230,7 @@ struct ScoringWorkoutProcessorTests {
         #expect(abs(core - expected) < 1e-6)
         #expect(abs((commit.rollingBests["t2"]?.peak ?? 0) - best) < 1e-9)
 
-        let sets = try #require(commit.workout?.exercises.first?.sets)
+        let sets = try #require(commit.workout.exercises.first?.sets)
         #expect(sets.map(\.durationSeconds) == [51, 30, 31])
         #expect(sets.map(\.weightKilograms) == [nil, nil, nil])
         #expect(sets.map(\.repetitions) == [nil, nil, nil])
@@ -247,7 +247,7 @@ struct ScoringWorkoutProcessorTests {
         let commit = try #require(await store.commits.first)
         #expect(commit.xpBySkill.isEmpty)
         #expect(commit.rollingBests["t2"] == nil)
-        let sets = try #require(commit.workout?.exercises.first?.sets)
+        let sets = try #require(commit.workout.exercises.first?.sets)
         #expect(sets.count == 3)
         #expect(sets.allSatisfy { !$0.isScored })
         #expect(sets.allSatisfy { $0.message == IngestCopy.timedOrMeasuredNotScored.message })
@@ -260,7 +260,7 @@ struct ScoringWorkoutProcessorTests {
         try await makeProcessor(store: store).process(workoutID: "w1")
 
         let commit = try #require(await store.commits.first)
-        let workout = try #require(commit.workout)
+        let workout = commit.workout
         #expect(workout.id == "w1")
         #expect(workout.title == "Workout")
         #expect(workout.detailsAvailable)
@@ -269,7 +269,7 @@ struct ScoringWorkoutProcessorTests {
         #expect(set.isScored)
         #expect(set.attributions.map(\.skill) == ["chest", "triceps"])
         #expect(abs(set.totalXP - commit.xpBySkill.values.reduce(0, +)) < 1e-10)
-        let debit = try #require(commit.recoveryEnergyDebit)
+        let debit = commit.recoveryEnergyDebit
         #expect(debit == workout.recoveryEnergyDebit)
         #expect(debit.workoutID == "w1")
         #expect(debit.title == "Workout")
@@ -293,7 +293,7 @@ struct ScoringWorkoutProcessorTests {
         let store = RecordingWorkoutScoreStore()
         try await makeProcessor(store: store).process(workoutID: "w1")
 
-        let exercise = try #require(await store.commits.first?.workout?.exercises.first)
+        let exercise = try #require(await store.commits.first?.workout.exercises.first)
         #expect(Set(exercise.sets.first?.attributions.map(\.skill) ?? []) == ["chest", "triceps"])
         #expect(exercise.primarySkill == .chest)
         #expect(exercise.isWeightAndReps)
@@ -320,7 +320,7 @@ struct ScoringWorkoutProcessorTests {
             configuration: scoringConfiguration
         ).process(workoutID: "w-custom")
 
-        let exercise = try #require(await store.commits.first?.workout?.exercises.first)
+        let exercise = try #require(await store.commits.first?.workout.exercises.first)
         #expect(exercise.primarySkill == nil)
         #expect(exercise.isWeightAndReps == false)
     }
@@ -330,7 +330,7 @@ struct ScoringWorkoutProcessorTests {
     private func curl(
         isCustom: Bool?, under version: ScoringVersion, title: String = "My Own Curl",
         type: String = "weight_reps", primary: HevyMuscleGroup = .biceps, equipment: EquipmentStatePayload = .empty
-    ) async throws -> RecordedWorkoutScore {
+    ) async throws -> WorkoutScoreCommit {
         let store = RecordingWorkoutScoreStore(equipment: equipment)
         try await ScoringWorkoutProcessor(
             fetchWorkout: { _ in HevyWorkout(
@@ -362,7 +362,7 @@ struct ScoringWorkoutProcessorTests {
         #expect(custom.xpBySkill.count == 2)
         #expect(custom.rollingBests["custom1"] != nil)
 
-        let exercise = try #require(custom.workout?.exercises.first)
+        let exercise = try #require(custom.workout.exercises.first)
         #expect(exercise.primarySkill == .biceps)
         #expect(exercise.isWeightAndReps)
         #expect(exercise.sets.map(\.isScored) == [true])
@@ -380,7 +380,7 @@ struct ScoringWorkoutProcessorTests {
         let commit = try await curl(isCustom: true, under: version)
         #expect(commit.xpBySkill.isEmpty)
         #expect(commit.rollingBests.isEmpty)
-        let exercise = try #require(commit.workout?.exercises.first)
+        let exercise = try #require(commit.workout.exercises.first)
         #expect(exercise.sets.map(\.isScored) == [false])
         #expect(exercise.sets.map(\.message) == [IngestCopy.customExerciseNotScored.message])
         #expect(exercise.primarySkill == nil)
@@ -394,7 +394,7 @@ struct ScoringWorkoutProcessorTests {
             let commit = try await curl(isCustom: true, under: .v8, type: type, primary: primary)
             #expect(commit.xpBySkill.isEmpty, "\(type)")
             #expect(commit.rollingBests.isEmpty, "\(type)")
-            let exercise = try #require(commit.workout?.exercises.first)
+            let exercise = try #require(commit.workout.exercises.first)
             #expect(exercise.sets.map(\.isScored) == [false], "\(type)")
             #expect(exercise.sets.map(\.message) == [IngestCopy.customExerciseNotReviewed.message], "\(type)")
             #expect(exercise.primarySkill == nil, "\(type)")
@@ -406,7 +406,7 @@ struct ScoringWorkoutProcessorTests {
     func missingCustomFlagEarnsNothing() async throws {
         let commit = try await curl(isCustom: nil, under: .v8)
         #expect(commit.xpBySkill.isEmpty)
-        let exercise = try #require(commit.workout?.exercises.first)
+        let exercise = try #require(commit.workout.exercises.first)
         #expect(exercise.sets.map(\.isScored) == [false])
         #expect(exercise.sets.map(\.message) == [IngestCopy.customTemplateFlagMissing.message])
         #expect(exercise.primarySkill == nil)
@@ -455,7 +455,7 @@ struct ScoringWorkoutProcessorTests {
             configuration: scoringConfiguration
         ).process(workoutID: "w-assist")
 
-        let exercise = try #require(await store.commits.first?.workout?.exercises.first)
+        let exercise = try #require(await store.commits.first?.workout.exercises.first)
         // `lats` collapses onto `back` (`MuscleGroupAttribution.skill(for:)`).
         #expect(exercise.primarySkill == .back)
         #expect(exercise.isWeightAndReps == false)
@@ -484,7 +484,7 @@ struct ScoringWorkoutProcessorTests {
         try await makeProcessor(workout: workout, store: store).process(workoutID: "w1")
 
         let commit = try #require(await store.commits.first)
-        let detail = try #require(commit.workout)
+        let detail = commit.workout
         #expect(detail.exercises.map(\.title) == [
             "Bench Press — first block",
             "Bench Press — second block"
@@ -516,7 +516,7 @@ struct ScoringWorkoutProcessorTests {
         try await makeProcessor(workout: workout, store: store).process(workoutID: "w1")
 
         let commit = try #require(await store.commits.first)
-        let sets = try #require(commit.workout?.exercises.first?.sets)
+        let sets = try #require(commit.workout.exercises.first?.sets)
         #expect(sets.count == 2)
         #expect(sets[0].isScored)
         #expect(sets[1].isScored == false)
@@ -591,8 +591,8 @@ struct ScoringWorkoutProcessorTests {
             ).process(workoutID: "equipment-workout")
         }
 
-        let equippedExercises = try #require(await equipped.commits.first?.workout?.exercises)
-        let baseExercises = try #require(await base.commits.first?.workout?.exercises)
+        let equippedExercises = try #require(await equipped.commits.first?.workout.exercises)
+        let baseExercises = try #require(await base.commits.first?.workout.exercises)
         let equippedBarbell = try #require(equippedExercises[0].sets[0].attributions
             .first { $0.skill == Skill.chest.rawValue }?.xp)
         let baseBarbell = try #require(baseExercises[0].sets[0].attributions
@@ -689,8 +689,8 @@ struct ScoringWorkoutProcessorTests {
 
         let equippedCommit = try #require(await equipped.commits.first)
         let baseCommit = try #require(await base.commits.first)
-        let equippedDrop = try #require(equippedCommit.sessionDrops.first)
-        let baseDrop = try #require(baseCommit.sessionDrops.first)
+        let equippedDrop = try #require(equippedCommit.draws.sessionDrops.first)
+        let baseDrop = try #require(baseCommit.draws.sessionDrops.first)
         #expect(equippedDrop.itemID == FragmentSets.ironFrame.itemID)
         #expect(baseDrop.itemID == FragmentSets.ironFrame.itemID)
 
@@ -805,7 +805,7 @@ struct ScoringWorkoutProcessorTests {
             dropRoll: SequencedRolls(losingRolls(clueScrollRoll: midRoll)).next, gearRoll: { _ in 0.999 }
         ).process(workoutID: "clue-equipment-workout")
 
-        #expect(await equipped.commits.first?.clueScrollRoll == nil)
+        #expect(await equipped.commits.first?.draws.clueScrollRoll == nil)
     }
 
     @Test("A winning workout roll is carried into the atomic score commit")
@@ -822,8 +822,8 @@ struct ScoringWorkoutProcessorTests {
         try await processor.process(workoutID: "w1")
 
         let commit = try #require(await store.commits.first)
-        let drop = try #require(commit.equipmentDrops.first)
-        #expect(commit.equipmentDrops.count == 1)
+        let drop = try #require(commit.draws.equipmentDrops.first)
+        #expect(commit.draws.equipmentDrops.count == 1)
         #expect(drop.itemID == .ironboundBarbell)
         #expect(drop.roll == 0)
         #expect(abs(drop.baseWorkoutXP * (1 + 9 / pow(99.0, 2)) - commit.xpBySkill.values.reduce(0, +)) < 1e-9)
@@ -848,8 +848,8 @@ struct ScoringWorkoutProcessorTests {
 
         let commit = try #require(await store.commits.first)
         // The first roll drawn (0.9) was the Barbell's own.
-        #expect(commit.equipmentDrops.isEmpty)
-        #expect(commit.petRolls == [.chest: 0.11, .triceps: 0.22])
+        #expect(commit.draws.equipmentDrops.isEmpty)
+        #expect(commit.draws.petRolls == [.chest: 0.11, .triceps: 0.22])
     }
 
     @Test("A skill with no XP in the session draws no pet roll")
@@ -867,10 +867,10 @@ struct ScoringWorkoutProcessorTests {
         try await processor.process(workoutID: "w1")
 
         let commit = try #require(await store.commits.first)
-        #expect(commit.petRolls.keys.sorted(by: { $0.rawValue < $1.rawValue })
+        #expect(commit.draws.petRolls.keys.sorted(by: { $0.rawValue < $1.rawValue })
             == [.chest, .triceps].sorted(by: { $0.rawValue < $1.rawValue }))
-        #expect(commit.petRolls[.back] == nil)
-        #expect(commit.petRolls[.endurance] == nil)
+        #expect(commit.draws.petRolls[.back] == nil)
+        #expect(commit.draws.petRolls[.endurance] == nil)
     }
 
     @Test("Scripted session drop rolls are drawn after the pet rolls and produce the expected drops")
@@ -900,12 +900,15 @@ struct ScoringWorkoutProcessorTests {
         try await processor.process(workoutID: "w1")
 
         let commit = try #require(await store.commits.first)
-        #expect(commit.sessionDrops.count == 1)
-        let drop = try #require(commit.sessionDrops.first)
+        #expect(commit.draws.unitRolls == [0, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0, 0])
+        #expect(!commit.draws.gearRolls.isEmpty)
+        #expect(commit.draws.gearRolls.allSatisfy { $0.roll == 0.999 })
+        #expect(commit.draws.sessionDrops.count == 1)
+        let drop = try #require(commit.draws.sessionDrops.first)
         #expect(drop.itemID == FragmentSets.ironFrame.itemID)
         #expect(drop.roll == 0)
         #expect(drop.quantity == 1)
-        #expect(commit.clueScrollRoll == 0)
+        #expect(commit.draws.clueScrollRoll == 0)
     }
 
     @Test("The clue scroll roll is drawn last of all, and nil when it loses")
@@ -930,7 +933,7 @@ struct ScoringWorkoutProcessorTests {
         try await processor.process(workoutID: "w1")
 
         let commit = try #require(await store.commits.first)
-        #expect(commit.clueScrollRoll == nil)
+        #expect(commit.draws.clueScrollRoll == nil)
     }
 
     @Test("A retried ingest draws rolls again but the store's duplicate guard writes nothing twice")
@@ -952,8 +955,8 @@ struct ScoringWorkoutProcessorTests {
         // The first attempt did roll and commit real drops (all-zero rolls
         // win every entry with a nonzero chance) — proving the table
         // actually engaged, not merely that nothing crashed.
-        #expect(await store.commits.first?.sessionDrops.isEmpty == false)
-        #expect(await store.commits.first?.clueScrollRoll == 0)
+        #expect(await store.commits.first?.draws.sessionDrops.isEmpty == false)
+        #expect(await store.commits.first?.draws.clueScrollRoll == 0)
 
         await #expect(throws: DuplicateXPAppend.self) {
             try await processor.process(workoutID: "w1")
@@ -968,7 +971,7 @@ struct ScoringWorkoutProcessorTests {
         // commit's drops are unchanged — no second commit ever carried a
         // second set of drops.
         #expect(await store.commits.count == 1)
-        #expect(await store.commits.first?.sessionDrops.isEmpty == false)
+        #expect(await store.commits.first?.draws.sessionDrops.isEmpty == false)
     }
 
     @Test("Previous bests set the intensity denominator")
@@ -1009,7 +1012,7 @@ struct ScoringWorkoutProcessorTests {
         let commit = try #require(await store.commits.first)
         #expect(commit.xpBySkill.isEmpty)
         #expect(commit.rollingBests.isEmpty)
-        #expect(commit.recoveryEnergyDebit?.cost == 15)
+        #expect(commit.recoveryEnergyDebit.cost == 15)
     }
 
     @Test("A fetched workout must carry a nonempty matching ID")
@@ -1111,10 +1114,10 @@ struct ScoringWorkoutProcessorTests {
             .process(workoutID: "w1")
         #expect(await endStore.commits.first?.occurredAt == endWorkout.endDate)
         #expect(
-            await endStore.commits.first?.recoveryEnergyDebit?.occurredAt
+            await endStore.commits.first?.recoveryEnergyDebit.occurredAt
                 == endWorkout.endDate
         )
-        #expect(await endStore.commits.first?.recoveryEnergyDebit?.cost == 20)
+        #expect(await endStore.commits.first?.recoveryEnergyDebit.cost == 20)
 
         let startStore = RecordingWorkoutScoreStore()
         let startWorkout = HevyWorkout(
@@ -1127,10 +1130,10 @@ struct ScoringWorkoutProcessorTests {
             .process(workoutID: "w1")
         #expect(await startStore.commits.first?.occurredAt == startWorkout.startDate)
         #expect(
-            await startStore.commits.first?.recoveryEnergyDebit?.occurredAt
+            await startStore.commits.first?.recoveryEnergyDebit.occurredAt
                 == startWorkout.startDate
         )
-        #expect(await startStore.commits.first?.recoveryEnergyDebit?.cost == 15)
+        #expect(await startStore.commits.first?.recoveryEnergyDebit.cost == 15)
     }
 
     @Test("Fetch failures propagate to the ingest ledger")
@@ -1195,25 +1198,11 @@ struct ScoringWorkoutProcessorTests {
     }
 }
 
-private struct RecordedWorkoutScore: Sendable {
-    let workoutID: String
-    let xpBySkill: [Skill: Double]
-    let kind: XPKind
-    let occurredAt: Date
-    let rollingBests: [String: LiftingXP.RollingBest]
-    let workout: WorkoutDetailPayload?
-    let recoveryEnergyDebit: RecoveryEnergyWorkoutDebit?
-    let equipmentDrops: [WorkoutEquipmentDrop]
-    let petRolls: [Skill: Double]
-    let sessionDrops: [SessionDropRoll]
-    let clueScrollRoll: Double?
-}
-
 private actor RecordingWorkoutScoreStore: WorkoutScoreStore {
     private var bestValues: [String: LiftingXP.RollingBest]
     private var awarded: Set<String> = []
     private var equipment: EquipmentStatePayload
-    private(set) var commits: [RecordedWorkoutScore] = []
+    private(set) var commits: [WorkoutScoreCommit] = []
     /// Set by a test that wants `reingest` to proceed past
     /// `reingestionContext` (the default extension throws `.unavailable`);
     /// every `replaceWorkout` call while set is recorded in `replacements`.
@@ -1249,207 +1238,15 @@ private actor RecordingWorkoutScoreStore: WorkoutScoreStore {
         bestValues.filter { ids.contains($0.key) }
     }
 
-    func commit(
-        workoutID: String,
-        xpBySkill: [Skill: Double],
-        kind: XPKind,
-        occurredAt: Date,
-        rollingBests: [String: LiftingXP.RollingBest]
-    ) throws {
-        try record(
-            workoutID: workoutID,
-            xpBySkill: xpBySkill,
-            kind: kind,
-            occurredAt: occurredAt,
-            rollingBests: rollingBests,
-            workout: nil,
-            recoveryEnergyDebit: nil
-        )
-    }
-
-    func commit(
-        workoutID: String,
-        xpBySkill: [Skill: Double],
-        kind: XPKind,
-        occurredAt: Date,
-        rollingBests: [String: LiftingXP.RollingBest],
-        workout: WorkoutDetailPayload
-    ) throws {
-        try record(
-            workoutID: workoutID,
-            xpBySkill: xpBySkill,
-            kind: kind,
-            occurredAt: occurredAt,
-            rollingBests: rollingBests,
-            workout: workout,
-            recoveryEnergyDebit: nil
-        )
-    }
-
-    func commit(
-        workoutID: String,
-        xpBySkill: [Skill: Double],
-        kind: XPKind,
-        occurredAt: Date,
-        rollingBests: [String: LiftingXP.RollingBest],
-        workout: WorkoutDetailPayload,
-        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit
-    ) throws {
-        try record(
-            workoutID: workoutID,
-            xpBySkill: xpBySkill,
-            kind: kind,
-            occurredAt: occurredAt,
-            rollingBests: rollingBests,
-            workout: workout,
-            recoveryEnergyDebit: recoveryEnergyDebit
-        )
-    }
-
-    func commit(
-        workoutID: String,
-        xpBySkill: [Skill: Double],
-        kind: XPKind,
-        occurredAt: Date,
-        rollingBests: [String: LiftingXP.RollingBest],
-        workout: WorkoutDetailPayload,
-        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
-        equipmentDrops: [WorkoutEquipmentDrop]
-    ) throws {
-        try record(
-            workoutID: workoutID,
-            xpBySkill: xpBySkill,
-            kind: kind,
-            occurredAt: occurredAt,
-            rollingBests: rollingBests,
-            workout: workout,
-            recoveryEnergyDebit: recoveryEnergyDebit,
-            equipmentDrops: equipmentDrops
-        )
-    }
-
-    /// Records the pet rolls the processor drew, but never decides a winner
-    /// itself — that judgement needs the persisted peak-XP history, which
-    /// only the real SQLite store has. Always returns no wins, matching the
-    /// protocol-extension fallback other tests already rely on.
-    func commit(
-        workoutID: String,
-        xpBySkill: [Skill: Double],
-        kind: XPKind,
-        occurredAt: Date,
-        rollingBests: [String: LiftingXP.RollingBest],
-        workout: WorkoutDetailPayload,
-        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
-        equipmentDrops: [WorkoutEquipmentDrop],
-        petRolls: [Skill: Double]
-    ) throws -> [Skill] {
-        try record(
-            workoutID: workoutID,
-            xpBySkill: xpBySkill,
-            kind: kind,
-            occurredAt: occurredAt,
-            rollingBests: rollingBests,
-            workout: workout,
-            recoveryEnergyDebit: recoveryEnergyDebit,
-            equipmentDrops: equipmentDrops,
-            petRolls: petRolls
-        )
-        return []
-    }
-
-    /// Records the session drop table's roll the processor drew, after the
-    /// pet rolls; like the pet overload above, this never decides a real
-    /// pet winner (always `[]`), and pet wins are unaffected by drops.
-    func commit(
-        workoutID: String,
-        xpBySkill: [Skill: Double],
-        kind: XPKind,
-        occurredAt: Date,
-        rollingBests: [String: LiftingXP.RollingBest],
-        workout: WorkoutDetailPayload,
-        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
-        equipmentDrops: [WorkoutEquipmentDrop],
-        petRolls: [Skill: Double],
-        sessionDrops: [SessionDropRoll]
-    ) throws -> [Skill] {
-        try record(
-            workoutID: workoutID,
-            xpBySkill: xpBySkill,
-            kind: kind,
-            occurredAt: occurredAt,
-            rollingBests: rollingBests,
-            workout: workout,
-            recoveryEnergyDebit: recoveryEnergyDebit,
-            equipmentDrops: equipmentDrops,
-            petRolls: petRolls,
-            sessionDrops: sessionDrops
-        )
-        return []
-    }
-
-    /// Records the extra unit roll the processor drew for `it-quests`, after
-    /// the session drop rolls; like every overload above, this never decides
-    /// a real pet winner (always `[]`), unaffected by clue scrolls.
-    func commit(
-        workoutID: String,
-        xpBySkill: [Skill: Double],
-        kind: XPKind,
-        occurredAt: Date,
-        rollingBests: [String: LiftingXP.RollingBest],
-        workout: WorkoutDetailPayload,
-        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
-        equipmentDrops: [WorkoutEquipmentDrop],
-        petRolls: [Skill: Double],
-        sessionDrops: [SessionDropRoll],
-        clueScrollRoll: Double?
-    ) throws -> [Skill] {
-        try record(
-            workoutID: workoutID,
-            xpBySkill: xpBySkill,
-            kind: kind,
-            occurredAt: occurredAt,
-            rollingBests: rollingBests,
-            workout: workout,
-            recoveryEnergyDebit: recoveryEnergyDebit,
-            equipmentDrops: equipmentDrops,
-            petRolls: petRolls,
-            sessionDrops: sessionDrops,
-            clueScrollRoll: clueScrollRoll
-        )
-        return []
-    }
-
-    private func record(
-        workoutID: String,
-        xpBySkill: [Skill: Double],
-        kind: XPKind,
-        occurredAt: Date,
-        rollingBests: [String: LiftingXP.RollingBest],
-        workout: WorkoutDetailPayload?,
-        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit?,
-        equipmentDrops: [WorkoutEquipmentDrop] = [],
-        petRolls: [Skill: Double] = [:],
-        sessionDrops: [SessionDropRoll] = [],
-        clueScrollRoll: Double? = nil
-    ) throws {
-        let awardKey = "\(workoutID)|\(kind.rawValue)"
+    func commit(_ score: WorkoutScoreCommit) throws -> WorkoutScoreOutcome {
+        guard score.activities.isEmpty else { throw ActivityAwardStoreError.storeCannotRecordActivities }
+        let awardKey = "\(score.workoutID)|\(score.kind.rawValue)"
         guard awarded.insert(awardKey).inserted else {
-            throw DuplicateXPAppend(workoutID: workoutID, kind: kind)
+            throw DuplicateXPAppend(workoutID: score.workoutID, kind: score.kind)
         }
-        for (id, best) in rollingBests { bestValues[id] = best }
-        commits.append(RecordedWorkoutScore(
-            workoutID: workoutID,
-            xpBySkill: xpBySkill,
-            kind: kind,
-            occurredAt: occurredAt,
-            rollingBests: rollingBests,
-            workout: workout,
-            recoveryEnergyDebit: recoveryEnergyDebit,
-            equipmentDrops: equipmentDrops,
-            petRolls: petRolls,
-            sessionDrops: sessionDrops,
-            clueScrollRoll: clueScrollRoll
-        ))
+        for (id, best) in score.rollingBests { bestValues[id] = best }
+        commits.append(score)
+        return ([], .lost)
     }
 }
 
@@ -1471,13 +1268,9 @@ private actor ConcurrencyTrackingScoreStore: WorkoutScoreStore {
         return [:]
     }
 
-    func commit(
-        workoutID: String,
-        xpBySkill _: [Skill: Double],
-        kind _: XPKind,
-        occurredAt _: Date,
-        rollingBests _: [String: LiftingXP.RollingBest]
-    ) {
-        committedWorkoutIDs.append(workoutID)
+    func commit(_ score: WorkoutScoreCommit) throws -> WorkoutScoreOutcome {
+        guard score.activities.isEmpty else { throw ActivityAwardStoreError.storeCannotRecordActivities }
+        committedWorkoutIDs.append(score.workoutID)
+        return ([], .lost)
     }
 }

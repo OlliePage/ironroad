@@ -1,5 +1,5 @@
 /// What the app says about connecting: signing in with Apple in
-/// Settings › Connection, the setup code under Developer settings, the prompt every unconnected screen shows, and the
+/// Settings › Connectors › Apple account, the setup code under Developer settings, the prompt every unconnected screen shows, and the
 /// one sentence for every action a read-only setup code cannot take (in
 /// place of a dozen variations naming the "app write key"). Kept in one
 /// place so the vocabulary test can hold all of it to the rule that no
@@ -65,7 +65,7 @@ public enum ConnectionCopy {
 
     /// The welcome has nowhere to ask, so it sends the player to Settings.
     public static func signInUnsentElsewhere(on device: String) -> String {
-        "Something the last player did on this \(device) was never sent. To go on, sign in from Settings → Connection."
+        "Something the last player did on this \(device) was never sent. To go on, sign in from \(signInPath)."
     }
 
     /// Asked before a sign-in takes somebody else's place on a device.
@@ -95,15 +95,26 @@ public enum ConnectionCopy {
         "This \(device) was signed out. Sign in again to carry on."
     }
 
+    /// The Watch has its own Settings list. On iPhone and iPad the same
+    /// account page can move with its parent in Settings.
+    public static let watchConnectionTitle = "Connection details"
+    static let watchSignInPath = "Settings → \(watchConnectionTitle)"
+    #if os(watchOS)
+    static let signInPath = watchSignInPath
+    #else
+    static let signInPath = (["Settings"] + SettingsPage.connection.path.map(\.title)).joined(separator: " → ")
+    #endif
+    static let signInDirections = "Sign in with Apple in \(signInPath)."
+
     /// What a page says before there is a connection, on any device.
-    public static let notConnected = "Ironroad isn't connected yet. Sign in with Apple in Settings → Connection."
+    public static let notConnected = "Ironroad isn't connected yet. \(signInDirections)"
 
     /// The server knows nobody by what this device sent: it never signed in, or
     /// it is still on the shared keys, which have gone.
-    public static let notSignedIn = "You're not signed in. Sign in with Apple in Settings → Connection."
-    public static let notSignedInOnWatch = "You're not signed in. Sign in with Apple here, or on your iPhone."
+    public static let notSignedIn = "You're not signed in. \(signInDirections)"
+    public static let notSignedInOnWatch = "You're not signed in. Sign in with Apple in \(watchSignInPath) or on your iPhone."
 
     public static func needsFullAccess(to action: String) -> String {
-        "To \(action), sign in with Apple in Settings → Connection."
+        "To \(action), sign in with Apple in \(signInPath)."
     }
 }

@@ -8,19 +8,19 @@ import Logging
 struct ComparisonReplies: Sendable {
     let train: TrainService?
     let tracks: (any ActivityTrackStore)?
-    let history: (any WorkoutHistoryStore)?
     let logger: Logger
 
-    func add(to workouts: inout [WorkoutSummaryPayload], for caller: Caller) async {
+    func add(to page: inout WorkoutHistoryPage, for caller: Caller) async {
         // With nothing to compare by, no preserved original is read for it.
         guard train != nil || tracks != nil else { return }
         do {
             // One shown as it was before a later edit has sets that nobody can see now.
-            let frozen = try await history?.frozenWorkoutIDs(among: workouts.map(\.id), for: caller.user) ?? []
-            let shown = workouts.filter { !frozen.contains($0.id) }
-            let totals = Dictionary(workouts.map { ($0.id, $0.totalXPIncludingMuscleMemory) }, uniquingKeysWith: { first, _ in first })
-            let found = try await comparisons(among: shown.filter(\.detailsAvailable).map(\.id), entries: shown.map(\.id), totals: totals, for: caller.user)
-            for index in workouts.indices { workouts[index].comparison = found[workouts[index].id]?.counts }
+            let frozen = try await page.frozenWorkoutIDs(among: page.workouts.map(\.id))
+            let shown = page.workouts.filter { !frozen.contains($0.id) }
+            let totals = Dictionary(page.workouts.map { ($0.id, $0.totalXPIncludingMuscleMemory) }, uniquingKeysWith: { first, _ in first })
+            let found = try await comparisons(among: shown.filter(\.detailsAvailable).map(\.id), entries: shown.map(\.id),
+                                              totals: totals, previousTotals: page.previousTotals, for: caller.user)
+            for index in page.workouts.indices { page.workouts[index].comparison = found[page.workouts[index].id]?.counts }
         } catch { report(error) }
     }
 
@@ -36,10 +36,13 @@ struct ComparisonReplies: Sendable {
         logger.error("Could not compare workouts", metadata: ["error": .string(String(describing: error))])
     }
 
-    private func comparisons(among lifts: [String], entries: [String], totals: [String: Double], for user: UserID) async throws
+    private func comparisons(among lifts: [String], entries: [String], totals: [String: Double],
+                             previousTotals: WorkoutHistoryPage.PreviousTotals? = nil, for user: UserID) async throws
         -> [String: WorkoutComparison] {
         var found: [String: WorkoutComparison] = [:]
-        if let train, !lifts.isEmpty { found = try await train.comparisons(of: lifts, totals: totals, for: user) }
+        if let train, !lifts.isEmpty {
+            found = try await train.comparisons(of: lifts, totals: totals, previousTotals: previousTotals, for: user)
+        }
         for (id, stopped) in try await tracks?.stoppedShort(among: entries, for: user) ?? [:] {
             found[id, default: WorkoutComparison()].stopped = stopped
         }
@@ -49,17 +52,20 @@ struct ComparisonReplies: Sendable {
 
 extension TrainService {
     /// - Parameter totals: what is already known of what workouts paid, by ID.
-    func comparisons(of ids: [String], totals: [String: Double], for user: UserID) async throws -> [String: WorkoutComparison] {
+    func comparisons(of ids: [String], totals: [String: Double], previousTotals: WorkoutHistoryPage.PreviousTotals?,
+                     for user: UserID) async throws -> [String: WorkoutComparison] {
         let exercises = try await workouts.againstLastTime(workoutIDs: ids, for: user)
         let templateIDs = Set(exercises.values.joined().filter { !$0.last.isEmpty }.compactMap(\.templateID)).sorted()
         let templates = templateIDs.isEmpty ? [:] : try await templates.knownTemplates(forIDs: templateIDs, for: user)
         let before = try await lastTimes(of: Set(ids), for: user)
         var totals = totals, found: [String: WorkoutComparison] = [:]
+        let missing = Set(before.values.map(\.workoutID)).subtracting(totals.keys)
+        if !missing.isEmpty {
+            let load = previousTotals ?? { try await self.history.previousWorkoutTotals($0, for: user) }
+            totals.merge(try await load(missing)) { current, _ in current }
+        }
         for id in ids {
             let last = before[id]
-            if let last, totals[last.workoutID] == nil {
-                totals[last.workoutID] = try await history.workout(id: last.workoutID, for: user)?.totalXPIncludingMuscleMemory
-            }
             let leftOut = LoggedWorkouts.isLoggedHere(workoutID: id)
                 ? try await workouts.stored(workoutID: id, for: user)?.submission.leftOut ?? [] : []
             found[id] = WorkoutComparison(

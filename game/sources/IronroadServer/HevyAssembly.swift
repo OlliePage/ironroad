@@ -130,6 +130,7 @@ struct HevyAssembly: Sendable {
                 meter: meter, user: player),
             archive: FileRawBodyArchive(directory: settings.archiveDirectory, now: now),
             runner: runner,
+            unclaimedLifts: { try await stores.loggedWorkouts?.unclaimed(for: player, limit: 32) ?? [] },
             dev: dev,
             logger: logger,
             now: now

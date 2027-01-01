@@ -206,6 +206,96 @@ struct PhoneSkillsWidgetTests {
         }
     }
 
+    @Test("The widget and Train agree on a newer outfit, an empty outfit and a missing read")
+    func newestOutfit() async throws {
+        let f = try WidgetReadFixture()
+        defer { try? FileManager.default.removeItem(at: f.root) }
+        let replies = WidgetReplyQueue<SkillsPayload>([
+            .success(widgetSkillsPayload(worn: nil)),
+            .success(widgetSkillsPayload(worn: [.init(slot: "weapon", itemID: "wood_axe")])),
+            .success(widgetSkillsPayload(worn: [])),
+            .success(widgetSkillsPayload(worn: nil))
+        ])
+        let skills = SkillGridViewModel(settings: f.settings, cache: .skills(rootURL: f.cache),
+            request: { _, _ in try await replies.next() })
+        let equipment = PhoneEquipmentViewModel(settings: f.settings, request: { _, _ in widgetEquipment() })
+        let cache = ReadSnapshotCache<BagPayload>(kind: "widget-kit", rootURL: f.cache) {
+            _ = try BagInventoryProjection.rows($0)
+        }
+        let bag = PhoneBagStore(settings: f.settings, cache: cache, fetchBag: { _, _ in
+            .init(stacks: [.init(itemID: "wayfarer_boots", quantity: 1)],
+                  worn: [.init(slot: "feet", itemID: "wayfarer_boots")], coins: 0)
+        })
+        let publisher = PhoneSkillsWidgetPublisher(settings: f.settings, skills: skills, equipment: equipment,
+            bag: bag, store: f.store, reload: {})
+        await equipment.refresh()
+        await skills.refresh()
+        publisher.synchronize()
+        let unknown = try #require(f.store.load())
+        #expect(unknown.equippedSlots(at: Date()) == nil)
+        await bag.refresh()
+        publisher.synchronize()
+        let boots = ["feet": "wayfarer_boots", "weapon": "ironbound_barbell"]
+        #expect(f.store.load()?.equippedSlots(at: Date()) == boots)
+
+        await skills.refresh()
+        publisher.synchronize()
+        #expect(skills.ownBody(bag: bag.wardrobeOutfit)?.worn == [.weapon: "wood_axe"])
+        #expect(f.store.load()?.equippedSlots(at: Date()) == ["weapon": "wood_axe"])
+        await skills.refresh()
+        publisher.synchronize()
+        // Taking the axe off does not equip the Barbell again.
+        #expect(f.store.load()?.equippedSlots(at: Date()) == [:])
+        let removedAt = try #require(skills.acceptedRead?.outfitObservedAt)
+        // A successful skills response can omit kit if the server could
+        // not read the bag. The older boots must stay off, even offline.
+        await skills.refresh()
+        publisher.synchronize()
+        #expect(skills.errorMessage == nil)
+        #expect(skills.acceptedRead?.outfitObservedAt == removedAt)
+        #expect(f.store.load()?.equippedSlots(at: Date()) == [:])
+        let restored = f.skills()
+        #expect(restored.acceptedRead?.outfitObservedAt == removedAt)
+        #expect(restored.ownBody(bag: bag.wardrobeOutfit)?.worn == [:])
+
+        await equipment.refresh()
+        publisher.synchronize()
+        #expect(f.store.load()?.equippedSlots(at: Date()) == ["weapon": "ironbound_barbell"])
+    }
+
+    @Test("Offline restart restores the resolved Barbell only for the same player and outfit")
+    func coldWidgetAppearance() async throws {
+        let f = try WidgetReadFixture()
+        defer { try? FileManager.default.removeItem(at: f.root) }
+        let cache = ReadSnapshotCache<SkillsWidgetPortrait>(kind: "widget-appearance", rootURL: f.cache, validate: { _ in })
+        let boots = widgetSkillsPayload(worn: [.init(slot: "feet", itemID: "wayfarer_boots")])
+        let skills = f.skills(payload: boots)
+        let equipment = PhoneEquipmentViewModel(settings: f.settings, request: { _, _ in widgetEquipment() })
+        await skills.refresh()
+        await equipment.refresh()
+        do {
+            let first = PhoneSkillsWidgetPublisher(settings: f.settings, skills: skills, equipment: equipment,
+                store: f.store, appearanceCache: cache, reload: {})
+            first.synchronize()
+        }
+        let live = try #require(f.store.load())
+        let restored = f.skills(payload: widgetSkillsPayload(worn: []))
+        let offline = PhoneSkillsWidgetPublisher(settings: f.settings, skills: restored,
+            equipment: PhoneEquipmentViewModel(settings: f.settings), store: f.store, appearanceCache: cache, reload: {})
+        let again = try #require(f.store.load())
+        #expect(again.generation != live.generation)
+        #expect(again.equipment?.updatedAt == live.equipment?.updatedAt)
+        #expect(again.equippedSlots(at: Date()) == ["feet": "wayfarer_boots", "weapon": "ironbound_barbell"])
+        await restored.refresh()
+        offline.synchronize()
+        #expect(f.store.load()?.equipment == nil)
+        f.settings.readKey = "account-b"
+        await restored.refresh()
+        offline.synchronize()
+        let other = try #require(f.store.load())
+        #expect(other.equipment == nil)
+    }
+
     @Test("Only equipped slots follow the traveller, even when the same items stay in inventory")
     func equipmentSlots() async throws {
         let f = try WidgetReadFixture()
@@ -317,11 +407,11 @@ struct PhoneSkillsWidgetTests {
     }
 }
 
-private func widgetSkillsPayload(total: Int = 300) -> SkillsPayload {
+private func widgetSkillsPayload(total: Int = 300, worn: [WornItemPayload]? = []) -> SkillsPayload {
     .init(skills: Skill.allCases.reversed().map {
         .init(skill: $0.rawValue, displayName: $0.displayName, level: 20, earnedXP: 1000,
             grantedXP: 0, totalXP: 1000, xpToNextLevel: 100, progress: 0.5)
-    }, totalLevel: total)
+    }, totalLevel: total, worn: worn)
 }
 private func widgetEquipment(equipped: Bool = true) -> EquipmentStatePayload {
     .init(items: [.init(item: EquipmentCatalog.ironboundBarbell, sourceWorkoutID: "fixture-workout",

@@ -7,6 +7,7 @@ struct PadPlanStrip: View {
     let store: XPForecastPhoneStore
     let plan: PlanPlace
     let layout: PlanPageLayout
+    let marks: PadRivalMarks
 
     var body: some View {
         let selected = store.selectedTile?.day.start
@@ -22,7 +23,7 @@ struct PadPlanStrip: View {
             plan.dayPage = nil
             store.selectedDay = tile.day.start
         } label: {
-            PadPlanTile(tile: tile, isChosen: isChosen, isTarget: plan.isTarget(tile),
+            PadPlanTile(tile: tile, marks: marks, isChosen: isChosen, isTarget: plan.isTarget(tile),
                         guest: PadPlanCargo(on: tile, plan: plan, store: store), layout: layout)
         }
         .buttonStyle(.plain)
@@ -35,10 +36,12 @@ struct PadPlanStrip: View {
 /// One day: its name, picture, what is on it, and the levels it brings.
 private struct PadPlanTile: View {
     let tile: XPForecastWeekModel.Tile
+    let marks: PadRivalMarks
     let isChosen: Bool
     let isTarget: Bool
     let guest: PadPlanCargo?
     let layout: PlanPageLayout
+    private var iconSize: CGFloat { layout.iconSize - (marks.hasMarks ? 10 : 0) }
 
     var body: some View {
         let isShort = layout.strip.height < 140, isFull = layout.strip.height >= 172
@@ -47,7 +50,7 @@ private struct PadPlanTile: View {
                 .font(IronroadStyle.font(.label, size: PadPanes.Size.caption))
                 .foregroundStyle(tile.isToday ? IronroadStyle.figure : IronroadStyle.cream)
                 .lineLimit(1)
-            icon.frame(height: layout.iconSize).padding(.top, isShort ? 3 : isFull ? 8 : 6)
+            icon.frame(height: iconSize).padding(.top, isShort ? 3 : isFull ? 8 : 6)
             titles.padding(.top, isShort ? 3 : isFull ? 7 : 5)
             Spacer(minLength: 0)
             if let levels = PlanDayText.levels(tile) {
@@ -55,6 +58,7 @@ private struct PadPlanTile: View {
                     .font(IronroadStyle.gameFont(size: isShort ? 16 : PadPanes.Size.body))
                     .foregroundStyle(levels == "?" ? IronroadStyle.muted : IronroadStyle.progress)
             }
+            marks.strip(on: tile.day.start)
         }
         .padding(.horizontal, 4)
         .padding(.vertical, isShort ? 6 : 9)
@@ -77,10 +81,10 @@ private struct PadPlanTile: View {
     @ViewBuilder
     private var icon: some View {
         if let guest, tile.icon == .add {
-            if let skill = guest.topSkill { SkillIcon(skill: skill).frame(width: layout.iconSize, height: layout.iconSize).opacity(0.55) }
+            if let skill = guest.topSkill { SkillIcon(skill: skill).frame(width: iconSize, height: iconSize).opacity(0.55) }
         } else {
             switch tile.icon {
-            case .skill(let skill): SkillIcon(skill: skill).frame(width: layout.iconSize, height: layout.iconSize)
+            case .skill(let skill): SkillIcon(skill: skill).frame(width: iconSize, height: iconSize)
             case .done: XPForecastTick(size: 30).foregroundStyle(IronroadStyle.progress)
             case .missed: XPForecastCross(size: 30)
             case .add: Text("+").font(IronroadStyle.gameFont(size: 34)).foregroundStyle(IronroadStyle.figure)

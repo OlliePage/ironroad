@@ -16,12 +16,22 @@ enum ShellEdge: Sendable {
 /// at one place in the view tree, so none loses its scroll position, its
 /// chosen row or a half-typed setup code.
 struct ShellLayout: Equatable, Sendable {
-    enum Style: Sendable { case phone, pad }
+    enum Style: Sendable {
+        case phone, pad
+
+        var margin: CGFloat { self == .pad ? ShellLayout.outerMargin : 0 }
+        var foot: CGFloat { self == .pad ? 3 : 0 }
+
+        /// The safe area has already taken out the camera and home indicator.
+        func frameSize(in window: CGSize) -> CGSize {
+            CGSize(width: max(0, window.width - 2 * margin), height: max(0, window.height - foot))
+        }
+    }
 
     static let railWindowWidth: CGFloat = 700
     /// A window being dragged past the edge would otherwise flicker between the two.
     static let barsWindowWidth: CGFloat = 690
-    /// The shell's own margin at each side, outside the size it measures.
+    /// The iPad frame stands in from the window. Phone tabs run all the way across.
     static let outerMargin: CGFloat = 7
 
     static let sideRailWidth: CGFloat = 4
@@ -110,14 +120,22 @@ struct ShellLayout: Equatable, Sendable {
     }
 
     static func style(shellWidth: CGFloat, previous: Style?) -> Style {
-        let window = shellWidth + 2 * outerMargin
-        return window >= (previous == .pad ? barsWindowWidth : railWindowWidth) ? .pad : .phone
+        style(windowWidth: shellWidth + 2 * outerMargin, previous: previous)
+    }
+
+    static func style(windowWidth: CGFloat, previous: Style?) -> Style {
+        windowWidth >= (previous == .pad ? barsWindowWidth : railWindowWidth) ? .pad : .phone
     }
 
     /// `liveBarHeight` is what a shrunk workout's bar asks for, 0 when there is none.
     static func make(size: CGSize, inFight: Bool, previous: Style? = nil, showsTrain: Bool = false,
                      liveBarHeight: CGFloat = 0) -> ShellLayout {
-        style(shellWidth: size.width, previous: previous) == .pad
+        make(size: size, style: style(shellWidth: size.width, previous: previous), inFight: inFight,
+             showsTrain: showsTrain, liveBarHeight: liveBarHeight)
+    }
+
+    static func make(size: CGSize, style: Style, inFight: Bool, showsTrain: Bool, liveBarHeight: CGFloat) -> ShellLayout {
+        style == .pad
             ? pad(size: size, showsTrain: showsTrain, liveBarHeight: liveBarHeight)
             : phone(size: size, inFight: inFight, liveBarHeight: liveBarHeight)
     }

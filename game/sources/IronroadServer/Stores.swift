@@ -227,6 +227,34 @@ public protocol StrengthStandardsStore: Sendable {
     func strengthStandards(for user: UserID) async throws -> StrengthStandardsPayload
 }
 
+/// One Log request for one player. Checking a claimed best is required, while
+/// comparisons are optional, so only ask about the rows each step needs.
+public struct WorkoutHistoryPage: Sendable {
+    public var workouts: [WorkoutSummaryPayload]
+    public typealias PreviousTotals = @Sendable (Set<String>) async throws -> [String: Double]
+    public let previousTotals: PreviousTotals
+    private let classify: @Sendable ([String]) async throws -> Set<String>
+    private var checked: Set<String> = []
+    private var frozen: Set<String> = []
+
+    public init(workouts: [WorkoutSummaryPayload],
+                classify: @escaping @Sendable ([String]) async throws -> Set<String>,
+                previousTotals: @escaping PreviousTotals) {
+        self.workouts = workouts
+        self.classify = classify
+        self.previousTotals = previousTotals
+    }
+
+    public mutating func frozenWorkoutIDs(among ids: [String]) async throws -> Set<String> {
+        let remaining = ids.filter { !checked.contains($0) }
+        if !remaining.isEmpty {
+            frozen.formUnion(try await classify(remaining))
+            checked.formUnion(remaining)
+        }
+        return frozen.intersection(ids)
+    }
+}
+
 public protocol WorkoutHistoryStore: Sendable {
     /// The newest `limit` entries, and after them every older one that still has
     /// a drop bundle to open: a bundle never expires, and this list is where the
@@ -235,6 +263,7 @@ public protocol WorkoutHistoryStore: Sendable {
         limit: Int,
         for user: UserID
     ) async throws -> [WorkoutSummaryPayload]
+    func workoutHistoryPage(limit: Int, for user: UserID) async throws -> WorkoutHistoryPage
     func workout(id: String, for user: UserID) async throws -> WorkoutDetailPayload?
     func workout(id: String, frozenOriginal: Bool, for user: UserID) async throws -> WorkoutDetailPayload?
     /// Those of `ids` whose normal detail read would say `frozenOriginal`.
@@ -245,6 +274,19 @@ public protocol WorkoutHistoryStore: Sendable {
 
 public enum WorkoutRemovalError: Error { case unavailable }
 public extension WorkoutHistoryStore {
+    func workoutHistoryPage(limit: Int, for user: UserID) async throws -> WorkoutHistoryPage {
+        let rows = try await recentWorkouts(limit: limit, for: user)
+        return WorkoutHistoryPage(workouts: rows,
+            classify: { try await self.frozenWorkoutIDs(among: $0, for: user) },
+            previousTotals: { try await self.previousWorkoutTotals($0, for: user) })
+    }
+
+    internal func previousWorkoutTotals(_ ids: Set<String>, for user: UserID) async throws -> [String: Double] {
+        var totals: [String: Double] = [:]
+        for id in ids { totals[id] = try await workout(id: id, for: user)?.totalXPIncludingMuscleMemory }
+        return totals
+    }
+
     func workout(id: String, frozenOriginal: Bool, for user: UserID) async throws -> WorkoutDetailPayload? {
         guard !frozenOriginal else { throw SkillLedgerContinuationError.unsupported }
         return try await workout(id: id, for: user)
@@ -730,11 +772,8 @@ public protocol ActivitySettlementStore: Sendable {
     func settleDue(now: Date, for user: UserID) async throws -> Int
 }
 
-/// Read-only skill-pet projection: `GET /pets`. A pet is won by the roll
-/// `WorkoutScoreStore`'s pet-rolling `commit` overload persists beside a
-/// scored workout's award; nothing behind this protocol is ever written, and
-/// like the collection log and strength standards, there is no "mark
-/// complete" affordance — a pet, once won, is never removed or updated.
+/// A scored workout saves its pet wins with the award. GET /pets only
+/// lists those wins. A pet, once won, is never removed or updated.
 public protocol SkillPetStore: Sendable {
     func pets(for user: UserID) async throws -> SkillPetsPayload
 }
@@ -751,10 +790,8 @@ public enum SessionDropOpenResult: Sendable, Equatable {
     case unknownWorkout
 }
 
-/// Read and open side of the session loot table `it-drop-table` rolls beside
-/// every scored workout's award (`WorkoutScoreStore`'s `sessionDrops:`
-/// commit parameter). Nothing behind this protocol ever rolls anything; it
-/// only reads what was written and, on open, credits the bag.
+/// Lists the drops saved with the workout. Opening a bundle credits the
+/// bag from those saved rows without drawing again.
 public protocol SessionDropStore: Sendable {
     func list(for user: UserID) async throws -> SessionDropsPayload
 
