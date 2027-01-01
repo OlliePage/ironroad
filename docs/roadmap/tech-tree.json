@@ -4700,16 +4700,16 @@
       "id": "qa-rival-kit-rollover",
       "area": "quality",
       "title": "Check won kit at the season boundary",
-      "status": "branch",
+      "status": "done",
       "size": "S",
       "summary": "Verify the wager transfer as it happens, then verify ownership after another season of wear.",
       "depends": [],
       "evidence": [
-        "game/tests/IronroadPersistenceTests/RivalWagerTests.swift"
+        "game/tests/IronroadPersistenceTests/RivalWagerTests.swift",
+        "teardown 2027-01-01: freed 0.0 GB; worktree removed"
       ],
       "updated": "2027-01-01",
-      "releaseExemption": "Regression coverage of season settlement after release readiness. No player-facing change.",
-      "branch": "Codex/qa-rival-kit-rollover"
+      "releaseExemption": "Regression coverage of season settlement after release readiness. No player-facing change."
     },
     {
       "id": "qa-fixtures",
