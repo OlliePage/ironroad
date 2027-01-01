@@ -236,17 +236,22 @@
       "id": "in-workout-save",
       "area": "ingest",
       "title": "Save the complete workout score together",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Pass the trace, Energy debit, draws and activity awards together. Preserve retries, replays and the single database transaction.",
-      "session": "Codex/in-workout-save — Unify scored workout saves and verify rollback and replay",
       "depends": [
         "in-scoring-version",
         "in-activity-loot",
         "in-equipment-xp-loot"
       ],
-      "evidence": [],
-      "updated": "2027-01-01"
+      "evidence": [
+        "game/tests/IronroadPersistenceTests/ActivityIngestIntegrationTests.swift",
+        "game/tests/IronroadPersistenceTests/HevyOutcomeCharacterizationTests.swift",
+        "game/tests/IronroadPersistenceTests/ScoringReplayAgreementTests.swift",
+        "game/tests/IronroadServerTests/ScoringWorkoutProcessorTests.swift"
+      ],
+      "updated": "2027-01-01",
+      "branch": "Codex/in-workout-save"
     },
     {
       "id": "in-xp-engine",
