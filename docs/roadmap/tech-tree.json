@@ -3815,7 +3815,8 @@
         "sh-friends-gear"
       ],
       "evidence": [
-        "app/tests/iOS/EquippedPortraitTests.swift"
+        "app/tests/iOS/EquippedPortraitTests.swift",
+        "app/tests/iOS/FriendsStoreTests.swift"
       ],
       "updated": "2027-01-01",
       "releaseExemption": "Follows up on player feedback after Friends shipped in version 78.",
