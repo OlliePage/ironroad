@@ -236,7 +236,7 @@
       "id": "in-workout-save",
       "area": "ingest",
       "title": "Save the complete workout score together",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Pass the trace, Energy debit, draws and activity awards together. Preserve retries, replays and the single database transaction.",
       "depends": [
@@ -248,10 +248,11 @@
         "game/tests/IronroadPersistenceTests/ActivityIngestIntegrationTests.swift",
         "game/tests/IronroadPersistenceTests/HevyOutcomeCharacterizationTests.swift",
         "game/tests/IronroadPersistenceTests/ScoringReplayAgreementTests.swift",
-        "game/tests/IronroadServerTests/ScoringWorkoutProcessorTests.swift"
+        "game/tests/IronroadServerTests/ScoringWorkoutProcessorTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/876",
+        "teardown 2027-01-01: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2027-01-01",
-      "branch": "Codex/in-workout-save"
+      "updated": "2027-01-01"
     },
     {
       "id": "in-xp-engine",
@@ -4422,7 +4423,7 @@
       "id": "pl-history-reads",
       "area": "platform",
       "title": "Read workout history once for the Log and skip unused forecast work",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Use the same saved originals for rows, personal bests and comparisons. Look up previous sets only for forecasts that display them.",
       "depends": [
@@ -4432,10 +4433,11 @@
       "evidence": [
         "game/tests/IronroadPersistenceTests/TrainServiceTests.swift",
         "game/tests/IronroadPersistenceTests/WorkoutHistoryAccountIsolationTests.swift",
-        "game/tests/IronroadPersistenceTests/XPForecastServiceTests.swift"
+        "game/tests/IronroadPersistenceTests/XPForecastServiceTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/871",
+        "teardown 2027-01-01: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2027-01-01",
-      "branch": "Codex/pl-history-reads"
+      "updated": "2027-01-01"
     },
     {
       "id": "pl-privacy-policy",
@@ -4626,7 +4628,7 @@
       "id": "qa-test-reuse",
       "area": "quality",
       "title": "Share journey test setup and reuse the app source snapshot",
-      "status": "branch",
+      "status": "done",
       "size": "S",
       "summary": "Keep all the checks and separate test databases. Share the code that sets up a paid workout and avoid repeated reads of the same app files.",
       "depends": [
@@ -4639,10 +4641,11 @@
         "game/tests/IronroadPersistenceTests/JourneyWorkoutFixture.swift",
         "game/tests/IronroadPersistenceTests/SQLiteJourneyGatherTests.swift",
         "game/tests/IronroadPersistenceTests/SQLiteJourneyNodeTests.swift",
-        "game/tests/IronroadPersistenceTests/SQLiteJourneyStoreTests.swift"
+        "game/tests/IronroadPersistenceTests/SQLiteJourneyStoreTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/872",
+        "teardown 2027-01-01: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2027-01-01",
-      "branch": "Codex/qa-test-reuse"
+      "updated": "2027-01-01"
     },
     {
       "id": "qa-ci",
@@ -6065,7 +6068,7 @@
       "id": "sh-welcome-apple",
       "area": "shell",
       "title": "Join with Apple from the welcome",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "A new player signs in with Apple on iPhone and iPad. A refusal leads to the account page with the reason. Setup codes stay in Developer settings except for App Review, which takes a test server code through Help signing in.",
       "depends": [
@@ -6075,10 +6078,11 @@
       "evidence": [
         "app/tests/iOS/PadPlacesTests.swift",
         "app/tests/iOSUITests/IronroadJourneyTests.swift",
-        "docs/operations/a-friend-comes-in.md"
+        "docs/operations/a-friend-comes-in.md",
+        "https://github.com/OlliePage/ironroad/pull/819",
+        "teardown 2027-01-01: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2026-12-30",
-      "branch": "Codex/sh-welcome-apple"
+      "updated": "2027-01-01"
     },
     {
       "id": "sh-watch-workout-dashboard",
@@ -6137,7 +6141,7 @@
       "id": "sh-unused-views",
       "area": "shell",
       "title": "Retire unused phone and Watch views",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Remove private display helpers with no callers and check the current phone and Watch still compile in Debug and Release.",
       "depends": [
@@ -6146,10 +6150,11 @@
         "sh-watch"
       ],
       "evidence": [
-        "game/tests/IronroadCoreTests/typography-allowlist.txt"
+        "game/tests/IronroadCoreTests/typography-allowlist.txt",
+        "https://github.com/OlliePage/ironroad/pull/874",
+        "teardown 2027-01-01: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2027-01-01",
-      "branch": "Codex/sh-unused-views"
+      "updated": "2027-01-01"
     },
     {
       "id": "sh-watch-visual-contract",
@@ -8195,7 +8200,7 @@
       "id": "sh-phone-lifecycle",
       "area": "shell",
       "title": "Share phone lifecycle updates",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Keep the phone services in step on launch and resume while preserving the Bag review, pause and account-change rules.",
       "depends": [
@@ -8203,10 +8208,11 @@
         "sh-unified-phone-app"
       ],
       "evidence": [
-        "app/tests/iOS/PhoneDecayPauseStoreTests.swift"
+        "app/tests/iOS/PhoneDecayPauseStoreTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/875",
+        "teardown 2027-01-01: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2027-01-01",
-      "branch": "Codex/sh-phone-lifecycle"
+      "updated": "2027-01-01"
     },
     {
       "id": "sh-phone-feedback",
@@ -10830,7 +10836,7 @@
       "id": "sh-chest-breakdown",
       "area": "shell",
       "title": "Keep workout details in the frame",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Show the full skill breakdown inside the workout finish screen, with Done returning to the chest and its highlights.",
       "depends": [
@@ -10839,10 +10845,11 @@
       "evidence": [
         "app/sources/iOS/Train/WorkoutPourPieces.swift",
         "app/sources/iOS/Train/WorkoutPourScreen.swift",
-        "app/tests/iOSUITests/IronroadTrainTests.swift"
+        "app/tests/iOSUITests/IronroadTrainTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/877",
+        "teardown 2027-01-01: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2027-01-01",
-      "branch": "Codex/sh-chest-breakdown"
+      "updated": "2027-01-01"
     },
     {
       "id": "sh-achievements-tab-home",
@@ -10943,7 +10950,7 @@
       "id": "sh-phone-edge-to-edge",
       "area": "shell",
       "title": "Carry the iPhone frame to the edges of the screen",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Let the stone bars fill the screen around the system controls, with full-width pages and search in the same shell.",
       "releaseExemption": "An improvement to the existing iPhone layout. The game can launch without it.",
@@ -10951,10 +10958,11 @@
         "sh-shell-floating-bar"
       ],
       "evidence": [
-        "app/tests/iOSUITests/IronroadTrainRoutineTests.swift"
+        "app/tests/iOSUITests/IronroadTrainRoutineTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/850",
+        "teardown 2027-01-01: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2026-12-30",
-      "branch": "Codex/sh-phone-edge-to-edge"
+      "updated": "2027-01-01"
     },
     {
       "id": "sh-lift-row-tap",
@@ -12964,7 +12972,7 @@
       "id": "pr-projection-totals",
       "area": "progression",
       "title": "Share skill totals across projection reports and replay",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Build skill totals in one place for both the live projection and reports. Preserve each XP balance and the dates levels fall.",
       "depends": [
@@ -12975,10 +12983,11 @@
         "game/tests/IronroadCoreTests/IncrementalProjectionTests.swift",
         "game/tests/IronroadCoreTests/ProjectionTests.swift",
         "game/tests/IronroadPersistenceTests/SQLiteProjectionStoreTests.swift",
-        "game/tests/IronroadPersistenceTests/ScoringReplayAgreementTests.swift"
+        "game/tests/IronroadPersistenceTests/ScoringReplayAgreementTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/873",
+        "teardown 2027-01-01: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2027-01-01",
-      "branch": "Codex/pr-projection-totals"
+      "updated": "2027-01-01"
     },
     {
       "id": "pr-rowing-muscles",
@@ -14629,7 +14638,7 @@
       "id": "qa-journey-ownership",
       "area": "quality",
       "title": "Give each practice run its own Simulator",
-      "status": "branch",
+      "status": "done",
       "size": "M",
       "summary": "Select journeys when their test changes, including those outside the UI test folder. Verify the run owns its Simulator before resetting anything and retire that Simulator when the journey ends.",
       "depends": [
@@ -14637,10 +14646,11 @@
       ],
       "evidence": [
         "docs/operations/qa-rig.md",
+        "https://github.com/OlliePage/ironroad/pull/870",
+        "teardown 2027-01-01: freed 0.0 GB; worktree removed",
         "tools/qa/test_practice_simulator.py"
       ],
-      "updated": "2027-01-01",
-      "branch": "Codex/qa-journey-ownership"
+      "updated": "2027-01-01"
     },
     {
       "id": "qa-journeys-after-69",
