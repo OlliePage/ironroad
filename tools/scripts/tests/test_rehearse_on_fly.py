@@ -13,6 +13,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+import tempfile
 import tomllib
 import unittest
 from unittest.mock import patch
@@ -178,10 +179,18 @@ class OnFly(rooms.RoomCase):
     def nothing_private(self):
         """Neither what is printed nor what is kept may hold anybody's data."""
         kept = [path for path in self.base.rglob("*") if path.is_file()]
+        # A release's folder is named after the second it began, and 14:24:25 has 4242 in it (1 January 2027).
+        folders = [str(folder) for folder in (self.base.resolve(), self.base, Path(__file__).resolve().parents[3], Path(tempfile.gettempdir()))]
+
+        def without_folders(words: bytes) -> bytes:
+            for folder in folders:
+                words = words.replace(folder.encode(), b"")
+            return words
+
         for private in rooms.PRIVATE:
-            self.assertNotIn(private, self.said)
+            self.assertNotIn(private.encode(), without_folders(self.said.encode()))
             for path in kept:
-                self.assertNotIn(private.encode(), path.read_bytes(), path)
+                self.assertNotIn(private.encode(), without_folders(path.read_bytes()), path)
         for path in kept:
             self.assertFalse(path.read_bytes().startswith(b"SQLite format 3"), path)
         for command in self.fly.commands:
