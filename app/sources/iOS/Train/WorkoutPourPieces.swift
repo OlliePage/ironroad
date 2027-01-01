@@ -405,9 +405,8 @@ struct FinishPrizes: View {
     let tiles: [FinishTile]
     let sizes: Sizes
 
-    var aboveChest = false
     var details: [FinishRecordGroup] = []
-    @State private var showingDetails = false
+    var showBreakdown: (([FinishRecordGroup]) -> Void)?
 
     private let ink = Color(hex: 0x43210C)
     private let umber = Color(hex: 0x864419)
@@ -450,27 +449,11 @@ struct FinishPrizes: View {
                 Image("WorkoutParchment").resizable()
                     .clipShape(SkillTileShape(cornerCut: 10))
             }
-            .sheet(isPresented: $showingDetails) {
-                VStack(spacing: 16) {
-                    ScrollView {
-                        FinishRecordList(groups: breakdown, sizes: .pad)
-                    }
-                    .scrollBounceBehavior(.basedOnSize)
-                    Button(WorkoutLogCopy.done) { showingDetails = false }
-                        .buttonStyle(TrainStartButtonStyle(height: 54, text: 24))
-                        .accessibilityIdentifier("train.finish.details.done")
-                }
-                .padding(20)
-                .padding(.top, 10)
-                .presentationDetents([.medium, .large])
-                .presentationDragIndicator(.visible)
-                .presentationBackground(IronroadStyle.background)
-            }
         }
     }
 
     private func detailButton<Label: View>(@ViewBuilder label: () -> Label) -> some View {
-        Button { showingDetails = true } label: {
+        Button { showBreakdown?(breakdown) } label: {
             label().frame(maxWidth: .infinity).contentShape(Rectangle())
                 .overlay(alignment: .trailing) {
                     PhoneLinkChevron(compact: true)
@@ -483,7 +466,7 @@ struct FinishPrizes: View {
 
     private func offersDetails(_ tile: FinishTile) -> Bool {
         switch tile {
-        case .record: aboveChest
+        case .record: showBreakdown != nil
         case .records: !details.isEmpty
         case .setsBeaten: details.contains { !$0.worse.isEmpty || $0.leftOut != nil }
         default: false
@@ -516,14 +499,14 @@ struct FinishPrizes: View {
             }
             .fixedSize(horizontal: false, vertical: true)
         case .records(let count):
-            tally("WorkoutRosette", CountFormat.whole(count), count == 1 ? "record" : "records")
+            tally("WorkoutRosette", Int64(count), count == 1 ? "record" : "records")
         case .bests(let count):
-            tally("WorkoutRosette", CountFormat.whole(count), "new bests")
+            tally("WorkoutRosette", Int64(count), "new bests")
         case .kinetics(let count):
-            tally("WorkoutKinetic", CountFormat.whole(count), "Kinetics")
+            tally("WorkoutKinetic", count, "Kinetics")
         case .setsBeaten(let count, short: let short):
             // Keep zero visible when every compared set fell short.
-            tally("WorkoutJournal", CountFormat.whole(count), count == 1 ? "better set" : "better sets", short: short)
+            tally("WorkoutJournal", Int64(count), count == 1 ? "better set" : "better sets", short: short)
         }
     }
 
@@ -535,11 +518,11 @@ struct FinishPrizes: View {
             .shadow(color: .black.opacity(0.32), radius: 1, y: 1)
     }
 
-    private func tally(_ image: String, _ count: String, _ caption: String, short: Int = 0) -> some View {
+    private func tally(_ image: String, _ count: Int64, _ caption: String, short: Int = 0) -> some View {
         VStack(spacing: sizes.gap / 2) {
             HStack(spacing: 7) {
                 icon(image)
-                IronroadStyle.numberText(count, size: sizes.figure * 2)
+                IronroadStyle.numberText(CountFormat.whole(count), size: sizes.figure * 2)
                     .foregroundStyle(Color(hex: 0x301908))
                     .lineLimit(1)
                     .minimumScaleFactor(0.45)
