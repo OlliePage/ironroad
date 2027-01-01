@@ -15949,6 +15949,20 @@
       "updated": "2026-12-29"
     },
     {
+      "id": "qa-traveller-screens",
+      "area": "quality",
+      "title": "Review the app on screen",
+      "status": "active",
+      "size": "L",
+      "summary": "Check the screens against the art guide on the devices that show them, correct visual defects and repeat the review.",
+      "session": "Codex/qa-traveller-screens — Review the shell, profiles and other player screens.",
+      "depends": [
+        "sh-friends-avatar-kit"
+      ],
+      "evidence": [],
+      "updated": "2027-01-01"
+    },
+    {
       "id": "qa-train-replay",
       "area": "quality",
       "title": "Every Train workout replayed together",
