@@ -3807,16 +3807,18 @@
       "id": "sh-friends-gear",
       "area": "shell",
       "title": "Show everyone’s equipped kit in Friends",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Everyone sees each friend’s equipped kit. Only the current player’s rival belongs on their list.",
-      "session": "Codex/sh-friends-gear — Remove the sharing switch and check separate players and their rivals.",
       "depends": [
         "sh-skills-friends"
       ],
-      "evidence": [],
+      "evidence": [
+        "app/tests/iOS/FriendsStoreTests.swift"
+      ],
       "updated": "2027-01-01",
-      "releaseExemption": "Follow-up to the Friends tab after release readiness."
+      "releaseExemption": "Follow-up to the Friends tab after release readiness.",
+      "branch": "Codex/sh-friends-gear"
     },
     {
       "id": "sh-friends-own-name",
