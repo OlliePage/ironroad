@@ -607,6 +607,30 @@ struct TrainServiceTests {
         }
     }
 
+    @Test("An unavailable comparison leaves a confirmed best alone and checks only the remaining rows")
+    func comparisonUnavailable() async throws {
+        struct Unavailable: Error {}
+        let world = try await World(nil)
+        let replies = ComparisonReplies(train: world.train, tracks: nil, logger: .init(label: "comparison-test"))
+        let rows = ["best", "other"].map {
+            WorkoutSummaryPayload(id: $0, title: "Lift", startedAt: nil, endedAt: Self.now,
+                                  exerciseCount: 1, attributions: [], detailsAvailable: true)
+        }
+        try await confirmation("Only the second workout needs a further check") { checked in
+            var page = WorkoutHistoryPage(workouts: rows, classify: { ids in
+                if ids == ["best"] { return [] }
+                #expect(ids == ["other"])
+                checked()
+                throw Unavailable()
+            }, previousTotals: { _ in [:] })
+            let frozen = try await page.frozenWorkoutIDs(among: ["best"])
+            page.workouts[0].hasNewBest = !frozen.contains("best")
+            await replies.add(to: &page, for: Caller(user: .owner, signInID: nil))
+            #expect(page.workouts.map(\.hasNewBest) == [true, false])
+            #expect(page.workouts.allSatisfy { $0.comparison == nil })
+        }
+    }
+
     // MARK: The tab
 
     @Test("The card says how long the routine takes and all that it brought, its run included")
