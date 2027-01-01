@@ -46,6 +46,7 @@ final class WrittenHearts: RunSource {
         let yours: Double = switch photograph {
         case .heartBehind: 145
         case .heartClose, .heartTie: 153
+        case .heartRide: 155
         case .heartBeaten: 146
         default: 157
         }
@@ -58,7 +59,7 @@ final class WrittenHearts: RunSource {
         made.race = RaceState(activity: .cycling, plannedMetres: nil, ghost: nil)
         let rider = HeartRider(place: .kept(UUID()), kind: .lastTime, name: RaceWords.lastTime, startedAt: now.addingTimeInterval(-86_400 * 4))
         var race = HeartRace(against: .init(rider: rider, trace: Self.trace(151)), reference: Self.reference, constants: ScoringVersion.current.cardio,
-                             activity: .cycling)
+                             activity: .cycling, plannedSeconds: Self.planned)
         for second in stride(from: 0.0, through: seconds + silent, by: 1) {
             let at = start.addingTimeInterval(second), beats = Self.beats(second, yours)
             if second <= seconds {

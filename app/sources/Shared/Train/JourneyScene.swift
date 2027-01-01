@@ -396,7 +396,7 @@ struct JourneyScene: View {
 
     private func words(_ frame: JourneyFrame, _ size: CGSize, _ context: GraphicsContext, bikes: PhoneBikeLanes?) {
         let sizes = Sizes.of(size), head = kit.figure.head * frame.scale
-        let colour = instant.gap.rounded() < 0 ? IronroadStyle.lagging : IronroadStyle.progress
+        let colour = instant.isTie ? IronroadStyle.cream : instant.gap.rounded() < 0 ? IronroadStyle.lagging : IronroadStyle.progress
         let front = (instant.inFrontFor ?? instant.behindFor).map(FrontWords.init), isPast = instant.inFrontFor != nil
         var taken: [CGRect] = []
         let lanes = riverLanes(frame)

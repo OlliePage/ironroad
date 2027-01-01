@@ -238,15 +238,16 @@ final class LiveRun {
         case .health(let id): await services.olderHeart(id)
         }
         guard asked == scope, let now = body, now.runID == taken.runID, now.heartRider == rider, heartRace == nil else { return }
-        guard var race = trace.flatMap({ race(with: HeartRival(rider: rider, trace: $0), now.kind) }) else { return leaveHeartRace() }
+        guard var race = trace.flatMap({ race(with: HeartRival(rider: rider, trace: $0), now.kind, now.plannedSeconds) }) else { return leaveHeartRace() }
         race.take(hearts.readings(of: now.runID, scope: asked))
         race.move(now.clock, at: now.end(at: self.now))
         heartRace = race
     }
 
-    private func race(with rival: HeartRival, _ kind: WorkoutRecordingKind) -> HeartRace? {
+    private func race(with rival: HeartRival, _ kind: WorkoutRecordingKind, _ plannedSeconds: Double?) -> HeartRace? {
         guard kind.racesHeart, services.hearts != nil, let reference = services.heartReference() else { return nil }
-        return HeartRace(against: rival, reference: reference, constants: ScoringVersion.current.cardio, activity: kind.activity)
+        return HeartRace(against: rival, reference: reference, constants: ScoringVersion.current.cardio, activity: kind.activity,
+                         plannedSeconds: plannedSeconds)
     }
 
     /// It is an ordinary ride from here on: how far it goes is known after all, or no heart was heard.
@@ -367,7 +368,7 @@ final class LiveRun {
                                      medals: distance == nil ? [] : medals)
         }
         started.requiresRivalMeeting = true
-        heartRace = heart.flatMap { race(with: $0, kind) }
+        heartRace = heart.flatMap { race(with: $0, kind, started.plannedSeconds) }
         started.heartRider = heartRace?.rider
         body = started
         #if os(iOS)

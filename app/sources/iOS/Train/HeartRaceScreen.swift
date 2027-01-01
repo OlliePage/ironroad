@@ -18,7 +18,7 @@ struct HeartRaceScreen: View {
                     VStack(spacing: 0) {
                         if let line = page.line { TrainRunStrip(strip: .line(line)).padding(.top, 8) }
                         lead(page, race).frame(height: 78).padding(.top, 8)
-                        zones(page).frame(minHeight: 72, maxHeight: 154).padding(.top, 8)
+                        zones(page, reading).frame(minHeight: 72, maxHeight: 154).padding(.top, 8)
                         figures(race, reading).padding(.top, 20)
                     }
                     .padding(.horizontal, 22)
@@ -40,7 +40,7 @@ struct HeartRaceScreen: View {
         HStack(alignment: .center, spacing: 8) {
             VStack(alignment: .leading, spacing: 0) {
                 RunBigFigure(words: page.clock, size: 84, id: "train.run.clock").foregroundStyle(IronroadStyle.figure).frame(height: 62)
-                if let words = page.paused ?? page.ofTime {
+                if let words = page.ofTime {
                     IronroadStyle.numberText(words, size: 20).font(IronroadStyle.gameFont(size: 20)).foregroundStyle(IronroadStyle.muted)
                 }
             }
@@ -62,14 +62,13 @@ struct HeartRaceScreen: View {
         }
     }
 
-    /// Their place is kept while no heart is heard.
-    @ViewBuilder
-    private func zones(_ page: RunNumbers) -> some View {
-        if page.zones.isEmpty { Color.clear } else { RiverZoneBars(zones: page.zones, label: 17, time: 22) }
+    /// While no heart is heard they stay as they were, with none of them lit.
+    private func zones(_ page: RunNumbers, _ reading: RunReading) -> some View {
+        RiverZoneBars(zones: page.zones.isEmpty ? RunNumbers.zones(reading.body.zones.seconds, now: 0) : page.zones, label: 17, time: 22)
     }
 
     private func figures(_ race: HeartRace, _ reading: RunReading) -> some View {
-        let needs = HeartRace.needs(for: reading.body.plannedSeconds ?? reading.body.clock.raceSeconds(at: reading.now)), gap = race.gapSeconds
+        let needs = race.winsAt(reading.body.clock.raceSeconds(at: reading.now)), gap = race.gapSeconds
         // Green is a win as it stands, and amber is behind. Between them it is a tie, which is the ghost's.
         let colour = gap >= needs ? IronroadStyle.progress : gap <= -1 ? IronroadStyle.lagging : IronroadStyle.cream
         return HStack(alignment: .top, spacing: 0) {

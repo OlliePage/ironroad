@@ -281,6 +281,7 @@ public struct GhostPage: Sendable, Equatable {
         score = GhostWords.score(end.score)
         var also = GhostWords.also(end), briefAlso = GhostWords.others(end).first, briefGap: String?
         if let heart = result.heart {
+            also = GhostWords.beats(heart)
             by = result.stop != nil ? GhostWords.wentOn(result, activity) : result.isTie ? "a tie" : GhostWords.by(result.gapSeconds)
             gap = result.stop != nil ? GhostWords.apart(result) : GhostWords.beats(heart)
         } else if result.stop != nil {

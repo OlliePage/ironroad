@@ -63,10 +63,12 @@ public struct HeartRace: Sendable, Equatable {
     private let reference: CardioXP.HeartRateReference
     private let constants: CardioXP.Constants
     private let usual: Double
+    private let plannedSeconds: Double?
 
     /// Nil when nobody can be raced on that ride.
-    public init?(against rival: HeartRival, reference: CardioXP.HeartRateReference, constants: CardioXP.Constants, activity: ActivityType) {
-        let usual = JourneyKit.kit(for: activity).usualSpeed
+    public init?(against rival: HeartRival, reference: CardioXP.HeartRateReference, constants: CardioXP.Constants, activity: ActivityType,
+                 plannedSeconds: Double? = nil) {
+        let kit = JourneyKit.kit(for: activity), usual = kit.usualSpeed
         let road = rival.trace.road(reference: reference, constants: constants, usual: usual)
         guard rival.trace.canBeRaced, let beats = rival.trace.averageBeats, road.metres > 0 else { return nil }
         rider = rival.rider
@@ -74,7 +76,12 @@ public struct HeartRace: Sendable, Equatable {
         (self.reference, self.constants, self.usual) = (reference, constants, usual)
         ghost = Ghost(kind: rider.kind, name: rider.name, track: road.track, stepSeconds: 1, raceSeconds: rival.trace.raceSeconds,
                       distanceMetres: road.metres, headStartMetres: 0)
+        self.plannedSeconds = plannedSeconds
         state = RaceState(activity: activity, plannedMetres: nil, ghost: ghost)
+        // A lead that wins is most of half a kilometre, and the road shows a fifth of one. So it is drawn
+        // closer, and the ghost is out of sight only a little beyond where you win.
+        let win = Self.needs(for: plannedSeconds ?? rival.trace.raceSeconds) * usual
+        state.gapScale = min(1, GhostScale.farthest * kit.metresToOne / (1.25 * win))
     }
 
     // MARK: - As it is ridden
@@ -103,11 +110,13 @@ public struct HeartRace: Sendable, Equatable {
         state.read(metres: metres, raceSeconds: seconds, activeSeconds: clock.activeSeconds(at: now),
                    speed: HeartRoad.speed(beats: last.beats, reference: reference, constants: constants, usual: usual))
         gapSeconds = apart(metres, at: seconds)
-        state.gapSeconds = gapSeconds
+        (state.gapSeconds, state.winsAt) = (gapSeconds, winsAt(seconds))
     }
 
     /// How far in front wins a race of so long.
     public static func needs(for raceSeconds: Double) -> Double { raceSeconds * margin }
+    /// As it stands after so long, or at the end of the time that was set.
+    public func winsAt(_ raceSeconds: Double) -> Double { Self.needs(for: plannedSeconds ?? raceSeconds) }
     /// Of the whole of the earlier ride.
     public var itsAverage: Double { itsBeats }
     public var yourAverage: Double? { yours.averageBeats }

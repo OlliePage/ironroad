@@ -29,6 +29,9 @@ public enum GhostScale {
     /// How much of the width is on the screen at either side of you.
     public static let edge = 0.38
 
+    /// The furthest that one can be and be seen at any width: a little under 48 m.
+    public static let farthest = page.gap(edge / page.reach)
+
     /// Points from you. Less than nothing is behind you, where a ghost is when the gap is plus.
     public static func offset(gap: Double, width: Double) -> Double {
         let curve = curve(width)

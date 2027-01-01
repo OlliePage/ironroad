@@ -16,6 +16,7 @@ extension LiveRun {
         var reading = RunReading(body: body, now: now, signal: signal, heart: heart, heartZone: heartZone, worth: worth, before: before,
                                  isTooFast: answer == .checkDistance)
         reading.cadence = cadence
+        if ending == nil { reading.heartRace = racingHeart }
         return reading
     }
 }

@@ -244,3 +244,24 @@ struct HeartFairnessTests {
         #expect(made.pauses == [100...160, 550...600] && made.canBeRaced)
     }
 }
+
+@Suite("How a race by heart rate is drawn")
+struct HeartRoadDrawingTests {
+    @Test("The ghost is on the road until you lead by enough to win, and what is said there is in seconds")
+    func seen() throws {
+        var ride = try ride(against: 150)
+        ride.go(to: 900) { _ in 153 }
+        let close = ride.race.state.instant(atRaceSeconds: 900), kit = JourneyKit.cycling
+        let apart = close.you - (try #require(close.ghost))
+        #expect(apart > 0 && GhostScale.isOnScreen(gap: apart / kit.metresToOne) && close.isTie)
+        #expect(close.gapWords == HeartWords.gap(ride.race.gapSeconds) && close.name == RaceWords.lastTime)
+        ride.go(to: 1_800) { _ in 165 }
+        #expect(!ride.race.state.instant(atRaceSeconds: 1_800).isTie)
+    }
+
+    @Test("Every word of it is told in time and beats", arguments: [(41.9, "+0:41"), (-8.2, "−0:08"), (0.4, "0:00"), (-0.9, "0:00"), (72, "+1:12")])
+    func words(gap: Double, said: String) {
+        #expect(HeartWords.gap(gap) == said)
+        #expect(HeartWords.how(plannedSeconds: 1_800) == "Your heart rate moves you. Win by 0:54.")
+    }
+}
