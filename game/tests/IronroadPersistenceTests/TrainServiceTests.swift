@@ -288,6 +288,48 @@ struct TrainServiceTests {
         #expect(try await rival.preview(at: Self.now, for: .owner).confirmedTrainingDay == nil)
     }
 
+    @Test("Another player's logged workout causes only a stale invitation and consumes no visit")
+    func plannedRivalWorkoutCollision() async throws {
+        let routine = Self.routine("push", [Self.benches(3)])
+        let world = try await World([routine])
+        let other = try UserID("second"), occupied = UUID()
+        try await world.database.writer.write { db in
+            for (user, letter) in [(UserID.owner, "a"), (other, "b")] {
+                try db.execute(sql: "INSERT INTO account (user_id, local_tag, joined_at) VALUES (?, ?, 1)",
+                    arguments: [user.rawValue, String(repeating: letter, count: 64)])
+            }
+        }
+        let logs = SQLiteLoggedWorkoutStore(database: world.database)
+        let sent = LoggedWorkoutSubmission(schemaVersion: 1, id: occupied.uuidString.lowercased(), routineID: nil,
+            title: "Private session", startedAt: Self.now.addingTimeInterval(-600), endedAt: Self.now, keepBoth: false,
+            exercises: [.init(templateID: "BENCH", title: "Bench", supersetID: nil,
+                              sets: [.init(kind: "normal", weightKilograms: 70, repetitions: 8)])])
+        let body = try APIJSONCoding.encode(sent)
+        #expect(try await logs.record(sent, body: body, receivedAt: Self.now, for: other) == .recorded)
+
+        try await world.forecasts.store.insertPlan(Self.planned("a", routine), for: .owner)
+        let start = try await world.start(plan: "a")
+        let plan = try #require(start.rivalLiftPlan)
+        let rival = SQLiteRivalProfileStore(database: world.database)
+        let profile = try await rival.save(.init(state: .active, weeklyLimit: 1), at: Self.now, for: .owner)
+        func request(_ workout: UUID) -> RivalMeetingRequest {
+            .init(workoutID: workout, revision: profile.settings.revision, weekStart: profile.weekStart,
+                  routineID: start.routineID, scheduled: true, liftPlan: plan)
+        }
+        await #expect(throws: RivalError.stale) {
+            try await rival.meet(request(occupied), start: start, at: Self.now, for: .owner)
+        }
+        let after = try await rival.preview(at: Self.now, for: .owner)
+        #expect(after.meetingsThisWeek == 0 && after.match == nil && after.confirmedTrainingDay == nil)
+        #expect(try await logs.recording(of: sent.id, body: body, for: other) == .duplicate)
+        #expect(try await logs.recording(of: sent.id, body: body, for: .owner) == .conflict)
+
+        let fresh = UUID()
+        let joined = try await rival.meet(request(fresh), start: start, at: Self.now, for: .owner)
+        #expect(joined.meetingsThisWeek == 1 && joined.match?.plannedVisit?.workoutID == fresh)
+        #expect(try await rival.preview(at: Self.now, for: other).meetingsThisWeek == 0)
+    }
+
     @Test("Only consenting practice on the unchanged plan settles, even if the workout is retried or Energy is late",
           arguments: ["accepted", "declined", "edited", "removed", "paused", "oldServer"])
     func plannedRivalSettlement(_ scenario: String) async throws {
