@@ -4697,6 +4697,19 @@
       "updated": "2026-12-27"
     },
     {
+      "id": "qa-rival-kit-rollover",
+      "area": "quality",
+      "title": "Check won kit at the season boundary",
+      "status": "active",
+      "size": "S",
+      "summary": "Verify the wager transfer as it happens, then verify ownership after another season of wear.",
+      "session": "Codex/qa-rival-kit-rollover — Make the random career wager check repeatable.",
+      "depends": [],
+      "evidence": [],
+      "updated": "2027-01-01",
+      "releaseExemption": "Regression coverage of season settlement after release readiness. No player-facing change."
+    },
+    {
       "id": "qa-fixtures",
       "area": "quality",
       "title": "Captured fixtures",
