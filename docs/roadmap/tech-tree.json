@@ -4401,7 +4401,7 @@
       "id": "pl-history-reads",
       "area": "platform",
       "title": "Read workout history once for the Log and skip unused forecast work",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Use the same saved originals for rows, personal bests and comparisons. Look up previous sets only for forecasts that display them.",
       "depends": [
@@ -4409,11 +4409,12 @@
         "pr-xp-forecast-api"
       ],
       "evidence": [
-        "game/tests/IronroadPersistenceTests/WorkoutHistoryAccountIsolationTests.swift"
+        "game/tests/IronroadPersistenceTests/TrainServiceTests.swift",
+        "game/tests/IronroadPersistenceTests/WorkoutHistoryAccountIsolationTests.swift",
+        "game/tests/IronroadPersistenceTests/XPForecastServiceTests.swift"
       ],
       "updated": "2027-01-01",
-      "branch": "Codex/pl-history-reads",
-      "session": "Codex/pl-history-reads — Check the Log still shows confirmed bests if an optional comparison fails"
+      "branch": "Codex/pl-history-reads"
     },
     {
       "id": "pl-privacy-policy",
