@@ -233,6 +233,27 @@
       "updated": "2026-09-01"
     },
     {
+      "id": "in-workout-save",
+      "area": "ingest",
+      "title": "Save the complete workout score together",
+      "status": "branch",
+      "size": "M",
+      "summary": "Pass the trace, Energy debit, draws and activity awards together. Preserve retries, replays and the single database transaction.",
+      "depends": [
+        "in-scoring-version",
+        "in-activity-loot",
+        "in-equipment-xp-loot"
+      ],
+      "evidence": [
+        "game/tests/IronroadPersistenceTests/ActivityIngestIntegrationTests.swift",
+        "game/tests/IronroadPersistenceTests/HevyOutcomeCharacterizationTests.swift",
+        "game/tests/IronroadPersistenceTests/ScoringReplayAgreementTests.swift",
+        "game/tests/IronroadServerTests/ScoringWorkoutProcessorTests.swift"
+      ],
+      "updated": "2027-01-01",
+      "branch": "Codex/in-workout-save"
+    },
+    {
       "id": "in-xp-engine",
       "area": "ingest",
       "title": "Lifting XP engine",
@@ -4602,6 +4623,28 @@
       "updated": "2026-12-27"
     },
     {
+      "id": "qa-test-reuse",
+      "area": "quality",
+      "title": "Share journey test setup and reuse the app source snapshot",
+      "status": "branch",
+      "size": "S",
+      "summary": "Keep all the checks and separate test databases. Share the code that sets up a paid workout and avoid repeated reads of the same app files.",
+      "depends": [
+        "qa-linux-suite-speed"
+      ],
+      "evidence": [
+        "game/tests/IronroadCoreTests/BackupListTests.swift",
+        "game/tests/IronroadCoreTests/PhoneKeepsPlayersApartTests.swift",
+        "game/tests/IronroadCoreTests/SwiftLiteralMask.swift",
+        "game/tests/IronroadPersistenceTests/JourneyWorkoutFixture.swift",
+        "game/tests/IronroadPersistenceTests/SQLiteJourneyGatherTests.swift",
+        "game/tests/IronroadPersistenceTests/SQLiteJourneyNodeTests.swift",
+        "game/tests/IronroadPersistenceTests/SQLiteJourneyStoreTests.swift"
+      ],
+      "updated": "2027-01-01",
+      "branch": "Codex/qa-test-reuse"
+    },
+    {
       "id": "qa-ci",
       "area": "quality",
       "title": "Gates are local; hosted CI is off by decision",
@@ -4857,10 +4900,11 @@
         "pl-rehearsal-settings",
         "pl-inventory-routes",
         "pl-route-groups",
-        "pl-history-reads"
+        "pl-history-reads",
+        "in-workout-save"
       ],
       "evidence": [],
-      "updated": "2026-12-31"
+      "updated": "2027-01-01"
     },
     {
       "id": "go-devices",
@@ -4898,10 +4942,12 @@
         "sh-release-log",
         "nt-push-registration-recovery",
         "nt-level-up-push-siblings",
-        "pl-playtest-reliability"
+        "pl-playtest-reliability",
+        "sh-unused-views",
+        "sh-phone-lifecycle"
       ],
       "evidence": [],
-      "updated": "2026-12-31"
+      "updated": "2027-01-01"
     },
     {
       "id": "go-master-truth",
@@ -5005,10 +5051,11 @@
         "in-activity-loot",
         "pr-bonus-weekends-on",
         "pr-neglect-bonus-on",
-        "pr-xp-forecast-wait-ends"
+        "pr-xp-forecast-wait-ends",
+        "pr-projection-totals"
       ],
       "evidence": [],
-      "updated": "2026-12-25"
+      "updated": "2027-01-01"
     },
     {
       "id": "go-game-loop",
@@ -6083,6 +6130,24 @@
         "docs/superpowers/plans/2026-09-09-unified-phone-workout-loop.md"
       ],
       "updated": "2026-10-14"
+    },
+    {
+      "id": "sh-unused-views",
+      "area": "shell",
+      "title": "Retire unused phone and Watch views",
+      "status": "branch",
+      "size": "S",
+      "summary": "Remove private display helpers with no callers and check the current phone and Watch still compile in Debug and Release.",
+      "depends": [
+        "sh-workout-log",
+        "sh-iphone",
+        "sh-watch"
+      ],
+      "evidence": [
+        "game/tests/IronroadCoreTests/typography-allowlist.txt"
+      ],
+      "updated": "2027-01-01",
+      "branch": "Codex/sh-unused-views"
     },
     {
       "id": "sh-watch-visual-contract",
@@ -8123,6 +8188,23 @@
         "docs/operations/2026-09-11-kinetics-device-evidence.json"
       ],
       "updated": "2026-09-11"
+    },
+    {
+      "id": "sh-phone-lifecycle",
+      "area": "shell",
+      "title": "Share phone lifecycle updates",
+      "status": "branch",
+      "size": "S",
+      "summary": "Keep the phone services in step on launch and resume while preserving the Bag review, pause and account-change rules.",
+      "depends": [
+        "sh-iphone",
+        "sh-unified-phone-app"
+      ],
+      "evidence": [
+        "app/tests/iOS/PhoneDecayPauseStoreTests.swift"
+      ],
+      "updated": "2027-01-01",
+      "branch": "Codex/sh-phone-lifecycle"
     },
     {
       "id": "sh-phone-feedback",
@@ -12859,6 +12941,26 @@
       "updated": "2026-12-22"
     },
     {
+      "id": "pr-projection-totals",
+      "area": "progression",
+      "title": "Share skill totals across projection reports and replay",
+      "status": "branch",
+      "size": "S",
+      "summary": "Build skill totals in one place for both the live projection and reports. Preserve each XP balance and the dates levels fall.",
+      "depends": [
+        "in-projection"
+      ],
+      "evidence": [
+        "game/sources/IronroadCore/Projection.swift",
+        "game/tests/IronroadCoreTests/IncrementalProjectionTests.swift",
+        "game/tests/IronroadCoreTests/ProjectionTests.swift",
+        "game/tests/IronroadPersistenceTests/SQLiteProjectionStoreTests.swift",
+        "game/tests/IronroadPersistenceTests/ScoringReplayAgreementTests.swift"
+      ],
+      "updated": "2027-01-01",
+      "branch": "Codex/pr-projection-totals"
+    },
+    {
       "id": "pr-rowing-muscles",
       "area": "progression",
       "title": "Rowing trains the muscles it really uses",
@@ -13460,7 +13562,7 @@
       "id": "pl-route-groups",
       "area": "platform",
       "title": "Group server inputs and separate device and diary routes",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Group dependencies around the features they serve, check readiness by group, and separate notification, device and diary handlers without changing who may use them.",
       "depends": [
@@ -13479,10 +13581,11 @@
         "game/tests/IronroadServerTests/DevicePushRouteTests.swift",
         "game/tests/IronroadServerTests/DiaryRouteTests.swift",
         "game/tests/IronroadServerTests/NotificationPreferenceRouteTests.swift",
-        "game/tests/IronroadServerTests/WatchKeyRouteTests.swift"
+        "game/tests/IronroadServerTests/WatchKeyRouteTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/869",
+        "teardown 2026-12-31: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
-      "updated": "2026-12-31",
-      "branch": "Codex/pl-inventory-routes"
+      "updated": "2026-12-31"
     },
     {
       "id": "sh-welcome-frames",
@@ -14501,6 +14604,23 @@
         "teardown 2026-10-14: freed 5.2 GB; worktree kept (no worktree at that path)"
       ],
       "updated": "2026-12-27"
+    },
+    {
+      "id": "qa-journey-ownership",
+      "area": "quality",
+      "title": "Give each practice run its own Simulator",
+      "status": "branch",
+      "size": "M",
+      "summary": "Select journeys when their test changes, including those outside the UI test folder. Verify the run owns its Simulator before resetting anything and retire that Simulator when the journey ends.",
+      "depends": [
+        "qa-practice-server-command"
+      ],
+      "evidence": [
+        "docs/operations/qa-rig.md",
+        "tools/qa/test_practice_simulator.py"
+      ],
+      "updated": "2027-01-01",
+      "branch": "Codex/qa-journey-ownership"
     },
     {
       "id": "qa-journeys-after-69",
@@ -16444,7 +16564,7 @@
       "id": "pl-inventory-routes",
       "area": "platform",
       "title": "Separate the Bag and shop server routes",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Move inventory and trading handlers out of the main router. Keep one caller check, Watch permissions, response formats and settlement order.",
       "depends": [
@@ -16455,10 +16575,11 @@
         "game/sources/IronroadServer/BagRoutes.swift",
         "game/sources/IronroadServer/ShopRoutes.swift",
         "game/tests/IronroadPersistenceTests/SQLiteOpenFightTests.swift",
-        "game/tests/IronroadServerTests/PlayerRouteAccessTests.swift"
+        "game/tests/IronroadServerTests/PlayerRouteAccessTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/869",
+        "teardown 2026-12-31: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2026-12-31",
-      "branch": "Codex/pl-inventory-routes"
+      "updated": "2026-12-31"
     },
     {
       "id": "pl-smaller-app",
