@@ -243,6 +243,16 @@ struct ChooserModelTests {
         #expect(!Self.model(.planning(day: Self.now), library: library).takesExercises && !Self.model(.planning(day: Self.now), library: nil).takesExercises)
     }
 
+    @Test("A returning player without saved routines can find and start a past lift")
+    func historyAlone() {
+        let empty = TrainHomePayload(schemaVersion: 1, parts: TrainParts([.lift]), suggested: nil,
+                                     routines: [], folders: [], planned: [])
+        let pick = ChooserPick.pastSession("workout:a")
+        let found = Self.model(home: empty, library: nil, ticked: [pick], search: "OLD PUSH")
+        #expect(Self.rows(found).map(\.id) == [pick])
+        #expect(found.ticked == [pick] && found.canPress)
+    }
+
     @Test("A search finds in both, and what is ticked but not found stays ticked")
     func aSearch() {
         for way in [ChooserWay.training, .planning(day: Self.now)] {
