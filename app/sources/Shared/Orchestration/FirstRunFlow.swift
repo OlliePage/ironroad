@@ -52,9 +52,10 @@ public struct FirstRunFacts: Sendable, Equatable {
 /// Where the first run leaves the player.
 public enum FirstRunEnding: Sendable, Equatable {
     case game
-    /// Settings › Connectors › Apple account, where a setup code goes: they have one, or the
-    /// server will not let them in.
+    /// Settings › Connectors › Apple account shows why sign-in failed and lets the player retry.
     case connection
+    /// Apple's reviewer has a separate account on the test server.
+    case review
 }
 
 /// Which screen comes next. A step that has nothing to ask is passed over, so
@@ -96,7 +97,7 @@ public struct FirstRunFlow: Sendable, Equatable {
 
     /// Apple knows the player and Ollie has not let them in yet. Whoever asks
     /// again from the waiting screen, and still is not, goes to Connection: it
-    /// has their words too, and the other way in.
+    /// has their words too, and lets them retry.
     public mutating func wait() {
         switch step {
         case .signIn: step = .waiting
@@ -105,7 +106,11 @@ public struct FirstRunFlow: Sendable, Equatable {
         }
     }
 
-    /// The server is letting nobody new in, or the player has a setup code.
+    public mutating func openReview() {
+        if step == .signIn { ending = .review }
+    }
+
+    /// The server is letting nobody new in.
     public mutating func leaveForConnection() {
         if step == .signIn || step == .waiting { ending = .connection }
     }

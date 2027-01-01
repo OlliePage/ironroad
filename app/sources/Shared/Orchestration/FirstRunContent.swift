@@ -164,7 +164,9 @@ public enum FirstRunCopy {
     /// Neither is asked of Apple. The name comes from the player, on `name`.
     public static let signInLine = "Apple never tells us your name or email."
     public static let privacy = "Privacy policy"
-    public static let setupCode = "I have a setup code"
+    public static let help = "Help signing in"
+    public static let helpLine = "New here? Sign in with Apple to start. If you already play, use the same Apple Account to get your progress back."
+    public static let review = "App Review on the test server"
 
     public static let waitingTitle = "Tell Ollie these words"
     public static let waitingSend = "SEND TO OLLIE"

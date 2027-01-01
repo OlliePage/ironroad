@@ -12,8 +12,7 @@ import SwiftUI
 /// `--ironroad-first-run-window=1133x744` draws it as a window of that size
 /// would, so one simulator can show every iPad and iPhone.
 ///
-/// The stand-ins behave as the real things would for a friend: the first
-/// sign-in waits, the second is let in, and any key connects.
+/// Open sign-up goes straight in. Start at waiting to try a restricted server.
 struct PhoneFirstRunReviewScreen: View {
     static let stepPrefix = "--ironroad-first-run-step="
     static let windowPrefix = "--ironroad-first-run-window="
@@ -82,7 +81,6 @@ struct PhoneFirstRunReviewScreen: View {
 
     @MainActor
     private final class Model {
-        private var signIns = 0
         /// Starting on a later screen means signing in is behind us.
         private var isConnected = !(FirstRunStep.tour + [.signIn, .waiting]).contains(PhoneFirstRunReviewScreen.start)
         private var hasHevy = false
@@ -95,8 +93,6 @@ struct PhoneFirstRunReviewScreen: View {
                 },
                 waitingWords: { ["amber", "otter"] },
                 signIn: { [self] in
-                    signIns += 1
-                    guard signIns > 1 else { return .waiting(["amber", "otter"]) }
                     isConnected = true
                     return .letIn
                 },

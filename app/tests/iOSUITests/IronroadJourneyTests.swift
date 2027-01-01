@@ -22,7 +22,7 @@ final class IronroadJourneyTests: XCTestCase {
     /// A first launch as a new player has it: no launch argument, on a simulator that has nothing of Ironroad's.
     /// `tools/scripts/app_check.py` makes its own one so. By hand, on a simulator that may lose its connection:
     /// `xcrun simctl uninstall <udid> uk.co.ollie.ironroad`, `xcrun simctl keychain <udid> reset`, then
-    /// `TEST_RUNNER_NEW_PHONE=1 xcodebuild test ...`. It asks no server for anything: only Apple's button or a code would.
+    /// `TEST_RUNNER_NEW_PHONE=1 xcodebuild test ...`. It asks no server for anything: only signing in would.
     func testANewInstallOpensOnTheWelcome() throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["NEW_PHONE"] != nil, "Only on a simulator that was made as new")
         open()
@@ -34,7 +34,12 @@ final class IronroadJourneyTests: XCTestCase {
         tap("phone.firstRun.primary")
         see("phone.firstRun.apple")
         check(!element("phone.home.screen").exists && !button("phone.navigation.settings").exists, "The game shows behind the welcome")
-        tap("phone.firstRun.setup-code")
+        check(!element("phone.firstRun.setup-code").exists, "The welcome asks for a code")
+        tap("phone.firstRun.help")
+        tap("phone.firstRun.primary")
+        see("phone.firstRun.apple")
+        tap("phone.firstRun.help")
+        tap("phone.firstRun.review")
         gone("phone.firstRun.apple")
         // The code's field alone: no choice of server, no address and no keys.
         bring("phone.settings.setup-code", on: Self.connection)
@@ -53,9 +58,7 @@ final class IronroadJourneyTests: XCTestCase {
         open("--ironroad-first-run")
         walkTheOpening()
         tap("phone.firstRun.apple")
-        see("phone.firstRun.waiting")
-        see("phone.firstRun.setup-code")
-        tap("phone.firstRun.let-in")
+        // Open sign-up needs no approval and no second tap on Apple.
         see("phone.firstRun.name")
         tap("phone.firstRun.primary")
         see("phone.firstRun.weight")
@@ -81,6 +84,13 @@ final class IronroadJourneyTests: XCTestCase {
             tap("phone.firstRun.primary")
         }
         see("phone.firstRun.finished")
+
+        // A server still set to require approval keeps its retry.
+        open("--ironroad-first-run", "--ironroad-first-run-step=waiting")
+        see("phone.firstRun.waiting")
+        check(!element("phone.firstRun.setup-code").exists, "Waiting asks for a code")
+        tap("phone.firstRun.let-in")
+        see("phone.firstRun.name")
 
         open("--ironroad-ui-smoke", "--ironroad-home-first")
         see("phone.home.screen")

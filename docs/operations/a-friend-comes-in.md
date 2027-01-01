@@ -11,8 +11,8 @@ Do them in this order. The rest of this page does not work without them.
 | | What | Where |
 |---|---|---|
 | 1 | Put the [privacy policy](../product/2026-12-22-privacy-policy.md) on a public page. **Only you.** | [Privacy audit](../product/2026-12-22-privacy-audit.md#what-only-the-owner-can-do), item 3. The same list has Fly's agreement, the ICO's question and each friend's written yes. |
-| 2 | Put the page's address in `app/project.yml`, at `IronroadPrivacyPolicy`, run `scripts/regenerate-project.sh` and merge. | Apple wants it for a build outside your team, and until it is there none can be made. The app's own Privacy page, in Settings and in the welcome, then ends with a link to it; until then it has no link. |
-| 3 | Retire the three shared keys, then set `IRONROAD_SIGN_IN = "friends"` in `game/deploy/fly.toml` and release the server. **Only you.** | [Runbook](production-runbook.md#retiring-the-three-shared-keys). The server refuses to start with friends and shared keys together. |
+| 2 | Put the page's address in `app/project.yml`, at `IronroadPrivacyPolicy`, run `tools/scripts/regenerate-project.sh` and merge. | Apple wants it for a build outside your team, and until it is there none can be made. The app's own Privacy page, in Settings and in the welcome, then ends with a link to it; until then it has no link. |
+| 3 | Keep live sign-up open. The TestFlight group controls who gets the app. | [Version 60](2026-12-29-version-60-release.md) retired the shared keys and opened Apple sign-in. Check `IRONROAD_SIGN_IN = "open"` in `game/deploy/fly.toml`. |
 | 4 | Make the code that Apple's reviewer gets in with. | "Apple's review", below |
 | 5 | Fill in TestFlight's Test Information. | "Apple's review", below |
 | 6 | Make a group under External Testing, named Friends. Leave its public link off. **Only you.** | App Store Connect, Ironroad, TestFlight |
@@ -30,7 +30,7 @@ make -C tools update-for-friends
 It is `make -C tools update` in every way but one: Apple allows this build out to testers
 from outside your team. It goes to your own devices like any other. It gives the
 build to nobody, sends no invitation and changes no group. Beside a server release it is
-`python3 scripts/prepare_testflight.py upload --for-friends --after-server`.
+`python3 tools/scripts/prepare_testflight.py upload --for-friends --after-server`.
 
 An ordinary `make -C tools update` stays internal-only, so Apple itself refuses to give one
 to a friend by mistake.
@@ -56,7 +56,7 @@ can have and the day it stops.
 Apple tries the first build of each version before a friend can have it. Later
 builds of the same version may need no full review.
 
-A reviewer cannot tell you two words, so they play somebody made up on the
+Give the reviewer a separate account on the
 [test server](dev-server.md). Your record is on the other one. Deploy the test server
 from the same commit first, then:
 
@@ -64,7 +64,7 @@ from the same commit first, then:
 python3 tools/connection/reviewer_code.py
 ```
 
-The first time it prints two words; let them in as it says and run it again. The
+If the test server asks for approval, follow the printed instructions and run it again. The
 code is then on the clipboard. **It is a key: put it in the review notes and nowhere
 else.** Do not run the script again or clear the test server during a review, because
 either ends the code.
@@ -90,11 +90,10 @@ testers do not.
 > Ironroad is a hobby project for a few invited friends. It is not on sale and has no
 > adverts or purchases.
 >
-> Accounts are made with Sign in with Apple, and each person is then let in by hand.
-> You do not need to wait for that. To get in:
+> Please use the test account below so you only see test players.
 > 1. Open Ironroad, tap BEGIN and go through the opening screens.
-> 2. On "Save your progress", tap "I have a setup code".
-> 3. Paste this code and tap Connect: [the code]
+> 2. On "Save your progress", tap "Help signing in", then "App Review on the test server".
+> 3. Paste the following code into the App Review field and tap Connect. [the code]
 >
 > You are now a made-up player on our test server. In Settings, Body weight, record 80 kg,
 > because lifts are scored against it. Then tap TRAIN, start a workout, log a set and
@@ -105,7 +104,7 @@ testers do not.
 > being recorded, to measure and draw it. Bluetooth passes the heart rate from the
 > player's own Watch to their own iPad and reads a gym machine they pick.
 >
-> An account is deleted in Settings, Connection, Delete my account.
+> An account is deleted in Settings, Connectors, Apple account, Delete my account.
 
 **What to test**, for each build: two or three lines from What's new, and:
 
@@ -129,11 +128,10 @@ testers do not.
 3. **Sign in with Apple.** Ironroad gets no name and no email address from Apple.
    Privacy policy, under the button, opens a page that says what Ironroad keeps and who
    sees it. The same page is in Settings afterwards.
-4. **Two words**, such as "amber otter". They tap SEND TO OLLIE, or ring you.
-   **Only you** let them in: `python3 scripts/player_accounts.py let-in`, live server,
-   and no, they do not play yet ([the whole of it](player-accounts.md#somebody-new-wants-to-play)).
-   A request lasts 14 days.
-5. **In.** They tap "Ollie let me in" and Apple's button once more. They choose the
+4. **Their account.** Signing in creates it. A returning player uses the same Apple Account.
+   No shared code or manual approval is needed on the live server. If sign-in is refused,
+   the Apple account page explains why and lets them try again.
+5. **Name and weight.** They choose the
    name others see, and give their weight, which lifts are scored against. From now on
    they and everybody else who plays
    [see each other's levels](../product/2026-12-28-friends-everybody.md), yours included.
@@ -180,7 +178,7 @@ that needs newer apps, give them one.
 
 ## They leave
 
-They tap Delete my account in Settings, Connection. Or you
+They tap Delete my account in Settings, Connectors, Apple account. Or you
 [close it](player-accounts.md#a-phone-is-lost-or-somebody-should-stop-playing). Then
 take them out of the group in App Store Connect: the build itself goes on opening
 until you do or it runs out, though it shows them nothing.
@@ -194,8 +192,8 @@ Apple.** On your own spare iPhone, look at:
 
 - [ ] the invitation, the install and the welcome, on an iPhone new to Ironroad;
 - [ ] the Privacy page opens and scrolls, from the welcome and in Settings;
-- [ ] Settings, Connection has no Developer settings;
-- [ ] the waiting words, being let in, and a first workout that earns XP;
+- [ ] Settings, Connectors, Apple account has no Developer settings;
+- [ ] one Apple sign-in, name and weight, then a first workout with its XP in the Log;
 - [ ] no to Health and no to alerts at Apple's own sheets, then yes in Settings;
 - [ ] the Watch app arrives and shows this player, not you;
 - [ ] a second build over the first: still signed in, same levels, and a workout that

@@ -78,10 +78,9 @@ final class SettingsForm {
     private(set) var setupCodeMessage: String?
     private(set) var setupCodeFailed = false
     var showsDeveloperSettings = false
-    /// The welcome sent somebody here with a setup code. They get its field and
-    /// no more: servers, addresses and keys are for whoever builds Ironroad.
-    private var cameWithSetupCode = false
-    var showsSetupCode: Bool { showsDeveloperSettings || cameWithSetupCode }
+    /// The reviewer's code is for the test server alone.
+    private(set) var isAppReview = false
+    var showsSetupCode: Bool { showsDeveloperSettings || isAppReview }
     /// What five taps on the build number last asked for on this device, and
     /// what to say of it while Settings stays open.
     private var developerChoice: Bool?
@@ -177,7 +176,7 @@ final class SettingsForm {
     /// Settings is no longer in front: folded away, or on iPad left by the rail.
     func putAway() {
         showsDeveloperSettings = false
-        cameWithSetupCode = false
+        isAppReview = false
         showsIndividualKeys = false
         (buildNumberTaps, developerNote) = (0, nil)
         forgetAnswer()
@@ -277,12 +276,10 @@ final class SettingsForm {
             : ConnectionCopy.signInEnded(on: DeviceWords.kind)
     }
 
-    /// The welcome sent this player here for a setup code. The page also says
-    /// why the server would not let them in, if that is the reason.
-    func openSetupCode(for world: ServerWorld, saying problem: String?) {
+    func openFromWelcome(for world: ServerWorld, saying problem: String?, review: Bool) {
         selectWorld(world.id)
         signIn.say(problem)
-        cameWithSetupCode = true
+        isAppReview = review
     }
 
     private var signedInWorld: ServerWorld? {
@@ -306,7 +303,7 @@ final class SettingsForm {
     /// the same save and remember calls as "Save connection". The fields and
     /// the picker then show what was saved.
     func apply(_ pasted: String, replacingConfigurationVersion: Int? = nil) -> Answer {
-        switch SetupCodeConnector.connect(pasted, settings: settings,
+        switch SetupCodeConnector.connect(pasted, settings: settings, forReview: isAppReview,
                                          replacingConfigurationVersion: replacingConfigurationVersion) {
         case .connected(let summary, let canWrite):
             pendingReplacement = nil
@@ -370,7 +367,7 @@ final class SettingsForm {
         if words.contains("sample") { samples = PadSettingsSamples(hasHevy: page != .hevy) }
         // Harmless words where a key would be: a picture must never hold a real one.
         if words.contains("typed") || words.contains("refused") || words.contains("replace") { showsDeveloperSettings = true }
-        if words.contains("code") { cameWithSetupCode = true }
+        if words.contains("code") { isAppReview = true }
         if words.contains("typed") { setupCode = "IRONROAD1-half-typed" }
         if words.contains("refused") { say(failure: "That does not look like a setup code. One starts with IRONROAD1.") }
         if words.contains("replace") { pendingReplacement = .init(code: "", configurationVersion: -1, canWrite: true) }
