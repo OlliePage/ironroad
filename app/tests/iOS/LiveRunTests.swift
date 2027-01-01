@@ -293,16 +293,16 @@ struct LiveRunTests {
         let device = racer()
         await ride(device, 150, until: 400)
         device.now += 600
-        let run = device.open(heart: Self.heart(1_001...1_400, 165)), (desk, source) = desk(device, run)
+        let run = device.open(heart: Self.heart(1_001...1_420, 165)), (desk, source) = desk(device, run)
         desk.setUp(Self.bike)
-        desk.aim.target = .seconds(400)
+        desk.aim.target = .seconds(420)
         let hearts = try #require(desk.hearts), first = try #require(hearts.items.first)
         #expect(hearts.offers.map(\.row) == [.lastTime, .nobody] && abs(first.beats - 150) < 0.5)
         desk.start()
         for _ in 0..<50 where run.body == nil { await device.settle() }
         #expect(run.body?.heartRider?.startedAt == first.startedAt && run.racingHeart != nil && !desk.isSettingUp)
 
-        await device.pass(run, through: 1_400)
+        await device.pass(run, through: 1_420)
         #expect(source.reading(at: device.now)?.heartRace != nil && source.heartEnd == nil)
         await run.finish()
         await run.save()
@@ -313,7 +313,7 @@ struct LiveRunTests {
         desk.openAgain()
         // By now there is a later ride, and that one is the hardest too.
         let again = try #require(desk.hearts)
-        #expect(desk.aim.kind == Self.bike && desk.aim.target == .seconds(400) && again.items.count == 2)
+        #expect(desk.aim.kind == Self.bike && desk.aim.target == .seconds(420) && again.items.count == 2)
         #expect(again.chosen == .picked && again.rival?.rider.startedAt == first.startedAt)
     }
 

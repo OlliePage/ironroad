@@ -3,8 +3,8 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to
 > implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** approved by Ollie on 29 December 2026, with all three recommendations below. Tasks 1 and 2 are in version 70.2. Tasks 3 and 4 and the
-proof of Task 5 are built, and nothing offers the race yet.
+**Status:** approved by Ollie on 29 December 2026, with all three recommendations below. Tasks 1 and 2 are in version 70.2, and 3 and 4 in
+version 76.1. Tasks 5 and 6 are built on `claude/sh-train-heart-race-screens`, 1 January 2027, and are not released.
 
 **Goal:** a gym bike that shares nothing with an app still gives a race against your last ride, moved by how hard your heart is working.
 
@@ -256,9 +256,14 @@ Apple Health may hold heart rate for older indoor rides, though not for certain.
 `HealthKitWorkoutClient` for the readings inside that one workout, makes a trace in memory and keeps nothing. Refused or thin (`heard` under
 0.8), the ride is not offered. The list of rides comes from Health on the iPhone, because the server's history leaves out a ride with no distance.
 
-- [ ] Failing tests on a scripted Health: a ride with a reading every 5 s is offered; one with 60% heard is not; refused gives Nobody. The scan
+- [x] Failing tests on a scripted Health: a ride with a reading every 5 s is offered; one with 60% heard is not; refused gives Nobody. The scan
   test still names three files.
-- [ ] **The proof, before any screen is finished.** *Built 31 December 2026 and not yet looked at.* It is opened by the link `ironroad://heart-races`, as the
+
+**As built, 1 January 2027.** The newest 20 indoor rides of the past year, and only with Workouts on under Apple Health, which is the player's yes to
+it. One that this iPhone kept as well is there once. A race against one of them is made again from Health after a closed app.
+
+- [x] **The proof, before any screen is finished.** **Taken away, 1 January 2027.** Ollie: "There's no such thing as a URL. It should be on the app, or
+  it's not." He judges the rule by racing on a real bike (Task 7), and the constants of Task 1 change after that if they have to. What it was: opened by the link `ironroad://heart-races`, as the
   world's run is, because Ollie's iPhone has builds from TestFlight and a DEBUG page is in none of them. The page races each of the player's last ten indoor rides against each other and lists
   who wins and by how much. It is looked at on Ollie's iPhone and nothing from it is written down here, because this repository is public.
   If rides that Ollie calls equal often differ by more than the 3 per cent, change the constants in Task 1 first. If Health has none, the
@@ -272,7 +277,12 @@ road, the gap in seconds, time, heart rate and zones, and the chart of the gap i
 On the bike's page, when no machine is joined: "No distance from this bike? Your heart rate moves you. Win by 0:54." If no Watch or strap is heard: "Wear your
 Watch to race."
 
-- [ ] Draw, pin, add to `contract.json`, build, and have a fresh agent who built none of it compare them. The words pass `DisplayCopyPolicy`.
+**As built, 1 January 2027.** The pictures are the app's own pages with made-up hearts (`WrittenHearts`), in
+`docs/qa/captures/2027-01-01-heart-race-first-pictures`, and Ollie said yes to them that day. There is no chart of the gap: the zones are there, and under them
+the gap, your average and its average. RACE IT AGAIN takes up the same ride and the same time. A race that nobody can judge says why in one line. The
+pages are not in `contract.json`.
+
+- [x] Build, and the words pass `DisplayCopyPolicy`.
 
 ### Task 7: Release 1
 
