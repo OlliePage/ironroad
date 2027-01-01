@@ -4921,10 +4921,11 @@
         "nt-push-registration-recovery",
         "nt-level-up-push-siblings",
         "pl-playtest-reliability",
-        "sh-unused-views"
+        "sh-unused-views",
+        "sh-phone-lifecycle"
       ],
       "evidence": [],
-      "updated": "2026-12-31"
+      "updated": "2027-01-01"
     },
     {
       "id": "go-master-truth",
@@ -8165,6 +8166,21 @@
         "docs/operations/2026-09-11-kinetics-device-evidence.json"
       ],
       "updated": "2026-09-11"
+    },
+    {
+      "id": "sh-phone-lifecycle",
+      "area": "shell",
+      "title": "Share phone lifecycle updates",
+      "status": "active",
+      "size": "S",
+      "summary": "Keep the phone services in step on launch and resume while preserving the Bag review, pause and account-change rules.",
+      "session": "Codex/sh-phone-lifecycle — Share the repeated service activation and ordered refresh calls.",
+      "depends": [
+        "sh-iphone",
+        "sh-unified-phone-app"
+      ],
+      "evidence": [],
+      "updated": "2027-01-01"
     },
     {
       "id": "sh-phone-feedback",
