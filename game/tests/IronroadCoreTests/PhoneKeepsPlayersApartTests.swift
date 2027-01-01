@@ -70,7 +70,7 @@ struct PhoneKeepsPlayersApartTests {
     @Test("A saved name says whose it is, or is on the list of those that are nobody's")
     func names() throws {
         var found: [String: String] = [:]
-        for file in try Self.code() {
+        for file in try SwiftLiteralMask.playerFiles.get() {
             // A queue has a name too, and keeps nothing.
             for line in file.code.components(separatedBy: "\n")
             where Self.holds(line, "\"ironroad.") && !Self.namesAPlayer(line) && !Self.holds(line, "DispatchQueue(label:") {
@@ -87,8 +87,8 @@ struct PhoneKeepsPlayersApartTests {
     func files() throws {
         let saves = ["defaults.set(", "preferences.set(", ".standard.set(", "@AppStorage(", "SecItemAdd(", ".applicationSupportDirectory",
                      ".cachesDirectory", ".documentDirectory", "containerURL("]
-        let found = Set(try Self.code().filter { file in saves.contains { Self.holds(file.code, $0) } && !Self.namesAPlayer(file.code) }
-            .map { String($0.path.split(separator: "/").last?.dropLast(".swift".count) ?? "") })
+        let found = Set(try SwiftLiteralMask.playerFiles.get().filter { file in saves.contains { Self.holds(file.code, $0) } && !Self.namesAPlayer(file.code) }
+            .map(\.name))
         #expect(found.subtracting(Self.sharedFiles.keys).sorted() == [], "Keep it under ConnectionSettings.accountScope, or say on the list why not")
         #expect(Set(Self.sharedFiles.keys).subtracting(found).sorted() == [], "On the list, but no longer in the code")
     }
@@ -97,7 +97,7 @@ struct PhoneKeepsPlayersApartTests {
     /// or makes way on one of them must keep it. The owner is offered no deletion.
     @Test("The keys that a player's devices share go with a deleted account, and for nothing else")
     func sharedKey() throws {
-        let code = try Self.code()
+        let code = try SwiftLiteralMask.playerFiles.get()
         let deletions = code.flatMap { file in
             file.code.components(separatedBy: "\n").filter { $0.contains(#/[kK]eys?(?:\.keychain)?\.delete\b/#) }
                 .map { "\(file.path): \($0.trimmingCharacters(in: .whitespaces))" }
@@ -123,12 +123,5 @@ struct PhoneKeepsPlayersApartTests {
 
     private static func namesAPlayer(_ code: String) -> Bool {
         ["scope", "player"].contains { code.range(of: $0, options: .caseInsensitive) != nil }
-    }
-
-    /// The apps without their comments, and without the pages that only a test or a review opens.
-    private static func code() throws -> [(path: String, code: String)] {
-        try SwiftLiteralMask.swiftFiles(under: "app/sources")
-            .filter { !$0.path.contains(#/(?:Proof|Fixture|Demo|Review|Samples|Practice|Scripted)\w*\.swift$/#) }
-            .map { ($0.path, String(decoding: SwiftLiteralMask.mask($0.source, keepingStrings: true), as: UTF8.self)) }
     }
 }

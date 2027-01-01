@@ -4601,15 +4601,23 @@
       "id": "qa-test-reuse",
       "area": "quality",
       "title": "Share journey test setup and reuse the app source snapshot",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Keep all the checks and separate test databases. Share the code that sets up a paid workout and avoid repeated reads of the same app files.",
-      "session": "Codex/qa-test-reuse — Remove duplicate journey test helpers and share one immutable source snapshot per test process.",
       "depends": [
         "qa-linux-suite-speed"
       ],
-      "evidence": [],
-      "updated": "2026-12-31"
+      "evidence": [
+        "game/tests/IronroadCoreTests/BackupListTests.swift",
+        "game/tests/IronroadCoreTests/PhoneKeepsPlayersApartTests.swift",
+        "game/tests/IronroadCoreTests/SwiftLiteralMask.swift",
+        "game/tests/IronroadPersistenceTests/JourneyWorkoutFixture.swift",
+        "game/tests/IronroadPersistenceTests/SQLiteJourneyGatherTests.swift",
+        "game/tests/IronroadPersistenceTests/SQLiteJourneyNodeTests.swift",
+        "game/tests/IronroadPersistenceTests/SQLiteJourneyStoreTests.swift"
+      ],
+      "updated": "2027-01-01",
+      "branch": "Codex/qa-test-reuse"
     },
     {
       "id": "qa-ci",
