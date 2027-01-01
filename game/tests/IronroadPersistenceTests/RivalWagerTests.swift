@@ -217,10 +217,18 @@ struct RivalWagerTests {
     }
 
     @Test("Only owned kit may be accepted, simultaneous devices cannot take it twice, the winner wears it next season",
-          arguments: [true, false])
-    func settlement(win: Bool) async throws {
+          arguments: [true, false], [true, false])
+    func settlement(win: Bool, visitAtRollover: Bool) async throws {
         let database = try await setup()
         let store = SQLiteRivalProfileStore(database: database)
+        // Keep training and loot repeatable. A separate find can have the same
+        // item ID as the stake, and shares its wear count.
+        try await database.writer.write { db in
+            try db.execute(sql: """
+                UPDATE rival_profile SET career_json = json_set(career_json, '$.checkpoint.training.seed', 17)
+                WHERE user_id = 'owner'
+                """)
+        }
         for refused in ["coins", "pet", "blackiron_helm"] {
             let request = RivalWagerRequest(revision: 1, season: 1, yourItem: refused, rivalItem: Self.terms.rivalItem)
             await #expect(throws: RivalError.unavailable) { try await store.wager(request, at: Self.start, for: .owner) }
@@ -238,12 +246,28 @@ struct RivalWagerTests {
             try await SQLiteSkillXPStore(database: database).append(workoutID: "big", xpBySkill: [.back: 100_000_000], kind: .earned,
                                                                   occurredAt: Self.start.addingTimeInterval(3600), for: .owner)
         }
+        if visitAtRollover {
+            let rollover = try await store.profile(at: Self.start.addingTimeInterval(84 * 86400), for: .owner)
+            #expect(rollover.season?.number == 2)
+            #expect(rollover.season?.equipped.contains(Self.terms.yourItem) == !win)
+        }
+        // Also exercise catching up both seasons in one visit. By season
+        // three a won item can be worn out and sitting in reserve.
         let after = Self.start.addingTimeInterval(170 * 86400)
         let settled = try await store.profile(at: after, for: .owner)
         #expect(settled.season?.number == 3)
         #expect(settled.wager?.locked == nil && settled.wager?.last?.season == 1)
         #expect(settled.wager?.last?.status == (win ? "won" : "lost"))
-        #expect(settled.season?.equipped.contains(Self.terms.yourItem) == !win)
+        let wardrobe = (settled.season?.equipped ?? []) + (settled.reserveGear ?? [])
+        if !win { #expect(wardrobe.contains(Self.terms.yourItem)) }
+        let transferred = try await database.writer.read { db in
+            try Int.fetchOne(db, sql: """
+                SELECT COUNT(*) FROM rival_profile, json_each(career_json, '$.wardrobe.kit') AS piece
+                WHERE user_id = 'owner' AND json_extract(piece.value, '$.id') = ?
+                    AND json_extract(piece.value, '$.sessionID') IS NULL
+                """, arguments: [Self.terms.yourItem])
+        }
+        #expect(transferred == (win ? 0 : 1))
         #expect(try await store.wager(Self.terms, at: after, for: .owner) == settled)
         let stacks = try await database.writer.read { try bagReadStacks($0, for: .owner) }
         for item in [Self.terms.yourItem, Self.terms.rivalItem] {
