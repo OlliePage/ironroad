@@ -40,20 +40,13 @@ public struct FriendOutfit: Codable, Sendable, Equatable {
     public init(worn: [String: String]) { self.worn = worn }
 }
 
-/// PUT /friends/outfit changes only the authenticated player's choice.
-public struct FriendOutfitSharing: Codable, Sendable, Equatable {
-    public let shared: Bool
-
-    public init(shared: Bool) { self.shared = shared }
-}
-
 /// Somebody else who plays, as every player sees them. It has no id: the app
 /// tells them apart by their place in the list.
 public struct FriendPayload: Codable, Sendable, Equatable {
     /// What they have chosen to go by, or `FriendName.none`.
     public let name: String
     public let levels: FriendLevels
-    /// Nil until this player chooses to show their gear to everybody.
+    /// An empty outfit means no gear. Older servers can omit the outfit.
     public let outfit: FriendOutfit?
 
     public init(name: String, levels: FriendLevels, outfit: FriendOutfit? = nil) {
@@ -73,18 +66,16 @@ public struct FriendsPayload: Codable, Sendable, Equatable {
     public let you: FriendLevels
     /// In the order they joined. `FriendsPresentation` ranks them.
     public let friends: [FriendPayload]
-    /// Only returned to the wearer. Both absent on older servers.
+    /// The caller’s own gear, using the same display fields as the other players.
     public let yourOutfit: FriendOutfit?
-    public let sharingOutfit: Bool?
 
     public init(name: String?, suggestedName: String? = nil, you: FriendLevels, friends: [FriendPayload],
-                yourOutfit: FriendOutfit? = nil, sharingOutfit: Bool? = nil) {
+                yourOutfit: FriendOutfit? = nil) {
         self.name = name
         self.suggestedName = suggestedName
         self.you = you
         self.friends = friends
         self.yourOutfit = yourOutfit
-        self.sharingOutfit = sharingOutfit
     }
 }
 

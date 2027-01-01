@@ -37,7 +37,7 @@ public enum PrivacyCopy {
             case .purpose: "Ollie runs Ironroad as a hobby. What it keeps is used to run the game and to put it right, and for nothing else."
             case .noAdverts: "There are no adverts and no tracking, and nothing is sold."
 
-            case .others: "Everybody with an account sees the name you choose, your total level and your skill levels. You can also show your avatar and worn gear in Friends. Sharing gear starts off."
+            case .others: "In Friends, everyone with an account sees your chosen name, total level, skill levels and what your traveller is wearing. Other players cannot see inside your bag or see your rival."
             case .ollie: "Ollie runs the server and can see what it keeps."
 
             case .training: "Your training: workouts, sets, weights, distances and times, and the routines, exercises and plans you make."

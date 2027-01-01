@@ -129,11 +129,9 @@ much was sent. It does not say what you did.
 ## What other players see
 
 Everybody who has an Ironroad account sees everybody else who has one, in a list ranked by total level. They see
-the name you go by, your total level and your fifteen skill levels.
-
-In Friends you can also let everybody see your avatar wearing your current gear. This starts switched off.
-Ironroad remembers your choice. Switch it off again and the next time someone loads Friends, your outfit is hidden.
-Your bag, workouts, weight, location, email address and Apple Health data stay private.
+the name you go by, your total level, your fifteen skill levels and the gear your traveller has equipped.
+Friends shows this automatically for everyone, including players who joined before 1 January 2027.
+The rest of your bag, workouts, weight, location, email address and Apple Health data stay private.
 
 If you choose a computer rival, Ironroad keeps your settings, the rival’s simulated training and your meetings.
 For a rowing challenge it links the two rows, the rival’s pace, the result and any kit you win back.

@@ -64,9 +64,6 @@ struct SQLiteFriendStoreTests {
         await #expect(throws: SQLiteFriendStore.StoreError.noOpenAccount) {
             try await server.store.setName("Alex", at: Self.now, for: Self.alex)
         }
-        await #expect(throws: SQLiteFriendStore.StoreError.noOpenAccount) {
-            try await server.store.setOutfitSharing(true, for: Self.alex)
-        }
         #expect(try await server.database.writer.read { try Int.fetchOne($0, sql: "SELECT COUNT(*) FROM player_name") } == 0)
     }
 

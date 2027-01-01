@@ -42,14 +42,16 @@ struct PhoneFriendsPage: View {
                 Text("FRIENDS").font(IronroadStyle.gameFont(size: 24))
             } else {
                 Button { place.choose(nil) } label: {
-                    Text("‹ Friends").font(IronroadStyle.gameFont(size: 22)).frame(minHeight: 44)
+                    Text("‹ Friends").font(IronroadStyle.gameFont(size: 22))
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .swipesBack { place.choose(nil) }
                 .accessibilityIdentifier("phone.panel.back")
             }
             Spacer(minLength: 0)
-            Text(FriendsCopy.title.uppercased()).font(IronroadStyle.gameFont(size: 16))
+            Text("TOTAL LEVEL").font(IronroadStyle.gameFont(size: 16))
                 .foregroundStyle(IronroadStyle.muted)
             if let player { IronroadStyle.numberText("\(player.levels.totalLevel)", size: 24) }
         }
@@ -77,7 +79,7 @@ struct PhoneFriendsPage: View {
                 LazyVStack(spacing: 11) {
                     if store.rival?.season == nil { RivalEntry(store: store) { place.choose(FriendsPresentation.rival) } }
                     ForEach(friends.rows) { row in
-                        Button { place.choose(row.id, in: friends) } label: { FriendsRow(row: row, opens: true, failed: store.problem != nil) }
+                        Button { place.choose(row.id, in: friends) } label: { FriendsRow(row: row, opens: true) }
                             .buttonStyle(.plain)
                             .accessibilityIdentifier("phone.friends.player.\(row.id)")
                     }
