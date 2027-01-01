@@ -16,8 +16,8 @@
       "report": "docs/roadmap/2026-09-09-active-work-audit.md"
     },
     "release": {
-      "label": "Version 77, TestFlight build 3696",
-      "commit": "c5d153f6c / 33b24cf87",
+      "label": "Version 78, TestFlight build 3700",
+      "commit": "1f6903204 / 1049facef",
       "date": "2027-01-01"
     }
   },
@@ -2766,7 +2766,7 @@
       "releaseExemption": "Correct the existing player physique after the readiness milestone.",
       "area": "character",
       "title": "Show the muscles each player trains",
-      "status": "merged",
+      "status": "live",
       "size": "L",
       "summary": "Follow current lifting skills separately in portraits, workouts and the Watch and widget views. Keep gear fitted and the starting build untrained.",
       "depends": [
@@ -3808,7 +3808,7 @@
       "id": "sh-friends-gear",
       "area": "shell",
       "title": "Show everyone’s equipped kit in Friends",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "Everyone sees each friend’s equipped kit. Only the current player’s rival belongs on their list.",
       "depends": [
@@ -17982,7 +17982,7 @@
       "id": "sh-train-heart-race",
       "area": "shell",
       "title": "Race a gym bike by your heart rate",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "On a gym bike that shares no distance, your heart rate moves you along the road, against an earlier ride moved by yours of that day.",
       "depends": [
@@ -18004,7 +18004,7 @@
       "area": "shell",
       "title": "Race by heart rate on a gym bike: its screens",
       "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it.",
-      "status": "merged",
+      "status": "live",
       "size": "L",
       "summary": "Pick an earlier ride on the gym bike's page and race its heart rate: the bike's page, the road and the finish.",
       "depends": [
@@ -19111,7 +19111,7 @@
       "id": "in-train-heart-trace",
       "area": "ingest",
       "title": "A ride's heart rate is kept on the iPhone",
-      "status": "dark",
+      "status": "live",
       "size": "S",
       "summary": "Every heart-rate reading of a ride is kept, on the iPhone alone, and becomes a road that a ghost can be raced on.",
       "depends": [
@@ -19121,9 +19121,8 @@
         "Version 70.2, TestFlight build 3681",
         "https://github.com/OlliePage/ironroad/pull/802"
       ],
-      "updated": "2026-12-31",
-      "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it.",
-      "switchedOffBy": "nothing races it until sh-train-heart-race"
+      "updated": "2027-01-01",
+      "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it."
     },
     {
       "id": "pl-open-sign-up",
