@@ -5949,6 +5949,19 @@
       "releaseExemption": "Review artefact only; implementing or approving the shell redesign is a separate deliverable."
     },
     {
+      "id": "sh-testflight-kit",
+      "area": "shell",
+      "title": "Wear equipment in Power and player portraits",
+      "status": "active",
+      "size": "L",
+      "summary": "Use the current equipment and build for a fitted standing traveller, including the hand grips. Show all routes to the next level above the bar.",
+      "session": "Codex/sh-testflight-kit — Wear equipment in Power and player portraits",
+      "depends": [],
+      "evidence": [],
+      "updated": "2027-01-01",
+      "releaseExemption": "Approved TestFlight follow-up on 1 January 2027. This improves an existing feature after the production readiness milestone."
+    },
+    {
       "id": "sh-tab-overlays",
       "area": "shell",
       "title": "Native directional tab overlays and parchment map",
