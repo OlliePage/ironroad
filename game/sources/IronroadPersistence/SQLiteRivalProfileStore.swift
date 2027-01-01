@@ -123,15 +123,45 @@ public struct SQLiteRivalProfileStore: RivalProfileStore {
                 guard request.routineID == nil, request.rowGhostID != nil, request.rowMetres != nil,
                       request.workoutID.uuid.15 < 64 else { throw RivalError.unavailable }
             }
+            // The route has re-opened this player's plan. Recheck the saved
+            // occurrence in this transaction too, including on a lost reply.
+            if let lift = request.liftPlan {
+                guard request.scheduled == true, activity == nil, request.rowGhostID == nil, request.rowMetres == nil,
+                      let start, start.routineID == request.routineID, start.rivalLiftPlan == lift, lift.matches(start),
+                      try lift.isCurrent(in: db, for: user, on: now) else { throw RivalError.stale }
+            } else if start?.planID != nil || start?.rivalLiftPlan != nil { throw RivalError.invalid }
             let week = profile.weekStart.timeIntervalSince1970
             let key: StatementArguments = [user.rawValue, week, request.workoutID.uuidString]
             if let row = try Row.fetchOne(db, sql: """
                 SELECT match_json FROM rival_meeting WHERE user_id = ? AND week_start = ? AND workout_id = ?
                 """, arguments: key) {
                 if let data: Data = row["match_json"] { profile.match = try JSONDecoder().decode(RivalMatch.self, from: data) }
-                guard profile.match?.routineID == request.routineID else { throw RivalError.stale }
+                guard profile.match?.routineID == request.routineID,
+                      profile.match?.plannedVisit?.plan == request.liftPlan else { throw RivalError.stale }
+                if let visit = profile.match?.plannedVisit {
+                    guard visit.workoutID == request.workoutID, visit.revision == request.revision else { throw RivalError.stale }
+                }
                 profile.rowMeeting = try SQLiteRowRivalLedger.retry(in: db, for: user, request: request)
                 return profile
+            }
+            if let lift = request.liftPlan {
+                // The same plan opened on a second device cannot draw a second rival.
+                let existing = try Row.fetchAll(db, sql: """
+                    SELECT workout_id, match_json FROM rival_meeting WHERE user_id = ?
+                    """, arguments: [user.rawValue])
+                for row in existing {
+                    if row["workout_id"] as String == request.workoutID.uuidString { throw RivalError.stale }
+                    if let data: Data = row["match_json"],
+                       try JSONDecoder().decode(RivalMatch.self, from: data).plannedVisit?.plan.id == lift.id {
+                        throw RivalError.unavailable
+                    }
+                }
+                let key = LoggedWorkouts.workoutID(for: request.workoutID.uuidString.lowercased())
+                guard try Int.fetchOne(db, sql: """
+                    SELECT 1 FROM logged_workout WHERE workout_id = ?
+                    UNION ALL SELECT 1 FROM workout_log WHERE workout_id = ?
+                    UNION ALL SELECT 1 FROM rook_wager WHERE workout_id = ?
+                    """, arguments: [key, key, key]) == nil else { throw RivalError.stale }
             }
             // Preserve a reserved visit on retry, but never start a prize race on a stale offer.
             if request.rowGhostID != nil, profile.rowReturnsEnabled != true { throw RivalError.unavailable }
@@ -170,9 +200,10 @@ public struct SQLiteRivalProfileStore: RivalProfileStore {
             let plan = profile.season?.plan?.first { SkillWeeklyXP.calendar.isDate($0.date, inSameDayAs: today) }
             var data: Data?
             if let id = request.routineID {
-                guard let start, start.routineID == id, start.planID == nil,
+                let visit = request.liftPlan.map { RivalPlanVisit(plan: $0, workoutID: request.workoutID, revision: request.revision) }
+                guard let start, start.routineID == id, start.planID == visit?.plan.id,
                       let match = RivalMatch(start, settings: profile.settings, sessions: profile.season?.sessions ?? [],
-                                             levels: profile.season?.levels) else { throw RivalError.unavailable }
+                                             levels: profile.season?.levels, plannedVisit: visit) else { throw RivalError.unavailable }
                 if request.scheduled == true, match.isFirstSession != true {
                     guard let plan, plan.activity == nil else { throw RivalError.unavailable }
                 }
@@ -276,6 +307,22 @@ public struct SQLiteRivalProfileStore: RivalProfileStore {
     }
 }
 
+extension RivalLiftPlan {
+    /// Only a currently saved routine can invite a rival. Use the planner's
+    /// local date for the occurrence and the London week for the meeting cap.
+    func isCurrent(in db: Database, for user: UserID, on date: Date) throws -> Bool {
+        guard let body = try String.fetchOne(db, sql: """
+            SELECT body_json FROM xp_forecast_plan WHERE user_id = ? AND plan_id = ?
+            """, arguments: [user.rawValue, id]),
+              let record = try? APIJSONCoding.decode(XPForecastPlanRecord.self, from: Data(body.utf8)),
+              record.id == id, record.kind == .routine, record.pastSession == nil,
+              try record.rivalRevision() == version, let zone = TimeZone(identifier: record.timeZone) else { return false }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = zone
+        return calendar.isDate(date, inSameDayAs: record.plannedAt)
+    }
+}
+
 func lockedMatch(_ workoutID: UUID, in db: Database, for user: UserID) throws -> RivalMatch {
     guard let data = try Data.fetchOne(db, sql: """
         SELECT match_json FROM rival_meeting WHERE user_id = ? AND workout_id = ? AND staked = 1
@@ -300,7 +347,7 @@ func validateRivalWorkout(workoutID: UUID, difficulty: RivalDifficulty, in db: D
     // The practice preview is never the draw that decides ownership. Redraw
     // exactly once on acceptance, preserving the original comparable lifts.
     let match = try lockedMatch(workoutID, in: db, for: user)
-    guard match.isFirstSession != true else { throw RivalError.unavailable }
+    guard match.plannedVisit == nil, match.isFirstSession != true else { throw RivalError.unavailable }
     let locked = match.redrawn(difficulty: difficulty)
     try db.execute(sql: """
         UPDATE rival_meeting SET match_json = ? WHERE user_id = ? AND workout_id = ? AND staked = 1

@@ -268,7 +268,9 @@ public struct TrainService: Sendable {
         let (all, _, standing) = try await routines(for: user), rests = all.map(\.routine)
         if plan.kind == .routine, let entry = all.first(where: { $0.routine.id == standing[plan.routineID] ?? plan.routineID }) {
             let changes = RoutinePlanAdapter.overrides(plan.overrides, movedFrom: plan.snapshot, to: entry.routine)
-            return try await start(entry, changes: changes, planID: plan.id, rests: rests, energy: energy, for: user)
+            var payload = try await start(entry, changes: changes, planID: plan.id, rests: rests, energy: energy, for: user)
+            payload.rivalLiftPlan = try RivalLiftPlan(id: plan.id, version: plan.rivalRevision(), exercises: payload.exercises)
+            return payload
         }
         // A lift by itself is no routine's, though one may have its name.
         let source = plan.kind == .pastSession && plan.pastSession?.templateID == nil

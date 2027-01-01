@@ -42,11 +42,11 @@ struct PadPlanDayPane: View {
                 HStack(alignment: .firstTextBaseline) {
                     Text(store.calendar.dayTitle(tile.day).uppercased())
                         .font(IronroadStyle.gameFont(size: 22)).foregroundStyle(IronroadStyle.figure).lineLimit(1)
+                        .rivalStatus(store.rivalDay(tile.day.start))
                     Spacer(minLength: 4)
                     // One session's card says the same a line below.
                     if tile.actual != nil || tile.sessions.count != 1 { XPForecastDayFigure(tile: tile) }
                 }
-                PadRivalHeadline(store: store, date: tile.day.start, sessions: tile.sessions)
                 content(tile)
             } else if let message = store.weekLoad.failureMessage {
                 XPForecastStateView(title: "FORECAST UNAVAILABLE", message: message, retry: { Task { await store.refreshWeek() } })
@@ -188,7 +188,7 @@ private struct PadPlanSessionCard: View {
                 Spacer(minLength: 4)
                 if isWide { worth }
             }
-            if let suggestion = store.rivalDay(tile.day.start)?.suggestion(for: session) {
+            if tile.sessions.count > 1, let suggestion = store.rivalDay(tile.day.start)?.suggestion(for: session) {
                 RivalForecastLabel(suggestion)
             }
             if !isWide { worth }

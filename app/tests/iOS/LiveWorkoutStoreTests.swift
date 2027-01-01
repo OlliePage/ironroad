@@ -188,6 +188,46 @@ struct LiveWorkoutStoreTests {
             ]), lastXP: sample.lastXP)
     }
 
+    @Test("Only an accepted free lift names its plan, even with two identical sessions today")
+    func plannedRivalDay() throws {
+        let base = rookStart(), id = UUID(), now = Self.six
+        var start = TrainStartPayload(schemaVersion: 1, routineID: base.routineID, title: base.title,
+            exercises: base.exercises, figures: base.figures, lastXP: base.lastXP, planID: "first")
+        let plan = try RivalLiftPlan(id: "first", version: "one", exercises: base.exercises)
+        start.rivalLiftPlan = plan
+        let settings = RivalSettings(revision: 7, state: .active, name: "Ash")
+        let visit = RivalPlanVisit(plan: plan, workoutID: id, revision: 7)
+        let match = try #require(RivalMatch(start, settings: settings, plannedVisit: visit))
+        let career = RivalCareer(seed: 12, daysPerWeek: 7, weeklyXP: 0, levels: [], difficulty: .normal)
+        let profile = RivalProfile(settings: settings, weekStart: now, trainingDays: [],
+                                   meetingsThisWeek: 1, season: career.season)
+        func session(_ key: String) -> XPForecastSessionPayload {
+            .init(planID: key, routineID: base.routineID, title: base.title, plannedAt: now, day: "",
+                  xp: 100, skills: [], muscleMemoryXP: 0, powerBefore: 1, powerAfter: 1,
+                  totalLevelBefore: 15, totalLevelAfter: 15, levelUps: [], nextLevels: [], kineticsForged: 0,
+                  topSkill: nil, coverage: .init(exerciseCount: 1, estimatedExerciseCount: 1, isComplete: true,
+                                                notEstimated: []), assumptions: [], exercises: [],
+                  activities: [], scoringContext: nil)
+        }
+        func day(_ live: LiveWorkout) -> RivalForecastDay? {
+            RivalForecastDay(profile, date: now, today: now, calendar: .init(timeZone: .current), live: live)
+        }
+        var wrong = LiveWorkout(start, id: UUID(), at: now)
+        wrong.join(match)
+        #expect(wrong.rivalMatch == nil)
+        var live = LiveWorkout(start, id: id, at: now)
+        live.join(match, gearLocked: true)
+        #expect(live.rivalMatch == nil)
+        live.join(match)
+        #expect(live.rookWagerInvitation == nil)
+        #expect(day(live)?.suggestion(for: session("first")) == nil)
+        live.acceptRookMatch()
+        #expect(day(live)?.suggestion(for: session("first")) == "Training with Ash")
+        #expect(day(live)?.suggestion(for: session("second")) == nil)
+        live.trainSolo()
+        #expect(day(live)?.suggestion(for: session("first")) == nil)
+    }
+
     @Test("Gear acceptance survives an empty profile and reopens only for the same workout", arguments: [false, true])
     func gearWagerRecovery(expired: Bool) async throws {
         let device = Device(), start = rookStart(), id = UUID()

@@ -242,6 +242,7 @@ struct XPForecastDayTile: View {
     let tile: XPForecastWeekModel.Tile
     let isSelected: Bool
     var compact = false
+    var rivalTrains = false
 
     var body: some View {
         VStack(spacing: 2) {
@@ -267,6 +268,7 @@ struct XPForecastDayTile: View {
         .padding(.horizontal, 2)
         .frame(maxWidth: .infinity)
         .frame(height: compact ? 70 : 84)
+        .background { RivalForecastTint(shown: rivalTrains, radius: 5) }
         .background(fill, in: RoundedRectangle(cornerRadius: 5))
         .overlay {
             RoundedRectangle(cornerRadius: 5).strokeBorder(edge, lineWidth: tile.isToday ? 2 : (isTraining ? 2 : 1))
@@ -318,11 +320,22 @@ struct XPForecastDayTile: View {
     }
 }
 
-/// Seven tiles, Monday to Sunday.
-struct RivalForecastMark: View {
+/// A light lip inside the stone, behind every number and symbol. The
+/// existing selection, earned and missed borders are drawn over it.
+struct RivalForecastTint: View {
+    let shown: Bool
+    let radius: CGFloat
+    static let plum = Color(hex: 0xE5AEFB)
+
     var body: some View {
-        Rectangle().fill(Color(hex: 0xE5AEFB)).frame(width: 5.65, height: 5.65)
-            .rotationEffect(.degrees(45)).frame(width: 8, height: 8)
+        if shown {
+            LinearGradient(colors: [Color(hex: 0x8041AC).opacity(0.9), Color(hex: 0x74339A).opacity(0.64), .clear],
+                           startPoint: .bottom, endPoint: UnitPoint(x: 0.5, y: 0.42))
+                .overlay(alignment: .bottom) { Rectangle().fill(Self.plum).frame(height: 1.5) }
+                .clipShape(RoundedRectangle(cornerRadius: radius - 2))
+                .padding(2)
+                .allowsHitTesting(false)
+        }
     }
 }
 
@@ -330,13 +343,33 @@ struct RivalForecastLabel: View {
     let title: String
     init(_ title: String) { self.title = title }
     var body: some View {
-        HStack(spacing: 6) {
-            RivalForecastMark()
-            Text(title).font(IronroadStyle.gameFont(size: 16)).foregroundStyle(Color(hex: 0xE5AEFB))
+        Text(title).font(IronroadStyle.gameFont(size: 16)).foregroundStyle(RivalForecastTint.plum)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+extension View {
+    /// Long names get their own line in the detail area. Keep the date,
+    /// navigator and totals at their usual size.
+    @ViewBuilder func rivalStatus(_ day: RivalForecastDay?) -> some View {
+        if let day {
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: 9) {
+                    self.fixedSize(horizontal: true, vertical: false)
+                    RivalForecastLabel(day.headline).fixedSize()
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    self
+                    RivalForecastLabel(day.headline)
+                }
+            }
+        } else {
+            self
         }
     }
 }
 
+/// Seven tiles, Monday to Sunday.
 struct XPForecastWeekStrip: View {
     let store: XPForecastPhoneStore
     let model: XPForecastWeekModel
@@ -347,20 +380,15 @@ struct XPForecastWeekStrip: View {
 
     var body: some View {
         let marks = PadRivalMarks(store: store, dates: model.tiles.map { $0.day.start })
-        VStack(spacing: 4) {
-            HStack(spacing: 4) {
-                ForEach(model.tiles) { tile in
-                    Button { onSelect(tile) } label: {
-                        VStack(spacing: 2) {
-                            XPForecastDayTile(tile: tile, isSelected: selected == tile.day.start, compact: compact)
-                            marks.strip(on: tile.day.start)
-                        }
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("\(identifier).\(tile.day.day)")
+        HStack(spacing: 4) {
+            ForEach(model.tiles) { tile in
+                Button { onSelect(tile) } label: {
+                    XPForecastDayTile(tile: tile, isSelected: selected == tile.day.start, compact: compact,
+                                      rivalTrains: marks.contains(tile.day.start))
                 }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("\(identifier).\(tile.day.day)")
             }
-            if let legend = marks.legend { RivalForecastLabel(legend) }
         }
     }
 }

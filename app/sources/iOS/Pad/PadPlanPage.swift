@@ -45,12 +45,6 @@ struct PadPlanPage: View {
                 .offset(y: layout.viewport.minY)
                 Group {
                     navigation
-                        .overlay(alignment: .trailing) {
-                            if let legend = marks.legend, layout.navigation.width >= 500 {
-                                RivalForecastLabel(legend)
-                                    .frame(maxWidth: (layout.navigation.width - 300) / 2, alignment: .trailing)
-                            }
-                        }
                         .placed(at: layout.navigation)
                     PadPlanStrip(store: store, plan: plan, layout: layout, marks: marks).placed(at: layout.strip)
                 }

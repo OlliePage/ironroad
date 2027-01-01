@@ -335,7 +335,7 @@ struct XPForecastDayPanel: View {
             Text(tile.dayLine(store.calendar))
                 .font(IronroadStyle.font(.body, size: 15)).tracking(1.4)
                 .foregroundStyle(tile.dayColour)
-            PadRivalHeadline(store: store, date: tile.day.start, sessions: tile.sessions)
+                .rivalStatus(store.rivalDay(tile.day.start))
             if let actual = tile.actual {
                 XPForecastEarnedRow(actual: actual)
                 levelUps(actual.levelUps)
@@ -383,7 +383,7 @@ struct XPForecastDayPanel: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("phone.home.forecast.session.\(session.planID)")
-                    if let suggestion = store.rivalDay(tile.day.start)?.suggestion(for: session) {
+                    if tile.sessions.count > 1, let suggestion = store.rivalDay(tile.day.start)?.suggestion(for: session) {
                         RivalForecastLabel(suggestion)
                     }
                     if !session.coverage.isComplete, session.coverage.estimatedExerciseCount > 0 {
