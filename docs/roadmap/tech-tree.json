@@ -6767,6 +6767,22 @@
       "pauseReason": "The check stands, and every gap that it lists has a card (batch 5). Next: those cards, then this one is done."
     },
     {
+      "id": "qa-demo-bag-loop",
+      "area": "quality",
+      "title": "Full test run passes after version 76",
+      "status": "branch",
+      "size": "S",
+      "summary": "The demo bag set itself up again for ever, so no tap on it counted; and an iPhone test ran on iPad.",
+      "depends": [
+        "sh-train-heart-race"
+      ],
+      "evidence": [
+        "docs/operations/2027-01-01-version-76-1-release.md"
+      ],
+      "updated": "2027-01-01",
+      "branch": "claude/qa-demo-bag-loop"
+    },
+    {
       "id": "pl-workout-history-scoping",
       "area": "platform",
       "title": "Scope workout history for real accounts",
