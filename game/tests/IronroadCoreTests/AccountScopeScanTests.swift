@@ -40,18 +40,33 @@ struct AccountScopeScanTests {
         ("SQLiteXPLogs", "DELETE FROM \\(table) WHERE \\(theirs)", "`theirs` begins with the player")
     ]
 
+    // The two workout tables use workout_id as their global primary key. The wager
+    // table has the same global UNIQUE constraint. An occupied ID cannot back a new
+    // practice visit, even on another account. Allow only this literal occupancy
+    // check, with no selected fields and no extra predicates or table references.
+    private static let occupiedPracticeID = [
+        "SELECT 1 FROM logged_workout WHERE workout_id = ?",
+        "UNION ALL SELECT 1 FROM workout_log WHERE workout_id = ?",
+        "UNION ALL SELECT 1 FROM rook_wager WHERE workout_id = ?"
+    ].joined(separator: " ")
+
     @Test("A statement about players' rows says whose, or is on the list of those that mean everybody's")
     func everyStatementNamesThePlayer() throws {
         let manifest = try SwiftLiteralMask.source("game/sources/IronroadPersistence/AccountTableManifest.swift")
         let tables = Set(manifest.matches(of: #/\.account\("(\w+)"\)/#).map { String($0.1) })
         #expect(tables.count > 120 && tables.isSuperset(of: ["xp_event", "workout_log", "fight", "body_mass_reading"]))
 
+        var occupancyChecks = 0
         var unlisted: [String] = [], met: Set<Int> = []
         for file in try SwiftLiteralMask.swiftFiles(under: "game/sources")
         // A migration is for the whole database.
         where !file.path.hasSuffix("/Database.swift") && !file.path.hasSuffix("Migration.swift") {
             let name = String(file.path.split(separator: "/").last?.dropLast(".swift".count) ?? "")
             for statement in Self.strings(in: file.source) where Self.meansEverybody(statement, tables) {
+                if name == "SQLiteRivalProfileStore", statement == Self.occupiedPracticeID {
+                    occupancyChecks += 1
+                    continue
+                }
                 let listed = Self.everybodys.indices.filter {
                     Self.everybodys[$0].file == name && statement.hasPrefix(Self.everybodys[$0].statement)
                 }
@@ -59,6 +74,7 @@ struct AccountScopeScanTests {
                 if listed.isEmpty { unlisted.append("\(file.path): \(statement.prefix(160))") }
             }
         }
+        #expect(occupancyChecks == 1, "Review the workout ID collision check if its SQL changes")
         #expect(unlisted.isEmpty, "Add user_id, or say on the list why not:\n\(unlisted.joined(separator: "\n"))")
         let gone = Self.everybodys.indices.filter { !met.contains($0) }.map { Self.everybodys[$0] }
         #expect(gone.isEmpty, "On the list, but no longer in the code: \(gone)")
