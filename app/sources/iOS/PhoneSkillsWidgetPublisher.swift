@@ -118,11 +118,6 @@ final class PhoneSkillsWidgetPublisher: ObservableObject {
     private func widgetEquipment(for read: SkillGridAcceptedRead, current: ReadRequestIdentity) throws -> SkillsWidgetEquipment? {
         var portrait: SkillsWidgetEquipment?
         guard let outfit = read.outfitForDisplay(bag: bag?.wardrobeOutfit) else { return nil }
-        // Wearing a bag weapon or shield takes the Barbell off on the server.
-        // Removing it later cannot revive an earlier equipment response.
-        if outfit.worn[.weapon] != nil || outfit.worn[.shield] != nil {
-            barbellClearedAt = max(barbellClearedAt, outfit.readAt)
-        }
         var slots = Dictionary(uniqueKeysWithValues: outfit.worn.map { ($0.key.rawValue, $0.value.rawValue) })
         if equipment.inventoryReady, let equipped = equipment.acceptedRead, equipped.identity == current {
             try ReadPayloadValidation.equipment(equipped.payload)
@@ -154,10 +149,15 @@ final class PhoneSkillsWidgetPublisher: ObservableObject {
         guard enabled else { return }
         let current = ReadRequestIdentity.current(settings)
         invalidate(current)
-        guard durableGeneration == generation, let store, settings.configuration != nil,
-              let read = skills.acceptedRead, read.identity == current else { return }
+        guard settings.configuration != nil, let read = skills.acceptedRead, read.identity == current else { return }
         do {
             try ReadPayloadValidation.skills(read.payload)
+            // The in-app portrait follows equipment even if the widget store is unavailable.
+            if let outfit = read.outfitForDisplay(bag: bag?.wardrobeOutfit),
+               outfit.worn[.weapon] != nil || outfit.worn[.shield] != nil {
+                barbellClearedAt = max(barbellClearedAt, outfit.readAt)
+            }
+            guard durableGeneration == generation, let store else { return }
             let rows = read.payload.skills.compactMap { entry -> SkillsWidgetRow? in
                 guard let skill = entry.resolvedSkill else { return nil }
                 return .init(skill: skill, level: entry.level, progress: entry.progress, fading: entry.fading(at: read.updatedAt))

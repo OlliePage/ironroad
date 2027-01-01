@@ -541,7 +541,9 @@ struct PhoneRootScreen: View {
                             pill: layout.resources ?? (layout.liveBar == nil && chrome.capsule != .hidden
                                 ? CGRect(x: well.minX, y: well.maxY - ShellLayout.resourceHeight,
                                          width: well.width, height: ShellLayout.resourceHeight) : nil))
-                        let card = PhoneFitnessGuide(guide: fitnessGuide, worn: widgetPublisher.portraitWorn) {
+                        let outfit = runsLiveRefreshes ? widgetPublisher.portraitWorn
+                            : viewModel.ownBody(bag: bagStore.wardrobeOutfit)?.worn
+                        let card = PhoneFitnessGuide(guide: fitnessGuide, worn: outfit) {
                             fitnessGuideSource = nil
                         }
                         PhoneGuidePlacement(anchor: source == "island" ? nil : fitnessAnchors[source],
