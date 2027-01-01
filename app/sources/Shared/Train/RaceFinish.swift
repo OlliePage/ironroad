@@ -33,7 +33,9 @@ extension RaceFinish {
     /// The ride set off as a race by heart rate, and nobody can say who won. Nil where it was none.
     init?(unjudged body: RunBody, at now: Date) {
         guard body.heartRider != nil else { return nil }
-        let isShort = body.plannedSeconds == nil && body.clock.activeSeconds(at: body.end(at: now)) < HeartTrace.leastSeconds
+        // One that stopped before its time is the ghost's however short it was, so what it lacked was a heart.
+        let active = body.clock.activeSeconds(at: body.end(at: now)), isWhole = body.plannedSeconds.map { active + 0.5 >= $0 } ?? true
+        let isShort = isWhole && active < HeartTrace.leastSeconds
         self.init(race: [], isLost: false, place: [isShort ? HeartWords.tooShort : HeartWords.tooLittle], page: nil)
     }
 }

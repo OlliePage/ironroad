@@ -356,6 +356,11 @@ struct LiveRunTests {
         await next.save()
         #expect(next.heartResult == nil)
         #expect(RaceFinish(unjudged: try #require(next.ending), at: device.now)?.place == [HeartWords.tooLittle])
+        // Two minutes that were set and ridden to the end are too short as well.
+        var whole = RunBody(runID: UUID(), activity: .cycling, isIndoor: true, plannedMetres: nil, plannedSeconds: 120, startedAt: Self.start, distanceSource: .typed)
+        whole.heartRider = Self.rival.rider
+        whole.clock.pause(at: Self.start + 120)
+        #expect(RaceFinish(unjudged: whole, at: Self.start + 120)?.place == [HeartWords.tooShort])
         var ordinary = short
         ordinary.heartRider = nil
         #expect(RaceFinish(unjudged: ordinary, at: device.now) == nil)

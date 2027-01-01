@@ -14,7 +14,8 @@ public enum HeartWords {
 
     /// "Your heart rate moves you. Win by 0:54."
     public static func how(plannedSeconds: Double?) -> String {
-        "Your heart rate moves you. Win by \(plannedSeconds.map { RaceWords.time(HeartRace.needs(for: $0)) } ?? "3% of the time")."
+        if let plannedSeconds, plannedSeconds < HeartTrace.leastSeconds { return "Set 5 minutes or more to race by heart rate." }
+        return "Your heart rate moves you. Win by \(plannedSeconds.map { RaceWords.time(HeartRace.needs(for: $0)) } ?? "3% of the time")."
     }
 
     /// "+0:41", "−0:08" or "0:00".
@@ -31,6 +32,6 @@ public enum HeartWords {
         "\(RaceWords.day(date, now: now, calendar: calendar)), \(RaceWords.time(seconds))"
     }
 
-    public static let all = [hardest, noHeart, listening, yourAverage, itsAverage, noRides, tooLittle, tooShort, alone, wear, how(plannedSeconds: 1_800), how(plannedSeconds: nil),
+    public static let all = [hardest, noHeart, listening, yourAverage, itsAverage, noRides, tooLittle, tooShort, alone, wear, how(plannedSeconds: 1_800), how(plannedSeconds: nil), how(plannedSeconds: 60),
                              gap(41), gap(-8), win(at: 54)]
 }

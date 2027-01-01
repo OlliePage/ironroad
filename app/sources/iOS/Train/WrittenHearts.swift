@@ -138,10 +138,9 @@ enum HeartRaceTrial {
         for second in stride(from: 0.0, through: 600, by: 5) { hearts.add(.init(raceSeconds: second, beats: 150), to: earlier.runID, scope: scope) }
         earlier.clock.pause(at: start + 600)
         hearts.keep(earlier, until: start + 600, scope: scope)
-        // A minute is the shortest time there is.
         var aim = RunAim()
         aim.kind = bike
-        aim.target = .seconds(60)
+        aim.target = .seconds(600)
         aim.keep(in: .standard)
         return LiveRun(.init(client: { nil }, scope: { scope }, files: LiveWorkoutFiles(directory: folder), hearts: hearts, recorder: ScriptedRecorder(),
                              heart: { Pulse() }, heartReference: { .init(maximumHeartRate: 190, restingHeartRate: 55) }))
