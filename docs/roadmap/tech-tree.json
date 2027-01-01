@@ -11761,15 +11761,17 @@
       "id": "ch-item-intake",
       "area": "character",
       "title": "Review new items on the traveller and in motion",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Give each item a repeatable art brief and a review checklist for the inventory, wardrobe, workout and delivery.",
-      "session": "Codex/ch-item-intake — Design the intake process for equipment and cardio art.",
       "depends": [
         "ch-wardrobe-94"
       ],
-      "evidence": [],
-      "updated": "2027-01-01"
+      "evidence": [
+        "docs/art/item-intake.md"
+      ],
+      "updated": "2027-01-01",
+      "branch": "Codex/ch-item-intake"
     },
     {
       "id": "ch-item-style",
