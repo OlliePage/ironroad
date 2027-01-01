@@ -16,9 +16,9 @@
       "report": "docs/roadmap/2026-09-09-active-work-audit.md"
     },
     "release": {
-      "label": "Version 75, TestFlight build 3691",
-      "commit": "58a085d64 / 4f9f28650",
-      "date": "2026-12-31"
+      "label": "Version 76, TestFlight build 3692",
+      "commit": "cd3b14666",
+      "date": "2027-01-01"
     }
   },
   "statuses": [
@@ -236,7 +236,7 @@
       "id": "in-workout-save",
       "area": "ingest",
       "title": "Save the complete workout score together",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Pass the trace, Energy debit, draws and activity awards together. Preserve retries, replays and the single database transaction.",
       "depends": [
@@ -4019,7 +4019,7 @@
       "id": "pl-playtest-reliability",
       "area": "platform",
       "title": "Reliable workout results and consistent playtest screens",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Recover accepted lifts, settle Rook fairly across days and keep accounts, equipment and artwork consistent across devices.",
       "depends": [
@@ -4039,7 +4039,7 @@
         "game/tests/IronroadPersistenceTests/SQLiteIngestLedgerTests.swift",
         "teardown 2026-12-31: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2026-12-31"
+      "updated": "2027-01-01"
     },
     {
       "id": "pl-backups",
@@ -4423,7 +4423,7 @@
       "id": "pl-history-reads",
       "area": "platform",
       "title": "Read workout history once for the Log and skip unused forecast work",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Use the same saved originals for rows, personal bests and comparisons. Look up previous sets only for forecasts that display them.",
       "depends": [
@@ -6068,7 +6068,7 @@
       "id": "sh-welcome-apple",
       "area": "shell",
       "title": "Join with Apple from the welcome",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "A new player signs in with Apple on iPhone and iPad. A refusal leads to the account page with the reason. Setup codes stay in Developer settings except for App Review, which takes a test server code through Help signing in.",
       "depends": [
@@ -6141,7 +6141,7 @@
       "id": "sh-unused-views",
       "area": "shell",
       "title": "Retire unused phone and Watch views",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "Remove private display helpers with no callers and check the current phone and Watch still compile in Debug and Release.",
       "depends": [
@@ -8200,7 +8200,7 @@
       "id": "sh-phone-lifecycle",
       "area": "shell",
       "title": "Share phone lifecycle updates",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "Keep the phone services in step on launch and resume while preserving the Bag review, pause and account-change rules.",
       "depends": [
@@ -9088,7 +9088,7 @@
       "id": "pr-chest-spotlight",
       "area": "progression",
       "title": "Centre the workout chest",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Group workout highlights in one strip and let light spill from the chest when it opens.",
       "depends": [
@@ -9101,7 +9101,7 @@
         "app/tests/iOSUITests/IronroadTrainTests.swift",
         "teardown 2026-12-31: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2026-12-31"
+      "updated": "2027-01-01"
     },
     {
       "id": "pr-activity-calibration",
@@ -10836,7 +10836,7 @@
       "id": "sh-chest-breakdown",
       "area": "shell",
       "title": "Keep workout details in the frame",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "Show the full skill breakdown inside the workout finish screen, with Done returning to the chest and its highlights.",
       "depends": [
@@ -10950,7 +10950,7 @@
       "id": "sh-phone-edge-to-edge",
       "area": "shell",
       "title": "Carry the iPhone frame to the edges of the screen",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "Let the stone bars fill the screen around the system controls, with full-width pages and search in the same shell.",
       "releaseExemption": "An improvement to the existing iPhone layout. The game can launch without it.",
@@ -12972,7 +12972,7 @@
       "id": "pr-projection-totals",
       "area": "progression",
       "title": "Share skill totals across projection reports and replay",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "Build skill totals in one place for both the live projection and reports. Preserve each XP balance and the dates levels fall.",
       "depends": [
@@ -13591,7 +13591,7 @@
       "id": "pl-route-groups",
       "area": "platform",
       "title": "Group server inputs and separate device and diary routes",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Group dependencies around the features they serve, check readiness by group, and separate notification, device and diary handlers without changing who may use them.",
       "depends": [
@@ -13614,7 +13614,7 @@
         "https://github.com/OlliePage/ironroad/pull/869",
         "teardown 2026-12-31: freed 0.0 GB; worktree kept (no worktree at that path)"
       ],
-      "updated": "2026-12-31"
+      "updated": "2027-01-01"
     },
     {
       "id": "sh-welcome-frames",
@@ -15339,7 +15339,7 @@
       "id": "pl-release-76",
       "area": "platform",
       "title": "Version 76 on Fly and TestFlight",
-      "status": "branch",
+      "status": "done",
       "size": "S",
       "summary": "Ship saved-lift recovery, the workout highlights and Apple sign-in with a verified database upgrade.",
       "depends": [
@@ -15350,10 +15350,11 @@
         "sh-welcome-apple"
       ],
       "evidence": [
-        "app/sources/Shared/releases.json"
+        "app/sources/Shared/releases.json",
+        "https://github.com/OlliePage/ironroad/pull/878",
+        "teardown 2027-01-01: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2027-01-01",
-      "branch": "Codex/pl-release-76"
+      "updated": "2027-01-01"
     },
     {
       "id": "pl-release-check-follows",
@@ -16614,7 +16615,7 @@
       "id": "pl-inventory-routes",
       "area": "platform",
       "title": "Separate the Bag and shop server routes",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Move inventory and trading handlers out of the main router. Keep one caller check, Watch permissions, response formats and settlement order.",
       "depends": [
@@ -16629,7 +16630,7 @@
         "https://github.com/OlliePage/ironroad/pull/869",
         "teardown 2026-12-31: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2026-12-31"
+      "updated": "2027-01-01"
     },
     {
       "id": "pl-smaller-app",
