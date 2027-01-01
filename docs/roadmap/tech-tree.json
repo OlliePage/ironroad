@@ -12457,6 +12457,19 @@
       "updated": "2026-12-27"
     },
     {
+      "id": "sh-practice-key-scope",
+      "area": "shell",
+      "title": "Prove a planned lift cannot reuse an occupied workout ID",
+      "status": "active",
+      "size": "S",
+      "summary": "Test the global uniqueness check without reading another player’s history.",
+      "session": "Codex/sh-practice-key-scope — Verify collision protection and the account scope contract.",
+      "depends": [],
+      "evidence": [],
+      "updated": "2027-01-01",
+      "releaseExemption": "Regression coverage for planned lifts after the production readiness milestone. No player-facing change."
+    },
+    {
       "id": "sh-remove-accessibility",
       "area": "shell",
       "title": "Accessibility moved out to the VoiceOver app",
