@@ -8,12 +8,8 @@ public enum SQLiteSessionDropStoreError: Error, Equatable {
     case invalidDate
 }
 
-/// `GET /drops` and `POST /drops/{workoutID}/open`. The roll itself is
-/// written beside the score commit in `SQLiteStores.swift`
-/// (`writeSessionDrops`, called from `SQLiteWorkoutScoreStore.commit`'s
-/// `sessionDrops:` overload) because it needs that same transaction; nothing
-/// here ever rolls or writes a `session_drop` row — only reads one, and, on
-/// open, credits the bag and stamps `opened_at`.
+/// Scoring saves the rolls in the award transaction. This store lists
+/// the resulting drops and credits the bag when the player opens them.
 public struct SQLiteSessionDropStore: SessionDropStore {
     private let database: IronroadDatabase
 
@@ -116,12 +112,8 @@ public struct SQLiteSessionDropStore: SessionDropStore {
     }
 }
 
-/// Writes every winning roll from this commit's session drop table, after
-/// the pet rows, in the caller's transaction. Called only from
-/// `SQLiteWorkoutScoreStore.commit`'s `sessionDrops:` overload, itself only
-/// after `validate(sessionDrops:)` passed; the per-row guard below is
-/// defence in depth against a corrupt roll reaching SQL, the same shape
-/// `writeSkillPetDrop` and `writeEquipmentDrop` use.
+/// Write the winning rolls in the caller's transaction. Check each row
+/// at the point of insertion, including drops rebuilt during a replay.
 func writeSessionDrops(
     _ drops: [SessionDropRoll],
     workoutID: String,

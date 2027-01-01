@@ -3,6 +3,31 @@ import Foundation
 import HevyKit
 import Logging
 
+/// One newly scored workout, including everything needed to replay its award.
+/// Keep the requested ID, time and debit independent of the trace so the store
+/// can reject a mismatch before writing. The player's identity belongs to the store.
+public struct WorkoutScoreCommit: Sendable {
+    public let workoutID: String
+    public let kind: XPKind
+    public let occurredAt: Date
+    public let workout: WorkoutDetailPayload
+    public let recoveryEnergyDebit: RecoveryEnergyWorkoutDebit
+    public let scoringVersion: Int
+    public let attribution: [Int: [Skill: Double]]
+    public let scoringInput: WorkoutScoringInput
+    public let scoringResult: WorkoutScoring.Result
+    public let draws: SessionRewardDraws
+    public let activities: [ActivityAwardRequest]
+
+    // The debit and draws use unmodified XP. Progression includes equipment.
+    public var xpBySkill: [Skill: Double] { scoringResult.progressionBeforeEnergy.xpBySkill }
+    public var rollingBests: [String: LiftingXP.RollingBest] {
+        scoringResult.progressionBeforeEnergy.rollingBestsByExerciseID
+    }
+}
+
+public typealias WorkoutScoreOutcome = (pets: [Skill], clueScrollOutcome: ClueScrollIssueOutcome)
+
 /// The persistence operation a scored workout requires.
 ///
 /// XP and rolling-best state describe the same calculation and must be
@@ -21,36 +46,9 @@ public protocol WorkoutScoreStore: Sendable {
         forExerciseIDs ids: [String]
     ) async throws -> [String: LiftingXP.RollingBest]
 
-    func commit(
-        workoutID: String,
-        xpBySkill: [Skill: Double],
-        kind: XPKind,
-        occurredAt: Date,
-        rollingBests: [String: LiftingXP.RollingBest]
-    ) async throws
-
-    /// Commits the immutable drill-down in the same transaction as its XP
-    /// award where the concrete store supports it.
-    func commit(
-        workoutID: String,
-        xpBySkill: [Skill: Double],
-        kind: XPKind,
-        occurredAt: Date,
-        rollingBests: [String: LiftingXP.RollingBest],
-        workout: WorkoutDetailPayload
-    ) async throws
-
-    /// Commits the immutable Energy debit beside the workout trace. Production
-    /// stores must keep this in the same transaction as XP, history and bests.
-    func commit(
-        workoutID: String,
-        xpBySkill: [Skill: Double],
-        kind: XPKind,
-        occurredAt: Date,
-        rollingBests: [String: LiftingXP.RollingBest],
-        workout: WorkoutDetailPayload,
-        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit
-    ) async throws
+    /// Save the score, history, debit, activity awards and reward draws atomically.
+    /// Return newly won pets in skill order and the outcome of issuing a clue.
+    func commit(_ score: WorkoutScoreCommit) async throws -> WorkoutScoreOutcome
 
     /// Current server-authoritative ownership and loadout. Scoring reads this
     /// inside its serialization gate so a newly equipped item affects the next
@@ -65,174 +63,6 @@ public protocol WorkoutScoreStore: Sendable {
     /// `wornOutfit` is and under the same switch.
     func wornBarbellBoosts() async throws -> [EquipmentXPBoost]
 
-    /// Production persists every winning equipment roll beside the award,
-    /// trace, Energy debit and rolling bests. A retry can therefore never
-    /// mint any of them twice.
-    func commit(
-        workoutID: String,
-        xpBySkill: [Skill: Double],
-        kind: XPKind,
-        occurredAt: Date,
-        rollingBests: [String: LiftingXP.RollingBest],
-        workout: WorkoutDetailPayload,
-        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
-        equipmentDrops: [WorkoutEquipmentDrop]
-    ) async throws
-
-    /// Production persists each skill's pet roll in the same transaction as
-    /// everything else, keyed by skill so a retry can never draw or mint one
-    /// twice. Returns the skills whose pet was newly won by this commit, in
-    /// `Skill.allCases` order, so the caller can log a win without a second
-    /// read; a store that does not implement pets (the fallback below, and
-    /// every existing test double) always returns an empty array.
-    func commit(
-        workoutID: String,
-        xpBySkill: [Skill: Double],
-        kind: XPKind,
-        occurredAt: Date,
-        rollingBests: [String: LiftingXP.RollingBest],
-        workout: WorkoutDetailPayload,
-        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
-        equipmentDrops: [WorkoutEquipmentDrop],
-        petRolls: [Skill: Double]
-    ) async throws -> [Skill]
-
-    /// Production persists the session drop table's roll (`it-drop-table`)
-    /// in the same transaction as everything else, after the pet rows.
-    /// Nothing here spends or reveals a drop early — that is
-    /// `SessionDropStore`'s `open`, on a later, separate request. A store
-    /// that does not implement session drops (the fallback below, and every
-    /// existing test double) writes nothing and still returns the pet wins,
-    /// unaffected.
-    func commit(
-        workoutID: String,
-        xpBySkill: [Skill: Double],
-        kind: XPKind,
-        occurredAt: Date,
-        rollingBests: [String: LiftingXP.RollingBest],
-        workout: WorkoutDetailPayload,
-        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
-        equipmentDrops: [WorkoutEquipmentDrop],
-        petRolls: [Skill: Double],
-        sessionDrops: [SessionDropRoll]
-    ) async throws -> [Skill]
-
-    /// Production also judges every one of the user's active clue scrolls
-    /// against this workout and, on a win, issues a new one — both inside
-    /// the same transaction as everything else (`it-quests`). `clueScrollRoll`
-    /// is the extra unit roll drawn after the session table, but only when
-    /// it won: the processor has already checked it against `ClueScrollRules
-    /// .chance(baseWorkoutXP:)` using the same unmodified `baseWorkoutXP`
-    /// every other roll reads, so equipment can never improve these odds
-    /// either. `nil` on a losing roll, or when the caller does not
-    /// participate in clue scrolls at all (the fallback below, and every
-    /// existing test double).
-    func commit(
-        workoutID: String,
-        xpBySkill: [Skill: Double],
-        kind: XPKind,
-        occurredAt: Date,
-        rollingBests: [String: LiftingXP.RollingBest],
-        workout: WorkoutDetailPayload,
-        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
-        equipmentDrops: [WorkoutEquipmentDrop],
-        petRolls: [Skill: Double],
-        sessionDrops: [SessionDropRoll],
-        clueScrollRoll: Double?
-    ) async throws -> [Skill]
-
-    /// Everything the overload above did, plus `clueScrollChance` — the
-    /// chance `clueScrollRoll` beat (fixer pass M4). A production store
-    /// re-validates `clueScrollRoll < clueScrollChance` before persisting
-    /// either, the same re-check every `sessionDrops` entry already gets,
-    /// and persists both alongside the issued scroll for audit. `nil` for
-    /// the fallback below (every caller that predates this re-check).
-    func commit(
-        workoutID: String,
-        xpBySkill: [Skill: Double],
-        kind: XPKind,
-        occurredAt: Date,
-        rollingBests: [String: LiftingXP.RollingBest],
-        workout: WorkoutDetailPayload,
-        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
-        equipmentDrops: [WorkoutEquipmentDrop],
-        petRolls: [Skill: Double],
-        sessionDrops: [SessionDropRoll],
-        clueScrollRoll: Double?,
-        clueScrollChance: Double?
-    ) async throws -> (pets: [Skill], clueScrollOutcome: ClueScrollIssueOutcome)
-
-    /// `v23-scoring-version`: production also stamps the version this
-    /// workout was scored under (`scoringVersion`), persists the adapter's
-    /// per-exercise attribution shares (`attribution`, keyed by source
-    /// exercise index, written to `workout_exercise_attribution`), and
-    /// persists every unit roll this commit drew (`unitRolls`, written to
-    /// `session_drop_roll` in array order — the seven `SessionDropTable
-    /// .default.entries` rolls, the fragment-set pick roll, then the
-    /// clue-scroll roll), so a later replay (S1) can reuse them rather than
-    /// drawing fresh ones. A store that does not implement this (the
-    /// fallback below, and every existing test double) discards all three
-    /// and behaves exactly as it did before this task.
-    func commit(
-        workoutID: String,
-        xpBySkill: [Skill: Double],
-        kind: XPKind,
-        occurredAt: Date,
-        rollingBests: [String: LiftingXP.RollingBest],
-        workout: WorkoutDetailPayload,
-        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
-        equipmentDrops: [WorkoutEquipmentDrop],
-        petRolls: [Skill: Double],
-        sessionDrops: [SessionDropRoll],
-        clueScrollRoll: Double?,
-        clueScrollChance: Double?,
-        scoringVersion: Int,
-        attribution: [Int: [Skill: Double]],
-        unitRolls: [Double]
-    ) async throws -> (pets: [Skill], clueScrollOutcome: ClueScrollIssueOutcome)
-
-    func commit(
-        workoutID: String, xpBySkill: [Skill: Double], kind: XPKind, occurredAt: Date,
-        rollingBests: [String: LiftingXP.RollingBest], workout: WorkoutDetailPayload,
-        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit, equipmentDrops: [WorkoutEquipmentDrop],
-        petRolls: [Skill: Double], sessionDrops: [SessionDropRoll], clueScrollRoll: Double?, clueScrollChance: Double?,
-        scoringVersion: Int, attribution: [Int: [Skill: Double]], unitRolls: [Double],
-        scoringInput: WorkoutScoringInput, scoringResult: WorkoutScoring.Result
-    ) async throws -> (pets: [Skill], clueScrollOutcome: ClueScrollIssueOutcome)
-
-    /// Activity scoring stage 2: founds each Hevy row's own activity award
-    /// inside this same commit transaction, only under a version that
-    /// carries activity rules. `activities` is empty for every workout that
-    /// stamps `.v5` or earlier, so this is a no-op for every caller that
-    /// predates activity scoring. A store that does not implement this (the
-    /// fallback below) *throws* rather than silently discarding `activities`
-    /// when non-empty — an award must never vanish into a default a real
-    /// store forgot to override.
-    func commit(
-        workoutID: String, xpBySkill: [Skill: Double], kind: XPKind, occurredAt: Date,
-        rollingBests: [String: LiftingXP.RollingBest], workout: WorkoutDetailPayload,
-        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit, equipmentDrops: [WorkoutEquipmentDrop],
-        petRolls: [Skill: Double], sessionDrops: [SessionDropRoll], clueScrollRoll: Double?, clueScrollChance: Double?,
-        scoringVersion: Int, attribution: [Int: [Skill: Double]], unitRolls: [Double],
-        scoringInput: WorkoutScoringInput, scoringResult: WorkoutScoring.Result,
-        activities: [ActivityAwardRequest]
-    ) async throws -> (pets: [Skill], clueScrollOutcome: ClueScrollIssueOutcome)
-
-    /// Saves every gear roll the workout drew (`gearRolls`, one per
-    /// `gear_drop` item, won or not) so a won weapon becomes an unopened
-    /// loot-box item and a replay can re-judge it. A store without loot
-    /// (the fallback below, every test double) discards them, as it
-    /// discards `sessionDrops`.
-    func commit(
-        workoutID: String, xpBySkill: [Skill: Double], kind: XPKind, occurredAt: Date,
-        rollingBests: [String: LiftingXP.RollingBest], workout: WorkoutDetailPayload,
-        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit, equipmentDrops: [WorkoutEquipmentDrop],
-        petRolls: [Skill: Double], sessionDrops: [SessionDropRoll], clueScrollRoll: Double?, clueScrollChance: Double?,
-        scoringVersion: Int, attribution: [Int: [Skill: Double]], unitRolls: [Double],
-        scoringInput: WorkoutScoringInput, scoringResult: WorkoutScoring.Result,
-        activities: [ActivityAwardRequest], gearRolls: [GearDropRoll]
-    ) async throws -> (pets: [Skill], clueScrollOutcome: ClueScrollIssueOutcome)
-
     /// The source exercise indices this workout already founded an activity
     /// for. Read by a Hevy edit's reingest (`revision != nil`), which never
     /// founds a new activity of its own (D4: edits stay detection-only) but
@@ -242,8 +72,7 @@ public protocol WorkoutScoreStore: Sendable {
 }
 
 public enum ActivityAwardStoreError: Error, Sendable, Equatable {
-    /// A store without activity support was asked to record one. Throwing
-    /// keeps an award from vanishing into a default that discards it.
+    /// A store without activity support must refuse the score before writing any part of it.
     case storeCannotRecordActivities
 }
 
@@ -288,56 +117,6 @@ public extension WorkoutScoreStore {
         .v1
     }
 
-    func commit(
-        workoutID: String, xpBySkill: [Skill: Double], kind: XPKind, occurredAt: Date,
-        rollingBests: [String: LiftingXP.RollingBest], workout: WorkoutDetailPayload,
-        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit, equipmentDrops: [WorkoutEquipmentDrop],
-        petRolls: [Skill: Double], sessionDrops: [SessionDropRoll], clueScrollRoll: Double?, clueScrollChance: Double?,
-        scoringVersion: Int, attribution: [Int: [Skill: Double]], unitRolls: [Double],
-        scoringInput: WorkoutScoringInput, scoringResult: WorkoutScoring.Result
-    ) async throws -> (pets: [Skill], clueScrollOutcome: ClueScrollIssueOutcome) {
-        try await commit(workoutID: workoutID, xpBySkill: xpBySkill, kind: kind, occurredAt: occurredAt,
-                         rollingBests: rollingBests, workout: workout, recoveryEnergyDebit: recoveryEnergyDebit,
-                         equipmentDrops: equipmentDrops, petRolls: petRolls, sessionDrops: sessionDrops,
-                         clueScrollRoll: clueScrollRoll, clueScrollChance: clueScrollChance,
-                         scoringVersion: scoringVersion, attribution: attribution, unitRolls: unitRolls)
-    }
-
-    func commit(
-        workoutID: String, xpBySkill: [Skill: Double], kind: XPKind, occurredAt: Date,
-        rollingBests: [String: LiftingXP.RollingBest], workout: WorkoutDetailPayload,
-        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit, equipmentDrops: [WorkoutEquipmentDrop],
-        petRolls: [Skill: Double], sessionDrops: [SessionDropRoll], clueScrollRoll: Double?, clueScrollChance: Double?,
-        scoringVersion: Int, attribution: [Int: [Skill: Double]], unitRolls: [Double],
-        scoringInput: WorkoutScoringInput, scoringResult: WorkoutScoring.Result,
-        activities: [ActivityAwardRequest]
-    ) async throws -> (pets: [Skill], clueScrollOutcome: ClueScrollIssueOutcome) {
-        guard activities.isEmpty else { throw ActivityAwardStoreError.storeCannotRecordActivities }
-        return try await commit(workoutID: workoutID, xpBySkill: xpBySkill, kind: kind, occurredAt: occurredAt,
-                                rollingBests: rollingBests, workout: workout, recoveryEnergyDebit: recoveryEnergyDebit,
-                                equipmentDrops: equipmentDrops, petRolls: petRolls, sessionDrops: sessionDrops,
-                                clueScrollRoll: clueScrollRoll, clueScrollChance: clueScrollChance,
-                                scoringVersion: scoringVersion, attribution: attribution, unitRolls: unitRolls,
-                                scoringInput: scoringInput, scoringResult: scoringResult)
-    }
-
-    func commit(
-        workoutID: String, xpBySkill: [Skill: Double], kind: XPKind, occurredAt: Date,
-        rollingBests: [String: LiftingXP.RollingBest], workout: WorkoutDetailPayload,
-        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit, equipmentDrops: [WorkoutEquipmentDrop],
-        petRolls: [Skill: Double], sessionDrops: [SessionDropRoll], clueScrollRoll: Double?, clueScrollChance: Double?,
-        scoringVersion: Int, attribution: [Int: [Skill: Double]], unitRolls: [Double],
-        scoringInput: WorkoutScoringInput, scoringResult: WorkoutScoring.Result,
-        activities: [ActivityAwardRequest], gearRolls _: [GearDropRoll]
-    ) async throws -> (pets: [Skill], clueScrollOutcome: ClueScrollIssueOutcome) {
-        try await commit(workoutID: workoutID, xpBySkill: xpBySkill, kind: kind, occurredAt: occurredAt,
-                         rollingBests: rollingBests, workout: workout, recoveryEnergyDebit: recoveryEnergyDebit,
-                         equipmentDrops: equipmentDrops, petRolls: petRolls, sessionDrops: sessionDrops,
-                         clueScrollRoll: clueScrollRoll, clueScrollChance: clueScrollChance,
-                         scoringVersion: scoringVersion, attribution: attribution, unitRolls: unitRolls,
-                         scoringInput: scoringInput, scoringResult: scoringResult, activities: activities)
-    }
-
     func activityExerciseIndices(workoutID: String) async throws -> Set<Int> { [] }
 
     func equipmentState() async throws -> EquipmentStatePayload {
@@ -347,227 +126,6 @@ public extension WorkoutScoreStore {
     func wornOutfit(from ladder: OutfitLadder) async throws -> [WornOutfitPiece] { [] }
 
     func wornBarbellBoosts() async throws -> [EquipmentXPBoost] { [] }
-
-    /// Source-compatible fallback for test and legacy split stores. Production
-    /// SQLite provides its own witness and persists all rows atomically.
-    func commit(
-        workoutID: String,
-        xpBySkill: [Skill: Double],
-        kind: XPKind,
-        occurredAt: Date,
-        rollingBests: [String: LiftingXP.RollingBest],
-        workout _: WorkoutDetailPayload
-    ) async throws {
-        try await commit(
-            workoutID: workoutID,
-            xpBySkill: xpBySkill,
-            kind: kind,
-            occurredAt: occurredAt,
-            rollingBests: rollingBests
-        )
-    }
-
-    /// Source-compatible fallback for non-production stores. The debit remains
-    /// attached to `workout`, while SQLite overrides this to persist it.
-    func commit(
-        workoutID: String,
-        xpBySkill: [Skill: Double],
-        kind: XPKind,
-        occurredAt: Date,
-        rollingBests: [String: LiftingXP.RollingBest],
-        workout: WorkoutDetailPayload,
-        recoveryEnergyDebit _: RecoveryEnergyWorkoutDebit
-    ) async throws {
-        try await commit(
-            workoutID: workoutID,
-            xpBySkill: xpBySkill,
-            kind: kind,
-            occurredAt: occurredAt,
-            rollingBests: rollingBests,
-            workout: workout
-        )
-    }
-
-    func commit(
-        workoutID: String,
-        xpBySkill: [Skill: Double],
-        kind: XPKind,
-        occurredAt: Date,
-        rollingBests: [String: LiftingXP.RollingBest],
-        workout: WorkoutDetailPayload,
-        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
-        equipmentDrops _: [WorkoutEquipmentDrop]
-    ) async throws {
-        try await commit(
-            workoutID: workoutID,
-            xpBySkill: xpBySkill,
-            kind: kind,
-            occurredAt: occurredAt,
-            rollingBests: rollingBests,
-            workout: workout,
-            recoveryEnergyDebit: recoveryEnergyDebit
-        )
-    }
-
-    /// Source-compatible fallback for non-production stores. No pet is ever
-    /// rolled here, so the equipment overload runs unchanged and every skill
-    /// reports no win.
-    func commit(
-        workoutID: String,
-        xpBySkill: [Skill: Double],
-        kind: XPKind,
-        occurredAt: Date,
-        rollingBests: [String: LiftingXP.RollingBest],
-        workout: WorkoutDetailPayload,
-        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
-        equipmentDrops: [WorkoutEquipmentDrop],
-        petRolls _: [Skill: Double]
-    ) async throws -> [Skill] {
-        try await commit(
-            workoutID: workoutID,
-            xpBySkill: xpBySkill,
-            kind: kind,
-            occurredAt: occurredAt,
-            rollingBests: rollingBests,
-            workout: workout,
-            recoveryEnergyDebit: recoveryEnergyDebit,
-            equipmentDrops: equipmentDrops
-        )
-        return []
-    }
-
-    /// Source-compatible fallback for non-production stores. Nothing here
-    /// writes a session drop; the pet overload runs unchanged and its own
-    /// wins are returned untouched.
-    func commit(
-        workoutID: String,
-        xpBySkill: [Skill: Double],
-        kind: XPKind,
-        occurredAt: Date,
-        rollingBests: [String: LiftingXP.RollingBest],
-        workout: WorkoutDetailPayload,
-        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
-        equipmentDrops: [WorkoutEquipmentDrop],
-        petRolls: [Skill: Double],
-        sessionDrops _: [SessionDropRoll]
-    ) async throws -> [Skill] {
-        try await commit(
-            workoutID: workoutID,
-            xpBySkill: xpBySkill,
-            kind: kind,
-            occurredAt: occurredAt,
-            rollingBests: rollingBests,
-            workout: workout,
-            recoveryEnergyDebit: recoveryEnergyDebit,
-            equipmentDrops: equipmentDrops,
-            petRolls: petRolls
-        )
-    }
-
-    /// Source-compatible fallback for non-production stores. Nothing here
-    /// issues or judges a clue scroll; the session-drops overload runs
-    /// unchanged and its own wins are returned untouched.
-    func commit(
-        workoutID: String,
-        xpBySkill: [Skill: Double],
-        kind: XPKind,
-        occurredAt: Date,
-        rollingBests: [String: LiftingXP.RollingBest],
-        workout: WorkoutDetailPayload,
-        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
-        equipmentDrops: [WorkoutEquipmentDrop],
-        petRolls: [Skill: Double],
-        sessionDrops: [SessionDropRoll],
-        clueScrollRoll _: Double?
-    ) async throws -> [Skill] {
-        try await commit(
-            workoutID: workoutID,
-            xpBySkill: xpBySkill,
-            kind: kind,
-            occurredAt: occurredAt,
-            rollingBests: rollingBests,
-            workout: workout,
-            recoveryEnergyDebit: recoveryEnergyDebit,
-            equipmentDrops: equipmentDrops,
-            petRolls: petRolls,
-            sessionDrops: sessionDrops
-        )
-    }
-
-    /// Source-compatible fallback for non-production stores and every
-    /// caller that predates `clueScrollChance` (fixer pass M4): the
-    /// unvalidated-chance overload above runs unchanged, and `clueScrollRoll`
-    /// is discarded exactly as it always was by a store with no clue-scroll
-    /// participation of its own — `.lost` regardless of whether a roll was
-    /// actually passed, since a non-participating store has no real outcome
-    /// to report.
-    func commit(
-        workoutID: String,
-        xpBySkill: [Skill: Double],
-        kind: XPKind,
-        occurredAt: Date,
-        rollingBests: [String: LiftingXP.RollingBest],
-        workout: WorkoutDetailPayload,
-        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
-        equipmentDrops: [WorkoutEquipmentDrop],
-        petRolls: [Skill: Double],
-        sessionDrops: [SessionDropRoll],
-        clueScrollRoll: Double?,
-        clueScrollChance _: Double?
-    ) async throws -> (pets: [Skill], clueScrollOutcome: ClueScrollIssueOutcome) {
-        let pets = try await commit(
-            workoutID: workoutID,
-            xpBySkill: xpBySkill,
-            kind: kind,
-            occurredAt: occurredAt,
-            rollingBests: rollingBests,
-            workout: workout,
-            recoveryEnergyDebit: recoveryEnergyDebit,
-            equipmentDrops: equipmentDrops,
-            petRolls: petRolls,
-            sessionDrops: sessionDrops,
-            clueScrollRoll: clueScrollRoll
-        )
-        return (pets: pets, clueScrollOutcome: .lost)
-    }
-
-    /// Source-compatible fallback for non-production stores and every
-    /// existing test double (`v23-scoring-version`): the overload above
-    /// runs unchanged, discarding the version, the attribution and the unit
-    /// rolls exactly as a store with no replay-support of its own always
-    /// has.
-    func commit(
-        workoutID: String,
-        xpBySkill: [Skill: Double],
-        kind: XPKind,
-        occurredAt: Date,
-        rollingBests: [String: LiftingXP.RollingBest],
-        workout: WorkoutDetailPayload,
-        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit,
-        equipmentDrops: [WorkoutEquipmentDrop],
-        petRolls: [Skill: Double],
-        sessionDrops: [SessionDropRoll],
-        clueScrollRoll: Double?,
-        clueScrollChance: Double?,
-        scoringVersion _: Int,
-        attribution _: [Int: [Skill: Double]],
-        unitRolls _: [Double]
-    ) async throws -> (pets: [Skill], clueScrollOutcome: ClueScrollIssueOutcome) {
-        try await commit(
-            workoutID: workoutID,
-            xpBySkill: xpBySkill,
-            kind: kind,
-            occurredAt: occurredAt,
-            rollingBests: rollingBests,
-            workout: workout,
-            recoveryEnergyDebit: recoveryEnergyDebit,
-            equipmentDrops: equipmentDrops,
-            petRolls: petRolls,
-            sessionDrops: sessionDrops,
-            clueScrollRoll: clueScrollRoll,
-            clueScrollChance: clueScrollChance
-        )
-    }
 }
 
 /// A fetched response that is unsafe to turn into append-only XP.
@@ -995,12 +553,6 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
             dropRoll: dropRoll,
             gearRoll: gearRoll
         )
-        let equipmentDrops = draws.equipmentDrops
-        let petRolls = draws.petRolls
-        let unitRolls = draws.unitRolls
-        let sessionDrops = draws.sessionDrops
-        let clueScrollChance = draws.clueScrollChance
-        let clueScrollRoll = draws.clueScrollRoll
 
         for unrecognised in result.unrecognisedSets {
             logger.warning("Unrecognised set type", metadata: [
@@ -1014,27 +566,14 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
         // Empty results are committed too. This records that the workout was
         // handled and gives direct callers the same duplicate protection as a
         // workout that happened to award XP.
-        let (wonPets, clueScrollOutcome) = try await scoreStore.commit(
-            workoutID: workoutID,
-            xpBySkill: result.xpBySkill,
-            kind: .earned,
-            occurredAt: occurredAt,
-            rollingBests: result.rollingBestsByExerciseID,
-            workout: workoutHistory,
-            recoveryEnergyDebit: recoveryEnergyDebit,
-            equipmentDrops: equipmentDrops,
-            petRolls: petRolls,
-            sessionDrops: sessionDrops,
-            clueScrollRoll: clueScrollRoll,
-            clueScrollChance: clueScrollChance,
-            scoringVersion: stampedScoringVersion.id,
-            attribution: attributionsByExerciseIndex,
-            unitRolls: unitRolls,
-            scoringInput: scoringInput,
-            scoringResult: scoring,
-            activities: activityRows.map { ActivityAwardRequest(record: $0.record, rulesVersion: stampedScoringVersion.id) },
-            gearRolls: draws.gearRolls
+        let score = WorkoutScoreCommit(
+            workoutID: workoutID, kind: .earned, occurredAt: occurredAt,
+            workout: workoutHistory, recoveryEnergyDebit: recoveryEnergyDebit,
+            scoringVersion: stampedScoringVersion.id, attribution: attributionsByExerciseIndex,
+            scoringInput: scoringInput, scoringResult: scoring, draws: draws,
+            activities: activityRows.map { ActivityAwardRequest(record: $0.record, rulesVersion: stampedScoringVersion.id) }
         )
+        let (wonPets, clueScrollOutcome) = try await scoreStore.commit(score)
 
         // Fixer pass L2: a winning roll that could not actually be issued
         // (the user already held `maximumActiveScrolls` uncompleted
@@ -1054,7 +593,7 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
             ])
         }
 
-        for drop in sessionDrops {
+        for drop in draws.sessionDrops {
             logger.info("Session drop rolled", metadata: [
                 "workoutID": .string(workoutID),
                 "itemID": .string(drop.itemID.rawValue),
@@ -1072,11 +611,11 @@ public struct ScoringWorkoutProcessor: WorkoutProcessor {
             ])
         }
 
-        if let clueScrollRoll {
+        if let clueScrollRoll = draws.clueScrollRoll {
             logger.info("Clue scroll roll won", metadata: [
                 "workoutID": .string(workoutID),
                 "roll": .stringConvertible(clueScrollRoll),
-                "chance": .stringConvertible(clueScrollChance)
+                "chance": .stringConvertible(draws.clueScrollChance)
             ])
         }
 
@@ -1366,20 +905,13 @@ private struct SplitWorkoutScoreStore: WorkoutScoreStore {
         try await rollingBests.bests(forExerciseIDs: ids, for: user)
     }
 
-    func commit(
-        workoutID: String,
-        xpBySkill: [Skill: Double],
-        kind: XPKind,
-        occurredAt: Date,
-        rollingBests bests: [String: LiftingXP.RollingBest]
-    ) async throws {
+    func commit(_ score: WorkoutScoreCommit) async throws -> WorkoutScoreOutcome {
+        guard score.activities.isEmpty else { throw ActivityAwardStoreError.storeCannotRecordActivities }
         try await xpStore.append(
-            workoutID: workoutID,
-            xpBySkill: xpBySkill,
-            kind: kind,
-            occurredAt: occurredAt,
-            for: user
+            workoutID: score.workoutID, xpBySkill: score.xpBySkill, kind: score.kind,
+            occurredAt: score.occurredAt, for: user
         )
-        try await rollingBests.save(bests, for: user)
+        try await rollingBests.save(score.rollingBests, for: user)
+        return ([], .lost)
     }
 }

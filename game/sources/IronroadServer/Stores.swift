@@ -730,11 +730,8 @@ public protocol ActivitySettlementStore: Sendable {
     func settleDue(now: Date, for user: UserID) async throws -> Int
 }
 
-/// Read-only skill-pet projection: `GET /pets`. A pet is won by the roll
-/// `WorkoutScoreStore`'s pet-rolling `commit` overload persists beside a
-/// scored workout's award; nothing behind this protocol is ever written, and
-/// like the collection log and strength standards, there is no "mark
-/// complete" affordance — a pet, once won, is never removed or updated.
+/// A scored workout saves its pet wins with the award. GET /pets only
+/// lists those wins. A pet, once won, is never removed or updated.
 public protocol SkillPetStore: Sendable {
     func pets(for user: UserID) async throws -> SkillPetsPayload
 }
@@ -751,10 +748,8 @@ public enum SessionDropOpenResult: Sendable, Equatable {
     case unknownWorkout
 }
 
-/// Read and open side of the session loot table `it-drop-table` rolls beside
-/// every scored workout's award (`WorkoutScoreStore`'s `sessionDrops:`
-/// commit parameter). Nothing behind this protocol ever rolls anything; it
-/// only reads what was written and, on open, credits the bag.
+/// Lists the drops saved with the workout. Opening a bundle credits the
+/// bag from those saved rows without drawing again.
 public protocol SessionDropStore: Sendable {
     func list(for user: UserID) async throws -> SessionDropsPayload
 

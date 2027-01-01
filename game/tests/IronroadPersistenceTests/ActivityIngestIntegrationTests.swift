@@ -294,6 +294,48 @@ struct ActivityIngestIntegrationTests {
         #expect(try await HealthSessionTestSupport.outcome(database, workoutID: "incident")?.petWins == [.chest])
     }
 
+    @Test("A lift and its row, rewards and saved rolls commit once after a late failure")
+    func workoutSaveIsAtomic() async throws {
+        let database = try IronroadDatabase.inMemory()
+        let now = HevyTimestamp.parse("2026-09-19T11:01:00Z")!
+        let sessionRolls = [0.91, 0.92, 0.93, 0, 0.95, 0.96, 0.97, 0.98, 0.99]
+        func save(_ failpoint: SQLiteInitialScoreFailpoint = .none) async throws {
+            // Equipment, then the chest and triceps pets, then the nine draws saved for replay.
+            let rolls = HealthSessionTestSupport.Rolls([0.999, 0, 0] + sessionRolls)
+            let store = SQLiteWorkoutScoreStore(database: database, bodyMassResolver: { _, _, _ in 80 },
+                workoutXPFinalizationPolicy: .energyEvidence, now: { now }, user: .owner,
+                eventIDGenerator: { "evt_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" },
+                initialScoreFailpoint: failpoint, pilotDropRoll: { 0.999 })
+            try await ScoringWorkoutProcessor(fetchWorkout: { _ in incidentWorkout() },
+                templates: Templates(values: ["bench": bench, "0222DB42": rowing]), scoreStore: store,
+                configuration: BodyweightConfiguration(bodyMassKilograms: 80), scoringVersion: .v8,
+                dropRoll: rolls.next, gearRoll: { $0 == "stack_pin_dirk" ? 0 : 0.999 },
+                outfits: .live, drawOutfit: { $0.draw(findRoll: 0.999, gradeRoll: 0, pickRoll: 0) }
+            ).process(workoutID: "incident")
+        }
+        func rows() async throws -> [String: [SQLiteTestRowSnapshot]] {
+            try await database.writer.read { try SQLiteTestRowSnapshot.fetchEveryTable($0) }
+        }
+
+        let before = try await rows()
+        await #expect(throws: SQLiteInitialScoreInjectedFailure.afterEnergyHistory) { try await save(.afterEnergyHistory) }
+        #expect(try await rows() == before)
+        try await save()
+        try await database.writer.read { db in
+            let version = try Int.fetchOne(db, sql: "SELECT scoring_version FROM activity WHERE activity_id = 'activity-hevy-incident-4'")
+            let draws = try Double.fetchAll(db, sql: "SELECT roll FROM session_drop_roll WHERE workout_id = 'incident' ORDER BY entry_index")
+            let unopened = try String.fetchAll(db, sql: """
+                SELECT item_id FROM session_drop WHERE workout_id = 'incident' AND opened_at IS NULL ORDER BY item_id
+                """)
+            #expect(version == ScoringVersion.withOutfits.id)
+            #expect(draws == sessionRolls)
+            #expect(unopened == ["lamp_lesser", "stack_pin_dirk"])
+        }
+        let committed = try await rows()
+        await #expect(throws: DuplicateXPAppend.self) { try await save() }
+        #expect(try await rows() == committed)
+    }
+
     @Test func initialHistoryCapturesFinalNestedReplay() async throws {
         let database = try IronroadDatabase.inMemory()
         let now = HevyTimestamp.parse("2026-09-19T20:00:00Z")!

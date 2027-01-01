@@ -44,8 +44,6 @@ private struct StubTemplates: ExerciseTemplateProviding {
     }
 }
 
-/// Records only the workoutIDs it is given on the five-parameter `commit`;
-/// the wider overloads come from `WorkoutScoreStore`'s protocol extension.
 private actor RecordingScoreStore: WorkoutScoreStore {
     private(set) var committedWorkoutIDs: [String] = []
 
@@ -53,14 +51,10 @@ private actor RecordingScoreStore: WorkoutScoreStore {
         [:]
     }
 
-    func commit(
-        workoutID: String,
-        xpBySkill: [Skill: Double],
-        kind: XPKind,
-        occurredAt: Date,
-        rollingBests: [String: LiftingXP.RollingBest]
-    ) async throws {
-        committedWorkoutIDs.append(workoutID)
+    func commit(_ score: WorkoutScoreCommit) throws -> WorkoutScoreOutcome {
+        guard score.activities.isEmpty else { throw ActivityAwardStoreError.storeCannotRecordActivities }
+        committedWorkoutIDs.append(score.workoutID)
+        return ([], .lost)
     }
 }
 

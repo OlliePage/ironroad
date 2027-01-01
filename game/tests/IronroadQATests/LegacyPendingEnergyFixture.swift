@@ -75,23 +75,14 @@ struct LegacyPendingEnergyScoreStore: WorkoutScoreStore {
         try await SQLiteWorkoutScoreStore(database: database, bodyMassResolver: { _, _, _ in 80 }, user: .owner)
             .scoringContext(workoutID: workoutID, at: date, exerciseIDs: exerciseIDs)
     }
-    func commit(workoutID: String, xpBySkill: [Skill: Double], kind: XPKind, occurredAt: Date,
-                rollingBests: [String: LiftingXP.RollingBest]) async throws {
-        throw Projection.Error.invalidEntry
-    }
-    func commit(workoutID: String, xpBySkill: [Skill: Double], kind: XPKind, occurredAt: Date,
-        rollingBests: [String: LiftingXP.RollingBest], workout: WorkoutDetailPayload,
-        recoveryEnergyDebit: RecoveryEnergyWorkoutDebit, equipmentDrops: [WorkoutEquipmentDrop],
-        petRolls: [Skill: Double], sessionDrops: [SessionDropRoll], clueScrollRoll: Double?, clueScrollChance: Double?,
-        scoringVersion: Int, attribution: [Int: [Skill: Double]], unitRolls: [Double],
-        scoringInput: WorkoutScoringInput, scoringResult: WorkoutScoring.Result,
-        activities: [ActivityAwardRequest]
-    ) async throws -> (pets: [Skill], clueScrollOutcome: ClueScrollIssueOutcome) {
-        guard clueScrollRoll == nil else { throw Projection.Error.invalidEntry }
-        try await insertLegacyPendingEnergyFixture(database: database, workout: workout, xpBySkill: xpBySkill,
-            committedAt: now(), equipmentDrops: equipmentDrops, petRolls: petRolls, sessionDrops: sessionDrops,
-            scoringInput: scoringInput, scoringResult: scoringResult, activities: activities, scoringVersion: scoringVersion,
-            attribution: attribution, unitRolls: unitRolls, rollingBests: rollingBests)
+    func commit(_ score: WorkoutScoreCommit) async throws -> WorkoutScoreOutcome {
+        guard score.draws.clueScrollRoll == nil else { throw Projection.Error.invalidEntry }
+        try await insertLegacyPendingEnergyFixture(database: database,
+            workout: score.workout, xpBySkill: score.xpBySkill, committedAt: now(),
+            equipmentDrops: score.draws.equipmentDrops, petRolls: score.draws.petRolls, sessionDrops: score.draws.sessionDrops,
+            scoringInput: score.scoringInput, scoringResult: score.scoringResult,
+            activities: score.activities, scoringVersion: score.scoringVersion, attribution: score.attribution,
+            unitRolls: score.draws.unitRolls, rollingBests: score.rollingBests)
         return ([], .lost)
     }
 }
