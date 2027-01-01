@@ -17948,7 +17948,7 @@
       "status": "active",
       "size": "L",
       "summary": "Pick an earlier ride on the gym bike's page and race its heart rate: the bike's page, the road and the finish.",
-      "session": "claude/sh-train-heart-race-screens — connected to the recorder; its tests are running",
+      "session": "claude/sh-train-heart-race-screens — played through the app, and waiting for Ollie to say when it goes out",
       "depends": [
         "sh-train-heart-race"
       ],
