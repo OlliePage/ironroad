@@ -99,6 +99,34 @@ struct RestRoadScreenTests {
         }
     }
 
+    @Test("Training changes the muscle in the resting pose, leaving the face, feet and other limbs alone")
+    func paintedGrowth() throws {
+        let kit: [WornSlot: ItemID] = [.body: "plate_cuirass", .legs: "leather_leggings", .feet: "wooden_heeled_boots"]
+        let poses: [(Bool, [WornSlot: ItemID])] = [(true, [:]), (false, [:]), (false, kit)]
+        for (standing, worn) in poses {
+            let size = standing ? CGSize(width: 248, height: 397) : CGSize(width: 272, height: 362)
+            func draw(_ levels: [Skill: Int]) throws -> CGImage {
+                let actor = OwnBody(levels: levels, worn: worn)
+                let portrait = try #require(RestPortrait(actor, wide: standing, standing: standing, light: 1))
+                let renderer = ImageRenderer(content: portrait.frame(width: size.width, height: size.height))
+                return try #require(renderer.cgImage)
+            }
+            func pixels(_ picture: CGImage, y: Int, rows: Int) throws -> Data {
+                let crop = try #require(picture.cropping(to: CGRect(x: 0, y: CGFloat(y), width: size.width, height: CGFloat(rows))))
+                return try #require(UIImage(cgImage: crop).pngData())
+            }
+            let start = try draw([:]), arms = try draw([.biceps: 51]), legs = try draw([.calves: 51])
+            let upper = standing ? 74 : 109, lower = standing ? 289 : 240
+            #expect(try pixels(start, y: upper, rows: 50) != pixels(arms, y: upper, rows: 50))
+            #expect(try pixels(start, y: upper, rows: 50) == pixels(legs, y: upper, rows: 50))
+            #expect(try pixels(start, y: lower, rows: 40) != pixels(legs, y: lower, rows: 40))
+            #expect(try pixels(start, y: lower, rows: 40) == pixels(arms, y: lower, rows: 40))
+            let strong = try draw(Dictionary(uniqueKeysWithValues: Skill.lifting.map { ($0, 99) }))
+            #expect(try pixels(strong, y: 0, rows: 46) == pixels(start, y: 0, rows: 46))
+            #expect(try pixels(strong, y: Int(size.height) - 48, rows: 48) == pixels(start, y: Int(size.height) - 48, rows: 48))
+        }
+    }
+
     @Test("The painted iron keeps the next set's plates on each sleeve")
     func paintedIron() {
         #expect(RestIron.paint != nil)

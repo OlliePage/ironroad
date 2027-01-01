@@ -2,6 +2,7 @@ import Foundation
 import CoreGraphics
 import ImageIO
 import IronroadCore
+import UIKit
 
 /// Display-only layers, bundled with the extension. Decode a strip at a time
 /// and give WidgetKit one small image, even for a completely dressed traveller.
@@ -24,9 +25,12 @@ struct WidgetGear {
 
     static let bundled = Bundle.main.resourceURL.flatMap { WidgetGear(directory: $0.appendingPathComponent("WidgetGear")) }
 
-    func render(_ body: CGImage, build: String, worn: [String: String]) -> CGImage? {
-        guard let canvas = CGContext(data: nil, width: 352, height: 512, bitsPerComponent: 8,
-                                     bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+    func render(_ traveller: OwnBody, worn: [String: String]) -> CGImage? {
+        let build = traveller.frontPortrait
+        guard let body = UIImage(named: build)?.cgImage,
+              let space = CGColorSpace(name: CGColorSpace.sRGB),
+              let canvas = CGContext(data: nil, width: 352, height: 512, bitsPerComponent: 8,
+                                     bytesPerRow: 0, space: space,
                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
 
         func draw(_ slot: WornSlot) -> Bool {
@@ -42,10 +46,6 @@ struct WidgetGear {
             return true
         }
 
-        // Fingers wrap over the handle. The sash crosses the waist instead
-        // of hanging behind the shoulders like the other capes.
-        let sash = worn["cape"] == "ironbelly_sash"
-        guard sash || draw(.cape) else { return nil }
         // The linen wrap and bare calves would otherwise show through the
         // gaps between the trouser legs. Keep the hands and exposed ankles.
         canvas.saveGState()
@@ -61,8 +61,20 @@ struct WidgetGear {
         canvas.clip(using: .evenOdd)
         canvas.draw(body, in: CGRect(x: 20, y: 12, width: 312, height: 488))
         canvas.restoreGState()
+        // Grow the clothes with the muscles. The sash crosses the waist.
+        // Other capes hang behind the shoulders. Keep the weapon and grip fixed.
+        let sash = worn["cape"] == "ironbelly_sash"
         guard draw(.legs), draw(.feet), draw(.body), (!sash || draw(.cape)),
-              draw(.neck), draw(.head), draw(.weapon), draw(.hands), draw(.ring), draw(.shield) else { return nil }
+              let dressed = canvas.makeImage(),
+              let fitted = FrontPhysique.fit(dressed, to: traveller, inset: CGPoint(x: 20, y: 12)) else { return nil }
+        if fitted !== dressed {
+            canvas.setBlendMode(.copy)
+            canvas.draw(fitted, in: CGRect(x: 0, y: 0, width: canvas.width, height: canvas.height))
+        }
+        canvas.setBlendMode(.destinationOver)
+        guard sash || draw(.cape) else { return nil }
+        canvas.setBlendMode(.normal)
+        guard draw(.neck), draw(.head), draw(.weapon), draw(.hands), draw(.ring), draw(.shield) else { return nil }
         return canvas.makeImage()
     }
 }

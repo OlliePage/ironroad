@@ -5,6 +5,14 @@ import Testing
 
 @Suite("The player's own body")
 struct OwnBodyTests {
+    @Test("One muscle never advances the entire base drawing")
+    func isolatedTraining() {
+        for skill in Skill.lifting {
+            let trained = OwnBody(levels: [skill: 99])
+            #expect(trained.frontPortrait == "TravellerFront1")
+        }
+    }
+
     @Test("The same eight front portraits as the illustrated growth guide")
     func portraits() {
         func portrait(_ top: Int, _ legs: Int) -> String {

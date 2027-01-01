@@ -1,10 +1,38 @@
 import Foundation
+import CoreGraphics
 import IronroadCore
 import Testing
 @testable import Ironroad
 
 @Suite("Equipped portraits")
 struct EquippedPortraitTests {
+    @Test func trainingChangesTheWearerUnderTheSameKit() throws {
+        let art = try #require(EquippedPortraitArt.bundled)
+        for weapon: ItemID in ["wood_axe", "ironbound_barbell"] {
+            func subject(_ skill: Skill, _ level: Int) -> PortraitSubject {
+                PortraitSubject(traveller: OwnBody(levels: [skill: level], worn: [.weapon: weapon]))
+            }
+            let start = subject(.chest, 1)
+            let biceps = subject(.biceps, 99)
+            let chest = subject(.chest, 99)
+            #expect(start != subject(.biceps, 6))
+            #expect(biceps != chest)
+            #expect(start == subject(.endurance, 99))
+            func pixels(_ person: PortraitSubject) throws -> Data {
+                let image = try #require(art.render(person, detail: false))
+                return try #require(image.dataProvider?.data) as Data
+            }
+            let startingPixels = try pixels(start)
+            var paintings = Set<Data>()
+            for skill in Skill.lifting {
+                let trained = try pixels(subject(skill, 99))
+                let changed = trained != startingPixels
+                #expect(changed, "Invisible \(skill) with \(weapon)")
+                #expect(paintings.insert(trained).inserted, "Repeated build for \(skill) with \(weapon)")
+            }
+        }
+    }
+
     @Test func outfitsBelongToOneViewerAndOneBody() {
         let traveller = OwnBody(levels: [.chest: 40], worn: [.weapon: "wood_axe", .shield: "wayfarer_shield"])
         let visible = PortraitSubject(traveller: traveller)
