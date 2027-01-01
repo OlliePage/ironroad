@@ -5244,7 +5244,8 @@
         "sh-rook-evidence",
         "sh-rook-river-live",
         "sh-rook-career-play",
-        "ch-wardrobe-94"
+        "ch-wardrobe-94",
+        "ch-item-intake"
       ],
       "evidence": [],
       "updated": "2027-01-01"
@@ -11754,6 +11755,20 @@
         "teardown 2026-10-04: kept resources — kept until the TestFlight release that carries it"
       ],
       "updated": "2026-10-14"
+    },
+    {
+      "id": "ch-item-intake",
+      "area": "character",
+      "title": "Review new items on the traveller and in motion",
+      "status": "active",
+      "size": "S",
+      "summary": "Give each item a repeatable art brief and a review checklist for the inventory, wardrobe, workout and delivery.",
+      "session": "Codex/ch-item-intake — Design the intake process for equipment and cardio art.",
+      "depends": [
+        "ch-wardrobe-94"
+      ],
+      "evidence": [],
+      "updated": "2027-01-01"
     },
     {
       "id": "ch-item-style",
