@@ -38,6 +38,10 @@ protocol RunSource: AnyObject, Observable {
     /// What joins a gym machine. Nil where nothing can.
     var machine: MachineSession? { get }
     var race: RaceActions { get }
+    /// Whose heart can be raced on a gym bike that says nothing. Nil until the player's highest is known, and where nothing hears a heart.
+    var hearts: HeartsToRace? { get }
+    /// How a race by heart rate ended, from Finish on.
+    var heartEnd: RaceEnd? { get }
     /// Metres on the machine that may be somebody else's, which only the player can say (`LiveRun.unclaimed`).
     var unclaimed: Double? { get }
     func say(isOurs: Bool)
@@ -56,6 +60,8 @@ protocol RunSource: AnyObject, Observable {
 
 extension RunSource {
     var win: MedalWin? { nil }
+    var hearts: HeartsToRace? { nil }
+    var heartEnd: RaceEnd? { nil }
     var owesClimb: Bool { false }
     func climbStarted() {}
     var problem: String? { nil }
@@ -199,6 +205,8 @@ final class RunDesk {
         return source?.canMeasure(aim.kind) == true
     }
     var runs: RunsToRace? { runs(for: aim.kind) }
+    /// Raced by heart rate, where nothing will say how far.
+    var hearts: HeartsToRace? { !hasGhosts && aim.kind.racesHeart ? source?.hearts : nil }
 
     /// Offered before anything done on a machine, where the server has it switched on.
     var machine: MachineSession? { offersMachines && aim.kind.machine != nil ? source?.machine : nil }
@@ -376,7 +384,9 @@ struct TrainRunHost: ViewModifier {
             switch stage {
             case .finish(let saved): finish(source, read(.now), saved)
             case .going, .paused:
-                if last.body.stretches != nil {
+                if last.heartRace != nil {
+                    HeartRaceScreen(read: read, actions: source.actions)
+                } else if last.body.stretches != nil {
                     StretchScreen(read: read, isPad: isPad, actions: source.actions)
                 } else if last.body.race != nil {
                     TrainRunRacePages(read: read, isPad: isPad, runs: desk.runs(for: last.body.kind),
@@ -406,7 +416,7 @@ struct TrainRunHost: ViewModifier {
             if let shown { finishClosed(shown) }
             desk.openAgain()
         }
-        let runs = desk.runs(for: reading.body.kind), race = runs?.finish(of: reading.body, at: reading.now)
+        let runs = desk.runs(for: reading.body.kind), race = source.heartEnd.map { RaceFinish($0, of: reading.body, at: reading.now) } ?? runs?.finish(of: reading.body, at: reading.now)
         return TrainRunFinish(reading: reading, saved: saved, result: result, win: source.win, owesClimb: source.owesClimb,
                               climbStarted: source.climbStarted, race: race,
                               raceAgain: { desk.raceAgain(reading.body, against: $0) }, isPad: isPad, services: services, actions: actions,

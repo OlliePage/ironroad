@@ -23,6 +23,14 @@ struct RaceFinish: Equatable {
     }
 }
 
+extension RaceFinish {
+    /// Of a race by heart rate, which has no place among other rides and no medal.
+    init(_ end: RaceEnd, of body: RunBody, at now: Date) {
+        self.init(race: GhostWords.lines(end, body.activity), isLost: end.result.ghostWon, place: [],
+                  page: .init(end: end, words: GhostPage(end, activity: body.activity, ran: nil, now: now, calendar: .current)))
+    }
+}
+
 extension RunsToRace {
     func finish(of body: RunBody, at now: Date) -> RaceFinish {
         let end = end(of: body, at: now), stands = standing(of: body, at: now), kind = MedalKind(body.activity, isIndoor: body.isIndoor)

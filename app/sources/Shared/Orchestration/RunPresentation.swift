@@ -292,9 +292,12 @@ public struct RunReading: Equatable, Sendable {
     public var cadence: Double?
     /// Nobody goes this far in this time, so it has no XP until the distance is put right.
     public var isTooFast: Bool
+    /// The race by heart rate beside it. Nil in every other run.
+    public var heartRace: HeartRace?
 
     public init(body: RunBody, now: Date, signal: DistanceReading.Signal?, heart: HeartRateReading? = nil, heartZone: Int? = nil,
-                worth: RunWorth? = nil, before: RunHistoryItem? = nil, isTooFast: Bool = false) {
+                worth: RunWorth? = nil, before: RunHistoryItem? = nil, isTooFast: Bool = false, heartRace: HeartRace? = nil) {
+        self.heartRace = heartRace
         self.body = body
         self.now = now
         self.signal = signal

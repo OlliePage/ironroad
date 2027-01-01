@@ -392,6 +392,8 @@ struct JourneyScene: View {
         static func of(_ size: CGSize) -> Sizes { size.width >= 1_100 ? .wide : .phone }
     }
 
+    private var gapWords: String { instant.gapWords ?? RaceWords.gap(instant.gap) }
+
     private func words(_ frame: JourneyFrame, _ size: CGSize, _ context: GraphicsContext, bikes: PhoneBikeLanes?) {
         let sizes = Sizes.of(size), head = kit.figure.head * frame.scale
         let colour = instant.gap.rounded() < 0 ? IronroadStyle.lagging : IronroadStyle.progress
@@ -462,7 +464,7 @@ struct JourneyScene: View {
         }
         // Not while "You are past it" is up, for they share the place.
         if let name = instant.name, front == nil, let runner = frame.ghosts.last(where: \.ghost.isMain) {
-            let gap = IronroadStyle.numberText(RaceWords.gap(instant.gap), size: sizes.text).foregroundStyle(colour)
+            let gap = IronroadStyle.numberText(gapWords, size: sizes.text).foregroundStyle(colour)
             var badge = context.resolve(Text("\(Text(verbatim: name).foregroundStyle(Self.ghostName)) \(gap)").font(IronroadStyle.gameFont(size: sizes.text)))
             let medal = runner.ghost.medal, mark = medal == nil ? 0 : sizes.small + 6
             var room = badge.measure(in: CGSize(width: size.width - 32 - mark, height: 60))
@@ -474,7 +476,7 @@ struct JourneyScene: View {
                 let available = max(48, speech.minX - 12)
                 if width > available {
                     let label = Text(verbatim: name).foregroundStyle(Self.ghostName)
-                    let distance = IronroadStyle.numberText(RaceWords.gap(instant.gap), size: 17).foregroundStyle(colour)
+                    let distance = IronroadStyle.numberText(gapWords, size: 17).foregroundStyle(colour)
                     badge = context.resolve(Text("\(label)\n\(distance)").font(IronroadStyle.gameFont(size: 17)))
                     room = badge.measure(in: CGSize(width: available - mark - 2 * sizes.inset.width, height: 42))
                     width = room.width + 2 * sizes.inset.width + mark
@@ -547,7 +549,7 @@ struct JourneyScene: View {
     private func draw(_ edge: JourneyFrame.Edge, _ size: CGSize, _ colour: Color, _ context: GraphicsContext) {
         let isBehind = edge.side == .behind
         let name = context.resolve(Text(verbatim: instant.name ?? "").font(IronroadStyle.gameFont(size: 18)).foregroundStyle(Self.ghostName))
-        let gap = context.resolve(IronroadStyle.numberText(RaceWords.gap(instant.gap), size: 22).font(IronroadStyle.gameFont(size: 22)).foregroundStyle(colour))
+        let gap = context.resolve(IronroadStyle.numberText(gapWords, size: 22).font(IronroadStyle.gameFont(size: 22)).foregroundStyle(colour))
         let room = CGSize(width: size.width / 2, height: 40), first = name.measure(in: room), second = gap.measure(in: room)
         let text = max(first.width, second.width), width = 72 + text, height = 54.0
         // Beside the map it ends where the frame's round corner begins, or it would stick out under it.

@@ -103,7 +103,16 @@ public struct HeartRace: Sendable, Equatable {
         state.read(metres: metres, raceSeconds: seconds, activeSeconds: clock.activeSeconds(at: now),
                    speed: HeartRoad.speed(beats: last.beats, reference: reference, constants: constants, usual: usual))
         gapSeconds = apart(metres, at: seconds)
+        state.gapSeconds = gapSeconds
     }
+
+    /// How far in front wins a race of so long.
+    public static func needs(for raceSeconds: Double) -> Double { raceSeconds * margin }
+    /// Of the whole of the earlier ride.
+    public var itsAverage: Double { itsBeats }
+    public var yourAverage: Double? { yours.averageBeats }
+    /// Something has been heard, so there is a race to see.
+    public var isHeard: Bool { !yours.readings.isEmpty }
 
     // MARK: - As it ended
 
@@ -122,7 +131,7 @@ public struct HeartRace: Sendable, Equatable {
         }
         guard stop != nil || yours.canBeRaced else { return nil }
         return RaceResult(ghost: ghost, gapSeconds: apart(metres, at: seconds), gapMetres: metres - ghost.metres(atRaceSeconds: seconds, you: metres),
-                          raceSeconds: seconds, stop: stop, heart: .init(needsSeconds: seconds * Self.margin, yourBeats: beats, itsBeats: itsBeats))
+                          raceSeconds: seconds, stop: stop, heart: .init(needsSeconds: Self.needs(for: seconds), yourBeats: beats, itsBeats: itsBeats))
     }
 
     private func road(_ trace: HeartTrace) -> HeartTrace.Road { trace.road(reference: reference, constants: constants, usual: usual) }
