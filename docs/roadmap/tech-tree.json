@@ -233,6 +233,27 @@
       "updated": "2026-09-01"
     },
     {
+      "id": "in-workout-save",
+      "area": "ingest",
+      "title": "Save the complete workout score together",
+      "status": "branch",
+      "size": "M",
+      "summary": "Pass the trace, Energy debit, draws and activity awards together. Preserve retries, replays and the single database transaction.",
+      "depends": [
+        "in-scoring-version",
+        "in-activity-loot",
+        "in-equipment-xp-loot"
+      ],
+      "evidence": [
+        "game/tests/IronroadPersistenceTests/ActivityIngestIntegrationTests.swift",
+        "game/tests/IronroadPersistenceTests/HevyOutcomeCharacterizationTests.swift",
+        "game/tests/IronroadPersistenceTests/ScoringReplayAgreementTests.swift",
+        "game/tests/IronroadServerTests/ScoringWorkoutProcessorTests.swift"
+      ],
+      "updated": "2027-01-01",
+      "branch": "Codex/in-workout-save"
+    },
+    {
       "id": "in-xp-engine",
       "area": "ingest",
       "title": "Lifting XP engine",
@@ -4401,16 +4422,20 @@
       "id": "pl-history-reads",
       "area": "platform",
       "title": "Read workout history once for the Log and skip unused forecast work",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Use the same saved originals for rows, personal bests and comparisons. Look up previous sets only for forecasts that display them.",
-      "session": "Codex/pl-history-reads — Reduce repeated work while preserving historical XP, player separation and edited workout handling.",
       "depends": [
         "pl-workout-history-scoping",
         "pr-xp-forecast-api"
       ],
-      "evidence": [],
-      "updated": "2026-12-31"
+      "evidence": [
+        "game/tests/IronroadPersistenceTests/TrainServiceTests.swift",
+        "game/tests/IronroadPersistenceTests/WorkoutHistoryAccountIsolationTests.swift",
+        "game/tests/IronroadPersistenceTests/XPForecastServiceTests.swift"
+      ],
+      "updated": "2027-01-01",
+      "branch": "Codex/pl-history-reads"
     },
     {
       "id": "pl-privacy-policy",
@@ -4601,15 +4626,23 @@
       "id": "qa-test-reuse",
       "area": "quality",
       "title": "Share journey test setup and reuse the app source snapshot",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Keep all the checks and separate test databases. Share the code that sets up a paid workout and avoid repeated reads of the same app files.",
-      "session": "Codex/qa-test-reuse — Remove duplicate journey test helpers and share one immutable source snapshot per test process.",
       "depends": [
         "qa-linux-suite-speed"
       ],
-      "evidence": [],
-      "updated": "2026-12-31"
+      "evidence": [
+        "game/tests/IronroadCoreTests/BackupListTests.swift",
+        "game/tests/IronroadCoreTests/PhoneKeepsPlayersApartTests.swift",
+        "game/tests/IronroadCoreTests/SwiftLiteralMask.swift",
+        "game/tests/IronroadPersistenceTests/JourneyWorkoutFixture.swift",
+        "game/tests/IronroadPersistenceTests/SQLiteJourneyGatherTests.swift",
+        "game/tests/IronroadPersistenceTests/SQLiteJourneyNodeTests.swift",
+        "game/tests/IronroadPersistenceTests/SQLiteJourneyStoreTests.swift"
+      ],
+      "updated": "2027-01-01",
+      "branch": "Codex/qa-test-reuse"
     },
     {
       "id": "qa-ci",
@@ -4867,10 +4900,11 @@
         "pl-rehearsal-settings",
         "pl-inventory-routes",
         "pl-route-groups",
-        "pl-history-reads"
+        "pl-history-reads",
+        "in-workout-save"
       ],
       "evidence": [],
-      "updated": "2026-12-31"
+      "updated": "2027-01-01"
     },
     {
       "id": "go-devices",
@@ -4909,10 +4943,11 @@
         "nt-push-registration-recovery",
         "nt-level-up-push-siblings",
         "pl-playtest-reliability",
-        "sh-unused-views"
+        "sh-unused-views",
+        "sh-phone-lifecycle"
       ],
       "evidence": [],
-      "updated": "2026-12-31"
+      "updated": "2027-01-01"
     },
     {
       "id": "go-master-truth",
@@ -5016,10 +5051,11 @@
         "in-activity-loot",
         "pr-bonus-weekends-on",
         "pr-neglect-bonus-on",
-        "pr-xp-forecast-wait-ends"
+        "pr-xp-forecast-wait-ends",
+        "pr-projection-totals"
       ],
       "evidence": [],
-      "updated": "2026-12-25"
+      "updated": "2027-01-01"
     },
     {
       "id": "go-game-loop",
@@ -8152,6 +8188,23 @@
         "docs/operations/2026-09-11-kinetics-device-evidence.json"
       ],
       "updated": "2026-09-11"
+    },
+    {
+      "id": "sh-phone-lifecycle",
+      "area": "shell",
+      "title": "Share phone lifecycle updates",
+      "status": "branch",
+      "size": "S",
+      "summary": "Keep the phone services in step on launch and resume while preserving the Bag review, pause and account-change rules.",
+      "depends": [
+        "sh-iphone",
+        "sh-unified-phone-app"
+      ],
+      "evidence": [
+        "app/tests/iOS/PhoneDecayPauseStoreTests.swift"
+      ],
+      "updated": "2027-01-01",
+      "branch": "Codex/sh-phone-lifecycle"
     },
     {
       "id": "sh-phone-feedback",
@@ -12888,6 +12941,26 @@
       "updated": "2026-12-22"
     },
     {
+      "id": "pr-projection-totals",
+      "area": "progression",
+      "title": "Share skill totals across projection reports and replay",
+      "status": "branch",
+      "size": "S",
+      "summary": "Build skill totals in one place for both the live projection and reports. Preserve each XP balance and the dates levels fall.",
+      "depends": [
+        "in-projection"
+      ],
+      "evidence": [
+        "game/sources/IronroadCore/Projection.swift",
+        "game/tests/IronroadCoreTests/IncrementalProjectionTests.swift",
+        "game/tests/IronroadCoreTests/ProjectionTests.swift",
+        "game/tests/IronroadPersistenceTests/SQLiteProjectionStoreTests.swift",
+        "game/tests/IronroadPersistenceTests/ScoringReplayAgreementTests.swift"
+      ],
+      "updated": "2027-01-01",
+      "branch": "Codex/pr-projection-totals"
+    },
+    {
       "id": "pr-rowing-muscles",
       "area": "progression",
       "title": "Rowing trains the muscles it really uses",
@@ -14536,15 +14609,18 @@
       "id": "qa-journey-ownership",
       "area": "quality",
       "title": "Give each practice run its own Simulator",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Select journeys when their test changes, including those outside the UI test folder. Verify the run owns its Simulator before resetting anything and retire that Simulator when the journey ends.",
-      "session": "Codex/qa-journey-ownership — Check test selection and protect practice runs from using another run's Simulator.",
       "depends": [
         "qa-practice-server-command"
       ],
-      "evidence": [],
-      "updated": "2026-12-31"
+      "evidence": [
+        "docs/operations/qa-rig.md",
+        "tools/qa/test_practice_simulator.py"
+      ],
+      "updated": "2027-01-01",
+      "branch": "Codex/qa-journey-ownership"
     },
     {
       "id": "qa-journeys-after-69",
