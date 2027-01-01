@@ -8,7 +8,9 @@ This is the only copy. Claude Code reads it through `.claude/CLAUDE.md`; other t
 > Read `docs/art/inventory-review.md` and rebuild both registers and the
 > gallery after an inventory change. Check the silhouette at Watch and bag
 > sizes. Use `docs/art/wardrobe.md` to check every supported posture for
-> wearable motion art. Preserve earlier studies as history only.
+> wearable motion art. For new items and changed fittings, follow
+> `docs/art/item-intake.md` and keep the item or shared fitting review with the PR.
+> Preserve earlier studies as history only.
 
 > **Current visual authority (2026-09-08):** `docs/art/visual-standard.md`
 > and `design/style/approved-visuals.json` record the approved character/fight
