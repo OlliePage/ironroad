@@ -298,5 +298,12 @@ final class IronroadTrainTests: XCTestCase {
         tap("phone.resources.EquipmentWeapon")
         XCTAssertTrue(element("phone.fitness.guide").waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["train.bar"].waitForExistence(timeout: 10), "The workout lies on top of the card")
+        let card = element("phone.fitness.guide")
+        XCTAssertFalse(card.frame.intersects(app.buttons["train.bar"].frame))
+        tap("phone.fitness.close")
+        XCTAssertTrue(card.waitForNonExistence(timeout: 5))
+        tap("phone.resources.EquipmentWeapon")
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["train.bar"].exists)
     }
 }

@@ -154,10 +154,24 @@ struct EquippedPortraitArt {
         // linen wrap and the legs. Preserve the toes for open sandals.
         let bottom = worn[.feet] == nil ? 1536 : 1420
         if let legs = worn[.legs] {
-            let short = ["leather_leggings", "fellrunners_breeches", "heather_kilt"].contains(legs.rawValue)
-            let hem = short ? 1116 : 1380
             canvas.addRect(rect(0, 0, 1024, 601))
-            canvas.addRect(rect(0, hem, 1024, bottom - hem))
+            if legs.rawValue.hasSuffix("_skirt") {
+                // Both robes rise at the sides. Follow the splayed stance
+                // under the folds so the ankles meet the fabric on each side.
+                let centre = subject.figure.hasPrefix("two-") ? 398 : 497
+                func point(_ offset: Int, _ y: Int) -> CGPoint {
+                    CGPoint(x: centre + offset - left, y: height + top - y)
+                }
+                canvas.addLines(between: [
+                    point(-215, 1190), point(215, 1190), point(310, 1285),
+                    point(390, bottom), point(-390, bottom), point(-310, 1285),
+                ])
+                canvas.closePath()
+            } else {
+                let short = ["leather_leggings", "fellrunners_breeches", "heather_kilt"].contains(legs.rawValue)
+                let hem = short ? 1116 : 1380
+                canvas.addRect(rect(0, hem, 1024, bottom - hem))
+            }
             canvas.clip()
         } else {
             canvas.clip(to: rect(0, 0, 1024, bottom))
