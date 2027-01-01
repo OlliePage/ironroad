@@ -5,6 +5,8 @@ public enum HeartWords {
     public static let hardest = "Your hardest", noHeart = "No heart rate", listening = "Finding your heart rate"
     public static let yourAverage = "Your average", itsAverage = "Its average"
     public static let noRides = "No rides to race yet. This one will be here next time."
+    /// On the finish of a race that nobody can judge.
+    public static let tooLittle = "No race. Too little of your heart rate was heard.", tooShort = "No race. It takes 5 minutes."
     /// Under "Nobody".
     public static let alone = "Just the ride"
     /// Before START, where only a Watch or a strap can say.
@@ -29,6 +31,6 @@ public enum HeartWords {
         "\(RaceWords.day(date, now: now, calendar: calendar)), \(RaceWords.time(seconds))"
     }
 
-    public static let all = [hardest, noHeart, listening, yourAverage, itsAverage, noRides, alone, wear, how(plannedSeconds: 1_800), how(plannedSeconds: nil),
+    public static let all = [hardest, noHeart, listening, yourAverage, itsAverage, noRides, tooLittle, tooShort, alone, wear, how(plannedSeconds: 1_800), how(plannedSeconds: nil),
                              gap(41), gap(-8), win(at: 54)]
 }

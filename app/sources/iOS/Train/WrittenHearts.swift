@@ -14,7 +14,8 @@ final class WrittenHearts: RunSource {
     private let now: Date
     private var body: RunBody?
     private var race: HeartRace?
-    let hearts: HeartsToRace?
+    private let hearts: HeartsToRace
+    func heartsToRace() -> HeartsToRace? { hearts }
     private(set) var heartEnd: RaceEnd?
     private(set) var result: PhoneClaimedResult?
     private(set) var stage: RunStage?

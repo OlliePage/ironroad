@@ -654,7 +654,7 @@ struct PhoneRootScreen: View {
                 announcesRandomEvent = false
                 randomEventReservation = nil
             }
-            if PhoneWorkoutRouter.shared.open(url) || WorldRunDoor.shared.open(url) || HeartFairnessDoor.shared.open(url) { return closeWhatIsOver() }
+            if PhoneWorkoutRouter.shared.open(url) || WorldRunDoor.shared.open(url) { return closeWhatIsOver() }
             PhoneSkillsWidgetRoute.open(url, shell: &shell) {
                 shrinkWorkout()
                 closeWhatIsOver()

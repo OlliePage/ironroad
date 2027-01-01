@@ -221,20 +221,8 @@ struct HeartRaceResultTests {
     }
 }
 
-@Suite("Whether a race by heart rate is fair")
-struct HeartFairnessTests {
-    @Test("Each ride is raced against every one before it, the newest first")
-    func everyPair() {
-        let rides = [(1.0, 150.0), (3, 153), (2, 151)].map { day, beats in
-            HeartFairness.Ride(id: UUID(), startedAt: at(day * 86_400), trace: trace(1_800) { _ in beats })
-        }
-        let table = HeartFairness(rides, reference: scale, constants: constants, activity: .cycling)
-        #expect(table.races.map(\.later) == [at(3 * 86_400), at(3 * 86_400), at(2 * 86_400)])
-        #expect(table.races.map(\.earlier) == [at(2 * 86_400), at(86_400), at(86_400)])
-        #expect(table.races.map(\.result.ghostWon) == [true, false, true] && table.ties == 2)
-        #expect(abs(table.races[1].share - 0.0318) < 0.001)
-    }
-
+@Suite("An older ride from Apple Health")
+struct HealthRideTests {
     @Test("A ride from Apple Health keeps its pauses, one with no end too, and nothing from after it")
     func fromHealth() {
         let readings = stride(from: -10.0, through: 700, by: 5).map { reading($0, 150) }

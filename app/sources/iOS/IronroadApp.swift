@@ -465,7 +465,6 @@ struct IronroadApp: App {
             .modifier(RunUpkeep(run: liveRun, settings: settings))
             .modifier(NearbyHeartUpkeep(heart: nearbyHeart, settings: settings))
             .modifier(WorldRunCover())
-            .modifier(HeartFairnessCover(run: liveRun))
             .preferredColorScheme(.dark)
             #if DEBUG
             .task(id: settings.configurationVersion) {

@@ -60,6 +60,9 @@ backup. It keeps the newest 100 such workouts. The readings go when you discard 
 on that iPhone, and when you delete your account or somebody else signs in there. Deleting the workout on another device
 does not reach them.
 
+With Workouts on under Apple Health in Connectors, your iPhone also reads the heart rate of your last 20 gym bike rides in
+Health, from the past year, when you open the gym bike in Train. You can then race those as well. It keeps and sends none of it.
+
 | Switch | What my server gets | What it never gets |
 |---|---|---|
 | Workouts, under Apple Health in Connectors | What you did and when, active time, distance, climb and cycling power, and a score worked out from your heart rate | Your heart-rate readings, your maximum and resting heart rates, your date of birth and the energy you burned |

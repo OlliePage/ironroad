@@ -23,6 +23,8 @@ final class LiveRun {
         var hearts: HeartTraceFiles?
         /// The heart of an older ride that only Apple Health has. It is asked for again after a closed app, and kept nowhere.
         var olderHeart: (_ healthID: UUID) async -> HeartTrace? = { _ in nil }
+        /// Those of them that can be raced, for the page before START.
+        var olderRides: () async -> [HealthRide] = { [] }
         var recorder: any WorkoutRecorder
         /// What measures this sort of run here. Nil when nothing does, and the distance is typed at the end.
         var distance: (_ kind: WorkoutRecordingKind, _ routeFile: URL) -> (any RaceDistanceSource)? = { _, _ in nil }
@@ -108,6 +110,9 @@ final class LiveRun {
         return racingHeart?.result(body.clock, until: body.end(at: now), plannedSeconds: body.plannedSeconds)
     }
     private var endedHeart: RaceResult?
+    /// The rides on this device whose heart can be raced. Nil where none is kept.
+    var heartRides: HeartTraceFiles? { services.hearts }
+    func olderRides() async -> [HealthRide] { await services.olderRides() }
     /// Strokes a minute, from a machine that says.
     var cadence: Double? { distance?.cadence }
     /// What it pays so far, or the true figure once Finish is pressed.

@@ -29,6 +29,13 @@ extension RaceFinish {
         self.init(race: GhostWords.lines(end, body.activity), isLost: end.result.ghostWon, place: [],
                   page: .init(end: end, words: GhostPage(end, activity: body.activity, ran: nil, now: now, calendar: .current)))
     }
+
+    /// The ride set off as a race by heart rate, and nobody can say who won. Nil where it was none.
+    init?(unjudged body: RunBody, at now: Date) {
+        guard body.heartRider != nil else { return nil }
+        let isShort = body.plannedSeconds == nil && body.clock.activeSeconds(at: body.end(at: now)) < HeartTrace.leastSeconds
+        self.init(race: [], isLost: false, place: [isShort ? HeartWords.tooShort : HeartWords.tooLittle], page: nil)
+    }
 }
 
 extension RunsToRace {

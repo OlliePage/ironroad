@@ -39,13 +39,15 @@ protocol RunSource: AnyObject, Observable {
     var machine: MachineSession? { get }
     var race: RaceActions { get }
     /// Whose heart can be raced on a gym bike that says nothing. Nil until the player's highest is known, and where nothing hears a heart.
-    var hearts: HeartsToRace? { get }
+    func heartsToRace() -> HeartsToRace?
     /// How a race by heart rate ended, from Finish on.
     var heartEnd: RaceEnd? { get }
     /// Metres on the machine that may be somebody else's, which only the player can say (`LiveRun.unclaimed`).
     var unclaimed: Double? { get }
     func say(isOurs: Bool)
     func start(_ aim: RunAim, against ghost: Ghost?, medals: [MedalGhost], planID: String?) async
+    /// A race by heart rate.
+    func start(_ aim: RunAim, racing heart: HeartRival, planID: String?) async
     /// The guided list, from its first.
     func startStretches() async
     func answer(_ answer: ActivityAnswer)
@@ -60,7 +62,8 @@ protocol RunSource: AnyObject, Observable {
 
 extension RunSource {
     var win: MedalWin? { nil }
-    var hearts: HeartsToRace? { nil }
+    func heartsToRace() -> HeartsToRace? { nil }
+    func start(_ aim: RunAim, racing heart: HeartRival, planID: String?) async { await start(aim, against: nil, medals: [], planID: planID) }
     var heartEnd: RaceEnd? { nil }
     var owesClimb: Bool { false }
     func climbStarted() {}
@@ -124,6 +127,9 @@ final class RunDesk {
     @ObservationIgnored let map = RunMap()
     /// Those to race, by what is done. They are read again at every set-up.
     @ObservationIgnored private var toRace: [ActivityType: RunsToRace] = [:]
+    @ObservationIgnored private var heartRides: HeartsToRace?
+    /// Whose heart RACE IT AGAIN was pressed for, until it is raced or another exercise is set up.
+    @ObservationIgnored private var heartAgain: HeartRider?
     /// START was pressed with a machine near and none joined, and the page asks which it is to be (`MachineStartQuestion`).
     private(set) var asksMachine = false
     @ObservationIgnored private var isStarting = false
@@ -142,7 +148,7 @@ final class RunDesk {
     /// The page of one exercise, over everything.
     func setUp(_ kind: WorkoutRecordingKind, plan: TrainPlannedToday? = nil) {
         guard source != nil else { return }
-        toRace = [:]
+        (toRace, heartRides) = ([:], nil)
         choose(kind, plan: plan)
         isSettingUp = true
     }
@@ -156,7 +162,9 @@ final class RunDesk {
     /// The next one is against the same ghost and as far.
     func raceAgain(_ body: RunBody, against result: RaceResult) {
         let next = Rematch(body, against: result)
-        runs(for: body.kind)?.raceAgain(next)
+        // Who is raced by heart is no run that the list of them has.
+        heartAgain = result.heart == nil ? nil : body.heartRider
+        if heartAgain == nil { runs(for: body.kind)?.raceAgain(next) }
         again = next
     }
 
@@ -165,6 +173,7 @@ final class RunDesk {
         guard let next = again else { return }
         again = nil
         setUp(next.kind)
+        if heartAgain != nil { aim.target = next.target }
     }
 
     /// The same exercise beside the list. Each opens at what was set for it last,
@@ -206,7 +215,13 @@ final class RunDesk {
     }
     var runs: RunsToRace? { runs(for: aim.kind) }
     /// Raced by heart rate, where nothing will say how far.
-    var hearts: HeartsToRace? { !hasGhosts && aim.kind.racesHeart ? source?.hearts : nil }
+    var hearts: HeartsToRace? {
+        guard !hasGhosts, aim.kind.racesHeart else { return nil }
+        if let heartRides { return heartRides }
+        heartRides = source?.heartsToRace()
+        if let heartAgain { heartRides?.raceAgain(heartAgain) }
+        return heartRides
+    }
 
     /// Offered before anything done on a machine, where the server has it switched on.
     var machine: MachineSession? { offersMachines && aim.kind.machine != nil ? source?.machine : nil }
@@ -244,7 +259,7 @@ final class RunDesk {
     }
 
     func close() {
-        (isSettingUp, asksMachine) = (false, false)
+        (isSettingUp, asksMachine, heartAgain) = (false, false, nil)
         source?.machine?.letGo()
     }
 
@@ -286,6 +301,8 @@ final class RunDesk {
             let planID = plan?.exercise?.kind == aim.kind ? plan?.planID : nil
             if let watchOffer, let live = source as? LiveRunSource {
                 await live.startFromWatch(watchOffer, aim: aim, against: ghost, medals: medals, planID: planID)
+            } else if let rival = hearts?.rival {
+                await source.start(aim, racing: rival, planID: planID)
             } else {
                 await source.start(aim, against: ghost, medals: medals, planID: planID)
             }
@@ -294,6 +311,7 @@ final class RunDesk {
         // Where it could not start, the page stays and says why.
         if source.stage != nil {
             runs?.forgetRematch()
+            heartAgain = nil
             source.machine?.stopLooking()
             isSettingUp = false
         }
@@ -416,7 +434,8 @@ struct TrainRunHost: ViewModifier {
             if let shown { finishClosed(shown) }
             desk.openAgain()
         }
-        let runs = desk.runs(for: reading.body.kind), race = source.heartEnd.map { RaceFinish($0, of: reading.body, at: reading.now) } ?? runs?.finish(of: reading.body, at: reading.now)
+        let runs = desk.runs(for: reading.body.kind), heart = source.heartEnd.map { RaceFinish($0, of: reading.body, at: reading.now) }
+        let race = heart ?? RaceFinish(unjudged: reading.body, at: reading.now) ?? runs?.finish(of: reading.body, at: reading.now)
         return TrainRunFinish(reading: reading, saved: saved, result: result, win: source.win, owesClimb: source.owesClimb,
                               climbStarted: source.climbStarted, race: race,
                               raceAgain: { desk.raceAgain(reading.body, against: $0) }, isPad: isPad, services: services, actions: actions,

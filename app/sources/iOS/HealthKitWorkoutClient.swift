@@ -414,13 +414,13 @@ final class HealthKitWorkoutClient: CardioHealthReading {
     /// The newest rides on a gym bike in the last year that somebody can be raced on, whoever recorded
     /// them. Each is read inside its own start and end, held in memory, and kept and sent nowhere.
     /// Health does not say when it has been refused: there are then none.
-    func gymBikeRides(most: Int, before end: Date) async -> [HeartFairness.Ride] {
+    func gymBikeRides(most: Int, before end: Date) async -> [HealthRide] {
         let year = HKQuery.predicateForSamples(withStart: end.addingTimeInterval(-365 * 86_400), end: end, options: [])
         let rides = HKQuery.predicateForWorkouts(with: .cycling)
         let query = HKSampleQueryDescriptor(predicates: [.workout(NSCompoundPredicate(andPredicateWithSubpredicates: [year, rides]))],
                                             sortDescriptors: [SortDescriptor(\.startDate, order: .reverse)], limit: 200)
         guard isHealthDataAvailable, let found = try? await query.result(for: healthStore) else { return [] }
-        var kept: [HeartFairness.Ride] = []
+        var kept: [HealthRide] = []
         for workout in found where workout.metadata?[HKMetadataKeyIndoorWorkout] as? Bool == true {
             guard kept.count < most, !Task.isCancelled else { break }
             if let ride = await heart(of: workout) { kept.append(ride) }
@@ -435,7 +435,7 @@ final class HealthKitWorkoutClient: CardioHealthReading {
         return await heart(of: workout)?.trace
     }
 
-    private func heart(of workout: HKWorkout) async -> HeartFairness.Ride? {
+    private func heart(of workout: HKWorkout) async -> HealthRide? {
         guard let samples = try? await boundedHeartRateSamples(from: workout.startDate, to: workout.endDate) else { return nil }
         let turns = (workout.workoutEvents ?? []).compactMap { event -> (at: Date, isPause: Bool)? in
             switch event.type {

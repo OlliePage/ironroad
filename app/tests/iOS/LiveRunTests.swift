@@ -268,6 +268,124 @@ struct LiveRunTests {
         #expect(run.heartResult == nil && run.racingHeart == nil)
     }
 
+    /// The page before START and the finish, as `TrainRunHost` has them.
+    private func desk(_ device: Device, _ run: LiveRun) -> (RunDesk, LiveRunSource) {
+        let desk = RunDesk(), source = LiveRunSource(run, client: { nil }, inbox: PhoneOutcomeInbox(clientProvider: { nil }), refresh: {}, lifts: nil)
+        desk.source = source
+        return (desk, source)
+    }
+
+    /// One ride on a gym bike, from START to Save.
+    private func ride(_ device: Device, _ beats: Double, until second: Int) async {
+        let from = Int(device.now.timeIntervalSince(Self.start))
+        let run = device.open(heart: Self.heart((from + 1)...second, beats))
+        _ = await run.start(Self.bike, target: .none)
+        await device.pass(run, through: second)
+        await run.finish()
+        await run.save()
+        run.leaveFinish()
+    }
+
+    @Test("From the page of a gym bike: the last ride is raced, its end is told with the score, and RACE IT AGAIN is against the same one")
+    func theWholeRace() async throws {
+        let kept = RunAim.kept(in: .standard)
+        defer { kept.keep(in: .standard) }
+        let device = racer()
+        await ride(device, 150, until: 400)
+        device.now += 600
+        let run = device.open(heart: Self.heart(1_001...1_400, 165)), (desk, source) = desk(device, run)
+        desk.setUp(Self.bike)
+        desk.aim.target = .seconds(400)
+        let hearts = try #require(desk.hearts), first = try #require(hearts.items.first)
+        #expect(hearts.offers.map(\.row) == [.lastTime, .nobody] && abs(first.beats - 150) < 0.5)
+        desk.start()
+        for _ in 0..<50 where run.body == nil { await device.settle() }
+        #expect(run.body?.heartRider?.startedAt == first.startedAt && run.racingHeart != nil && !desk.isSettingUp)
+
+        await device.pass(run, through: 1_400)
+        #expect(source.reading(at: device.now)?.heartRace != nil && source.heartEnd == nil)
+        await run.finish()
+        await run.save()
+        let end = try #require(source.heartEnd), body = try #require(run.ending)
+        #expect(end.result.wonBy == .you && end.score == GhostScore(you: 1))
+        desk.raceAgain(body, against: end.result)
+        run.leaveFinish()
+        desk.openAgain()
+        // By now there is a later ride, and that one is the hardest too.
+        let again = try #require(desk.hearts)
+        #expect(desk.aim.kind == Self.bike && desk.aim.target == .seconds(400) && again.items.count == 2)
+        #expect(again.chosen == .picked && again.rival?.rider.startedAt == first.startedAt)
+    }
+
+    @Test("With nobody chosen it is the ride of today, and with no highest heart rate known nobody is offered")
+    func nobodyIsRaced() async throws {
+        let kept = RunAim.kept(in: .standard)
+        defer { kept.keep(in: .standard) }
+        let device = racer()
+        await ride(device, 150, until: 400)
+        let run = device.open(), (desk, _) = desk(device, run)
+        desk.setUp(Self.bike)
+        try #require(desk.hearts).choose(.nobody)
+        desk.start()
+        for _ in 0..<50 where run.body == nil { await device.settle() }
+        #expect(run.body != nil && run.racingHeart == nil && run.body?.heartRider == nil)
+        await run.discard()
+        device.reference = nil
+        desk.setUp(Self.bike)
+        #expect(desk.hearts == nil)
+        device.reference = .init(maximumHeartRate: 190, restingHeartRate: 55)
+        desk.setUp(Self.outdoors)
+        #expect(desk.hearts == nil)
+    }
+
+    @Test("A race that nobody can judge says so, and an ordinary ride says nothing")
+    func noJudge() async throws {
+        let device = racer(), run = device.open(heart: Self.heart(1...100, 150))
+        #expect(await run.start(Self.bike, target: .none, heart: Self.rival))
+        await device.pass(run, through: 120)
+        await run.finish()
+        await run.save()
+        let short = try #require(run.ending)
+        #expect(run.heartResult == nil && RaceFinish(unjudged: short, at: device.now)?.place == [HeartWords.tooShort])
+        run.leaveFinish()
+        device.now += 60
+        let next = device.open(heart: Self.heart(181...260, 150))
+        #expect(await next.start(Self.bike, target: .none, heart: Self.rival))
+        await device.pass(next, through: 580)
+        await next.finish()
+        await next.save()
+        #expect(next.heartResult == nil)
+        #expect(RaceFinish(unjudged: try #require(next.ending), at: device.now)?.place == [HeartWords.tooLittle])
+        var ordinary = short
+        ordinary.heartRider = nil
+        #expect(RaceFinish(unjudged: ordinary, at: device.now) == nil)
+    }
+
+    @Test("Older rides come from Apple Health: one that this iPhone kept as well is there once, and the one to race again is found when they come")
+    func olderRides() async {
+        func item(_ day: Double, _ beats: Double, isKept: Bool) -> HeartsToRace.Item {
+            .init(place: isKept ? .kept(UUID()) : .health(UUID()), startedAt: Self.start - day * 86_400, seconds: 1_800, beats: beats, trace: isKept ? nil : Self.rival.trace)
+        }
+        let kept = [item(1, 150, isKept: true), item(3, 155, isKept: true)]
+        var twin = item(1, 149, isKept: false)
+        twin = .init(place: twin.place, startedAt: twin.startedAt + 20, seconds: 1_790, beats: 149, trace: twin.trace)
+        let older = [twin, item(9, 140, isKept: false), item(20, 160, isKept: false)]
+        let hearts = HeartsToRace(.init(kept: { kept }, trace: { _ in Self.rival.trace }, older: { older }))
+        hearts.raceAgain(.init(place: older[1].place, kind: .lastTime, name: "", startedAt: older[1].startedAt))
+        #expect(hearts.items.count == 2 && hearts.chosen == .lastTime)
+        await hearts.refresh()
+        #expect(hearts.items.map(\.beats) == [150, 155, 140, 160])
+        #expect(hearts.chosen == .picked && hearts.rival?.rider.place == older[1].place)
+        #expect(hearts.offers.first { $0.row == .hardest }?.item == older[2])
+
+        // The hardest that was chosen can be the last, once every ride is there.
+        let last = [item(1, 165, isKept: false)], other = HeartsToRace(.init(kept: { kept.map { .init(place: $0.place, startedAt: $0.startedAt - 86_400, seconds: 1_800, beats: $0.beats) } },
+                                                                          trace: { _ in Self.rival.trace }, older: { last }))
+        other.choose(.hardest)
+        await other.refresh()
+        #expect(other.chosen == .lastTime && other.rival?.rider.startedAt == last[0].startedAt)
+    }
+
     @Test("A distance typed at the finish is kept as it is today, and changes nothing about who won")
     func typedDistanceIsNoRace() async throws {
         let device = racer(), run = device.open(heart: Self.heart(1...400, 150))

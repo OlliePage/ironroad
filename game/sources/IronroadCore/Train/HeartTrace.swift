@@ -158,3 +158,30 @@ public struct HeartTrace: Codable, Sendable, Equatable {
         return before.beats + (after.beats - before.beats) * (seconds - before.raceSeconds) / (after.raceSeconds - before.raceSeconds)
     }
 }
+
+extension HeartTrace {
+    /// Of a workout that another app recorded: its readings, and when it was paused and went on. A pause with no end
+    /// lasts to the end of the workout.
+    public init(startedAt: Date, endedAt: Date, readings: [HeartRateReading], turns: [(at: Date, isPause: Bool)]) {
+        var clock = ActiveClock(startedAt: startedAt)
+        for turn in turns.sorted(by: { $0.at < $1.at }) where turn.at >= startedAt && turn.at <= endedAt {
+            if turn.isPause { clock.pause(at: turn.at) } else { clock.resume(at: turn.at) }
+        }
+        self.init()
+        for reading in readings where reading.at <= endedAt { hear(reading, startedAt: startedAt) }
+        follow(clock, until: endedAt)
+    }
+}
+
+/// An older ride that only Apple Health has. It is held in memory, and kept and sent nowhere.
+public struct HealthRide: Sendable, Equatable, Identifiable {
+    public let id: UUID
+    public let startedAt: Date
+    public let trace: HeartTrace
+
+    public init(id: UUID, startedAt: Date, trace: HeartTrace) {
+        self.id = id
+        self.startedAt = startedAt
+        self.trace = trace
+    }
+}

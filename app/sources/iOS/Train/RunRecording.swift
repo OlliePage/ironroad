@@ -29,11 +29,14 @@ enum RunRecording {
         let machine = MachineSession(link: machineLink(), known: KnownMachines(), log: MachineRawLogFile())
         self.machine = machine
         medalsSwitched = { [weak settings] in settings?.sendConfigurationToWatch() }
+        // "Workouts" under Apple Health is the player's yes to reading any of this. What was saved of it is asked for, since the app may just have been opened.
+        func readsHealth() async -> Bool { await CardioAwardStore.savedSwitch(scope: settings.accountScope) == true }
         let run = LiveRun(.init(
             client: { settings.configuration.map { SkillsAPIClient(baseURL: $0.url, readKey: $0.key, appWriteKey: settings.appWriteKey) } },
             scope: { settings.accountScope },
             hearts: measures ? HeartTraceFiles() : nil,
-            olderHeart: { await HealthKitWorkoutClient.shared.gymBikeRide($0) },
+            olderHeart: { await readsHealth() ? HealthKitWorkoutClient.shared.gymBikeRide($0) : nil },
+            olderRides: { await readsHealth() ? HealthKitWorkoutClient.shared.gymBikeRides(most: 20, before: .now) : [] },
             recorder: recorder,
             distance: { kind, file in
                 if kind.machine != nil, machine.isHeld(for: kind.machine) {

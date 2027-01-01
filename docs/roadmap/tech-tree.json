@@ -17948,7 +17948,7 @@
       "status": "active",
       "size": "L",
       "summary": "Pick an earlier ride on the gym bike's page and race its heart rate: the bike's page, the road and the finish.",
-      "session": "claude/sh-train-heart-race-screens — pictures taken, and waiting for Ollie to look at them",
+      "session": "claude/sh-train-heart-race-screens — wiring the screens to the recorder, and the hidden page is gone",
       "depends": [
         "sh-train-heart-race"
       ],
