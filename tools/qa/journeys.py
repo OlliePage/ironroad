@@ -21,8 +21,10 @@ import sys
 import tempfile
 import threading
 import time
+import uuid
 
 from practice_world import REPOSITORY, built_tests, require, runnable
+from practice_simulator import LEASE, Lease, fresh
 
 sys.path += [str(REPOSITORY / 'tools' / 'scripts'), str(REPOSITORY / 'tools/roadmap')]
 import app_check                 # noqa: E402
@@ -103,10 +105,15 @@ def changed_files(since: str) -> list[str]:
     return git('diff', '--name-only', git('merge-base', since, 'HEAD')[0]) + git('ls-files', '--others', '--exclude-standard')
 
 
+TEST_FOLDERS = ('app/tests/iOSUITests/', 'app/tests/iOS/')
+
+
 def touched(journey: Journey, files: list[str]) -> bool:
-    own = f'app/tests/iOSUITests/{journey.test.split("/")[0]}.swift'
+    suite = journey.test.split('/')[0]
+    if any(file.startswith(TEST_FOLDERS) and file.endswith(f'/{suite}.swift') for file in files):
+        return True
     ran = [file for file in files if re.match(r'(app/sources/(?!watchOS|Watch)|game/sources/Ironroad(?!Calibration|Content|QA)|app/tests/iOSUITests/)', file)]
-    return own in files or any(re.search(journey.code, file) for file in ran if file.endswith('.swift'))
+    return any(re.search(journey.code, file) for file in ran if file.endswith('.swift'))
 
 
 def chosen(options: argparse.Namespace) -> list[Journey]:
@@ -145,7 +152,7 @@ def unlisted() -> list[str]:
 
 def node_of_branch() -> str:
     branch = subprocess.check_output(['git', 'branch', '--show-current'], cwd=REPOSITORY, text=True).strip()
-    return branch.removeprefix('claude/')
+    return branch.removeprefix('Codex/').removeprefix('claude/')
 
 
 def build(derived_data: Path, scratch: Path) -> None:
@@ -238,30 +245,21 @@ class Run:
             while waiting and not self._stopping:
                 with suppress(IndexError):   # The other lane took the last one.
                     yield waiting.popleft()
-        for device, those in groupby(following(), key=lambda journey: journey.device):
-            try:
-                simulator = self._simulator(device, number)
-                with app_check.running(simulator):
-                    for journey in those:
-                        self._one(journey, simulator)
-            except app_check.AppCheckError as error:
-                print(f'The {device} did not work, so what is left waits for the other one, if there is one: {error}', flush=True)
-                return
+        # The notification journey needs a fresh permission prompt, even after a previous test.
+        def lane(journey):
+            return journey.device, journey.script == 'check_notification_surfaces.py'
 
-    def _simulator(self, device: str, number: int) -> str:
-        """Named after the card, so that its teardown takes it away, and QA, because whatever is on it is wiped."""
-        name = f'{self.node} QA {device}' + (f' {number + 1}' if number else '')
-        found = app_check.find_simulator(app_check.simctl('list', 'devices', 'available', '--json'), name)
-        if not found:
-            app_check.check_room(Path.home(), app_check.MINIMUM_FREE_FOR_SIMULATORS, 'a new simulator')
-            found = app_check.simctl('create', name, MODELS[device]).strip()
-        return found
+        for (device, _), those in groupby(following(), key=lane):
+            name = f'{self.node} QA {device} {number + 1}'
+            with fresh(self.output, name, MODELS[device]) as lease:
+                for journey in those:
+                    self._one(journey, lease)
 
     def _command(self, journey: Journey, simulator: str, prefix: Path) -> list[str]:
         script = [sys.executable, str(Path(__file__).with_name(journey.script))]
         files = ['--certificate', str(self.certificate), '--key', str(self.key), '--derived-data', str(self.derived_data),
                  '--output-prefix', str(prefix)]
-        if journey.script == 'check_notification_surfaces.py':   # No server, and a Simulator like this one that it makes.
+        if journey.script == 'check_notification_surfaces.py':   # No server.
             return [*script, '--template-simulator', simulator, *files]
         files += ['--server', str(self.server), '--simulator', simulator]
         if journey.script != 'check_train.py':
@@ -269,17 +267,16 @@ class Run:
         before = ['--before', str(self.before)] if journey.updates else []
         return [*script, 'phone', '--test', journey.test, *journey.needs, *before, *files]
 
-    def _one(self, journey: Journey, simulator: str) -> None:
+    def _one(self, journey: Journey, lease: Lease) -> None:
+        simulator = lease.udid
         prefix = self.output / re.sub(r'\W+', '-', label(journey)).strip('-')
         said, began, hung = prefix.with_suffix('.txt'), time.monotonic(), False
-        if journey.script != 'check_train.py':   # The others leave these two to whoever runs them.
-            app_check.simctl('keychain', simulator, 'reset')
-            app_check.simctl('keychain', simulator, 'add-root-cert', str(self.certificate))
         with said.open('w') as output, self._lock:
             if self._stopping:
                 return
             child = subprocess.Popen(self._command(journey, simulator, prefix), cwd=REPOSITORY, stdin=subprocess.DEVNULL,
-                                     stdout=output, stderr=subprocess.STDOUT, start_new_session=True)
+                                     stdout=output, stderr=subprocess.STDOUT, start_new_session=True,
+                                     env={**os.environ, LEASE: str(lease.fd)}, pass_fds=(lease.fd,))
             self._children.add(child)
         try:
             child.wait(time_limit(journey.seconds))
@@ -293,6 +290,7 @@ class Run:
         why = '' if self.passed[journey] else '  ' + self._why(prefix, said)
         print(f'{how} {minutes}:{seconds:02}  {label(journey)}{why}', flush=True)
         if hung:   # Whatever held it up may still be on the Simulator.
+            lease.idle()
             app_check.simctl('shutdown', simulator)
             app_check.simctl('bootstatus', simulator, '-b')
 
@@ -331,8 +329,8 @@ def main(options: argparse.Namespace) -> None:
     require(re.fullmatch(r'[a-z0-9]+(-[a-z0-9]+)+', node), 'this branch is not named after a roadmap card, so name one with --node.')
     drive = storage.VOLUME / 'MacOffload/Development/Scratch/ironroad'
     scratch = (drive if drive.is_dir() else REPOSITORY / '.build') / node
-    output = scratch / 'journeys' / f'{datetime.now():%Y%m%d-%H%M%S}'
-    output.mkdir(parents=True)
+    output = scratch / 'journeys' / f'{datetime.now():%Y%m%d-%H%M%S}-{uuid.uuid4().hex}'
+    output.mkdir(parents=True, mode=0o700)
     derived_data = (options.derived_data or Path.home() / f'Library/Caches/ironroad-{node}').resolve()
     if options.build:
         build(derived_data, scratch)
