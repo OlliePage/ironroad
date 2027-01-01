@@ -12460,14 +12460,16 @@
       "id": "sh-practice-key-scope",
       "area": "shell",
       "title": "Prove a planned lift cannot reuse an occupied workout ID",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Test the global uniqueness check without reading another player’s history.",
-      "session": "Codex/sh-practice-key-scope — Verify collision protection and the account scope contract.",
       "depends": [],
-      "evidence": [],
+      "evidence": [
+        "game/tests/IronroadCoreTests/AccountScopeScanTests.swift"
+      ],
       "updated": "2027-01-01",
-      "releaseExemption": "Regression coverage for planned lifts after the production readiness milestone. No player-facing change."
+      "releaseExemption": "Regression coverage for planned lifts after the production readiness milestone. No player-facing change.",
+      "branch": "Codex/sh-practice-key-scope"
     },
     {
       "id": "sh-remove-accessibility",
