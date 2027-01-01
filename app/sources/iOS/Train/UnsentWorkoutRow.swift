@@ -141,9 +141,6 @@ private struct UnpaidWorkoutCard<Buttons: View>: View {
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                LogBadgeMark(badge: .ironroad)
-                // Where the others' arrow is, so that the badges stand in one line.
-                PhoneLinkChevron().padding(.top, look.isPad ? 0 : 15).padding(.leading, look.isPad ? 3 : 0).hidden()
             }
             buttons
         }

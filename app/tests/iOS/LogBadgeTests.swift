@@ -33,6 +33,22 @@ final class LogBadgeTests: XCTestCase {
         XCTAssertTrue(home("lantern").contains("Recorded in Apple Health"), home("lantern"))
     }
 
+    func testReceiptAndImportMarkAreIndependent() {
+        let local = ride("ironroad", id: "ironroad-1")
+        XCTAssertEqual(local.logBadge, .ironroad)
+        XCTAssertNil(local.importMark())
+        XCTAssertNil(ride("lantern").importMark())
+        XCTAssertEqual(ride("hevy").importMark(), .hevy)
+        let remote = ride("health")
+        let detail = WorkoutDetailPayload(id: remote.id, title: remote.title, startedAt: remote.startedAt,
+            endedAt: remote.endedAt, attributions: remote.attributions, exercises: [],
+            detailsAvailable: false, detailMessage: nil, badge: "ironroad")
+        XCTAssertEqual(remote.importMark(), .health)
+        XCTAssertNil(remote.importMark(detail: detail))
+        XCTAssertEqual(remote.importMark(), .health)
+        XCTAssertEqual(XPAmount(value: 226_857, size: .small).text, "+226,857 XP")
+    }
+
     /// Every place a workout is shown, on both devices.
     private func places(_ row: WorkoutSummaryPayload) -> [(name: String, view: AnyView)] {
         // The list on an 11-inch iPad on its side.
@@ -106,7 +122,7 @@ final class LogBadgeTests: XCTestCase {
     }
 
     /// The list can still say Health when the workout page knows it was recorded here.
-    func testTheWorkoutPageNamesIronroadAsRecorder() async throws {
+    func testNativeDetailClearsTheSummaryMarkWithoutAddingACaption() async throws {
         try ReleaseCheck.leavesOut("reads the source of a row on the workout page")
         for look in [LogLook(), LogLook(isPad: true, width: 344, isCompact: true)] {
             let row = ride(look.isPad ? "ironroad" : "health", title: "Rowing machine")
@@ -121,8 +137,8 @@ final class LogBadgeTests: XCTestCase {
             }.environment(\.logLook, look).frame(width: look.isPad ? 344 : 390))
             defer { host.close() }
             let read = try await host.renderedPage(test: self, name: "row-recorded-here-\(look.isPad)",
-                until: { $0.contains("xp gained") && $0.contains("recorded in ironroad") })
-            XCTAssertTrue(read.text.contains("recorded in ironroad"), read.text)
+                until: { $0.contains("xp gained") })
+            XCTAssertFalse(read.text.contains("recorded in ironroad"), read.text)
             XCTAssertEqual(try heart(in: read.image), 0)
         }
     }

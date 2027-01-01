@@ -648,9 +648,11 @@ struct PhoneHomeLatestWorkoutCard: View {
                 VStack(alignment: .trailing, spacing: 0) {
                     xpAmountView
                         .shadow(color: .black, radius: 0, x: 1, y: 1)
-                    SectionLabel(xpCaption, size: 12)
+                    if workout.recoveryEnergyXP?.status == .pending {
+                        SectionLabel("XP RECORDED", size: 12)
+                    }
                     // Under the figure, where it takes no width from the title.
-                    if let badge = workout.logBadge { LogBadgeMark(badge: badge).padding(.top, 4) }
+                    if let badge = workout.importMark() { LogBadgeMark(badge: badge).padding(.top, 4) }
                 }
                 .fixedSize()
                 .layoutPriority(1)
@@ -736,14 +738,10 @@ struct PhoneHomeLatestWorkoutCard: View {
                 .foregroundStyle(workout.recoveryEnergyXP?.colour ?? IronroadStyle.progress)
         } else {
             XPAmount(
-                value: workout.totalXPIncludingMuscleMemory, size: .large, showsUnit: false,
+                value: workout.totalXPIncludingMuscleMemory, size: .small,
                 colour: workout.recoveryEnergyXP?.colour ?? IronroadStyle.progress
             )
         }
-    }
-
-    var xpCaption: String {
-        workout.recoveryEnergyXP?.status == .pending ? "XP RECORDED" : "XP"
     }
 
     var metadata: String {

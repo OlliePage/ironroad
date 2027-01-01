@@ -63,8 +63,6 @@ private struct UnsentRunRow: View {
             .multilineTextAlignment(.leading)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
-            LogBadgeMark(badge: .ironroad)
-            PhoneLinkChevron().padding(.top, look.isPad ? 0 : 15).padding(.leading, look.isPad ? 3 : 0).hidden()
         }
     }
 

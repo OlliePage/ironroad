@@ -458,7 +458,7 @@ struct PadLogWorkoutCard: View {
                     }
                 }
                 .multilineTextAlignment(.leading)
-                if let badge = workout.logBadge { LogBadgeMark(badge: badge) }
+                if let badge = workout.importMark() { LogBadgeMark(badge: badge) }
                 PhoneLinkChevron().foregroundStyle(IronroadStyle.cream).padding(.leading, 3)
             }
             WorkoutBestSetLine(workout: workout, showsRosette: false)

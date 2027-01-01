@@ -47,6 +47,13 @@ private struct BadgeHeart: Shape {
 }
 
 extension WorkoutSummaryPayload {
+    /// A detail read supersedes the list even if a newer app sent an unfamiliar source.
+    /// Keep the original receipt intact for history, exports and older clients.
+    func importMark(detail: WorkoutDetailPayload? = nil) -> LogBadge? {
+        let recorder = (detail?.badge ?? badge).flatMap(LogBadge.init(rawValue:))
+        return recorder == .ironroad ? nil : recorder
+    }
+
     /// What a workout's row counts. An entry with no workout behind it has no
     /// exercises to count: its badge names the app that recorded it, and words
     /// do where no badge can.

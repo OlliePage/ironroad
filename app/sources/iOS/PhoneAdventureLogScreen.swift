@@ -561,7 +561,7 @@ struct PhoneWorkoutRow: View {
                 )
                 .fixedSize()
 
-                if let badge = workout.logBadge { LogBadgeMark(badge: badge) }
+                if let badge = workout.importMark() { LogBadgeMark(badge: badge) }
 
                 PhoneLinkChevron()
                     .foregroundStyle(IronroadStyle.header)
@@ -693,7 +693,7 @@ struct PhoneWorkoutDetailScreen: View {
                             title: viewModel.detail?.title ?? summary.title,
                             metadata: workoutMetadata,
                             xp: displayTotalXP,
-                            logBadge: recordingApp == .ironroad ? nil : recordingApp,
+                            logBadge: summary.importMark(detail: viewModel.detail),
                             icon: .journal,
                             seed: 3_400,
                             // The list has the counts until the page has been read.
@@ -916,11 +916,6 @@ struct PhoneWorkoutDetailScreen: View {
         PhoneWorkoutHeroTotal.xp(summary: summary, detail: viewModel.detail)
     }
 
-    // A newer, unknown badge supersedes the row just as a recognised one does.
-    private var recordingApp: LogBadge? {
-        (viewModel.detail?.badge ?? summary.badge).flatMap(LogBadge.init(rawValue:))
-    }
-
     private var workoutMetadata: String {
         let endedAt = viewModel.detail?.endedAt ?? summary.endedAt
         let startedAt = viewModel.detail?.startedAt ?? summary.startedAt
@@ -930,10 +925,6 @@ struct PhoneWorkoutDetailScreen: View {
             endedAt: endedAt
         ) {
             parts.append(duration.uppercased())
-        }
-        // Under the XP, our own app icon looks like part of the reward.
-        if recordingApp == .ironroad {
-            parts.append(ActivityReceiptCopy.recordedInIronroad.message.uppercased())
         }
         // The date fills an iPhone's line, and a dot would be left hanging.
         return parts.joined(separator: look.isPad ? "  ·  " : "\n")
@@ -1962,14 +1953,16 @@ struct PhoneXPBadge: View {
 
     var body: some View {
         VStack(alignment: .trailing, spacing: look.size(-2, 1)) {
-            if part != .caption {
+            if state == .awarded, part != .caption {
+                XPAmount(value: xp, size: prominent ? .medium : .small)
+            } else if part != .caption {
                 IronroadStyle.numberText(primaryText, size: prominent ? look.size(25, look.isCompact ? 24 : 28)
                                          : look.size(19, look.isCompact ? 19 : 21))
                     .foregroundStyle(valueColour)
                     .lineLimit(1)
                     .minimumScaleFactor(0.65)
             }
-            if part != .figure {
+            if part != .figure, state != .awarded {
                 Text(secondaryText)
                     .font(IronroadStyle.font(.label, size: look.size(12, 15)))
                     .tracking(0.55)

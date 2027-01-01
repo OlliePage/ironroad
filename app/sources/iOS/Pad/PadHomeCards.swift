@@ -513,14 +513,15 @@ struct PadHomeWorkoutCard: View {
                 VStack(alignment: .trailing, spacing: 3) {
                     if workout.recoveryEnergyXP?.status == .pending {
                         Text("PENDING").font(IronroadStyle.gameFont(size: 22))
+                        SectionLabel("XP RECORDED", colour: IronroadStyle.muted, size: PadPanes.Size.caption)
                     } else {
-                        IronroadStyle.numberText("+" + XPFormat.whole(workout.totalXPIncludingMuscleMemory), size: 22)
+                        XPAmount(value: workout.totalXPIncludingMuscleMemory, size: .medium,
+                                 colour: workout.recoveryEnergyXP?.colour ?? IronroadStyle.progress)
                     }
-                    SectionLabel(card.xpCaption, colour: IronroadStyle.muted, size: PadPanes.Size.caption)
                 }
                 .foregroundStyle(workout.recoveryEnergyXP?.colour ?? IronroadStyle.progress)
                 .fixedSize()
-                if let badge = workout.logBadge { LogBadgeMark(badge: badge) }
+                if let badge = workout.importMark() { LogBadgeMark(badge: badge) }
             }
             WorkoutBestSetLine(workout: workout, showsRosette: true)
             if columns == 1 { cost(workout, isAcross: false) }
