@@ -3780,6 +3780,21 @@
       "updated": "2026-12-29"
     },
     {
+      "id": "sh-friends-gear",
+      "area": "shell",
+      "title": "Show everyone’s equipped kit in Friends",
+      "status": "active",
+      "size": "S",
+      "summary": "Everyone sees each friend’s equipped kit. Only the current player’s rival belongs on their list.",
+      "session": "Codex/sh-friends-gear — Remove the sharing switch and check separate players and their rivals.",
+      "depends": [
+        "sh-skills-friends"
+      ],
+      "evidence": [],
+      "updated": "2027-01-01",
+      "releaseExemption": "Follow-up to the Friends tab after release readiness."
+    },
+    {
       "id": "sh-friends-own-name",
       "area": "shell",
       "title": "Your own name on the Total level page",
