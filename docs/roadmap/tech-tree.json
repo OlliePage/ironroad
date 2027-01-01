@@ -2762,6 +2762,22 @@
       "updated": "2026-12-30"
     },
     {
+      "id": "ch-skill-physique",
+      "releaseExemption": "Correct the existing player physique after the readiness milestone.",
+      "area": "character",
+      "title": "Show the muscles each player trains",
+      "status": "active",
+      "size": "L",
+      "summary": "Follow current lifting skills separately in portraits, workouts and the Watch and widget views. Keep gear fitted and the starting build untrained.",
+      "session": "Codex/ch-skill-physique — Make avatar growth match the individual skills in Friends, Skills and training.",
+      "depends": [
+        "sh-testflight-kit",
+        "ch-traveller-front"
+      ],
+      "evidence": [],
+      "updated": "2027-01-01"
+    },
+    {
       "id": "ch-skillcapes",
       "area": "character",
       "title": "Skillcapes",
