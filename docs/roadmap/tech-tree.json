@@ -2766,16 +2766,23 @@
       "releaseExemption": "Correct the existing player physique after the readiness milestone.",
       "area": "character",
       "title": "Show the muscles each player trains",
-      "status": "active",
+      "status": "branch",
       "size": "L",
       "summary": "Follow current lifting skills separately in portraits, workouts and the Watch and widget views. Keep gear fitted and the starting build untrained.",
-      "session": "Codex/ch-skill-physique — Make avatar growth match the individual skills in Friends, Skills and training.",
       "depends": [
         "sh-testflight-kit",
         "ch-traveller-front"
       ],
-      "evidence": [],
-      "updated": "2027-01-01"
+      "evidence": [
+        "app/tests/iOS/EquippedPortraitTests.swift",
+        "app/tests/iOS/OwnBodyArtTests.swift",
+        "app/tests/iOS/PhoneSkillsWidgetPresentationTests.swift",
+        "app/tests/iOS/RestRoadScreenTests.swift",
+        "docs/art/own-body-brief.md",
+        "game/tests/IronroadCoreTests/OwnBodyTests.swift"
+      ],
+      "updated": "2027-01-01",
+      "branch": "Codex/ch-skill-physique"
     },
     {
       "id": "ch-skillcapes",
