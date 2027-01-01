@@ -15,7 +15,6 @@ import Testing
 @Suite("SQLite journey gather")
 struct SQLiteJourneyGatherTests {
     private let end = Date(timeIntervalSince1970: 10_600)
-    private let deadline = Date(timeIntervalSince1970: 1_000_000)
 
     /// Generous enough that the resulting Move Point balance comfortably
     /// covers every leg in the lowlands (11 legs at 1 Move Point each).
@@ -303,10 +302,8 @@ struct SQLiteJourneyGatherTests {
     func secondUsersGatherIsInvisibleAndIndependent() async throws {
         let other = try UserID("guest")
         let database = try IronroadDatabase.inMemory()
-        try await insertWorkout(database, workoutID: "w-owner", user: .owner, baseXP: Self.generousBaseXP, endedAt: end)
-        try await finalizeApplied(database, workoutID: "w-owner", user: .owner, numerator: 1, denominator: 1, at: end)
-        try await insertWorkout(database, workoutID: "w-other", user: other, baseXP: Self.generousBaseXP, endedAt: end)
-        try await finalizeApplied(database, workoutID: "w-other", user: other, numerator: 1, denominator: 1, at: end)
+        try await JourneyWorkoutFixture.insertApplied(database, workoutID: "w-owner", user: .owner, baseXP: Self.generousBaseXP, endedAt: end)
+        try await JourneyWorkoutFixture.insertApplied(database, workoutID: "w-other", user: other, baseXP: Self.generousBaseXP, endedAt: end)
         let store = SQLiteJourneyStore(database: database)
 
         // The guest's own roll at leg 4 ordinal 1 is bare (see the golden test
@@ -358,10 +355,8 @@ struct SQLiteJourneyGatherTests {
     func stateReportsRecentGathersNewestFirst() async throws {
         let other = try UserID("other-user")
         let database = try IronroadDatabase.inMemory()
-        try await insertWorkout(database, workoutID: "w-owner", user: .owner, baseXP: Self.generousBaseXP, endedAt: end)
-        try await finalizeApplied(database, workoutID: "w-owner", user: .owner, numerator: 1, denominator: 1, at: end)
-        try await insertWorkout(database, workoutID: "w-other", user: other, baseXP: Self.generousBaseXP, endedAt: end)
-        try await finalizeApplied(database, workoutID: "w-other", user: other, numerator: 1, denominator: 1, at: end)
+        try await JourneyWorkoutFixture.insertApplied(database, workoutID: "w-owner", user: .owner, baseXP: Self.generousBaseXP, endedAt: end)
+        try await JourneyWorkoutFixture.insertApplied(database, workoutID: "w-other", user: other, baseXP: Self.generousBaseXP, endedAt: end)
         let store = SQLiteJourneyStore(database: database)
 
         _ = try await store.spend(regionID: "lowlands", toLeg: 4, ordinal: 1, at: end, for: .owner)
@@ -387,8 +382,7 @@ struct SQLiteJourneyGatherTests {
     @Test("recentGathers is bounded by JourneyNodeRules.maximumRecentGathersListed")
     func recentGathersIsBounded() async throws {
         let database = try IronroadDatabase.inMemory()
-        try await insertWorkout(database, workoutID: "w1", user: .owner, baseXP: Self.generousBaseXP, endedAt: end)
-        try await finalizeApplied(database, workoutID: "w1", user: .owner, numerator: 1, denominator: 1, at: end)
+        try await JourneyWorkoutFixture.insertApplied(database, workoutID: "w1", user: .owner, baseXP: Self.generousBaseXP, endedAt: end)
         // Only one gather leg exists in the lowlands' authored mirror per
         // spend, so seed extra rows directly (the same reasoning
         // `seedGatherRow` documents) to exercise the bound itself, rather
@@ -444,109 +438,8 @@ struct SQLiteJourneyGatherTests {
 
     private func makeFundedStore(for user: UserID = .owner) async throws -> (IronroadDatabase, SQLiteJourneyStore) {
         let database = try IronroadDatabase.inMemory()
-        try await insertWorkout(database, workoutID: "w1", user: user, baseXP: Self.generousBaseXP, endedAt: end)
-        try await finalizeApplied(database, workoutID: "w1", user: user, numerator: 1, denominator: 1, at: end)
+        try await JourneyWorkoutFixture.insertApplied(database, workoutID: "w1", user: user, baseXP: Self.generousBaseXP, endedAt: end)
         let store = SQLiteJourneyStore(database: database)
         return (database, store)
-    }
-
-    /// Writes one scored workout directly, threading the real `user`
-    /// through every table itself — the same reasoning
-    /// `SQLiteJourneyStoreTests`' own `insertWorkout` documents.
-    private func insertWorkout(
-        _ database: IronroadDatabase,
-        workoutID: String,
-        user: UserID,
-        baseXP: Double,
-        endedAt: Date
-    ) async throws {
-        try await database.writer.write { db in
-            try claimAward(
-                workoutID: workoutID, kind: .earned, occurredAt: endedAt, in: db, for: user
-            )
-            try db.execute(
-                sql: """
-                    INSERT INTO workout_log
-                        (workout_id, kind, title, started_at, ended_at, user_id)
-                    VALUES (?, 'earned', 'Workout', ?, ?, ?)
-                    """,
-                arguments: [
-                    workoutID, endedAt.timeIntervalSince1970,
-                    endedAt.timeIntervalSince1970, user.rawValue
-                ]
-            )
-            try db.execute(
-                sql: """
-                    INSERT INTO workout_exercise
-                        (workout_id, exercise_index, title, template_id, user_id)
-                    VALUES (?, 0, 'Bench Press', NULL, ?)
-                    """,
-                arguments: [workoutID, user.rawValue]
-            )
-            try db.execute(
-                sql: """
-                    INSERT INTO workout_set
-                        (workout_id, exercise_index, set_index, set_type,
-                         weight_kg, repetitions, is_scored, user_id)
-                    VALUES (?, 0, 0, 'normal', 100, 5, 1, ?)
-                    """,
-                arguments: [workoutID, user.rawValue]
-            )
-            try db.execute(
-                sql: """
-                    INSERT INTO workout_set_xp
-                        (workout_id, exercise_index, set_index, skill, xp, user_id)
-                    VALUES (?, 0, 0, 'chest', ?, ?)
-                    """,
-                arguments: [workoutID, baseXP, user.rawValue]
-            )
-            try write(
-                xpBySkill: [.chest: baseXP], workoutID: workoutID, kind: .earned,
-                occurredAt: endedAt, to: db, for: user
-            )
-            try writeRecoveryEnergyWorkoutDebit(
-                RecoveryEnergyWorkoutDebit(
-                    workoutID: workoutID, startedAt: nil, occurredAt: endedAt,
-                    title: "Workout", cost: 10, formulaVersion: 1
-                ),
-                pendingXPDeadlineAt: deadline,
-                to: db,
-                for: user
-            )
-        }
-    }
-
-    /// Flips a workout's Energy outcome straight to `applied`, bypassing the
-    /// full attestation protocol — this suite is about gather, not Energy
-    /// finalisation, which has its own suite.
-    private func finalizeApplied(
-        _ database: IronroadDatabase,
-        workoutID: String,
-        user: UserID,
-        numerator: Int,
-        denominator: Int,
-        at date: Date
-    ) async throws {
-        try await database.writer.write { db in
-            try db.execute(
-                sql: """
-                    UPDATE recovery_energy_xp_outcome
-                    SET status = 'applied', pre_workout_balance = 50, tier = 'normal',
-                        multiplier_numerator = ?, multiplier_denominator = ?,
-                        energy_rules_version = 1, store_instance_id = 'test-store',
-                        ledger_revision = 0, workout_cursor = 0, computed_at = ?,
-                        evidence_status = 'complete', finalized_at = ?
-                    WHERE workout_id = ? AND user_id = ?
-                    """,
-                arguments: [
-                    numerator, denominator, date.timeIntervalSince1970,
-                    date.timeIntervalSince1970, workoutID, user.rawValue
-                ]
-            )
-            guard db.changesCount == 1 else {
-                struct FinalizeDidNotMatch: Error {}
-                throw FinalizeDidNotMatch()
-            }
-        }
     }
 }

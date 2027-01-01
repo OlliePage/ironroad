@@ -836,8 +836,7 @@ struct SQLiteJourneyKnockOutTests {
         )
     }
 
-    /// One settled workout worth `movePoints`, written directly for the
-    /// reason `SQLiteJourneyStoreTests`' own `insertWorkout` documents.
+    /// One settled workout worth `movePoints` for this player, with no exercise rows.
     private func fund(_ database: IronroadDatabase, movePoints: Int, for user: UserID) async throws {
         let workoutID = "w-\(user.rawValue)"
         let endedAt = Self.minute(-60)
