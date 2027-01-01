@@ -2766,7 +2766,7 @@
       "releaseExemption": "Correct the existing player physique after the readiness milestone.",
       "area": "character",
       "title": "Show the muscles each player trains",
-      "status": "branch",
+      "status": "merged",
       "size": "L",
       "summary": "Follow current lifting skills separately in portraits, workouts and the Watch and widget views. Keep gear fitted and the starting build untrained.",
       "depends": [
@@ -2779,10 +2779,11 @@
         "app/tests/iOS/PhoneSkillsWidgetPresentationTests.swift",
         "app/tests/iOS/RestRoadScreenTests.swift",
         "docs/art/own-body-brief.md",
-        "game/tests/IronroadCoreTests/OwnBodyTests.swift"
+        "game/tests/IronroadCoreTests/OwnBodyTests.swift",
+        "teardown 2027-01-01: freed 0.0 GB; worktree kept (worktree is in use or process snapshot is untrusted)",
+        "teardown 2027-01-01: kept resources — Codex is removing the local test builds. Recheck the worktree when the runners close, before recording delivery."
       ],
-      "updated": "2027-01-01",
-      "branch": "Codex/ch-skill-physique"
+      "updated": "2027-01-01"
     },
     {
       "id": "ch-skillcapes",
