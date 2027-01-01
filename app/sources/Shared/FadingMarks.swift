@@ -29,9 +29,24 @@ extension SkillSnapshot {
 extension View {
     /// A skill tile's ground: rust while it fades, and `resting` otherwise.
     @ViewBuilder
-    func skillGround<Resting: ViewModifier>(_ snapshot: SkillSnapshot, cornerRadius: CGFloat = 3, resting: Resting) -> some View {
+    func skillGround<Resting: ViewModifier>(_ snapshot: SkillSnapshot, cornerRadius: CGFloat = 3,
+                                             showsDeadline: Bool = false, resting: Resting) -> some View {
         if let fading = snapshot.fading {
-            background { FadingStone(skill: snapshot.skill, wear: fading.wear).clipShape(RoundedRectangle(cornerRadius: cornerRadius)) }
+            let stone = FadingStone(skill: snapshot.skill, wear: fading.wear)
+                .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
+            if showsDeadline, let drop = fading.dropsAt {
+                background {
+                    TimelineView(.explicit([Date(), Calendar.current.startOfDay(for: drop), drop].sorted())) { _ in
+                        if fading.isDueToday(at: Date()) {
+                            Image("CrumblingStone").resizable()
+                        } else {
+                            stone
+                        }
+                    }
+                }
+            } else {
+                background { stone }
+            }
         } else {
             modifier(resting)
         }

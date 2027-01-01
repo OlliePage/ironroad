@@ -44,7 +44,9 @@ struct PhoneSkillGridScreen: View {
                                 )
                                 .phoneShellNavigationDepth(PhoneShellNavigationDepth.firstPush)
                             } label: {
-                                PhoneSkillTile(snapshot: snapshot, height: rowHeight)
+                                PhoneSkillTile(snapshot: snapshot,
+                                showsDeadline: viewModel.lastSuccessfulReadStartedAt != nil && viewModel.errorMessage == nil,
+                                height: rowHeight)
                             }
                             .buttonStyle(.plain)
                             .accessibilityIdentifier("phone.skills.\(snapshot.skill.rawValue)")
@@ -80,6 +82,7 @@ struct PhoneSkillGridScreen: View {
 
 struct PhoneSkillTile: View {
     let snapshot: SkillSnapshot
+    var showsDeadline = false
     let height: CGFloat
     private let labelSize = 16.0
 
@@ -114,11 +117,7 @@ struct PhoneSkillTile: View {
     }
 
     var body: some View {
-        let day = snapshot.dropDay(at: Date())
-        // The strip takes its height from the foot of the tile, and the rest is
-        // laid out as a shorter tile above it.
-        let strip: CGFloat = day == nil ? 0 : 16
-        let layout = Layout(height: height - strip)
+        let layout = Layout(height: height)
         VStack(alignment: .trailing, spacing: layout.spacing) {
             Text(snapshot.skill.displayName)
                 .font(IronroadStyle.gameFont(size: labelSize))
@@ -136,30 +135,26 @@ struct PhoneSkillTile: View {
         }
         .padding(.horizontal, 5)
         .padding(.top, 6)
-        .padding(.bottom, layout.bottomPadding + strip)
+        .padding(.bottom, layout.bottomPadding)
         .frame(maxWidth: .infinity)
         .frame(height: height)
-        .skillGround(snapshot, resting: PhonePanelCell())
+        .skillGround(snapshot, showsDeadline: showsDeadline, resting: PhonePanelCell())
         .overlay(alignment: .bottomLeading) {
             // Measured from the tile's bottom edge, not the row, so the gap
             // above the bar holds whatever the name and row heights are.
             SkillIcon(skill: snapshot.skill)
                 .frame(width: layout.icon.width, height: layout.icon.height)
                 .padding(.leading, 5)
-                .padding(.bottom, layout.iconBottomInset + strip)
+                .padding(.bottom, layout.iconBottomInset)
         }
         .overlay(alignment: .bottom) {
-            if let day {
-                FadingDayStrip(day: day, size: 16).padding(1)
-            } else {
-                SkillProgressBar(progress: snapshot.progress, isDecaying: snapshot.isDecaying,
-                                 height: Layout.barHeight + (snapshot.isDecaying ? 1 : 0), track: SkillProgressBar.tileTrack)
-                    .padding(.horizontal, 5).padding(.bottom, Layout.barBottomInset)
-            }
+            SkillProgressBar(progress: snapshot.progress, isDecaying: snapshot.isDecaying,
+                             height: Layout.barHeight + (snapshot.isDecaying ? 1 : 0), track: SkillProgressBar.tileTrack)
+                .padding(.horizontal, 5).padding(.bottom, Layout.barBottomInset)
         }
         .overlay(alignment: .bottomTrailing) {
             if snapshot.hasPet {
-                PixelIcon(rows: InterfacePixelArt.pet).frame(width: 12, height: 12).padding(5).padding(.bottom, strip)
+                PixelIcon(rows: InterfacePixelArt.pet).frame(width: 12, height: 12).padding(5)
             }
         }
     }

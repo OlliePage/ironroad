@@ -34,6 +34,12 @@ public struct SkillFading: Codable, Equatable, Sendable {
         guard levelsLost > 0 || dropsAt != nil else { return nil }
     }
 
+    /// The grid must not show an overdue drop as a new deadline after midnight.
+    public func isDueToday(at now: Date, calendar: Calendar = .current) -> Bool {
+        guard let dropsAt, dropsAt > now else { return false }
+        return calendar.isDate(dropsAt, inSameDayAs: now)
+    }
+
     /// The day to name while a drop is two days away or less. It is a day and
     /// not an hour, because the drop itself is worked out once a night.
     public func dropDay(at now: Date, calendar: Calendar = .current) -> Date? {
