@@ -16,8 +16,8 @@
       "report": "docs/roadmap/2026-09-09-active-work-audit.md"
     },
     "release": {
-      "label": "Version 78, TestFlight build 3700",
-      "commit": "1f6903204 / 1049facef",
+      "label": "Version 78.1, TestFlight build 3701",
+      "commit": "6b6240b16 / 1049facef",
       "date": "2027-01-01"
     }
   },
@@ -3808,7 +3808,7 @@
       "id": "sh-friends-avatar-kit",
       "area": "shell",
       "title": "One avatar and equipment view for every Friends profile",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Keep the tabs still, switch between a full portrait and the Equipment slots, and keep the traveller recognisable with gear hidden.",
       "depends": [
