@@ -309,6 +309,8 @@ enum TrainFixture {
                 }
                 place.run.show(aim, isChoosing: false)
             }
+        } else if HeartRaceTrial.isOn {
+            place.run.source = LiveRunSource(HeartRaceTrial.begin(), client: { nil }, inbox: PhoneOutcomeInbox(clientProvider: { nil }), refresh: {}, lifts: nil)
         } else if board == nil, let speed = runSpeed {
             place.run.source = RunProof(speed: speed)
         } else if ChooserBoards.isOn {

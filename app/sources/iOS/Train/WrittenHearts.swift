@@ -109,4 +109,42 @@ final class WrittenHearts: RunSource {
     func answer(_ answer: ActivityAnswer) {}
     func start(_ aim: RunAim, against ghost: Ghost?, medals: [MedalGhost], planID: String?) async {}
 }
+
+/// `--ironroad-heart-race`: the app's own recorder on a gym bike, with a ride of ten minutes at 150 behind it and a heart that beats at 170.
+/// Only the heart, Health and the server are not real.
+@MainActor
+enum HeartRaceTrial {
+    static let isOn = CommandLine.arguments.contains("--ironroad-heart-race")
+    private static let bike = WorkoutRecordingKind(activity: .cycling, isIndoor: true)
+
+    private final class Pulse: HeartRateSource {
+        func readings() -> AsyncStream<HeartRateReading> {
+            let (stream, voice) = AsyncStream.makeStream(of: HeartRateReading.self)
+            let beating = Task {
+                while !Task.isCancelled {
+                    voice.yield(.init(beats: 170, at: .now))
+                    try? await Task.sleep(for: .seconds(1))
+                }
+            }
+            voice.onTermination = { _ in beating.cancel() }
+            return stream
+        }
+    }
+
+    static func begin() -> LiveRun {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("heart-race-\(UUID().uuidString)", isDirectory: true)
+        let hearts = HeartTraceFiles(folder: folder), scope = "heart-race", start = Date.now.addingTimeInterval(-86_400)
+        var earlier = RunBody(runID: UUID(), activity: .cycling, isIndoor: true, plannedMetres: nil, startedAt: start, distanceSource: .typed)
+        for second in stride(from: 0.0, through: 600, by: 5) { hearts.add(.init(raceSeconds: second, beats: 150), to: earlier.runID, scope: scope) }
+        earlier.clock.pause(at: start + 600)
+        hearts.keep(earlier, until: start + 600, scope: scope)
+        // A minute is the shortest time there is.
+        var aim = RunAim()
+        aim.kind = bike
+        aim.target = .seconds(60)
+        aim.keep(in: .standard)
+        return LiveRun(.init(client: { nil }, scope: { scope }, files: LiveWorkoutFiles(directory: folder), hearts: hearts, recorder: ScriptedRecorder(),
+                             heart: { Pulse() }, heartReference: { .init(maximumHeartRate: 190, restingHeartRate: 55) }))
+    }
+}
 #endif
