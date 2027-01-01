@@ -258,21 +258,36 @@ final class RunDesk {
         guard let source, !isStarting else { return }
         (isStarting, asksMachine) = (true, false)
         if !isStretching { aim.keep(in: defaults) }
-        Task {
-            if isStretching {
-                await source.startStretches()
+        Task { await begin(source, watchOffer: nil) }
+    }
+
+    func startFromWatch(_ id: UUID) async {
+        guard let source = source as? LiveRunSource, !isStarting, !isStretching,
+              aim.kind.activity == .rowing, machine?.isJoined == true else { return }
+        (isStarting, asksMachine) = (true, false)
+        aim.keep(in: defaults)
+        await begin(source, watchOffer: id)
+    }
+
+    private func begin(_ source: any RunSource, watchOffer: UUID?) async {
+        if isStretching {
+            await source.startStretches()
+        } else {
+            let ghost = hasGhosts ? runs?.ghost : nil
+            let medals = hasGhosts ? runs?.medalGhosts ?? [] : []
+            let planID = plan?.exercise?.kind == aim.kind ? plan?.planID : nil
+            if let watchOffer, let live = source as? LiveRunSource {
+                await live.startFromWatch(watchOffer, aim: aim, against: ghost, medals: medals, planID: planID)
             } else {
-                await source.start(aim, against: hasGhosts ? runs?.ghost : nil, medals: hasGhosts ? runs?.medalGhosts ?? [] : [],
-                                   planID: plan?.exercise?.kind == aim.kind ? plan?.planID : nil)
+                await source.start(aim, against: ghost, medals: medals, planID: planID)
             }
-            isStarting = false
-            // Where it could not start, the page stays and says why.
-            if source.stage != nil {
-                runs?.forgetRematch()
-                // Beside TRAIN's list the page stays where it is, under the workout.
-                source.machine?.stopLooking()
-                isSettingUp = false
-            }
+        }
+        isStarting = false
+        // Where it could not start, the page stays and says why.
+        if source.stage != nil {
+            runs?.forgetRematch()
+            source.machine?.stopLooking()
+            isSettingUp = false
         }
     }
 

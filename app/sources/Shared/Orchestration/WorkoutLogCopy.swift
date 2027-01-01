@@ -490,6 +490,31 @@ public enum WorkoutLogCopy {
         "\(number(lift.kilograms))\(compact ? "" : " kg") × \(lift.reps)"
     }
 
+    static let matchRook = "Match \(RowRivalInstant.name)"
+    static let trainSolo = "Train solo"
+    static let matchXP = "Match XP"
+
+    static func rookChallenge(_ invitation: RookInvitation) -> String {
+        "\(rookSet(invitation.last)) last time. Fancy a match?"
+    }
+
+    static func rookMargin(_ score: RookScore, name: String = RowRivalInstant.name) -> String {
+        let gap = score.you - score.rook
+        if gap == 0 { return "Level" }
+        return (gap > 0 ? "You lead by " : "\(name) leads by ") + XPFormat.whole(abs(gap))
+    }
+
+    /// Beside Rook’s name on Watch and iPad the gap is from his perspective.
+    static func rookRestMargin(_ score: RookScore) -> String {
+        let gap = score.rook - score.you
+        if gap == 0 { return "Level" }
+        return XPFormat.whole(abs(gap)) + (gap > 0 ? " XP ahead" : " XP behind")
+    }
+
+    static func repsForLead(_ count: Int) -> String {
+        count == 1 ? "1 rep for the lead" : "\(count) reps for the lead"
+    }
+
     /// Only compare like for like. Don't call a different exercise "the next set".
     static func rookReply(_ workout: LiveWorkout, after previous: LiveWorkout.RowReference) -> String? {
         guard let next = workout.current, next.block == previous.block,
@@ -497,7 +522,7 @@ public enum WorkoutLogCopy {
         let challenge = rookSet(lift)
         guard let lead = workout.repsAheadOfRook(previous) else { return "My turn. \(challenge)." }
         switch lead {
-        case 1: return "By one. I counted twice. My next set was \(challenge)."
+        case 1: return "You got me by one. My next set was \(challenge)."
         case 2...: return "You got me by \(lead). Try this one. \(challenge)."
         case 0: return "A draw. How about \(challenge)?"
         case -1: return "One up on you. I've just done \(challenge)."
@@ -528,6 +553,7 @@ public enum WorkoutLogCopy {
 
     private static var setPage: [String] {
         [
+            matchRook, trainSolo, matchXP, repsForLead(1), repsForLead(5),
             eachHand, added, ofHelp, ready, lastSet, restIsOver,
             restHead, logSet, open, fifteenMore, oneRepFewer, oneRepMore, aim(load: "80 kg", repetitions: 8) ?? "", count(1, of: 4), earned(1_747), lockScreenPanel, whileLocked, liveActivitiesOff, bluetoothOff, rest("2:30"), last("1:32"), lastTotal("11,571"), alertsOff(on: "iPhone"),
             size(sets: 1, minutes: nil), size(sets: 16, minutes: 52), lastTime("11,571"), setNumber(4, of: 4), round(4, of: 6),

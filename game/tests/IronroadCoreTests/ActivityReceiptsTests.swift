@@ -41,6 +41,12 @@ struct ActivityReceiptsTests {
         #expect(ActivityReceipts.sourcesLine(for: both, isLoggedHere: true) == "Recorded in Ironroad and Apple Health, and counted once")
     }
 
+    @Test func aRowRecordedHereAndLinkedToALiftNamesEachAppOnce() {
+        #expect(ActivityReceipts.sourcesLine(recordingApps: [.ironroad, .hevy]) == "Recorded in Ironroad and Hevy, and counted once")
+        #expect(ActivityReceipts.sourcesLine(recordingApps: [.ironroad, .health, .hevy])
+                == "Recorded in Ironroad, Hevy and Apple Health, and counted once")
+    }
+
     /// A list row carries an id and no sources, so the id has to name the app.
     @Test func anEntrysIDSaysWhichAppRecordedIt() {
         let health = ActivityAwards.healthRecordID(workoutUUID: "8F2B41C0-7E9D-4A65-83BA-1E7C9D05F3A2")

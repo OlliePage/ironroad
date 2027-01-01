@@ -9,10 +9,12 @@ body	abbey_robe	drawn as tunic_linen
 body	blackiron_cuirass	drawn as cuirass_iron
 body	chain_hauberk	drawn as cuirass_iron
 body	fellrunners_vest	drawn as tunic_linen
+body	golden_stag_cuirass	drawn as cuirass_iron
 body	knurled_tabard	drawn as tunic_linen
 body	leather_jerkin	drawn as brigandine_leather
 body	linen_vest	drawn as tunic_linen
 body	plate_cuirass	drawn as cuirass_iron
+body	silver_stag_cuirass	drawn as cuirass_iron
 body	still_hour_robe	drawn as tunic_linen
 body	strongmans_harness	drawn as brigandine_leather
 body	tidewalker_coat	drawn as tunic_linen

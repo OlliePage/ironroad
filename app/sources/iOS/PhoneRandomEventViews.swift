@@ -24,11 +24,16 @@ struct RandomEventNotice {
     /// Only for a distance that was covered too slowly: the quickest time for it, and the time allowed.
     var quickestMinutes: Int?
     var limitMinutes = 0
+    var rook: RookVisit?
+    var earnedKeepsake: RookKeepsake?
+    var reply: (@MainActor (Bool) async -> Bool)?
+    var eventID: Int64?
+    var artwork: RandomEventArtwork { .init(visitorID: visitorID, rookScene: rook?.scene) }
 
     var visitor: RandomEventVisitor { RandomEventVisitors.visitor(for: visitorID) }
     /// Judged from this device's own Health, not from the sets the server holds.
     var isJudgedHere: Bool { visitor.path == .deviceHealth }
-    var cosmeticItemID: ItemID { visitor.cosmeticItemID }
+    var cosmeticItemID: ItemID { earnedKeepsake?.itemID ?? visitor.cosmeticItemID }
     var cosmeticName: String { ItemCatalog.item(cosmeticItemID)?.name ?? "Keepsake" }
     var familyLabel: String {
         switch visitorID {
@@ -83,23 +88,28 @@ struct RandomEventNotice {
 
 extension RandomEventNotice {
     init(event: RandomEventPayload, bestMetres: Int, checking: Bool, isDeparture: Bool, measuredHere: Bool = true,
-         quickestMinutes: Int? = nil) {
+         quickestMinutes: Int? = nil, answer: (@MainActor (Bool) async -> Bool)? = nil) {
         let visitor = RandomEventVisitors.visitor(for: event.visitorID)
-        self.init(title: visitor.name, visitorID: event.visitorID, templateID: event.templateID,
+        self.init(title: event.rook?.name ?? visitor.name, visitorID: event.visitorID, templateID: event.templateID,
             targetRepetitions: event.params.reps, serverProgress: event.progress, isDeparture: isDeparture,
             challenge: event.conditionText, lampGrade: event.lampGrade,
             bestMetres: bestMetres, targetMetres: event.params.target, checking: checking,
             verified: event.completedAt != nil && !(event.rewardWorkoutID?.isEmpty ?? true) && !event.reward.isEmpty,
-            cosmeticAwarded: event.reward.contains { $0.itemID == visitor.cosmeticItemID.rawValue },
+            cosmeticAwarded: event.visitorID == .rook ? event.earnedRookKeepsake != nil
+                : event.reward.contains { $0.itemID == visitor.cosmeticItemID.rawValue },
             cosmeticAlreadyOwned: event.cosmeticAlreadyOwned, departsAt: event.departsAt, measuredHere: measuredHere,
-            quickestMinutes: quickestMinutes, limitMinutes: event.params.limitMinutes)
+            quickestMinutes: quickestMinutes, limitMinutes: event.params.limitMinutes,
+            rook: event.rook, earnedKeepsake: event.earnedRookKeepsake, reply: answer, eventID: event.id)
     }
 }
 
 /// What an encounter says at each stage, whichever way round it is laid out.
 extension RandomEventNotice {
-    static let keepsakeHeading = "A rare keepsake"
-    static let keepsakeKind = "Cosmetic"
+    var keepsakeHeading: String { earnedKeepsake == nil ? "A rare keepsake" : "New keepsake" }
+    var keepsakeKind: String { earnedKeepsake?.benefit ?? "Cosmetic" }
+    func destination(at stage: RandomEventPresentationStage) -> String {
+        stage == .cosmetic && earnedKeepsake != nil ? "Added to your collection" : RandomEventPresentationCopy.bag
+    }
     static let rewardWaits = "Your reward awaits."
 
     func heading(at stage: RandomEventPresentationStage) -> String {
@@ -144,10 +154,10 @@ extension RandomEventPresentationStage {
 
 struct RandomEventArtwork {
     var visitorID: RandomEventVisitorID = .roadwarden
-    // Art-pipeline slots, deliberately empty until an approved painting ships.
-    // Missing art uses the board's neutral surface; never another visitor's NPC.
+    var rookScene: RookVisit.Scene?
     var backdropSlot: String {
         switch visitorID {
+        case .rook: rookScene?.artworkName ?? ""
         case .roadwarden: "RoadwardenRoad"
         case .floatingLlama: "VisitorFloatingLlamaBackdrop"
         case .stoker: "VisitorStokerBackdrop"
@@ -156,7 +166,7 @@ struct RandomEventArtwork {
         case .willow: "VisitorWillowBackdrop"
         }
     }
-    var hasScene: Bool { visitorID == .roadwarden || UIImage(named: backdropSlot) != nil }
+    var hasScene: Bool { visitorID == .roadwarden || (!backdropSlot.isEmpty && UIImage(named: backdropSlot) != nil) }
     var road = "RoadwardenRoad"
     var foreground = "RoadwardenRoadForeground"
     var character = "RoadwardenCharacter"
@@ -211,7 +221,12 @@ struct PhoneRandomEventBoard: View {
                 if let notice {
                     RandomEventRoadScene(artwork: artwork, portrait: true)
                         .frame(height: artwork.hasScene ? (stage == .stamp ? 120 : 230) : 24)
-                    if notice.isDeparture {
+                    if let rival = notice.rook {
+                        EventParchment(artwork: artwork) {
+                            RookVisitPaper(notice: notice, rival: rival, stage: .board, now: referenceDate ?? Date())
+                                .id(notice.eventID)
+                        }
+                    } else if notice.isDeparture {
                         EventParchment(artwork: artwork) {
                             Text(notice.title).font(IronroadStyle.font(.title))
                             RandomEventFailure(notice: notice)
@@ -315,6 +330,111 @@ struct PhoneRandomEventBoard: View {
                 Text(title).font(IronroadStyle.font(.body))
                 Text(subtitle).font(IronroadStyle.font(.label))
             }
+        }
+    }
+}
+
+/// One account's frozen free visit, shared by both layouts and by the
+/// encounter and permanent board. The server supplies every score shown.
+struct RookVisitPaper: View {
+    let notice: RandomEventNotice
+    let rival: RookVisit
+    let stage: RandomEventPresentationStage
+    let now: Date
+    @State private var sending = false
+    @State private var unconfirmed = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 13) {
+            HStack(spacing: 12) {
+                if !notice.artwork.hasScene { RookPortrait(size: 56) }
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(rival.name).font(IronroadStyle.font(.title))
+                    Text(rival.visitTerms).font(IronroadStyle.font(.label))
+                }
+            }
+            Divider().overlay(IronroadStyle.phoneBronze)
+            Text(rival.title).font(IronroadStyle.font(.title))
+            if notice.isDeparture {
+                Text(RandomEventPresentationCopy.failed).foregroundStyle(ParchmentInk.struckRed)
+                Text(notice.challenge)
+                score
+                Text(RandomEventPresentationCopy.missedLamp(notice.lampGrade))
+                Text(rival.farewellLine)
+            } else if stage == .farewell {
+                Text(rival.winLine)
+            } else if stage == .arrival {
+                Text(rival.quote)
+            } else {
+                if notice.verified {
+                    Text("You won").foregroundStyle(ParchmentInk.doneGreen)
+                } else if stage != .challenge {
+                    Text(rival.quote)
+                }
+                Text(notice.challenge)
+                if !rival.needsReply {
+                    score
+                    if !notice.verified, let retry = rival.retryLine { Text(retry) }
+                }
+                Text(notice.status(at: now))
+                    .font(IronroadStyle.font(.label))
+                    .accessibilityIdentifier("event.proof-status")
+                Divider().overlay(IronroadStyle.phoneBronze)
+                HStack(spacing: 12) {
+                    Image(notice.artwork.lamp(for: notice.lampGrade) + "Icon")
+                        .resizable().scaledToFit().frame(width: 48, height: 48)
+                    Text(notice.lampName)
+                }
+                if let keepsake = notice.earnedKeepsake {
+                    HStack(spacing: 12) {
+                        ItemArtwork(itemID: keepsake.itemID).frame(width: 48, height: 48)
+                        Text(notice.cosmeticName)
+                    }
+                }
+                if rival.needsReply {
+                    if stage == .challenge {
+                        Text("Choose your reply on the board before you start.")
+                    } else {
+                        replies
+                    }
+                }
+            }
+        }
+        .font(IronroadStyle.font(.body))
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    @ViewBuilder private var score: some View {
+        Text(rival.resultLine)
+        if !rival.rounds.isEmpty { Text(rival.name + " · Weight, reps, roll and match XP").font(IronroadStyle.font(.label)) }
+        ForEach(Array(rival.roundLines.enumerated()), id: \.offset) { _, line in
+            Text(line).font(IronroadStyle.font(.number))
+        }
+    }
+
+    @ViewBuilder private var replies: some View {
+        Text("Choose before you start. Your reply is final.")
+        EventAction(title: "You missed a page · Rematch", identifier: "event.rook.rematch") { send(false) }
+            .disabled(sending)
+        Text(rival.stretchText)
+        HStack(spacing: 10) {
+            Image(notice.artwork.lamp(for: notice.lampGrade.next) + "Icon")
+                .resizable().scaledToFit().frame(width: 48, height: 48)
+            Text(ItemCatalog.name(of: notice.lampGrade.next.itemID))
+        }
+        EventAction(title: "Put it in ink · Stretch", identifier: "event.rook.stretch") { send(true) }
+            .disabled(sending)
+        if sending { Text("Checking your reply…") }
+        if unconfirmed { Text("Reply unconfirmed. Check your connection and try the same reply again.") }
+    }
+
+    private func send(_ stretch: Bool) {
+        guard !sending, let answer = notice.reply else { return }
+        sending = true
+        unconfirmed = false
+        Task {
+            unconfirmed = !(await answer(stretch))
+            sending = false
         }
     }
 }
@@ -456,33 +576,37 @@ struct PhoneRandomEventEncounter: View {
                                     }
                             }
                             EventParchment(artwork: artwork) {
-                                heading
-                                if notice.isDeparture, stage == .farewell {
-                                    RandomEventFailure(notice: notice)
-                                    Text(notice.visitor.failureLine).font(IronroadStyle.font(.body))
-                                        .fixedSize(horizontal: false, vertical: true)
+                                if let rival = notice.rook {
+                                    RookVisitPaper(notice: notice, rival: rival, stage: stage, now: referenceDate ?? Date())
+                                } else {
+                                    heading
+                                    if notice.isDeparture, stage == .farewell {
+                                        RandomEventFailure(notice: notice)
+                                        Text(notice.visitor.failureLine).font(IronroadStyle.font(.body))
+                                            .fixedSize(horizontal: false, vertical: true)
+                                    }
+                                    Text(notice.words(at: stage)).font(IronroadStyle.font(.body)).fixedSize(horizontal: false, vertical: true)
+                                    if stage == .challenge {
+                                        Text(notice.familyLabel).font(IronroadStyle.font(.label))
+                                        Text(notice.lampName).font(IronroadStyle.font(.body))
+                                        Text(notice.cosmeticAlreadyOwned ? RandomEventPresentationCopy.keepsakeCollected : notice.cosmeticName + " — possible")
+                                            .font(IronroadStyle.font(.label))
+                                        Text(notice.remaining(at: referenceDate ?? Date())).font(IronroadStyle.font(.label))
+                                    }
+                                    if let parting = notice.parting(at: stage) { Text(parting).font(IronroadStyle.font(.label)) }
                                 }
-                                Text(notice.words(at: stage)).font(IronroadStyle.font(.body)).fixedSize(horizontal: false, vertical: true)
-                                if stage == .challenge {
-                                    Text(notice.familyLabel).font(IronroadStyle.font(.label))
-                                    Text(notice.lampName).font(IronroadStyle.font(.body))
-                                    Text(notice.cosmeticAlreadyOwned ? RandomEventPresentationCopy.keepsakeCollected : notice.cosmeticName + " — possible")
-                                        .font(IronroadStyle.font(.label))
-                                    Text(notice.remaining(at: referenceDate ?? Date())).font(IronroadStyle.font(.label))
-                                }
-                                if let parting = notice.parting(at: stage) { Text(parting).font(IronroadStyle.font(.label)) }
                             }
                         } else {
                             Text(notice.title).font(IronroadStyle.font(.label))
                                 .foregroundStyle(IronroadStyle.muted)
                             if stage == .cosmetic {
-                                Text(RandomEventNotice.keepsakeHeading).font(IronroadStyle.font(.body)).foregroundStyle(IronroadStyle.levelUp)
+                                Text(notice.keepsakeHeading).font(IronroadStyle.font(.body)).foregroundStyle(IronroadStyle.levelUp)
                             }
                             heading.foregroundStyle(IronroadStyle.cream)
                             rewardStage.frame(height: 300)
                             if stage == .lamp || stage == .cosmetic {
-                                if stage == .cosmetic { Text(RandomEventNotice.keepsakeKind).font(IronroadStyle.font(.label)) }
-                                Text(RandomEventPresentationCopy.bag).font(IronroadStyle.font(.body))
+                                if stage == .cosmetic { Text(notice.keepsakeKind).font(IronroadStyle.font(.label)) }
+                                Text(notice.destination(at: stage)).font(IronroadStyle.font(.body))
                                     .accessibilityIdentifier("event.reward-in-bag")
                             } else {
                                 Text(RandomEventNotice.rewardWaits).font(IronroadStyle.font(.body))
@@ -576,7 +700,13 @@ struct RandomEventRoadScene: View {
                     RoadwardenMotes(still: portrait || !isMoving)
                 }.frame(width: geometry.size.width, height: geometry.size.height, alignment: .top).clipped()
             }
-        } else if UIImage(named: artwork.backdropSlot) != nil {
+        } else if artwork.visitorID == .rook, artwork.hasScene {
+            // The flag at the far right, elbow pad and lamp all carry meaning.
+            // Keep the complete square even in a narrow iPad panel.
+            IronroadStyle.background.overlay {
+                Image(artwork.backdropSlot).resizable().scaledToFit()
+            }
+        } else if artwork.hasScene {
             // Held by its top edge: a wide or tall place cuts the road, never the visitor's head.
             Color.clear.overlay(alignment: .top) {
                 Image(artwork.backdropSlot).resizable().scaledToFill()

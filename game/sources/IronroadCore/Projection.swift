@@ -989,3 +989,44 @@ private struct Fold {
         )
     }
 }
+
+extension Projection.Accumulator {
+    /// A compact continuation for a private training simulation. Report rows,
+    /// traces and the last exercise are outputs, never inputs to the next fold.
+    /// The opening grant has a fading anchor but earns no XP or reward.
+    struct TrainingCheckpoint: Codable, Sendable {
+        struct Best: Codable, Sendable {
+            let peak, reference: Double
+            let date: Date
+        }
+
+        var earned, granted, memory, decayed: [Skill: Double]
+        var fed, faded: [Skill: Date]
+        var version, day: [Skill: Int]
+        var bests: [String: Best]
+    }
+
+    init(checkpoint: TrainingCheckpoint) {
+        self.init(versions: ScoringVersion.registry)
+        fold.earnedXP = checkpoint.earned
+        fold.grantedXP = checkpoint.granted
+        fold.muscleMemoryXP = checkpoint.memory
+        fold.decayedXP = checkpoint.decayed
+        fold.lastFedAt = checkpoint.fed
+        fold.fadedThrough = checkpoint.faded
+        fold.lastFedVersion = checkpoint.version
+        fold.lastEvaluatedDecayDay = checkpoint.day
+        fold.rollingBests = checkpoint.bests.mapValues {
+            .init(peak: $0.peak, referenceValue: $0.reference, lastObservation: $0.date)
+        }
+    }
+
+    var trainingCheckpoint: TrainingCheckpoint {
+        .init(earned: fold.earnedXP, granted: fold.grantedXP, memory: fold.muscleMemoryXP,
+              decayed: fold.decayedXP, fed: fold.lastFedAt, faded: fold.fadedThrough,
+              version: fold.lastFedVersion, day: fold.lastEvaluatedDecayDay,
+              bests: fold.rollingBests.mapValues {
+                  .init(peak: $0.peak, reference: $0.referenceValue, date: $0.lastObservation)
+              })
+    }
+}

@@ -14,10 +14,13 @@ final class LiveRun {
         /// `ConnectionSettings.accountScope`: whose run this is.
         var scope: () -> String
         var now: () -> Date = Date.init
+        var newRunID: () -> UUID = UUID.init
         /// Whether this device and this build can record at all.
         var canRecord = true
         var defaults = UserDefaults.standard
         var files = LiveWorkoutFiles()
+        /// Where every heart-rate reading of a workout is kept to race it later. Nil on a device that keeps none.
+        var hearts: HeartTraceFiles?
         var recorder: any WorkoutRecorder
         /// What measures this sort of run here. Nil when nothing does, and the distance is typed at the end.
         var distance: (_ kind: WorkoutRecordingKind, _ routeFile: URL) -> (any RaceDistanceSource)? = { _, _ in nil }
@@ -139,6 +142,12 @@ final class LiveRun {
     /// Active time when it was last written.
     @ObservationIgnored private var writtenAt = 0.0
     @ObservationIgnored private var lastDistanceAt: Date?
+    @ObservationIgnored private var lastWristCommand: Date?
+    @ObservationIgnored private var invitation: Task<Void, Never>?
+    #if os(iOS)
+    private(set) var offeredRow: BesideState?
+    @ObservationIgnored private var startOfferedRow: ((UUID) async -> Void)?
+    #endif
     @ObservationIgnored private var claimed: String?
     /// The last time it was asked, so that each new doubt is dated once.
     @ObservationIgnored private var wasInDoubt = false
@@ -175,6 +184,7 @@ final class LiveRun {
             }
             revision = draft.revision
             body = draft.body
+            body?.requiresRivalMeeting = true
             problem = nil
             note(.session(.takenUpAgain), at: now)
             await takeUpAgain()
@@ -257,7 +267,7 @@ final class LiveRun {
 
     /// START. False when a workout is going already, which is brought forward instead.
     func start(_ kind: WorkoutRecordingKind, target: WorkoutTarget, against ghost: Ghost? = nil, medals: [MedalGhost] = [],
-               planID: String? = nil, stretches: StretchSession? = nil) async -> Bool {
+               planID: String? = nil, stretches: StretchSession? = nil, watchOffer: UUID? = nil) async -> Bool {
         guard services.canRecord, body == nil, !isStarting else { return false }
         isStarting = true
         defer { isStarting = false }
@@ -267,8 +277,25 @@ final class LiveRun {
         if target.seconds != nil || stretches != nil { await services.askForAlerts() }
         // Reading the question can take a while.
         guard asked == scope, placeIsFree() else { return false }
+        let runID = watchOffer ?? services.newRunID()
+        #if os(iOS)
+        if let watchOffer {
+            // Permission prompts can outlast an invitation or a Bluetooth connection.
+            guard kind.activity == .rowing, scope == services.scope(),
+                  let offeredRow, offeredRow.workoutID == watchOffer.uuidString.lowercased(),
+                  offeredRow.row?.plannedMetres == target.metres else { return false }
+        }
+        #endif
+        let at = now, source = self.source(kind, runID)
+        #if os(iOS)
+        if watchOffer != nil {
+            guard let machine = source as? MachineSession, machine.isJoined, machine.isHeld(for: kind.machine) else { return false }
+        }
+        // Publish the transition once, after the recorder has the new body.
+        offeredRow = nil
+        startOfferedRow = nil
+        #endif
         leaveFinish()
-        let at = now, runID = UUID(), source = self.source(kind, runID)
         // What the player had done on a machine before START was done before START.
         let began = at.addingTimeInterval(-(source?.beforeStart?.seconds ?? 0))
         var started = RunBody(runID: runID, activity: kind.activity, isIndoor: kind.isIndoor, plannedMetres: target.metres,
@@ -279,11 +306,15 @@ final class LiveRun {
         // With no distance the road still moves, and there is nobody on it.
         if kind.hasRoad {
             started.race = RaceState(activity: kind.activity, plannedMetres: target.metres, ghost: distance == nil ? nil : ghost,
-                                     medals: distance == nil ? [] : medals,
-                                     allowsRowRival: kind.activity == .rowing && started.distanceSource == .machine)
+                                     medals: distance == nil ? [] : medals)
         }
+        started.requiresRivalMeeting = true
         body = started
+        #if os(iOS)
+        if started.race != nil, kind.activity != .swimming { Task { await readCompanion(for: runID) } }
+        #endif
         write()
+        services.hearts?.begin(scope: scope)
         setTimeAlert()
         services.trial?.begin(kind: kind.activity.rawValue + (kind.isIndoor ? " indoor" : ""), startedAt: began)
         note(.session(.started), at: at)
@@ -398,6 +429,13 @@ final class LiveRun {
         }
         body?.reach(reading.metres, at: reading.at)
         tick()
+        // A marker, a typed distance or a failed connection must never use
+        // a place in this week's meetings. Submit at most once per live run.
+        if invitation == nil, signal == .good, distance?.isInDoubt == false,
+           let run = body, run.canInviteRaceRival {
+            let player = scope, id = run.runID
+            invitation = Task { await inviteRival(id, player: player) }
+        }
     }
 
     /// What a bike says of the effort: its watts, by which a ride indoors is paid, and the turns
@@ -441,6 +479,10 @@ final class LiveRun {
             note(.gap(.heart, seconds: Int(reading.at.timeIntervalSince(last))), at: reading.at)
         }
         worn = reading
+        // What a machine says of a heart never comes here, and is not kept.
+        if let body, body.kind.keepsHeart, !isFinishing {
+            services.hearts?.add(.init(reading, startedAt: body.clock.startedAt), to: body.runID, scope: scope)
+        }
     }
 
     /// Once a second. Every sum here is made from dates, so a second missed, or
@@ -641,6 +683,7 @@ final class LiveRun {
         let last = event == .finished ? distance?.newest?.metres : nil
         if let metres = [body?.metres, last].compactMap({ $0 }).max() { body?.reach(metres, at: at) }
         if event == .finished {
+            cancelInvitation()
             body?.finish(at: at)
             body?.save = .finished
         }
@@ -810,6 +853,7 @@ final class LiveRun {
         }
         // One left behind is taken away when the disk is next read (`load`).
         try? services.files.removeDraft(scope: scope)
+        if run.kind.keepsHeart { services.hearts?.keep(run, until: run.end(at: now), scope: scope) }
         ending = run
         owesRace = true
         saved = .sending
@@ -830,11 +874,13 @@ final class LiveRun {
         note(.session(.discarded), at: now)
         forget()
         try? FileManager.default.removeItem(at: services.files.routeFile(run.runID, scope: scope))
+        services.hearts?.remove(run.runID, scope: scope)
         let recorder = services.recorder
         await giveHealthTime { await recorder.discard(workoutID: run.runID.uuidString.lowercased()) }
     }
 
     private func forget() {
+        cancelInvitation()
         asking?.cancel()
         stopListening()
         if body?.plannedSeconds != nil || body?.stretches != nil { services.timeAlert?.cancel() }
@@ -872,6 +918,7 @@ final class LiveRun {
         guard unsent.contains(where: { $0.runID == runID && $0.setAsideReason != nil }),
               (try? services.files.removeUnsentRun(runID, scope: scope)) != nil else { return }
         try? FileManager.default.removeItem(at: services.files.routeFile(runID, scope: scope))
+        services.hearts?.remove(runID, scope: scope)
         readUnsent()
     }
 
@@ -883,6 +930,7 @@ final class LiveRun {
     }
 
     private func received(_ runID: UUID, _ receipt: HealthActivityReceiptPayload) {
+        services.hearts?.name(runID, receipt.activityID, scope: scope)
         guard ending?.runID == runID else { return }
         if receipt.linkState == .pending {
             // No result is coming for it.
@@ -902,6 +950,71 @@ final class LiveRun {
     }
 
     /// The figures it is paid by, now or at Finish. With no answer the ones from before stand.
+    #if os(iOS)
+    /// Keep "Stop showing" from Collections. The choice alone cannot prove ownership.
+    private func readCompanion(for id: UUID) async {
+        let playerScope = scope
+        let key = "ironroad.activePet." + playerScope
+        guard body?.runID == id, services.scope() == playerScope,
+              let skill = services.defaults.string(forKey: key).flatMap(Skill.init(rawValue:)),
+              PetModels.approved[skill] != nil, let client = services.client(),
+              let pets = try? await client.pets(),
+              pets.pets.contains(where: { $0.skill == skill.rawValue && $0.owned }),
+              services.defaults.string(forKey: key) == skill.rawValue,
+              !Task.isCancelled, !isFinishing, playerScope == scope, services.scope() == playerScope, body?.runID == id else { return }
+        body?.race?.pet = skill
+        write()
+    }
+    #endif
+
+    private func cancelInvitation() {
+        invitation?.cancel()
+        invitation = nil
+    }
+
+    private func stillRecording(_ id: UUID, player: String) -> Bool {
+        !Task.isCancelled && !isFinishing && player == scope && player == services.scope() && body?.runID == id
+    }
+
+    private func inviteRival(_ id: UUID, player: String) async {
+        guard stillRecording(id, player: player), let client = services.client(),
+              let profile = try? await client.rivalProfile(),
+              stillRecording(id, player: player), signal == .good, distance?.isInDoubt == false,
+              let run = body, run.canInviteRaceRival, profile.canMeetForCardio else { return }
+        if profile.rowReturnsEnabled == true, run.activity == .rowing {
+            guard let request = run.rowRivalRequest(profile),
+                  let reply = try? await client.meetRival(request),
+                  stillRecording(id, player: player),
+                  body?.acceptRowRival(reply, for: request) == true else { return }
+        } else {
+            guard let reply = try? await client.meetRival(.init(workoutID: id, revision: profile.settings.revision,
+                                                               weekStart: profile.weekStart, scheduled: profile.season?.plan == nil ? nil : true), activity: run.activity),
+                  stillRecording(id, player: player), body?.canInviteRaceRival == true,
+                  profile.confirmsCardioVisit(reply) else { return }
+            body?.race?.meetRival(reply.settings, id: id)
+        }
+        write()
+    }
+
+    #if os(iOS)
+    /// A swim is only comparable once Finish has a distance and a prior swim.
+    /// An edited field still refers to the same visit, keyed by the run ID.
+    func inviteSwimRival(_ id: UUID) async {
+        let player = scope
+        func isCurrent() -> Bool {
+            !Task.isCancelled && player == scope && player == services.scope() && body?.runID == id &&
+            isFinishing && body?.activity == .swimming && body?.swimRivalName == nil
+        }
+        guard isCurrent(), let client = services.client(), let profile = try? await client.rivalProfile(),
+              isCurrent(), profile.canMeetForCardio,
+              let reply = try? await client.meetRival(.init(workoutID: id, revision: profile.settings.revision,
+                                                          weekStart: profile.weekStart), activity: .swimming),
+              isCurrent(), profile.confirmsCardioVisit(reply) else { return }
+        body?.swimRivalName = reply.settings.name
+        write()
+    }
+    #endif
+
     private func readFigures() async {
         guard let run = body, let client = services.client() else { return }
         let asked = scope
@@ -923,6 +1036,9 @@ final class LiveRun {
         }
         forget()
         leaveFinish()
+        #if os(iOS)
+        cancelRowOffer()
+        #endif
         scope = next
         unsent = []
         await load()
@@ -947,3 +1063,64 @@ extension SkillsAPIClient {
         return try? await workout(id: id).activities?.first { $0.activityID == receipt.activityID }?.question
     }
 }
+
+#if os(iOS)
+extension LiveRun {
+    /// The machine is paired, but the workout and its clock begin only on Start.
+    func offerRow(metres: Double, ghost: Ghost?, recorder: BesideRow.Recorder? = nil, start: @escaping (UUID) async -> Void) {
+        guard body == nil, ending == nil, !isStarting, scope == services.scope() else { return }
+        let previous = ghost.flatMap { $0.runID != nil && $0.distanceMetres == metres ? $0.raceSeconds : nil }
+        let ready = BesideRow(phase: .setup, plannedMetres: metres, previousSeconds: previous, rowerConnected: true, recorder: recorder)
+        let at = now
+        offeredRow = BesideState(workoutID: UUID().uuidString.lowercased(), kind: .row, startedAt: at, pausedAt: at, row: ready)
+        startOfferedRow = start
+        moved?(.turned)
+    }
+
+    func cancelRowOffer() {
+        guard offeredRow != nil else { return }
+        offeredRow = nil
+        startOfferedRow = nil
+        // Cancellation during preparation also needs to dismiss setup on the wrist.
+        moved?(.turned)
+    }
+
+    /// No command surface for a typed distance, a different account, a pending
+    /// machine handover or a workout that has already gone to the outbox.
+    var wristRow: BesideRow? {
+        guard scope == services.scope(), let body, body.activity == .rowing, body.distanceSource == .machine,
+              body.unclaimed == nil, body.stretches == nil, !isFinishing || body.canBeSaved else { return nil }
+        let xp = isFinishing ? reading(at: now)?.worth?.total : nil
+        return BesideRow(phase: isFinishing ? .finish : .live,
+                         rowerConnected: distance?.kind == .machine && signal != .lost,
+                         xpWaiting: xp.flatMap { Int(exactly: $0.rounded()) }, rivalName: body.race?.rivalName,
+                         canReceiveDrop: isFinishing && body.winningRowMeetingID != nil)
+    }
+
+    /// Use the recording device's normal write path, including local persistence
+    /// when offline. Only the next host state can confirm a transition.
+    func takeRowCommand(_ command: BesideRowCommand) async {
+        if command.action == .start, body == nil, let offeredRow, scope == services.scope(),
+           command.applies(to: offeredRow, now: now), let start = startOfferedRow,
+           let id = UUID(uuidString: offeredRow.workoutID) {
+            startOfferedRow = nil
+            await start(id)
+            // A refused start must disappear without cancelling a newer invitation.
+            if self.offeredRow?.workoutID == offeredRow.workoutID { cancelRowOffer() }
+            return
+        }
+        guard let body, let row = wristRow, command.applies(to: BesideState(body, row: row), now: now),
+              lastWristCommand.map({ command.at > $0 }) ?? true else { return }
+        lastWristCommand = command.at
+        switch command.action {
+        case .start: return
+        case .resume: resume()
+        case .pause: pause()
+        case .finish: await finish()
+        case .save: await save()
+        case .keepGoing: keepGoing()
+        case .discard: await discard()
+        }
+    }
+}
+#endif

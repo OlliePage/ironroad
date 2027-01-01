@@ -50,10 +50,11 @@ func readKinetics(transactionID: String, in db: Database, for user: UserID) thro
     return KineticsLedgerEntry(kind: kind, itemID: row["item_id"], quantity: row["quantity"], thousandths: row["thousandths"])
 }
 
-/// What sales added less what purchases took.
+/// Sales less purchases, plus each settled wager once.
 func kineticsLedgerThousandths(in db: Database, for user: UserID) throws -> Int64 {
-    try Int64.fetchOne(db, sql: "SELECT COALESCE(SUM(thousandths), 0) FROM kinetics_ledger WHERE user_id = ?",
-                       arguments: [user.rawValue]) ?? 0
+    let shop = try Int64.fetchOne(db, sql: "SELECT COALESCE(SUM(thousandths), 0) FROM kinetics_ledger WHERE user_id = ?",
+                                 arguments: [user.rawValue]) ?? 0
+    return try shop + rookTransfers(in: db, for: user)
 }
 
 /// The true balance, which a correction can take below zero.

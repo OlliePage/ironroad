@@ -145,9 +145,23 @@ for the player.
   for Ironroad in the Settings app, stops it.
 - **With both,** the iPhone can be found at any time and the iPad looks during its workouts. Somebody near with a Bluetooth
   scanner can tell that such an iPhone is there. The number it gives out is the same for every player and names nobody.
-- **Kept:** no reading. It is held in memory and shown for ten seconds, and it is in no file, log or trial record. The seconds in
+- **Kept:** no reading, but for those of a gym bike, or of a run or a walk indoors, on the iPhone:
+  [heart rate kept to race by](#heart-rate-kept-to-race-by). Any other is held in memory and shown for ten seconds, and it is in no file, log or trial record. The seconds in
   each of five heart zones stay in the run's file on the device it was begun on, until the run is sent or discarded.
 - **Who else:** nobody. Apple carries the key in iCloud Keychain, which it says it cannot read.
+
+### Heart rate kept to race by
+
+Added 29 December 2026, with Ollie's yes to every reading (`docs/superpowers/plans/2026-12-29-train-race-by-heart-rate.md`). Read in the source.
+
+- **What:** each reading that a Watch or a strap gave the iPhone during a workout begun on it, on a gym bike or a run or walk indoors, with the
+  second it was measured (`LiveRun.swift`, `HeartTraceFiles.swift`). Beside them: what the workout was, when, how long, its pauses, the average, and the
+  id of its result. A heart rate that a machine sends is not kept.
+- **Leaves the phone:** no. It is in no request, no trial record, and no backup (`BackupListTests`), and the iPad and the Watch keep none.
+- **Kept:** the newest 100 for each player. One under five minutes, or heard for less than 80 per cent of it, goes at Save.
+- **Erased:** by Discard; by Delete in that iPhone's Log (`WorkoutDeletionStore.swift`); at the next START, if it was never saved; with the account, and
+  when another player signs in (`PlayerTraces.swift`). **Not** by a deletion on another device: that is still to be built.
+- **Who else:** nobody.
 
 ### 1. Recorded workouts
 
@@ -627,19 +641,32 @@ Each friend's own Hevy key on the server (`pl-hevy-per-user`) is built and waits
 
 ## What other players see
 
-Added 28 December 2026, on [Ollie's decision](2026-12-28-friends-everybody.md). There is no switch.
+Added 28 December 2026, on [Ollie's decision](2026-12-28-friends-everybody.md). On 30 December
+the player gained a separate choice to show worn items.
 
 - **Who sees whom:** everybody whose account is open sees everybody else whose account is open. One function decides
   (`SQLiteFriendStore.everybody(in:)`), and no other answer tells one player about another.
 - **What:** the name they go by, the total level and the fifteen skill levels (`FriendPayload`, `GET /friends`). No id, date,
-  XP, progress, workout, weight or place. `TwoPlayersEveryRouteTests` asks every route as each of two players and fails on
-  anything more.
+  XP, progress, workout, weight or place. `TwoPlayersEveryRouteTests` checks the default private state.
+- **When the player opts in** through `PUT /friends/outfit`, `friend_outfit` records their choice.
+  `GET /friends` then includes worn catalogue and slot identifiers from the bag and equipped Barbell.
+  Avatar channels come from the existing skill levels. `FriendRoutesTests` checks consent, the exact fields and revocation.
+- **The rival** is private. The server keeps settings and simulated training in `rival_profile`, plus
+  meeting reservations in `rival_meeting`. The rowing pilot links a recorder ID and an earlier activity to the
+  opponent’s pace, the race result and any returned wager copy in `row_rival_outcome`. A receipt read is
+  scoped to the caller and recorder ID. Training credits are stored per event in `rook_training`.
+  The offer, decision, workout link, stakes and settlement belong to `rook_wager`.
+  The private scorebook keeps confirmed scores, the workout key, result, date, target and bonus decision in
+  `rook_result`. A settled result survives a single session deletion to prevent duplicate rewards. The three
+  permanent visitor items use the existing `random_event_reward` ledger. Only the player can read the book.
+  All six rival tables belong to the account erasure manifest.
+  None of them is read by `GET /friends`.
 - **Without a name** a player shows as "New player". The owner's label is sent to nobody but the player it is about.
 - **On the iPhone and iPad:** the levels are kept only while the app is open. The names are written down in the order they
   stood in when the player last opened the list, so that it can say who has passed them (`FriendsStore.shows`). They are kept
   under the player's own account and cleared with it. The Watch does not ask for any of it.
 - **In the logs:** neither a name nor who was listed.
-- **When it ends:** a closed account is left out of the next read. Erasing an account erases its name.
+- **When it ends:** a closed account is left out of the next read. Erasure removes its name, sharing choice and rival.
 - **Privacy manifest:** the iPhone app now declares Name. Apple counts a screen name as a User ID, which was declared
   already, but many will type the name they really go by.
 

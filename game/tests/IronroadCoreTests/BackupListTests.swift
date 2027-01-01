@@ -34,6 +34,7 @@ struct BackupListTests {
         "LiveWorkoutFiles": .leftOut,
         "WardrobeCache": .leftOut, // Downloaded layers fitted to the player’s build.
         "RouteFile": .leftOut, // Where a run went.
+        "HeartTraceFiles": .leftOut, // Every heart-rate reading of a ride.
         "RunsToRace": .leftOut, // Past runs with their tracks.
         "MachineRawLogFile": .leftOut, "TrialRecordFile": .leftOut, // What a gym machine sent, and the times of a trial.
         "ReadSnapshotCache": .leftOut, // What the server said last, weight and workouts too.
@@ -87,6 +88,9 @@ struct BackupListTests {
             "ironroad.inventoryCompanionAcceptedAt.", "ironroad.journey.pendingSpend", "ironroad.journey.pendingSpend.\\(player)",
             "ironroad.journey.toldLostFight.\\(player)", "ironroad.journey.untoldWalk.\\(player)", "ironroad.lampRelay.outstandingByScope.v1",
             "ironroad.levels-lost.v1.\\(scope)", "ironroad.equipmentDiscovery.action.\\(scope).\\(id)",
+        ],
+        "Watch rival receipts by player, with the row ID, queue date and acknowledgement": [
+            "ironroad.watch.rowReturns.",
         ],
         "ids, and nothing else of what they name": [
             "ironroad.personal-best.sheen-history.v1", "ironroad.train.recordedRuns", "ironroad.train.device",

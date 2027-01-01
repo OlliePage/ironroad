@@ -36,6 +36,22 @@ struct ItemLogTests {
 
     // MARK: - Payload: grouping and totals
 
+    @Test("A rival keepsake appears in Visitors on its first win and cannot be worn, staked or sold",
+          arguments: RookKeepsake.allCases)
+    func rivalKeepsake(_ keepsake: RookKeepsake) throws {
+        let item = try #require(ItemCatalog.item(keepsake.itemID))
+        #expect(item.kind == .cosmetic && item.slot == nil)
+        #expect(!item.soldInShop && KineticsPrices.sell(item.id) == nil)
+        #expect(ShopStock.sale(of: item.id, from: .init(held: 1)) == .failure(.keepsake))
+        let without = ItemLogBook.payload(counts: [:])
+        #expect(!without.groups.flatMap(\.entries).contains { $0.id == keepsake.rawValue })
+        let with = ItemLogBook.payload(counts: [keepsake.rawValue: 1])
+        let visitors = try #require(with.groups.first { $0.group == .visitors })
+        let found = try #require(visitors.entries.first { $0.id == keepsake.rawValue })
+        #expect(found.obtained && found.assetName == item.assetName && found.name == item.name)
+        #expect(with.obtainedCount == 1 && with.totalCount == without.totalCount + 1)
+    }
+
     @Test("An item obtained zero times is not obtained; any positive count is obtained once toward the total")
     func obtainedIsBooleanRegardlessOfCount() {
         let payload = ItemLogBook.payload(counts: ["moor_cudgel": 3, "rusted_dirk": 0])

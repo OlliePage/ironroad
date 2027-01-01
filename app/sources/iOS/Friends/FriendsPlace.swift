@@ -54,8 +54,9 @@ extension View {
                     }
                 }
                 .background { PhoneDestinationBackground() }
+                .id(store.scope)
                 .preference(key: PhoneShellNavigationDepthPreferenceKey.self, value: PhoneShellNavigationDepth.firstPush)
-                .task(id: isInFront) { if isInFront { await store.refresh() } }
+                .task(id: isInFront) { if isInFront { await store.refreshPage() } }
             }
         }
         .onChange(of: order, initial: true) { _, order in store.shows(order) }

@@ -8,7 +8,23 @@ struct WatchQuestsScreen: View {
     var body: some View {
         WatchMasterScreen(title: "Challenges") {
             WatchMasterIcon(name: "NavQuests", size: 56).frame(maxWidth: .infinity).padding(.vertical, 4)
-            if let visitor = visits.value.flatMap({ RandomEventGlance($0, at: Date()) }) { notice(visitor) }
+            if let payload = visits.value {
+                let visitor = RandomEventGlance(payload, at: Date())
+                if let visitor { notice(visitor) }
+                if let state = payload.plumKnot {
+                    knotStatus(state, rival: payload.active?.rook?.name ?? "Your rival")
+                }
+                // Seen on another screen still means collected. Avoid repeating
+                // the item already shown on the current result.
+                let owned = Set(payload.completed.compactMap(\.earnedRookKeepsake))
+                let earlier = RookKeepsake.allCases.filter { owned.contains($0) && $0 != visitor?.keepsake }
+                if !earlier.isEmpty {
+                    WatchMasterPanel {
+                        Text("Keepsakes found").font(IronroadStyle.gameFont(size: 19)).foregroundStyle(WatchMasterStyle.gold)
+                        ForEach(earlier, id: \.self) { keepsake($0) }
+                    }
+                }
+            }
             if let value = model.value {
                 if value.active.isEmpty {
                     WatchMasterPanel {
@@ -42,9 +58,21 @@ struct WatchQuestsScreen: View {
     }
     private func notice(_ visitor: RandomEventGlance) -> some View {
         WatchMasterPanel {
+            if let rival = visitor.rook {
+                Image(rival.scene.artworkName).resizable().scaledToFit()
+                    .frame(maxWidth: .infinity)
+                Text(rival.title).font(IronroadStyle.gameFont(size: 17)).foregroundStyle(WatchMasterStyle.gold)
+                Text(rival.visitTerms).foregroundStyle(WatchMasterStyle.muted)
+            }
             Text(visitor.name).font(IronroadStyle.gameFont(size: 19)).foregroundStyle(WatchMasterStyle.gold)
                 .fixedSize(horizontal: false, vertical: true)
             Text(visitor.words).fixedSize(horizontal: false, vertical: true)
+            if let rival = visitor.rook {
+                Text(rival.resultLine).fixedSize(horizontal: false, vertical: true)
+                ForEach(Array(rival.roundLines.enumerated()), id: \.offset) { _, line in
+                    Text(line).fixedSize(horizontal: false, vertical: true)
+                }
+            }
             if let progress = visitor.progress {
                 WatchMasterProgress(fraction: progress.fraction)
                 Text(progress.label).frame(maxWidth: .infinity, alignment: .trailing)
@@ -52,9 +80,32 @@ struct WatchQuestsScreen: View {
             if let lamp = visitor.lamp {
                 Text("Reward · \(ItemCatalog.name(of: lamp))").foregroundStyle(WatchMasterStyle.gold)
             }
+            if let item = visitor.keepsake { keepsake(item) }
             Text(visitor.status).foregroundStyle(WatchMasterStyle.muted).fixedSize(horizontal: false, vertical: true)
         }.accessibilityIdentifier("watch.visitor")
     }
+    private func knotStatus(_ state: PlumKnotState, rival: String) -> some View {
+        WatchMasterPanel {
+            if state == .rival {
+                RookWearingKnot()
+                    .frame(maxWidth: 132)
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .frame(maxWidth: .infinity)
+            }
+            Text(state.message(rival: rival))
+                .foregroundStyle(WatchMasterStyle.gold)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+    private func keepsake(_ item: RookKeepsake) -> some View {
+        HStack(spacing: 5) {
+            WatchBagItemArt(entry: WatchBagArt.entry(for: item.itemID)).frame(width: 32, height: 32)
+                .opacity(item == .plumKnot && visits.value?.plumKnot == .rival ? 0.45 : 1)
+            Text(ItemCatalog.name(of: item.itemID))
+                .foregroundStyle(WatchMasterStyle.gold).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
     private func card(_ clue: ClueScrollPayload) -> some View {
         WatchMasterPanel {
             Text(clue.completedAt == nil ? "Active clue" : "Scroll complete")

@@ -31,6 +31,7 @@ import Testing
         let before = try await SQLiteEnergyCheckTests().snapshot(database)
         let result = try await store.newBests(workoutIDs: ["new"], historyEnabled: true, for: .owner)
         #expect(result["new"]?.first?.previousEstimatedOneRepMaxKilograms == 80)
+        #expect(result["new"]?.first?.exerciseTitle == "Bench", "Use the logged title, even if the template has a different name")
         #expect(result["new"]?.first?.estimatedOneRepMaxKilograms == 90)
         #expect(try await store.newBests(workoutIDs: ["other-new", "new"], historyEnabled: true, for: UserID("other")).isEmpty)
         #expect(try await store.newBests(workoutIDs: ["new"], historyEnabled: false, for: .owner).isEmpty)
@@ -59,6 +60,7 @@ import Testing
             try db.execute(sql: "UPDATE workout_log SET deleted_at=20 WHERE user_id='owner' AND workout_id='new'")
         }
         #expect(try await marks()?.heaviestKilograms == 80)
+        #expect(try await store.newBests(workoutIDs: ["new"], historyEnabled: true, for: .owner).isEmpty)
         #expect(try await store.recordMarks(templateIDs: ["BB"], historyEnabled: false, for: .owner).isEmpty)
     }
     /// A weigh-in since must not take a record out of the Log, or put one in.
@@ -226,6 +228,8 @@ private struct PersonalBestRouteNoProcessor: WorkoutProcessor {
             // A new best is the first of the four records, so the two never disagree.
             #expect(detail.presentableRecords.filter { $0.knownKind == .oneRepMax }.map(\.figure)
                 == detail.presentableNewBests.map(\.best.estimatedOneRepMaxKilograms))
+            let confirmed = row.recoveryEnergyXP?.status == .pending ? nil : detail.presentableNewBests.first?.best
+            #expect(row.bestSet == confirmed)
             return (row.hasNewBest, detail.presentableNewBests)
         }
     }

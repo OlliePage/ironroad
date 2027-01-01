@@ -53,6 +53,7 @@ public struct WebhookIngestService: Sendable {
 
     private let authenticator: WebhookAuthenticator
     private let ledger: any IngestLedger
+    private let unclaimedLifts: @Sendable () async throws -> [String]
     private let processor: any WorkoutProcessor
     private let archive: any RawBodyArchive
     private let runner: any BackgroundRunner
@@ -69,12 +70,14 @@ public struct WebhookIngestService: Sendable {
         processor: any WorkoutProcessor,
         archive: any RawBodyArchive,
         runner: any BackgroundRunner,
+        unclaimedLifts: @escaping @Sendable () async throws -> [String] = { [] },
         dev: any DevForwarding = NoDevServer(),
         logger: Logger = Logger(label: "ironroad.ingest"),
         now: @escaping @Sendable () -> Date = { Date() }
     ) {
         self.authenticator = authenticator
         self.ledger = ledger
+        self.unclaimedLifts = unclaimedLifts
         self.processor = processor
         self.archive = archive
         self.runner = runner
@@ -160,7 +163,7 @@ public struct WebhookIngestService: Sendable {
             }
             if case .completed = try await ledger.status(workoutID: workoutID) { return .scored }
         } catch {
-            // It is stored, so the next start or the next send of it claims it.
+            // The next retry can find a stored lift even if the claim never landed.
             logger.error("Ingest ledger unavailable for a logged workout", metadata: [
                 "workoutID": .string(workoutID),
                 "error": .string(String(describing: error))
@@ -185,6 +188,7 @@ public struct WebhookIngestService: Sendable {
             let state = await submitLogged(workoutID: workoutID)
             if state == .scored || !waiting.contains(workoutID) { tried.append(workoutID) }
         }
+        tried += try await retryUnclaimedLifts()
         return tried
     }
 
@@ -285,7 +289,19 @@ public struct WebhookIngestService: Sendable {
             claimed, waiting: waiting,
             logMessage: "Retrying failed workout ingest"
         )
-        return claimed.filter { !waiting.contains($0) }
+        let recovered = try await retryUnclaimedLifts()
+        return claimed.filter { !waiting.contains($0) } + recovered
+    }
+
+    /// A saved lift can outlive a failed first claim without a ledger row to retry.
+    /// Another device may have submitted it since this read. Use the ordinary claim
+    /// so an existing score or a live scorer always wins.
+    private func retryUnclaimedLifts() async throws -> [String] {
+        var scored: [String] = []
+        for id in try await unclaimedLifts() where LoggedWorkouts.isLoggedHere(workoutID: id) {
+            if await submitLogged(workoutID: id) == .scored { scored.append(id) }
+        }
+        return scored
     }
 
     private func scheduleRecovery(

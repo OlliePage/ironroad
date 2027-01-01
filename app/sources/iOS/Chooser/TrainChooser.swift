@@ -47,18 +47,30 @@ struct TrainChooser: View {
                 .containerIdentifier("chooser")
             } else {
                 ChooserScreen(model: model, look: look, search: $place.search, list: hasExercises ? $place.list : nil,
-                              actions: ChooserActions(
-                                tick: { place.ticked = ChooserModel.tick($0, in: model.ticked, way: .training) },
-                                open: { place.open($0, store) },
-                                press: { press(model) },
-                                refresh: refresh,
-                                isOpen: { place.isOpen(folder: $0, in: model, forecast) },
-                                toggle: { place.toggle(folder: $0, in: model, forecast) },
-                                make: make, back: nil, folders: ChooserFolders(store))) { exercises }
+                              actions: actions(for: model)) { exercises }
+                    .opacity(place.isFindingRoutine && shellLayout.style == .phone ? 0 : 1)
             }
         } else if hasExercises {
             exercises.contentMargins(.bottom, 0, for: .scrollContent).containerIdentifier("chooser")
         }
+    }
+
+    private func actions(for model: ChooserModel) -> ChooserActions {
+        var actions = ChooserActions(
+            tick: { place.ticked = ChooserModel.tick($0, in: model.ticked, way: .training) },
+            open: { place.open($0, store) },
+            press: { press(model) },
+            refresh: refresh,
+            isOpen: { place.isOpen(folder: $0, in: model, forecast) },
+            toggle: { place.toggle(folder: $0, in: model, forecast) },
+            make: make, back: nil, folders: ChooserFolders(store))
+        if shellLayout.style == .phone {
+            actions.find = {
+                place.foundRoutine = nil
+                place.isFindingRoutine = true
+            }
+        }
+        return actions
     }
 
     private var exercises: some View {
@@ -86,7 +98,66 @@ struct TrainChooser: View {
 
     private var look: ChooserLook {
         ChooserLook(hasHeader: hasHeader, hasPast: forecast?.pastSessions != nil, readAt: forecast?.library?.fetchedAt,
-                    isRefreshing: store.isRefreshingRoutines, updateWords: store.updateWords, isBeside: isBeside, isTight: isTight)
+                    isRefreshing: store.isRefreshingRoutines, updateWords: store.updateWords, isBeside: isBeside, isTight: isTight, found: place.foundRoutine)
+    }
+}
+
+/// Keep the query here so cancelling leaves the original list, selection and scroll position alone.
+struct TrainRoutineSearch: View {
+    let store: LiveWorkoutStore
+    let place: TrainPlace
+    let forecast: XPForecastPhoneStore?
+    private var look: ChooserLook { ChooserLook(hasPast: forecast?.pastSessions != nil) }
+
+    private func close() { place.isFindingRoutine = false }
+
+    @Environment(\.smithRoute) private var smithRoute
+    @State private var query = ""
+    @FocusState private var isSearching: Bool
+
+    var body: some View {
+        VStack(spacing: 8) {
+            TrainListHeading(title: "All routines", identifier: "chooser.cancel") { close() }
+            TrainListField(search: $query, focus: $isSearching, prompt: ChooserCopy.search(withPast: look.hasPast), identifier: "chooser.search")
+                .textInputAutocapitalization(.never)
+            if let home = store.home {
+                results(place.chooser(store, forecast, home, matching: query))
+            }
+        }
+        .frame(maxHeight: .infinity, alignment: .top)
+        .background { IronroadStyle.background.ignoresSafeArea() }
+        .onAppear { isSearching = true }
+    }
+
+    private func results(_ model: ChooserModel) -> some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 8) {
+                ChooserNotices(model: model, look: look, search: query)
+                ForEach(model.groups) { group in
+                    if !group.title.isEmpty {
+                        IronroadStyle.wordsText(group.title, size: 20).foregroundStyle(IronroadStyle.figure)
+                            .padding(.top, 6)
+                    }
+                    if let empty = group.empty { XPForecastNoPastSessions(message: empty) }
+                    ForEach(group.rows) { row in
+                        ChooserRow(row: row, isTight: true, tick: {
+                            place.chooseFromSearch(row.id, folder: group.id)
+                            close()
+                        }, open: {
+                            close()
+                            place.open(row, store)
+                        }, openSmith: {
+                            close()
+                            smithRoute?.open()
+                        })
+                    }
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 12)
+        }
+        .scrollDismissesKeyboard(.immediately)
+        .id(query)
     }
 }
 

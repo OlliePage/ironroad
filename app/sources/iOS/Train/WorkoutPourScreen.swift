@@ -86,7 +86,20 @@ final class WorkoutPourModel {
     }
 
     var extraLines: [FinishExtraLine] { FinishExtraLine.lines(detail) }
-    var tiles: [FinishTile] { FinishTile.tiles(outcome, detail: detail, summary: summary) }
+    var tiles: [FinishTile] {
+        var tiles = FinishTile.tiles(outcome, detail: detail, summary: summary)
+        if summary?.hasRookMatch == true {
+            tiles.removeAll { if case .kinetics = $0 { true } else { false } }
+        }
+        return tiles
+    }
+
+    /// The result from the server already includes the forged coins. Opening
+    /// this scene only plays the blows, and a replay never claims them again.
+    var matchForge: KineticsForgeReceipt? {
+        guard summary?.hasRookMatch == true, pours, let receipt = outcome.kinetics, receipt.eligibleUnits > 0 else { return nil }
+        return receipt
+    }
     /// Under the tiles: the records where there is more than one, each set that fell short, and what was left out.
     var records: [FinishRecordGroup] { FinishRecordGroup.list(detail) }
 
@@ -107,6 +120,23 @@ struct WorkoutPourServices {
     var drops = WorkoutLogDrops.none
     var itemLog: PhoneItemLogStore?
     var settings: ConnectionSettings?
+    var rookLine: ((WorkoutFinishSummary) -> RookLine?)?
+    var rookReply: ((RookReply, RookLine) -> Void)?
+}
+
+/// The account and local archive belong to the original finish or bell entry.
+/// A retry may read the receipt but can never accept, submit or pay a wager.
+@MainActor
+struct WorkoutWagerSource {
+    let inbox: PhoneOutcomeInbox
+    let identity: PhoneOutcomePresentationIdentity
+    let files: LiveWorkoutFiles
+    let scope: () -> String
+    let client: () -> SkillsAPIClient?
+
+    var isCurrent: Bool {
+        !identity.readScope.isEmpty && scope() == identity.readScope && inbox.isCurrent(identity)
+    }
 }
 
 /// The XP of a workout logged here, going from the total into each skill, and
@@ -119,47 +149,70 @@ struct WorkoutPourScreen<List: View>: View {
     /// Nil where the page has it for its title.
     let words: String?
     var hasList = false
-    /// The pour is over, or was never to be.
+    var wagerSource: WorkoutWagerSource?
+    /// The pour is over and any match result has been reached.
     let ended: () -> Void
     let close: () -> Void
     @ViewBuilder let list: (_ isUpright: Bool) -> List
 
     @State private var isChestOpen = false
+    private enum Step { case xp, forge, checking, unavailable, cancelled, result }
+    @State private var match: RookResult?
+    @State private var step = Step.xp
+    @State private var line: RookLine?
+    @State private var replied = false
     @State private var isOnScreen = false
     @State private var headHeight: CGFloat = 0
-    @State private var pageHeight: CGFloat = 0
+    @State private var pageSize: CGSize = .zero
+    private var pageHeight: CGFloat { pageSize.height }
     @State private var hasColumn = false
     @State private var recordsHeight: CGFloat = 0
     @Environment(\.workoutMoment) private var moment
     @Environment(\.celebrationFeedback) private var feedback
     @Environment(\.scenePhase) private var scenePhase
 
-    /// An upright iPad has a line for the chest alone. A wide one has it at the end of the prizes.
     private var isTall: Bool { isPad && pageHeight >= 1_000 }
-    private var sizes: FinishSizes { isPad ? .pad : .phone }
+    private var sizes: FinishSizes {
+        if isPad { return .pad }
+        guard hasMatch else { return .phone }
+        return .phoneMatch(page: pageSize, skills: model.outcome.skillAwards.count)
+    }
     /// As the Log has it, which another page may have opened since.
     private var reveal: SealedRewardReveal? { model.chest?.reveal.asListed(in: services.drops) }
     private var hasChest: Bool { services.openSealedReward != nil && reveal?.isShut == true }
     private var pets: [Skill] { model.outcome.petWins }
+    private var hasMatch: Bool { model.summary?.hasRookMatch == true }
+    private var hasEnded: Bool { hasMatch ? step == .result || step == .cancelled : model.isOver }
 
     var body: some View {
-        FinishColumns(isPad: isPad, contentPadding: contentPadding, hasList: hasList && !isChestOpen, list: listWithRecords) {
-            if isChestOpen { chestPage } else { pour }
+        ZStack {
+            if step == .forge, let receipt = model.matchForge {
+                forge(receipt)
+            } else if step == .result, let match, !isChestOpen {
+                receipt(match)
+            } else if !isChestOpen && (step == .checking || step == .unavailable || step == .cancelled) {
+                wagerStatus
+            } else {
+                FinishColumns(isPad: isPad, contentPadding: contentPadding, hasList: hasList && !isChestOpen, list: listWithRecords) {
+                    if isChestOpen { chestPage } else { pour }
+                }
+            }
         }
         .onGeometryChange(for: Bool.self) { [hasList, isPad, contentPadding] proxy in
             hasList && isPad && proxy.size.width - 2 * contentPadding >= TrainPageLayout.twoColumnWidth
         } action: { hasColumn = $0 }
         .contentShape(Rectangle())
-        // Anywhere at all: straight to the end.
+        // A tap completes the XP here. The forge has its own Skip.
         .gesture(TapGesture().onEnded { model.finishNow() }, including: model.isOver ? .subviews : .all)
         .onAppear { isOnScreen = true }
         .onDisappear {
             isOnScreen = false
             model.chest?.leave()
-            ended()
+            // An interrupted match still owes its forge and result.
+            if !hasMatch { ended() }
         }
         .onChange(of: scenePhase) { _, phase in if phase != .active { model.chest?.leave() } }
-        .onChange(of: model.isOver, initial: true) { _, isOver in if isOver { ended() } }
+        .onChange(of: hasEnded, initial: true) { _, finished in if finished { ended() } }
         .task {
             let id = model.outcome.workoutID
             await model.play(services.readWorkout.flatMap { read in id.map { id in { try await read(id) } } })
@@ -265,21 +318,21 @@ struct WorkoutPourScreen<List: View>: View {
         .frame(maxWidth: .infinity)
         // A wide iPad's page is lower than its picture, and a lift's name has to fit above the button.
         .padding(.bottom, isPad ? (isTall ? sizes.foot : 24) : sizes.foot + 4)
-        .onGeometryChange(for: CGFloat.self, of: \.size.height) { pageHeight = $0 }
+        .onGeometryChange(for: CGSize.self, of: \.size) { pageSize = $0 }
     }
 
     private func collected(_ frame: WorkoutPourPlan.Frame, isSmall: Bool, room: CGFloat) -> some View {
-        let isBeside = isPad && !isTall
-        let chest: CGFloat = isTall ? 276 : isPad ? 180 : 150
-        let prizes: FinishPrizes.Sizes = isTall ? .tall : isPad ? .pad : .phone, records = hasColumn ? [] : model.records
+        // A chest opens after the match, never as a shortcut past the forge.
+        let hasChest = self.hasChest && !hasMatch
+        let prizes: FinishPrizes.Sizes = isTall ? .tall : isPad ? .pad : .phone
+        let records = hasColumn ? [] : model.records
         let pets = hasColumn ? [] : self.pets
-        // At the chest's left on an iPhone, unless the records have that place.
-        let isPetByChest = !isPad && records.isEmpty
         return VStack(spacing: 0) {
             VStack(spacing: 0) {
                 ForEach(frame.rows, id: \.skill) { row in
                     FinishSkillRow(skill: row.skill, level: row.level, progress: row.progress, gain: "+" + XPFormat.whole(row.xp),
-                                   gainColour: IronroadStyle.figure, levelColour: row.hasRisen ? TrainPalette.good : IronroadStyle.figure,
+                                   gainColour: !isPad && hasMatch ? IronroadStyle.muted : IronroadStyle.figure,
+                                   levelColour: row.hasRisen ? TrainPalette.good : IronroadStyle.figure,
                                    risenFor: frame.banner?.subject.skill == row.skill ? frame.bannerElapsed : nil, sizes: sizes, isSmall: isSmall)
                 }
             }
@@ -295,62 +348,78 @@ struct WorkoutPourScreen<List: View>: View {
                     .padding(.horizontal, isPad ? 0 : 6)
                     .padding(.top, 12)
                 }
-                FinishPrizes(tiles: model.tiles, sizes: prizes)
-                    .padding(.trailing, isBeside && hasChest ? 162 : 0)
-                    .padding(.top, isTall ? 32 : isSmall ? 12 : isPad ? 6 : 22)
-                if !pets.isEmpty, !isPetByChest {
+                if hasChest {
+                    FinishPrizes(tiles: model.tiles, sizes: prizes, aboveChest: true, details: records)
+                        .padding(.top, isTall ? 28 : 12)
+                } else {
+                    finishPrizes(prizes)
+                        .padding(.top, isTall ? 32 : isSmall ? 12 : isPad ? 6 : 22)
+                }
+                if !pets.isEmpty {
                     PetWinCard(pets: pets, look: isPad ? .padFinish : .finish).modifier(FinishCardGround())
-                        .padding(.trailing, isBeside && hasChest ? 176 : 0)
                         .padding(.top, isTall ? 30 : 14)
                 }
-                if !records.isEmpty {
-                    // The chest stands at its side, so that both are on the page at once.
-                    HStack(alignment: .top, spacing: 0) {
-                        FinishRecordList(groups: records, sizes: prizes)
-                        if hasChest, !isBeside { chestPicture(chest).padding(.top, -chest * 0.27) }
-                    }
-                    .padding(.trailing, isBeside && hasChest ? 176 : 0)
-                    .padding(.top, isTall ? 30 : isPad ? 10 : 14)
-                    .padding(.bottom, 8)
-                } else if !pets.isEmpty, isPetByChest {
-                    Spacer(minLength: 8)
-                    HStack(alignment: .bottom, spacing: 0) {
-                        PetWinCard(pets: pets, look: .finish).modifier(FinishCardGround())
-                            .padding(.bottom, 4)
-                        if hasChest { chestPicture(chest).padding(.top, -chest * 0.27) }
-                    }
-                } else if hasChest, !isBeside {
-                    Spacer(minLength: 8)
-                    chestPicture(chest)
-                        // The top quarter of the picture is empty.
-                        .padding(.top, -chest * 0.27)
-                        .padding(.bottom, isTall ? 58 : 0)
+                if hasChest {
+                    // Use the space left by the actual rows. Long workouts can
+                    // still scroll, with the same action fixed at the foot.
+                    Color.clear
+                        .frame(minHeight: isPad ? 156 : 128, maxHeight: .infinity)
+                        .overlay {
+                            GeometryReader { proxy in
+                                let side = min(isPad ? 300.0 : 234.0, proxy.size.width * 0.68, proxy.size.height / 0.82)
+                                WaitingWorkoutChest(side: side, still: moment != nil)
+                                    .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
+                                    .contentShape(Rectangle())
+                                    .onTapGesture(perform: openChest)
+                            }
+                        }
+                } else if !records.isEmpty {
+                    FinishRecordList(groups: records, sizes: prizes)
+                        .padding(.top, isTall ? 30 : isPad ? 10 : 14)
+                        .padding(.bottom, 8)
                 }
             }
             .modifier(FadesIn(isShown: frame.isFinished, isStill: moment != nil))
         }
         .frame(maxWidth: .infinity, minHeight: room, alignment: .top)
-        .overlay(alignment: .bottomTrailing) {
-            if hasChest, isBeside {
-                chestPicture(chest).padding(.bottom, 26).offset(x: 3)
-                    .modifier(FadesIn(isShown: frame.isFinished, isStill: moment != nil))
-            }
-        }
     }
 
-    private func chestPicture(_ width: CGFloat) -> some View {
-        Image(RoadwardenCasketRig.closedImageName).resizable().scaledToFit().frame(width: width, height: width)
-            .contentShape(Rectangle())
-            .onTapGesture(perform: openChest)
+    /// Keep the ordinary prizes whenever there is a record or a shortfall to tell.
+    @ViewBuilder
+    private func finishPrizes(_ sizes: FinishPrizes.Sizes) -> some View {
+        let tiles = model.tiles
+        if !isPad, hasMatch, tiles == [.setsBeaten(1, short: 0)], let lift = model.summary?.improvedLift {
+            let load = "\(WorkoutLogCopy.number(lift.kilograms)) kg"
+            let work = lift.sets > 1 ? "\(lift.sets) × \(lift.reps) at \(load)" : "\(load) × \(lift.reps)"
+            VStack(spacing: 18) {
+                TrainPalette.edge.frame(height: 1)
+                HStack(spacing: 16) {
+                    TrainExerciseArt(templateID: lift.templateID).frame(width: 50, height: 50)
+                    VStack(alignment: .leading, spacing: 4) {
+                        IronroadStyle.wordsText(lift.title, size: 22)
+                            .foregroundStyle(IronroadStyle.cream)
+                        IronroadStyle.wordsText("\(work) (\(lift.gain))", size: 21)
+                            .foregroundStyle(TrainPalette.good)
+                            .accessibilityIdentifier("train.finish.prize")
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 10)
+            }
+        } else {
+            FinishPrizes(tiles: tiles, sizes: sizes)
+        }
     }
 
     private func foot(isFinished: Bool) -> some View {
         ZStack {
             Color.clear
             if isFinished {
-                Button(hasChest ? WorkoutLogCopy.openTheChest : WorkoutLogCopy.done) { if hasChest { openChest() } else { close() } }
+                let next = afterXP
+                Button(next.title, action: next.action)
                     .buttonStyle(TrainStartButtonStyle(height: sizes.done, text: sizes.doneText))
-                    .accessibilityIdentifier(hasChest ? "train.finish.chest" : "train.finish.done")
+                    .accessibilityIdentifier(next.id)
                     // It comes up where the tap that ended the pour may have been.
                     .modifier(TapsOnceStill())
                     .transition(.opacity)
@@ -359,6 +428,139 @@ struct WorkoutPourScreen<List: View>: View {
         .frame(height: sizes.done)
         .padding(.top, isPad ? 4 : 8)
         .animation(moment == nil ? .easeOut(duration: 0.25) : nil, value: isFinished)
+    }
+
+    private var afterXP: (title: String, id: String, action: () -> Void) {
+        if model.matchForge != nil { return ("Go to the forge", "train.finish.forge", { step = .forge }) }
+        if hasMatch { return ("See match result", "train.finish.result", showResult) }
+        return (doneTitle, doneID, done)
+    }
+
+    private var doneTitle: String { hasChest ? WorkoutLogCopy.openTheChest : WorkoutLogCopy.done }
+    private var doneID: String { hasChest ? "train.finish.chest" : "train.finish.done" }
+    private func done() {
+        if hasChest { openChest() } else { close() }
+    }
+
+    // MARK: - The match
+
+    @ViewBuilder
+    private func forge(_ receipt: KineticsForgeReceipt) -> some View {
+        let scene = PhoneKineticsForgeView(awards: model.outcome.skillAwards, totalXP: model.outcome.totalXP,
+                                          receipt: receipt, onContinue: showResult, doneTitle: "Continue",
+                                          isWide: isPad, startsAtFirstBlow: true, isMatch: true, close: showResult, skip: showResult)
+        if isPad {
+            scene.background { PadGateBackdrop(isDimmed: true).ignoresSafeArea() }
+        } else {
+            // The inbox already has its own navigation bar.
+            let phone = scene
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbarBackground(.hidden, for: .navigationBar)
+            if hasList { NavigationStack { phone } } else { phone }
+        }
+    }
+
+    private func showResult() {
+        guard step == .xp || step == .forge, let summary = model.summary else { return }
+        if summary.rookWagerID != nil {
+            step = .checking
+        } else if summary.rook?.transfer == nil {
+            revealResult(summary)
+        } else {
+            step = .unavailable
+        }
+    }
+
+    private func revealResult(_ summary: WorkoutFinishSummary) {
+        guard let score = summary.rook, summary.workoutID == model.outcome.workoutID else { step = .unavailable; return }
+        match = score
+        line = services.rookLine?(summary)
+        step = .result
+    }
+
+    private func checkWager() async {
+        guard let source = wagerSource, source.isCurrent, let client = source.client(),
+              let summary = model.summary, let id = summary.rookWagerID,
+              summary.workoutID == model.outcome.workoutID, LoggedWorkouts.isLoggedHere(workoutID: summary.workoutID)
+        else { step = .unavailable; return }
+        let raw = String(summary.workoutID.dropFirst(LoggedWorkouts.idPrefix.count))
+        let reply = try? await client.rookWager(workoutID: raw)
+        guard !Task.isCancelled, step == .checking else { return }
+        guard source.isCurrent else { step = .unavailable; return }
+        guard let reply, reply.id == id, reply.workoutID == raw else { step = .unavailable; return }
+        if let settled = summary.settled(with: reply) {
+            try? source.files.rememberRook(settled, scope: source.identity.readScope)
+            revealResult(settled)
+        } else if (reply.state == .void || reply.state == .expired) && reply.receipt == nil {
+            step = .cancelled
+        } else {
+            step = .unavailable
+        }
+    }
+
+    private var wagerStatus: some View {
+        VStack(spacing: 14) {
+            RookPortrait(size: isPad ? 80 : 56)
+            if step == .checking {
+                Text("Checking the wager…")
+                    .task { await checkWager() }
+                ProgressView().tint(IronroadStyle.figure)
+            } else if step == .cancelled {
+                Text("Wager cancelled")
+                Text("No Kinetics changed hands.")
+                    .font(IronroadStyle.gameFont(size: 21))
+                    .foregroundStyle(IronroadStyle.muted)
+                Button(doneTitle, action: done)
+                    .buttonStyle(TrainStartButtonStyle(height: 56, text: 24))
+                    .accessibilityIdentifier(doneID)
+            } else {
+                Text("Wager result unavailable")
+                Text("Your workout is saved. Try again here or open this workout from the bell later.")
+                    .font(IronroadStyle.gameFont(size: 21))
+                    .foregroundStyle(IronroadStyle.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 10) {
+                    Button("Later", action: close)
+                        .buttonStyle(TrainQuietButtonStyle(height: 56, text: 24))
+                        .accessibilityIdentifier("train.finish.rook.later")
+                    Button("Try again") { step = .checking }
+                        .buttonStyle(TrainStartButtonStyle(height: 56, text: 24))
+                        .accessibilityIdentifier("train.finish.rook.retry")
+                }
+            }
+        }
+        .font(IronroadStyle.gameFont(size: isPad ? 34 : 27))
+        .foregroundStyle(IronroadStyle.cream)
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: 440)
+        .padding(.horizontal, 16)
+        .containerIdentifier("train.finish.rook.status")
+    }
+
+    private func receipt(_ result: RookResult) -> some View {
+        VStack(spacing: 12) {
+            RookMatchReceipt(result: result, title: model.summary?.title ?? model.outcome.workoutTitle, line: line,
+                             isQuiet: services.rookLine != nil && line == nil, isPad: isPad)
+            Group {
+                if let line, !line.replies.isEmpty, !replied, let send = services.rookReply {
+                    RookChoices(line: line) { reply in
+                        guard !replied, model.summary?.rookWagerID == nil || wagerSource?.isCurrent == true else { return }
+                        replied = true
+                        send(reply, line)
+                        done()
+                    }
+                } else {
+                    Button(doneTitle, action: done)
+                        .buttonStyle(TrainStartButtonStyle(height: sizes.done, text: sizes.doneText))
+                        .accessibilityIdentifier(doneID)
+                }
+            }
+            .modifier(TapsOnceStill())
+            .frame(maxWidth: 600)
+            .padding(.horizontal, 16)
+        }
+        .padding(.bottom, isPad && !isTall ? 24 : sizes.foot + 4)
+        .containerIdentifier("train.finish.rook")
     }
 
     // MARK: - The chest
@@ -376,6 +578,191 @@ struct WorkoutPourScreen<List: View>: View {
         isChestOpen = true
         chest.open(settings: services.settings, itemLog: services.itemLog, feedback: feedback,
                    isOnScreen: { isOnScreen && isChestOpen && scenePhase == .active }, request: request)
+    }
+}
+
+/// Rook's score is over the agreed sets only. Personal XP and the coins
+/// forged from it belong to the pages that have just finished.
+private struct RookMatchReceipt: View {
+    let result: RookResult
+    let title: String
+    let line: RookLine?
+    let isQuiet: Bool
+    let isPad: Bool
+    private let plum = Color(hex: 0xF1CBFA)
+    private var name: String { result.rookName }
+    private var difference: Int { result.you - result.rook }
+
+    // Only the remembered exchanges need the full dialogue and reply layout.
+    private var receiptOnly: Bool { !isPad && result.transfer != nil && line?.isStoryResult != true }
+
+    var body: some View {
+        GeometryReader { proxy in
+            let wide = isPad && proxy.size.width >= 850 && proxy.size.width > proxy.size.height
+            ScrollView {
+                VStack(spacing: 12) {
+                    if let line, !isPad, !receiptOnly, line.scene != .offer {
+                        HStack(spacing: 14) {
+                            Text(line.scene == .payback ? "At the forge" : "At the inn")
+                                .font(IronroadStyle.gameFont(size: 26))
+                                .foregroundStyle(IronroadStyle.cream)
+                            Spacer(minLength: 8)
+                            IronroadStyle.wordsText(line.daysSincePayback.map { $0 == 1 ? "One day later" : "\($0) days later" } ?? title, size: 20)
+                                .foregroundStyle(IronroadStyle.muted)
+                        }
+                        .lineLimit(1)
+                        .padding(.horizontal, 18)
+                    } else {
+                        IronroadStyle.wordsText(title, size: isPad ? 26 : receiptOnly ? 23 : 20)
+                            .foregroundStyle(IronroadStyle.muted)
+                            .multilineTextAlignment(.center)
+                    }
+                    if receiptOnly {
+                        summaryPanel(height: min(proxy.size.width * 0.55, max(150, proxy.size.height - 452)))
+                        score
+                    } else if wide {
+                        HStack(spacing: 30) {
+                            conversation(height: 260)
+                            score
+                        }
+                        .padding(.horizontal, 28)
+                    } else {
+                        // Use the full painting when there is room. The five-set
+                        // encore and a funded receipt need more space below it.
+                        let hasBench = line?.benchKilograms != nil
+                        // Leave both balances above the fixed reply buttons.
+                        let reserve: CGFloat = result.transfer != nil
+                            ? (hasBench ? 554 : 454)
+                            : (hasBench ? 430 : 365)
+                        let height = min(proxy.size.width * 291 / 402, max(155, proxy.size.height - reserve))
+                        conversation(height: isPad ? min(300, proxy.size.width * 0.54) : height)
+                        score
+                    }
+                }
+                .padding(.top, 8)
+                .frame(maxWidth: wide ? 1_120 : 600, minHeight: wide ? proxy.size.height : nil, alignment: wide ? .center : .top)
+                .frame(maxWidth: .infinity)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+        }
+    }
+
+    private func summaryPanel(height: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            RookScenePicture(scene: line?.scene ?? (difference > 0 ? .payback : difference < 0 ? .encore : .offer),
+                             height: height)
+            TrainPalette.gold.frame(height: 2)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(name).font(IronroadStyle.gameFont(size: 20)).foregroundStyle(plum)
+                if let line {
+                    Text("“\(line.headline) \(line.detail)”")
+                } else if isQuiet {
+                    Text("\(WorkoutLogCopy.matchXP) · \(WorkoutLogCopy.sets(result.count))")
+                } else {
+                    Text("“\(reaction)”")
+                }
+            }
+            .font(IronroadStyle.gameFont(size: 24))
+            .foregroundStyle(IronroadStyle.cream)
+            .padding(.horizontal, 21)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, minHeight: 75, alignment: .leading)
+        }
+        .background(Color(hex: 0x281C21))
+    }
+
+    @ViewBuilder
+    private func conversation(height: CGFloat) -> some View {
+        if let line {
+            RookConversation(line: line, pictureHeight: height, name: name)
+        } else {
+            VStack(alignment: .leading, spacing: 0) {
+                RookScenePicture(scene: difference > 0 ? .payback : difference < 0 ? .encore : .offer, height: height)
+                TrainPalette.gold.frame(height: 2)
+                if !isQuiet {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(name).foregroundStyle(plum)
+                        Text("“\(reaction)”").foregroundStyle(IronroadStyle.cream)
+                    }
+                    .font(IronroadStyle.gameFont(size: isPad ? 25 : receiptOnly ? 22 : 20))
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 10)
+                }
+            }
+            .background(Color(hex: 0x291D24))
+        }
+    }
+
+    private var reaction: String {
+        if difference == 0 { return "A draw. Half the applause each, then." }
+        if difference == 1 { return "One point. I should’ve kept my mouth shut." }
+        if difference > 0 { return "All right, you got me. Same time next week?" }
+        return "\(XPFormat.whole(difference)) XP. I’ll take it."
+    }
+
+    private var verdict: String {
+        if difference == 0 { return "It’s a draw" }
+        return "\(difference > 0 ? "You" : name) won by \(XPFormat.whole(difference)) XP"
+    }
+
+    private var score: some View {
+        VStack(spacing: isPad ? 22 : receiptOnly ? 18 : result.transfer != nil ? 9 : 16) {
+            IronroadStyle.numberText(verdict, size: isPad ? 36 : receiptOnly ? 32 : 28)
+                .frame(maxWidth: .infinity, alignment: !receiptOnly && line?.scene == .payback ? .leading : .center)
+                .foregroundStyle(difference > 0 ? IronroadStyle.figure : IronroadStyle.cream)
+                .accessibilityIdentifier("train.finish.rook.verdict")
+            HStack {
+                IronroadStyle.numberText("You  \(XPFormat.whole(result.you))", size: isPad ? 25 : receiptOnly ? 22 : 20).foregroundStyle(IronroadStyle.cream)
+                Spacer(minLength: 12)
+                IronroadStyle.numberText("\(name)  \(XPFormat.whole(result.rook))", size: isPad ? 25 : receiptOnly ? 22 : 20).foregroundStyle(plum)
+            }
+            TrainPalette.gold.opacity(0.5).frame(height: 1)
+            if let transfer = result.transfer {
+                if transfer == 0 {
+                    Text("No Kinetics changed hands").foregroundStyle(IronroadStyle.cream)
+                } else {
+                    HStack(spacing: 10) {
+                        Image("KineticCoin").resizable().scaledToFit().frame(width: 40, height: 40)
+                        let unit = transfer.magnitude == 1 ? "Kinetic" : "Kinetics"
+                        let signed = receiptOnly ? "" : transfer > 0 ? "+" : "−"
+                        IronroadStyle.wordsText("\(signed)\(CountFormat.whole(transfer)) \(unit) \(transfer > 0 ? "from" : "to") \(name)", size: isPad || receiptOnly ? 28 : 24)
+                            .foregroundStyle(transfer > 0 ? TrainPalette.good : TrainPalette.rest)
+                        Spacer(minLength: 0)
+                    }
+                }
+                if let terms = result.terms, transfer > terms.baseWin {
+                    Text("Base +\(terms.baseWin) · Improvement +\(transfer - terms.baseWin) over \(terms.baseline) XP")
+                        .foregroundStyle(IronroadStyle.figure)
+                }
+                if let yours = result.yourBefore, let newYours = result.yourAfter,
+                   let his = result.rookBefore, let newHis = result.rookAfter {
+                    Grid(alignment: .trailing, horizontalSpacing: 12, verticalSpacing: isPad || receiptOnly ? 22 : 10) {
+                        balance("Your balance", yours, newYours, labelColour: IronroadStyle.cream, colour: IronroadStyle.figure)
+                        balance("\(name)’s balance", his, newHis, labelColour: plum, colour: plum)
+                    }
+                    .padding(.top, receiptOnly ? 16 : 0)
+                }
+            } else {
+                Text("\(WorkoutLogCopy.matchXP) · \(WorkoutLogCopy.sets(result.count))")
+                    .foregroundStyle(IronroadStyle.muted)
+            }
+        }
+        .font(IronroadStyle.gameFont(size: isPad ? 25 : receiptOnly ? 22 : 20))
+        .lineLimit(1).minimumScaleFactor(0.65)
+        .padding(.horizontal, isPad ? 24 : receiptOnly ? 29 : 20)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity)
+    }
+
+    private func balance(_ label: String, _ before: Int64, _ after: Int64, labelColour: Color, colour: Color) -> some View {
+        GridRow {
+            Text(label).foregroundStyle(labelColour).frame(maxWidth: .infinity, alignment: .leading)
+            IronroadStyle.numberText(KineticsFormat.amount(before), size: isPad ? 25 : receiptOnly ? 22 : 20)
+                .foregroundStyle(IronroadStyle.muted)
+            LevelArrow(scale: 1.15, colour: IronroadStyle.muted)
+            IronroadStyle.numberText(KineticsFormat.amount(after), size: isPad ? 31 : receiptOnly ? 30 : 26)
+                .foregroundStyle(colour)
+        }
     }
 }
 
@@ -440,6 +827,7 @@ private struct WorkoutChestContents: View {
     let opening: SealedRewardOpening
     let done: () -> Void
     @State private var raised = false
+    @State private var lidOpen = false
 
     var body: some View {
         GeometryReader { proxy in
@@ -466,11 +854,13 @@ private struct WorkoutChestContents: View {
                                 }
                             }
                             .opacity(raised ? 1 : 0)
-                            .offset(y: raised ? 0 : art * 0.45)
+                            .scaleEffect(raised ? 1 : 0.18, anchor: .bottom)
+                            .offset(y: raised ? 0 : art * 0.50 + CGFloat(rows - row - 1) * side)
                         }
                         Spacer(minLength: 0)
-                        Image("RoadwardenCasketOpenLit").resizable().scaledToFit()
+                        RoadwardenCasketRig(isOpen: lidOpen)
                             .frame(width: art, height: art)
+                            .compositingGroup()
                             .shadow(color: .black, radius: 10, y: 6)
                         Spacer(minLength: 0)
                     }
@@ -498,8 +888,13 @@ private struct WorkoutChestContents: View {
             .overlay { CelebrationMetalFrame().allowsHitTesting(false) }
         }
         .onAppear {
-            if opening.freshOpenID == nil { raised = true }
-            else { withAnimation(.easeOut(duration: 0.55)) { raised = true } }
+            if opening.freshOpenID == nil {
+                lidOpen = true
+                raised = true
+            } else {
+                withAnimation(.easeInOut(duration: 0.48)) { lidOpen = true }
+                withAnimation(.easeOut(duration: 0.58).delay(0.22)) { raised = true }
+            }
             opening.finishShow()
         }
     }

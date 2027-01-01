@@ -37,10 +37,20 @@ struct ConnectionCopyTests {
         #expect(ConnectionCopy.setupCodeHint.contains("IRONROAD1"))
     }
 
-    @Test("No action message names a key")
-    func noKeys() {
-        let text = ConnectionCopy.needsFullAccess(to: "rub lamps")
-        #expect(text == "To rub lamps, sign in with Apple in Settings → Connection.")
-        #expect(!text.lowercased().contains("key"))
+    @Test("Sign-in prompts follow the account page through the visible Settings rows")
+    func signInDirections() throws {
+        let path = SettingsList.phonePath(to: .connection)
+        let first = try #require(path.first)
+        #expect(SettingsList().pages.contains(first))
+        let route = (["Settings"] + path.map(\.rowTitle)).joined(separator: " → ")
+        for text in [ConnectionCopy.notConnected, ConnectionCopy.notSignedIn,
+                     ConnectionCopy.needsFullAccess(to: "rub lamps"),
+                     ConnectionCopy.signInUnsentElsewhere(on: "iPad"),
+                     ServerReadFailure.unauthorised.trainingHistoryMessage] {
+            #expect(text.contains(route), "\(text)")
+            #expect(!text.lowercased().contains("key"))
+        }
+        #expect(ConnectionCopy.notSignedInOnWatch.contains("Settings → \(ConnectionCopy.watchConnectionTitle)"))
+        #expect(!ConnectionCopy.notSignedInOnWatch.contains(route))
     }
 }

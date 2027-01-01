@@ -1,6 +1,7 @@
 import Foundation
 import IronroadCore
 import Testing
+import UIKit
 
 @testable import Ironroad
 
@@ -17,6 +18,70 @@ struct FriendsStoreTests {
     nonisolated private static func totals(_ others: KeyValuePairs<String, Int>) -> FriendsPayload {
         FriendsPayload(name: "Alex", you: FriendLevels(totalLevel: 100, skills: []),
                        friends: others.map { FriendPayload(name: $0.key, levels: FriendLevels(totalLevel: $0.value, skills: [])) })
+    }
+
+    @Test("Rook starts empty and only his worn pieces fill the board")
+    func rivalKit() throws {
+        let empty = RivalKit(equipped: [], reserve: ["abbey_handwraps"])
+        #expect(empty.worn.bySlot.isEmpty)
+        #expect(empty.reserve == ["abbey_handwraps"])
+        let partial = RivalKit(equipped: ["abbey_handwraps"], reserve: ["abbey_cowl"])
+        #expect(partial.worn.bySlot == [.hands: .bagItem("abbey_handwraps")])
+
+        // Include every socket for which the catalogue has a one-handed outfit.
+        let outfit = WornSlot.allCases.compactMap { slot in
+            ItemCatalog.all.first { $0.slot == slot && !$0.twoHanded }
+        }
+        let full = RivalKit(equipped: outfit.map { $0.id.rawValue }, reserve: [])
+        for piece in outfit {
+            let slot = try #require(piece.slot)
+            #expect(full.worn.bySlot[slot]?.itemID == piece.id)
+        }
+        let bar = EquipmentItemID.ironboundBarbell.rawValue
+        let blocked = RivalKit(equipped: [bar, "basalt_tower_shield"], reserve: [])
+        #expect(blocked.worn.bySlot[.shield] == nil)
+        #expect(PhoneShieldSlotBlock.blockingWeaponName(loadout: blocked.worn) == "Ironbound Barbell")
+        #expect(RivalKit.availableStakes([bar, "abbey_handwraps"], sources: [bar: "private"]) == ["abbey_handwraps"])
+        #expect(RivalKit.availableStakes([bar], sources: nil) == [bar])
+    }
+
+    @Test("Every Equipment socket remains tappable on both rival boards")
+    func rivalSockets() {
+        #expect(PhoneWornSlot.allCases.compactMap(\.core).count == 11)
+        for board in [RivalKit.compact, KitPageLayout.lattice(in: CGSize(width: 320, height: 368))] {
+            let bounds = CGRect(origin: .zero, size: board.size)
+            var occupied = [CGRect]()
+            for slot in PhoneWornSlot.allCases {
+                let tile = CGRect(x: slot.position.x * bounds.width - board.socket / 2,
+                                  y: slot.position.y * bounds.height - board.socket / 2,
+                                  width: board.socket, height: board.socket)
+                #expect(bounds.contains(tile))
+                #expect(board.socket >= 44)
+                #expect(!occupied.contains { $0.intersects(tile) })
+                occupied.append(tile)
+            }
+        }
+    }
+
+    @Test("A friend's longest skill and level 99 fit their own rows on a phone and in a narrow pane")
+    func levelRows() throws {
+        let face = try #require(IronroadStyle.runeScapeFontName)
+        let widths: [(CGFloat, Bool)] = [(320, false), (375, false), (402, false), (430, false), (265, true), (480, true)]
+        for (screen, pad) in widths {
+            let width = screen - 48
+            let name = try #require(UIFont(name: face, size: pad ? PadPanes.Size.body : 16))
+            let level = try #require(UIFont(name: face, size: pad ? PadPanes.Size.pageTitle : 28))
+            let count = FriendLevelsGrid.columnsThatFit(width: width, name: name.pointSize, level: level.pointSize, maximum: 3)
+            if screen >= 402 { #expect(count == 3) }
+            let inner = floor((width - 2 - CGFloat(count - 1) * 6) / CGFloat(count)) - 10
+            let number = ("99" as NSString).size(withAttributes: [.font: level]).width
+            #expect(30 + 6 + number <= inner)
+            for skill in Skill.allCases {
+                let label = (skill.displayName as NSString).size(withAttributes: [.font: name]).width
+                #expect(label <= inner)
+            }
+            #expect(Skill.grid(across: count) == Skill.gridOrder)
+        }
     }
 
     @MainActor private final class Device {
@@ -74,6 +139,52 @@ struct FriendsStoreTests {
         try device.says(Self.payload("Ro", own: "Alex"))
         #expect(await store.setName("Alex") == nil)
         #expect(store.friends?.name == "Alex")
+    }
+
+    @Test("A rival is private, namesakes stay separate, and a late read cannot replace a saved setting")
+    func rival() async throws {
+        let device = Device(), store = device.store()
+        let levels = FriendLevels(levelsBySkill: [.chest: 42])
+        let career = RivalCareer(seed: 3, daysPerWeek: 1, weeklyXP: 1200, levels: levels.skills, difficulty: .normal)
+        let start = RivalProfile(settings: RivalSettings(), weekStart: .now, trainingDays: [1, 1, 1, 1], meetingsThisWeek: 0)
+        let request = RivalSettings(state: .active, name: "Kit", difficulty: .normal, weeklyLimit: 1)
+        let saved = RivalProfile(settings: RivalSettings(revision: 1, state: .active, name: "Kit", difficulty: .normal, weeklyLimit: 1),
+                                 weekStart: start.weekStart, trainingDays: start.trainingDays, meetingsThisWeek: 0, season: career.season)
+        try device.says(Self.payload("Kit"))
+        await store.refresh()
+        try device.says(start)
+        await store.refreshRival()
+        #expect(store.friends?.rows.count == 2)
+        try device.says(start)
+        try device.says(saved)
+        device.meanwhile = { #expect(await store.saveRival(request, account: "one")) }
+        await store.refreshRival()
+        #expect(store.friends?.rows.map(\.name) == ["Kit", "You", "Kit"])
+        #expect(store.friends?.rows.first?.isRival == true)
+        #expect(store.friends?.order.ahead == [])
+        #expect(device.asked == ["GET /friends read", "GET /rival read", "GET /rival read", "PUT /rival write"])
+        device.scope = "two"
+        #expect(store.rival == nil)
+        #expect(await store.saveRival(request, account: "one") == false)
+        #expect(device.asked.count == 4)
+    }
+
+    @Test("Outfit sharing requires a confirmed write and a later name change preserves it")
+    func outfitSharing() async throws {
+        let device = Device(), store = device.store(), players = Self.payload("Kit")
+        let outfit = FriendOutfit(worn: ["body": "leather_jerkin"])
+        try device.says(FriendsPayload(name: nil, you: players.you, friends: players.friends, yourOutfit: outfit, sharingOutfit: false))
+        await store.refresh()
+        device.says(503, "service_unavailable")
+        #expect(await store.shareOutfit(true, account: "one") == false)
+        #expect(store.sharingOutfit == false)
+        try device.says(FriendOutfitSharing(shared: true))
+        #expect(await store.shareOutfit(true, account: "one"))
+        #expect(device.asked.last == "PUT /friends/outfit write")
+        try device.says(FriendNamePayload(name: "Sam"))
+        #expect(await store.setName("Sam") == nil)
+        #expect(store.sharingOutfit == true)
+        #expect(store.friends?.rows.first?.equipped == ["leather_jerkin"])
     }
 
     @Test("What cannot be a name is not sent, and what the server refuses says why and changes nothing", arguments: [

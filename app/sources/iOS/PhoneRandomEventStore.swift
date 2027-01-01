@@ -35,7 +35,8 @@ final class PhoneRandomEventStore: ObservableObject {
     typealias SubmitCompletion = @Sendable (URL, String, Int64, Data) async throws -> RandomEventCompletionReceipt
     typealias RegisterCapability = @Sendable (URL, String, Bool) async throws -> RandomEventsPayload
     typealias DeclareVisitors = @Sendable (URL, String, [RandomEventVisitorID: Bool]) async throws -> RandomEventsPayload
-    typealias EnableSmith = @Sendable (URL, String) async throws -> RandomEventsPayload
+    typealias EnableVisitor = @Sendable (URL, String) async throws -> RandomEventsPayload
+    typealias ReplyToRook = @Sendable (URL, String, RookVisitReply) async throws -> RandomEventPayload
     typealias DecideWager = @Sendable (URL, String, SmithWagerDecision) async throws -> SmithWager
     typealias MarkSmithSeen = @Sendable (URL, String, SmithFarewellRequest) async throws -> SmithFarewellRequest
     typealias MarkSeen = @Sendable (URL, String, Int64, Bool) async throws -> RandomEventSeenReceipt
@@ -56,6 +57,24 @@ final class PhoneRandomEventStore: ObservableObject {
     /// The visitor whose page is open here. Once it is saying his farewell it
     /// is left to finish, whatever another device does meanwhile.
     @Published private var openPage: (id: Int64, saysFarewell: Bool)?
+
+    /// A fresh, scoped read only. A cached visit must never introduce an
+    /// opponent during an offline lift or after the player has changed.
+    var trainingVisit: RandomEventPayload? {
+        guard activeScope == currentScope, active, now().timeIntervalSince(answeredAt) < 300,
+              let instant = presentationNow, let event = payload?.active, let visit = event.rook,
+              !visit.needsReply, visit.scene != .road, event.completedAt == nil,
+              instant >= event.arrivedAt, !event.hasDeparted(at: instant) else { return nil }
+        return event
+    }
+
+    /// Recheck a long session when a set ends, without polling while the player trains.
+    func refreshVisitorAtRest() async {
+        guard active, activeScope == currentScope, let visit = payload?.active?.rook,
+              visit.scene != .road, !visit.needsReply, !awaitingAnswer,
+              now().timeIntervalSince(answeredAt) >= 240 else { return }
+        await refresh()
+    }
 
     var currentEvent: RandomEventPayload? {
         guard activeScope == currentScope, let payload else { return nil }
@@ -133,7 +152,9 @@ final class PhoneRandomEventStore: ObservableObject {
     private let submitCompletion: SubmitCompletion
     private let registerCapability: RegisterCapability
     private let declareVisitors: DeclareVisitors
-    private let enableSmith: EnableSmith
+    private let enableSmith: EnableVisitor
+    private let enableRook: EnableVisitor
+    private let replyToRook: ReplyToRook
     private let decideWager: DecideWager
     private let markSmithSeen: MarkSmithSeen
     private var smithExpiry: Task<Void, Never>?
@@ -162,9 +183,9 @@ final class PhoneRandomEventStore: ObservableObject {
         persistence: PhoneRandomEventPersistence = .init(),
         fetchEvents: FetchEvents? = nil, submitCompletion: SubmitCompletion? = nil,
         registerCapability: RegisterCapability? = nil, declareVisitors: DeclareVisitors? = nil,
-        markSeen: MarkSeen? = nil, enableSmith: EnableSmith? = nil, decideWager: DecideWager? = nil,
-        markSmithSeen: MarkSmithSeen? = nil,
-        now: @escaping @Sendable () -> Date = Date.init
+        markSeen: MarkSeen? = nil, enableSmith: EnableVisitor? = nil, decideWager: DecideWager? = nil,
+        markSmithSeen: MarkSmithSeen? = nil, replyToRook: ReplyToRook? = nil,
+        enableRook: EnableVisitor? = nil, now: @escaping @Sendable () -> Date = Date.init
     ) {
         self.settings = settings
         self.cardioAwards = cardioAwards
@@ -191,6 +212,14 @@ final class PhoneRandomEventStore: ObservableObject {
         self.enableSmith = enableSmith ?? { url, key in
             try await Self.request(url: url.appendingPathComponent("events/capability"), key: key,
                 body: APIJSONCoding.encode(RandomEventCapabilityRequest([:], smithWager: true)))
+        }
+        self.enableRook = enableRook ?? { url, key in
+            try await Self.request(url: url.appendingPathComponent("events/capability"), key: key,
+                                   body: APIJSONCoding.encode(RandomEventCapabilityRequest([:], rookVisits: true)))
+        }
+        self.replyToRook = replyToRook ?? { url, key, reply in
+            try await Self.request(url: url.appendingPathComponent("events/rook/reply"), key: key,
+                                   body: APIJSONCoding.encode(reply))
         }
         self.decideWager = decideWager ?? { url, key, decision in
             try await Self.request(url: url.appendingPathComponent("events/wager"), key: key,
@@ -337,6 +366,10 @@ final class PhoneRandomEventStore: ObservableObject {
             if fetched.smithEnabled == false, let write = settings.writeConfiguration, read.url == write.url {
                 // A lifting visitor needs no Health grant. Older servers omit the switch.
                 fetched = (try? await enableSmith(write.url, write.key)) ?? fetched
+                guard permits(scope) else { return }
+            }
+            if fetched.rookEnabled == false, let write = settings.writeConfiguration, read.url == write.url {
+                fetched = (try? await enableRook(write.url, write.key)) ?? fetched
                 guard permits(scope) else { return }
             }
             try await reconcile(fetched, scope: scope)
@@ -736,6 +769,28 @@ final class PhoneRandomEventStore: ObservableObject {
         } catch { errorMessage = "Couldn't hide the wager. Try again." }
     }
 
+    /// An inn reply fixes the terms of a free visit. Even after a timeout,
+    /// read the board again in case the server already kept the reply.
+    func answerRook(_ id: Int64, stretch: Bool) async -> Bool {
+        let scope = currentScope
+        await acquireForPlayer()
+        defer { releaseOperation() }
+        guard permits(scope), scope == activeScope, let event = currentEvent, event.id == id,
+              event.visitorID == .rook, event.rook?.needsReply == true,
+              event.completedAt == nil, let instant = presentationNow, !event.hasDeparted(at: instant),
+              let write = settings.writeConfiguration, write.url == settings.configuration?.url else { return false }
+        do {
+            let receipt = try await replyToRook(write.url, write.key, .init(id: id, stretch: stretch))
+            guard permits(scope), receipt.id == id, receipt.rook?.needsReply == false,
+                  receipt.pitch == (stretch ? .stretch : .atLevel) else { return false }
+        } catch {
+            guard permits(scope) else { return false }
+        }
+        await performRefresh()
+        guard permits(scope), let updated = currentEvent, updated.id == id else { return false }
+        return updated.rook?.needsReply == false && updated.rook?.stretch == stretch
+    }
+
     /// Accepting spends gear. Keep the authoritative receipt even if the
     /// follow-up read is interrupted, and never queue an offline decision.
     func answerSmith(_ id: String, accept: Bool) async -> Bool {
@@ -846,6 +901,7 @@ final class PhoneRandomEventStore: ObservableObject {
 
     private nonisolated static func request<Response: Decodable>(url: URL, key: String, body: Data?) async throws -> Response {
         var request = URLRequest(url: url)
+        request.setValue("1", forHTTPHeaderField: "X-Ironroad-Rook-Visits")
         request.httpMethod = body == nil ? "GET" : "POST"
         request.httpBody = body
         request.setValue(key, forHTTPHeaderField: "Authorization")

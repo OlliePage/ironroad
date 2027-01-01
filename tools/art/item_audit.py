@@ -152,6 +152,7 @@ def origins(root):
         "ironbound-barbell": "ironbound_barbell",
         "road-amulet-compact": "road_amulet",
         "smith-wager": "silver_stag_cuirass golden_stag_cuirass",
+        "rook-visitor": "rook_plum_knot rook_missing_page rook_last_laugh",
     }.items():
         result.update(dict.fromkeys(ids.split(), pack))
     return result
@@ -164,7 +165,7 @@ def drawables(root, aliases, packs=None):
         key = folder.stem
         require(key not in shared, f"Duplicate item set {key}")
         small = key.startswith("Roadwarden") and key.endswith("Icon")
-        compact = packs.get(key.removeprefix("Item_")) == GUIDE.name
+        compact = packs.get(key.removeprefix("Item_")) in (GUIDE.name, "rook-visitor")
         shared[key] = inspect_set(folder, 48 if small else 160 if compact else 256).relative_to(root)
     barbell = root / SHARED / "EquipmentIronboundBarbell.imageset"
     shared[barbell.stem] = inspect_set(barbell).relative_to(root)

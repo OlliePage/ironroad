@@ -43,6 +43,42 @@ final class IronroadTrainRoutineTests: XCTestCase {
     private var rows: XCUIElementQuery { app.buttons.matching(identifier: "train.routine.exercise") }
     private var weight: XCUIElement { app.buttons["train.weight"].firstMatch }
 
+    func testFindRoutineAndStartFromTrain() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .phone, "The iPad keeps its search in the column")
+        app = XCUIApplication()
+        app.launchArguments = ["--ironroad-ui-smoke", "--ironroad-train-fixture", "--ironroad-train-records-runs"]
+        app.launch()
+        if !element("train.page").exists { tap("phone.navigation.train") }
+        let start = app.buttons["chooser.press"].firstMatch
+        let field = app.textFields["chooser.search"].firstMatch
+        XCTAssertTrue(start.waitForExistence(timeout: 20))
+        photograph("Train list")
+        tap("chooser.find")
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
+        field.typeText("nothinghere")
+        XCTAssertTrue(element("chooser.none").waitForExistence(timeout: 5))
+        tap("chooser.cancel")
+        XCTAssertTrue(start.waitForExistence(timeout: 10))
+        tap("chooser.row.routine.push-a")
+        XCTAssertFalse(start.isEnabled, "Cancel lost the original selection")
+
+        tap("chooser.find")
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
+        field.typeText("pull")
+        let match = app.buttons["chooser.row.routine.pull-b"].firstMatch
+        XCTAssertTrue(match.waitForExistence(timeout: 5))
+        photograph("Routine search")
+        match.tap()
+        XCTAssertTrue(field.waitForNonExistence(timeout: 10))
+        XCTAssertTrue(match.isHittable, "The match should be in sight in its folder")
+        XCTAssertTrue(start.isEnabled)
+        photograph("Train selection")
+        tap("chooser.press")
+        XCTAssertTrue(element("train.workout").waitForExistence(timeout: 10))
+    }
+
     func testARoutineIsChangedAndStarted() {
         let isPad = UIDevice.current.userInterfaceIdiom == .pad
         if isPad { XCUIDevice.shared.orientation = .landscapeLeft }

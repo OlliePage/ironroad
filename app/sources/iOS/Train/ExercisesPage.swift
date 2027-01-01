@@ -42,6 +42,7 @@ struct EveryExercisePage: View {
 /// On iPhone it has the screen, under a workout and a run. On iPad it is TRAIN's own (`TrainPage`).
 struct ExercisesHost: ViewModifier {
     let store: LiveWorkoutStore
+    let forecast: XPForecastPhoneStore?
     let place: TrainPlace
     let isPhone: Bool
 
@@ -49,7 +50,10 @@ struct ExercisesHost: ViewModifier {
         content
             .overlay {
                 ZStack {
-                    if isPhone, place.isEveryExerciseOpen {
+                    if isPhone, place.isFindingRoutine {
+                        TrainRoutineSearch(store: store, place: place, forecast: forecast)
+                            .transition(.move(edge: .trailing))
+                    } else if isPhone, place.isEveryExerciseOpen {
                         EveryExercisePage(store: store, place: place, isPad: false) { place.isWorkoutOpen = true }
                             .padding(.top, 2)
                             .overlay(alignment: .bottom) { ExercisesProblem(store: store) }
@@ -57,7 +61,10 @@ struct ExercisesHost: ViewModifier {
                             .transition(.move(edge: .trailing))
                     }
                 }
-                .animation(.easeOut(duration: 0.26), value: place.isEveryExerciseOpen)
+                .animation(.easeOut(duration: 0.26), value: place.isEveryExerciseOpen || place.isFindingRoutine)
+                .onChange(of: isPhone) { _, phone in
+                    if !phone { place.isFindingRoutine = false }
+                }
             }
     }
 }

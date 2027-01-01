@@ -6,7 +6,7 @@ struct PhoneConnectPromptTests {
     @Test("The not-configured message is plain words, not an HTTPS instruction")
     func message() {
         let text = SkillsAPIError.notConfigured.errorDescription ?? ""
-        #expect(text == "Ironroad isn't connected yet. Sign in with Apple in Settings → Connection.")
+        #expect(text == "Ironroad isn't connected yet. Sign in with Apple in Settings → Connectors → Apple account.")
         #expect(!text.contains("HTTPS"))
         #expect(SkillsAPIError.notConfigured.isNotConfigured)
         #expect(!SkillsAPIError.transport.isNotConfigured)

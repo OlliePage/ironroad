@@ -458,6 +458,8 @@ struct Entrypoint {
         // Step 3: build the concrete store graph. This is the only line in
         // this file that names a concrete store type; `IronroadServer` sees
         // only the `ServerStores` protocols below.
+        var visitorRules = RandomEventRules.default
+        visitorRules.rookVisitsEnabled = configuration.rookVisitsEnabled
         let storeSet = SQLiteStoreSet(
             database: database,
             user: user,
@@ -469,6 +471,7 @@ struct Entrypoint {
                 decayDigestEnabled: configuration.decayDigestEnabled,
             clueScrollRules: clueScrollRules,
             randomEventsEnabled: configuration.roadwardenEnabled,
+            randomEventRules: visitorRules,
             healthVisitorsEnabled: configuration.healthVisitorsEnabled,
             liftingVisitorsEnabled: configuration.liftingVisitorsEnabled,
             projectionBodyMassResolver: { _, _, user in configuration.bodyMassKilograms(for: user) },
@@ -645,6 +648,7 @@ struct Entrypoint {
                 xpForecast: xpForecast,
                 xpForecastEnabled: configuration.xpForecastEnabled,
                 trainParts: configuration.trainParts,
+                rookWagers: storeSet.rookWagers,
                 mixingEnabled: configuration.mixingEnabled,
                 outfits: configuration.outfits,
                 xpForecastNudges: configuration.xpForecastNudgesEnabled

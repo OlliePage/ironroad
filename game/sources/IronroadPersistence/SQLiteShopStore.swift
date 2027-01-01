@@ -66,7 +66,7 @@ public struct SQLiteShopStore: ShopStore {
             guard let price = KineticsPrices.buy(item.id, after: uses, rules: rules) else { return .refused(.notInStock) }
             guard let total = KineticsPrices.total(price, quantity: quantity) else { return .refused(.invalidQuantity) }
             guard total == request.thousandths else { return .refused(.priceChanged) }
-            guard try kineticsBalanceThousandths(in: db, for: user) >= total else { return .refused(.insufficientKinetics) }
+            guard try spendableKinetics(at: date, in: db, for: user) >= total else { return .refused(.insufficientKinetics) }
             // No capacity check: `SQLiteFightStore.submit` applies none when
             // it credits a fight's drops either.
             try bagAdjust(db, item: item.id, by: quantity, at: date, for: user)

@@ -16,9 +16,9 @@
       "report": "docs/roadmap/2026-09-09-active-work-audit.md"
     },
     "release": {
-      "label": "Version 69.4, TestFlight build 3675",
-      "commit": "b5d9f7ad5 / bcc477955",
-      "date": "2026-12-30"
+      "label": "Version 75, TestFlight build 3691",
+      "commit": "58a085d64 / 4f9f28650",
+      "date": "2026-12-31"
     }
   },
   "statuses": [
@@ -231,6 +231,27 @@
         "game/sources/IronroadServer/RawBodyArchive.swift"
       ],
       "updated": "2026-09-01"
+    },
+    {
+      "id": "in-workout-save",
+      "area": "ingest",
+      "title": "Save the complete workout score together",
+      "status": "branch",
+      "size": "M",
+      "summary": "Pass the trace, Energy debit, draws and activity awards together. Preserve retries, replays and the single database transaction.",
+      "depends": [
+        "in-scoring-version",
+        "in-activity-loot",
+        "in-equipment-xp-loot"
+      ],
+      "evidence": [
+        "game/tests/IronroadPersistenceTests/ActivityIngestIntegrationTests.swift",
+        "game/tests/IronroadPersistenceTests/HevyOutcomeCharacterizationTests.swift",
+        "game/tests/IronroadPersistenceTests/ScoringReplayAgreementTests.swift",
+        "game/tests/IronroadServerTests/ScoringWorkoutProcessorTests.swift"
+      ],
+      "updated": "2027-01-01",
+      "branch": "Codex/in-workout-save"
     },
     {
       "id": "in-xp-engine",
@@ -3976,6 +3997,50 @@
       "pauseReason": "Signed builds installed and verified on both devices (0.1.0 (2290), 24 Sep); 77 Watch tests pass on the real Ultra. Ollie 24 Sep: the maximum heart rate shown is right; inventory dragging works on iPhone and Watch; the real-device accessibility check is dropped in favour of the Simulator tests. Manual interaction checks, phone-away use and HealthKit background delivery remain; they are postponed questions for Ollie."
     },
     {
+      "id": "pl-playtest-guide",
+      "releaseExemption": "The guides and screenshots ship in the repository independently of the apps and server.",
+      "area": "platform",
+      "title": "A first workout for playtesters",
+      "status": "done",
+      "size": "M",
+      "summary": "Refresh the public and app guides with new simulator pictures and a first playtest through training, rewards and rival visits.",
+      "depends": [
+        "pl-readme-rivals"
+      ],
+      "evidence": [
+        "docs/images/playtest",
+        "docs/playtesting.md",
+        "teardown 2026-12-31: freed 0.0 GB; worktree removed"
+      ],
+      "updated": "2026-12-31"
+    },
+    {
+      "id": "pl-playtest-reliability",
+      "area": "platform",
+      "title": "Reliable workout results and consistent playtest screens",
+      "status": "merged",
+      "size": "M",
+      "summary": "Recover accepted lifts, settle Rook fairly across days and keep accounts, equipment and artwork consistent across devices.",
+      "depends": [
+        "in-train-log"
+      ],
+      "evidence": [
+        "app/tests/iOS/EnergyForecastTests.swift",
+        "app/tests/iOS/OwnBodyArtTests.swift",
+        "app/tests/iOS/PhoneBagStoreTests.swift",
+        "app/tests/iOS/PhoneConnectPromptTests.swift",
+        "app/tests/iOS/PhoneSkillsWidgetTests.swift",
+        "app/tests/watchOS/WatchEquipmentReadTests.swift",
+        "game/tests/IronroadAppOrchestrationTests/WardrobeCacheTests.swift",
+        "game/tests/IronroadPersistenceTests/MigrationLedgerTests.swift",
+        "game/tests/IronroadPersistenceTests/OthersLiftsTests.swift",
+        "game/tests/IronroadPersistenceTests/RivalWagerTests.swift",
+        "game/tests/IronroadPersistenceTests/SQLiteIngestLedgerTests.swift",
+        "teardown 2026-12-31: freed 0.0 GB; worktree removed"
+      ],
+      "updated": "2026-12-31"
+    },
+    {
       "id": "pl-backups",
       "area": "platform",
       "title": "Backups and restore rehearsal",
@@ -4115,14 +4180,17 @@
       "id": "pl-wager-coverage",
       "area": "platform",
       "title": "Cover wager routes and records in release checks",
-      "status": "active",
+      "status": "done",
       "size": "S",
       "summary": "Include the smith’s two write routes and private records in the access and privacy checks.",
-      "session": "Codex/pl-wager-coverage — Check wager access on phone and Watch and document the account records",
       "depends": [
         "it-smith-wager"
       ],
-      "evidence": [],
+      "evidence": [
+        "game/tests/IronroadQATests/PrivacyPageTests.swift",
+        "teardown 2026-12-30: freed 0.0 GB; worktree removed",
+        "tools/scripts/tests/test_rehearsal_room.py"
+      ],
       "updated": "2026-12-30"
     },
     {
@@ -4351,6 +4419,25 @@
       "switchedOffBy": "Nobody but the owner has been let in"
     },
     {
+      "id": "pl-history-reads",
+      "area": "platform",
+      "title": "Read workout history once for the Log and skip unused forecast work",
+      "status": "branch",
+      "size": "M",
+      "summary": "Use the same saved originals for rows, personal bests and comparisons. Look up previous sets only for forecasts that display them.",
+      "depends": [
+        "pl-workout-history-scoping",
+        "pr-xp-forecast-api"
+      ],
+      "evidence": [
+        "game/tests/IronroadPersistenceTests/TrainServiceTests.swift",
+        "game/tests/IronroadPersistenceTests/WorkoutHistoryAccountIsolationTests.swift",
+        "game/tests/IronroadPersistenceTests/XPForecastServiceTests.swift"
+      ],
+      "updated": "2027-01-01",
+      "branch": "Codex/pl-history-reads"
+    },
+    {
       "id": "pl-privacy-policy",
       "area": "platform",
       "title": "Privacy policy and distribution",
@@ -4534,6 +4621,28 @@
         "AppsTests"
       ],
       "updated": "2026-12-27"
+    },
+    {
+      "id": "qa-test-reuse",
+      "area": "quality",
+      "title": "Share journey test setup and reuse the app source snapshot",
+      "status": "branch",
+      "size": "S",
+      "summary": "Keep all the checks and separate test databases. Share the code that sets up a paid workout and avoid repeated reads of the same app files.",
+      "depends": [
+        "qa-linux-suite-speed"
+      ],
+      "evidence": [
+        "game/tests/IronroadCoreTests/BackupListTests.swift",
+        "game/tests/IronroadCoreTests/PhoneKeepsPlayersApartTests.swift",
+        "game/tests/IronroadCoreTests/SwiftLiteralMask.swift",
+        "game/tests/IronroadPersistenceTests/JourneyWorkoutFixture.swift",
+        "game/tests/IronroadPersistenceTests/SQLiteJourneyGatherTests.swift",
+        "game/tests/IronroadPersistenceTests/SQLiteJourneyNodeTests.swift",
+        "game/tests/IronroadPersistenceTests/SQLiteJourneyStoreTests.swift"
+      ],
+      "updated": "2027-01-01",
+      "branch": "Codex/qa-test-reuse"
     },
     {
       "id": "qa-ci",
@@ -4788,10 +4897,14 @@
         "pl-train-next",
         "pl-night-1",
         "pl-join-train",
-        "pl-rehearsal-settings"
+        "pl-rehearsal-settings",
+        "pl-inventory-routes",
+        "pl-route-groups",
+        "pl-history-reads",
+        "in-workout-save"
       ],
       "evidence": [],
-      "updated": "2026-12-28"
+      "updated": "2027-01-01"
     },
     {
       "id": "go-devices",
@@ -4828,10 +4941,13 @@
         "sh-skill-history-refresh",
         "sh-release-log",
         "nt-push-registration-recovery",
-        "nt-level-up-push-siblings"
+        "nt-level-up-push-siblings",
+        "pl-playtest-reliability",
+        "sh-unused-views",
+        "sh-phone-lifecycle"
       ],
       "evidence": [],
-      "updated": "2026-12-21"
+      "updated": "2027-01-01"
     },
     {
       "id": "go-master-truth",
@@ -4935,10 +5051,11 @@
         "in-activity-loot",
         "pr-bonus-weekends-on",
         "pr-neglect-bonus-on",
-        "pr-xp-forecast-wait-ends"
+        "pr-xp-forecast-wait-ends",
+        "pr-projection-totals"
       ],
       "evidence": [],
-      "updated": "2026-12-25"
+      "updated": "2027-01-01"
     },
     {
       "id": "go-game-loop",
@@ -4992,10 +5109,16 @@
         "in-indoor-ride-distance",
         "sh-stone-drawer",
         "sh-drawer-quick-press",
-        "fi-open-fight-kept"
+        "fi-open-fight-kept",
+        "sh-rook-road",
+        "sh-rook-river",
+        "sh-rook-return",
+        "sh-rook-evidence",
+        "sh-rook-river-live",
+        "sh-rook-career-play"
       ],
       "evidence": [],
-      "updated": "2026-12-29"
+      "updated": "2026-12-31"
     },
     {
       "id": "go-collections",
@@ -5111,6 +5234,7 @@
         "sh-onboarding",
         "sh-complication",
         "sh-widget",
+        "sh-widget-gear",
         "sh-accessibility",
         "en-polish",
         "sh-prologue",
@@ -5261,8 +5385,11 @@
         "go-friends",
         "qa-release-rehearsal",
         "sh-power-forge-feedback",
+        "sh-rook-rivalry",
+        "sh-rook-asides",
         "sh-rook-work-in",
         "sh-rook-match",
+        "sh-rook-stakes",
         "ui-log-back",
         "sh-log-tab-blur",
         "sh-widget-avatar-persistence",
@@ -5310,10 +5437,20 @@
         "pr-chest-finish",
         "sh-forge-weight",
         "sh-lift-return",
-        "pl-wager-coverage"
+        "pl-wager-coverage",
+        "sh-rook-finish",
+        "sh-rook-offer",
+        "sh-rook-profile",
+        "sh-rook-positive-ev",
+        "sh-rook-unified",
+        "sh-rook-visitors",
+        "sh-rook-project",
+        "sh-rook-privacy",
+        "sh-rook-keepsakes",
+        "pr-chest-spotlight"
       ],
       "evidence": [],
-      "updated": "2026-12-30"
+      "updated": "2026-12-31"
     },
     {
       "id": "go-update-progress",
@@ -5350,7 +5487,7 @@
       "id": "pl-xp-delay-drill",
       "area": "quality",
       "title": "Rehearse delayed XP comparisons offline",
-      "status": "branch",
+      "status": "done",
       "size": "S",
       "summary": "Use sample players to detect a missing daily XP check, persistent disagreement and recovery, with no live alert or player information.",
       "depends": [
@@ -5359,11 +5496,11 @@
       ],
       "evidence": [
         "docs/operations/2026-12-30-xp-check-drill.md",
+        "teardown 2026-12-30: freed 0.0 GB; worktree removed",
         "tools/scripts/tests/test_xp_check_drill.py",
         "tools/scripts/xp_check_drill.py"
       ],
-      "updated": "2026-12-30",
-      "branch": "Codex/pl-xp-delay-drill"
+      "updated": "2026-12-30"
     },
     {
       "id": "qa-roadmap-pages",
@@ -5995,6 +6132,24 @@
       "updated": "2026-10-14"
     },
     {
+      "id": "sh-unused-views",
+      "area": "shell",
+      "title": "Retire unused phone and Watch views",
+      "status": "branch",
+      "size": "S",
+      "summary": "Remove private display helpers with no callers and check the current phone and Watch still compile in Debug and Release.",
+      "depends": [
+        "sh-workout-log",
+        "sh-iphone",
+        "sh-watch"
+      ],
+      "evidence": [
+        "game/tests/IronroadCoreTests/typography-allowlist.txt"
+      ],
+      "updated": "2027-01-01",
+      "branch": "Codex/sh-unused-views"
+    },
+    {
       "id": "sh-watch-visual-contract",
       "area": "shell",
       "title": "Watch visual contract and implementation programme",
@@ -6521,6 +6676,20 @@
       "releaseRequired": true,
       "branch": "claude/qa-economy-balance",
       "session": "claude/qa-economy-balance — Whole careers in weeks: lifting, outings and quiet sittings together, over five years"
+    },
+    {
+      "id": "qa-feedback-design-20261231",
+      "area": "quality",
+      "title": "TestFlight design review, 31 December",
+      "status": "done",
+      "size": "S",
+      "summary": "Separate visual fixes from new features and check older reports against released builds.",
+      "depends": [],
+      "evidence": [
+        "docs/product/2026-12-31-testflight-design.md",
+        "teardown 2026-12-31: freed 0.0 GB; worktree removed"
+      ],
+      "updated": "2026-12-31"
     },
     {
       "id": "qa-content-complete",
@@ -8021,6 +8190,23 @@
       "updated": "2026-09-11"
     },
     {
+      "id": "sh-phone-lifecycle",
+      "area": "shell",
+      "title": "Share phone lifecycle updates",
+      "status": "branch",
+      "size": "S",
+      "summary": "Keep the phone services in step on launch and resume while preserving the Bag review, pause and account-change rules.",
+      "depends": [
+        "sh-iphone",
+        "sh-unified-phone-app"
+      ],
+      "evidence": [
+        "app/tests/iOS/PhoneDecayPauseStoreTests.swift"
+      ],
+      "updated": "2027-01-01",
+      "branch": "Codex/sh-phone-lifecycle"
+    },
+    {
       "id": "sh-phone-feedback",
       "area": "shell",
       "title": "Immersive stable iPhone panels",
@@ -8193,7 +8379,7 @@
       "id": "sh-forge-weight",
       "area": "shell",
       "title": "A heavier forge hammer",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "Each hammer blow makes a deeper thud and builds in the hand towards the last strike.",
       "depends": [
@@ -8568,6 +8754,23 @@
       "releaseExemption": "Ollie asked for it on 29 December 2026; the game does not wait for its front page."
     },
     {
+      "id": "pl-readme-rivals",
+      "releaseExemption": "The README changes the public repository only. It ships independently of the apps and server.",
+      "area": "platform",
+      "title": "Show rivalries and wagers on the front page",
+      "status": "done",
+      "size": "S",
+      "summary": "Show Rook, the Blacksmith’s Wager, the wardrobe and paired rowing in the README, distinguishing released features from work in testing.",
+      "depends": [
+        "pl-readme-heart"
+      ],
+      "evidence": [
+        "README.md",
+        "teardown 2026-12-31: freed 0.0 GB; worktree removed"
+      ],
+      "updated": "2026-12-31"
+    },
+    {
       "id": "pl-refused-sign-in-words",
       "area": "platform",
       "title": "A device that isn't signed in says so, and stops saying it once it is",
@@ -8872,6 +9075,25 @@
         "teardown 2026-12-30: kept resources — Codex/pr-chest-finish owns /Volumes/2TB_SSD_Storage/MacOffload/Development/Worktrees/ironroad/pr-chest-finish and /Volumes/2TB_SSD_Storage/MacOffload/Development/Scratch/ironroad/pr-chest-finish/02585876-27b6-41e5-b46b-58e396c5846e for internal TestFlight run 20261230T161730Z-90b0e12f. Review on availability or by 17:30 GMT on 30 December 2026."
       ],
       "updated": "2026-12-30"
+    },
+    {
+      "id": "pr-chest-spotlight",
+      "area": "progression",
+      "title": "Centre the workout chest",
+      "status": "merged",
+      "size": "M",
+      "summary": "Group workout highlights in one strip and let light spill from the chest when it opens.",
+      "depends": [
+        "pr-chest-finish"
+      ],
+      "evidence": [
+        "app/sources/iOS/Train/WorkoutPourPieces.swift",
+        "app/sources/iOS/Train/WorkoutPourScreen.swift",
+        "app/sources/iOS/TrainAssets.xcassets/WorkoutParchment.imageset/WorkoutParchment.png",
+        "app/tests/iOSUITests/IronroadTrainTests.swift",
+        "teardown 2026-12-31: freed 0.0 GB; worktree removed"
+      ],
+      "updated": "2026-12-31"
     },
     {
       "id": "pr-activity-calibration",
@@ -9274,7 +9496,7 @@
       "releaseExemption": "A design review with practice data in debug builds only. No release depends on it.",
       "area": "shell",
       "title": "See the training appraisal in the app",
-      "status": "branch",
+      "status": "paused",
       "size": "M",
       "summary": "Review example rest, workout receipt and return screens on iPhone, iPad and Watch in the app with practice data.",
       "depends": [
@@ -9286,7 +9508,8 @@
         "docs/art/2026-12-30-training-walkthrough.md"
       ],
       "updated": "2026-12-30",
-      "branch": "Codex/sh-appraisal-screens"
+      "branch": "Codex/sh-appraisal-screens",
+      "pauseReason": "The Push A walkthrough stays on its review branch. If the receipt design goes ahead, use saved workout and server records and verify a retry after relaunch."
     },
     {
       "id": "sh-atrophy-plan",
@@ -10568,16 +10791,22 @@
       "id": "sh-log-recorded-in",
       "area": "shell",
       "title": "Name the recording app on the workout page",
-      "status": "active",
+      "status": "live",
       "size": "S",
       "summary": "Explain where a workout came from on iPhone and iPad, keeping the XP figure separate.",
       "releaseExemption": "A clarification to the workout page already in use. The game can launch without this wording change.",
-      "session": "Codex/sh-log-recorded-in — Clarify the recording source on the workout page following TestFlight feedback",
       "depends": [
         "sh-train-log-badge"
       ],
-      "evidence": [],
-      "updated": "2026-12-30"
+      "evidence": [
+        "app/tests/iOS/LogBadgeTests.swift",
+        "game/tests/IronroadCoreTests/ActivityReceiptsTests.swift",
+        "game/tests/IronroadPersistenceTests/ActivityReceiptTests.swift",
+        "game/tests/IronroadPersistenceTests/SQLiteActivityTrackStoreTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/839",
+        "teardown 2026-12-30: freed 0.0 GB; worktree removed"
+      ],
+      "updated": "2026-12-31"
     },
     {
       "id": "sh-challenges-tab",
@@ -10634,16 +10863,22 @@
       "id": "sh-lift-return",
       "area": "shell",
       "title": "Recognise a saved lift from Home and the Log",
-      "status": "active",
+      "status": "live",
       "size": "M",
       "summary": "Name one verified personal-best set on the workout that owns it. Follow the same saved lift on return and check the iPad first set.",
-      "session": "Codex/sh-lift-return — Follow a confirmed lift through Home and the Log, keeping the existing workout and plan.",
       "depends": [
         "tf-new-best-where",
         "sh-connected-journeys"
       ],
-      "evidence": [],
-      "updated": "2026-12-30"
+      "evidence": [
+        "app/sources/iOS/PhoneNewBestRosette.swift",
+        "app/tests/iOS/PhonePersonalBestPresentationTests.swift",
+        "game/tests/IronroadPersistenceTests/SQLitePersonalBestTests.swift",
+        "game/tests/IronroadServerTests/WorkoutHistoryRouteTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/840",
+        "teardown 2026-12-30: freed 0.0 GB; worktree removed"
+      ],
+      "updated": "2026-12-31"
     },
     {
       "id": "sh-inventory-wording",
@@ -10683,6 +10918,23 @@
         "tools/art/tests/test_curtain_fold_math.py"
       ],
       "updated": "2026-10-14"
+    },
+    {
+      "id": "sh-phone-edge-to-edge",
+      "area": "shell",
+      "title": "Carry the iPhone frame to the edges of the screen",
+      "status": "branch",
+      "size": "S",
+      "summary": "Let the stone bars fill the screen around the system controls, with full-width pages and search in the same shell.",
+      "releaseExemption": "An improvement to the existing iPhone layout. The game can launch without it.",
+      "depends": [
+        "sh-shell-floating-bar"
+      ],
+      "evidence": [
+        "app/tests/iOSUITests/IronroadTrainRoutineTests.swift"
+      ],
+      "updated": "2026-12-30",
+      "branch": "Codex/sh-phone-edge-to-edge"
     },
     {
       "id": "sh-lift-row-tap",
@@ -11319,7 +11571,7 @@
       "id": "it-smith-wager",
       "area": "items",
       "title": "The Blacksmith's Wager",
-      "status": "merged",
+      "status": "live",
       "size": "L",
       "releaseExemption": "Optional visitor requested on 30 December 2026. The existing game can ship independently.",
       "summary": "A rare visitor stakes silver armour against a harder session. Show the agreed targets, gear and seven-day deadline in Challenges, Train and the weekly plan.",
@@ -11579,6 +11831,23 @@
         "teardown 2026-09-30: kept resources — Retain active managed qualification worktrees, unique native evidence and shared caches through follow-up review on 2026-10-14; preserve reports at least 90 days. Cleanup requires caller and artifact checks."
       ],
       "updated": "2026-10-14"
+    },
+    {
+      "id": "sh-widget-gear",
+      "area": "shell",
+      "title": "Fit equipment to the large Skills widget",
+      "status": "live",
+      "size": "M",
+      "summary": "Show equipped gear at the scale of each front portrait, with the Ironbound weapon held in the hand.",
+      "depends": [
+        "sh-widget-avatar-persistence"
+      ],
+      "evidence": [
+        "app/Ironroad.xcodeproj/project.pbxproj",
+        "design/reviews/2026-12-31-widget-gear/README.md",
+        "teardown 2026-12-31: freed 0.0 GB; worktree removed"
+      ],
+      "updated": "2026-12-31"
     },
     {
       "id": "sh-ephemeral-visitors",
@@ -12086,10 +12355,28 @@
       "updated": "2026-10-04"
     },
     {
+      "id": "sh-rook-asides",
+      "area": "shell",
+      "title": "Rook remembers the lift",
+      "status": "live",
+      "size": "M",
+      "summary": "Give Rook a face and a voice between sets, with local Apple dialogue and prepared lines.",
+      "depends": [
+        "sh-rook-work-in"
+      ],
+      "evidence": [
+        "app/sources/iOS/Train/FinishWorkoutScreen.swift",
+        "docs/product/rook-soul.md",
+        "game/tests/IronroadCoreTests/RookFinishAsideTests.swift",
+        "teardown 2026-12-31: freed 0.0 GB; worktree removed"
+      ],
+      "updated": "2026-12-31"
+    },
+    {
       "id": "sh-rook-work-in",
       "area": "shell",
       "title": "Rook works in between lifting sets",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "An occasional training partner for familiar lifts, with a saved set comparison and a turn during rest. No currency changes.",
       "depends": [
@@ -12106,7 +12393,7 @@
       "id": "sh-rook-boat",
       "area": "shell",
       "title": "Rook joins a machine row in a black boat",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Use the existing rowing stroke with a black boat. Show the same encounter, pass and result across phone, tablet and Watch.",
       "depends": [
@@ -12122,22 +12409,365 @@
       "updated": "2026-12-30"
     },
     {
+      "id": "sh-rook-career-play",
+      "area": "shell",
+      "title": "Rook earns his own kit and trains alongside you",
+      "status": "live",
+      "size": "L",
+      "summary": "Shared training rules, independent equipment and progression, clear profiles and forecast.",
+      "depends": [
+        "sh-rook-rivalry"
+      ],
+      "evidence": [
+        "game/tests/IronroadCoreTests/RivalProgressTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/865",
+        "teardown 2026-12-31: freed 8.9 GB; worktree removed"
+      ],
+      "updated": "2026-12-31"
+    },
+    {
+      "id": "sh-rook-evidence",
+      "area": "shell",
+      "title": "Find the two recorded rows behind a Rook challenge",
+      "status": "live",
+      "size": "M",
+      "summary": "Resolve the player’s recorded machine row and the earlier effort, including duplicate Health records, before checking any surprise race reward. No inventory changes.",
+      "depends": [
+        "sh-rook-boat"
+      ],
+      "evidence": [
+        "game/sources/IronroadPersistence/SQLiteRowRivalEvidence.swift",
+        "game/sources/IronroadPersistence/SQLiteRowRivalLedger.swift",
+        "game/tests/IronroadPersistenceTests/SQLiteRowRivalEvidenceTests.swift",
+        "teardown 2026-12-31: freed 0.0 GB; worktree removed"
+      ],
+      "updated": "2026-12-31"
+    },
+    {
+      "id": "sh-rook-finish",
+      "area": "shell",
+      "title": "Rook settles after the forge",
+      "status": "live",
+      "size": "L",
+      "summary": "Keep a workout result by player and workout, show personal XP and the forge first, then let Rook react to the final score.",
+      "depends": [
+        "sh-rook-match"
+      ],
+      "evidence": [
+        "app/sources/iOS/PhoneKineticsForgeView.swift",
+        "docs/operations/2026-12-31-rook-unified.md",
+        "docs/superpowers/plans/2026-12-30-rook-finish.md",
+        "docs/superpowers/specs/2026-12-30-rook-finish.md",
+        "game/tests/IronroadCoreTests/RookVoiceTests.swift",
+        "teardown 2026-12-31: freed 0.0 GB; worktree removed"
+      ],
+      "updated": "2026-12-31"
+    },
+    {
+      "id": "sh-rook-keepsakes",
+      "area": "shell",
+      "title": "Rook’s three keepsakes",
+      "status": "live",
+      "size": "L",
+      "summary": "Win a plum ribbon, unlock your private scorebook and find a patched cloak when your rival visits.",
+      "depends": [
+        "sh-rook-visitors",
+        "sh-rook-unified"
+      ],
+      "evidence": [
+        "app/tests/iOS/PhoneRandomEventStoreTests.swift",
+        "docs/art/2026-12-31-rook-keepsakes.md",
+        "docs/product/2026-12-31-rook-visitors.md",
+        "game/tests/IronroadPersistenceTests/RookKeepsakeTests.swift",
+        "game/tests/IronroadPersistenceTests/RookVisitTests.swift",
+        "game/tests/IronroadPersistenceTests/RookWagerTests.swift",
+        "teardown 2026-12-31: freed 0.0 GB; worktree removed"
+      ],
+      "updated": "2026-12-31"
+    },
+    {
       "id": "sh-rook-match",
       "area": "shell",
       "title": "A workout match with Rook",
-      "status": "branch",
+      "status": "live",
       "size": "M",
       "summary": "Offer a match before lifting and show a lead over comparable working sets. Keep personal XP and the forge unchanged.",
       "depends": [
         "sh-rook-work-in"
       ],
       "evidence": [
+        "app/sources/iOS/Train/RepStrip.swift",
+        "app/sources/iOS/Train/RestRoadScreen.swift",
         "app/sources/watchOS/Train/WatchRestScreen.swift",
+        "docs/operations/2026-12-31-rook-unified.md",
+        "docs/superpowers/plans/2026-12-30-rook-workout-match.md",
         "docs/superpowers/specs/2026-12-30-rook-workout-match.md",
-        "game/tests/IronroadCoreTests/LiveWorkoutScorerTests.swift"
+        "game/tests/IronroadCoreTests/LiveWorkoutScorerTests.swift",
+        "teardown 2026-12-31: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2026-12-30",
-      "branch": "Codex/sh-rook-match"
+      "updated": "2026-12-31"
+    },
+    {
+      "id": "sh-rook-offer",
+      "area": "shell",
+      "title": "Rook’s workout wager on the phone",
+      "status": "live",
+      "size": "L",
+      "summary": "Offer a funded contest, keep its agreed sets across retries and reveal both balances after the forge.",
+      "depends": [
+        "sh-rook-stakes",
+        "sh-rook-finish"
+      ],
+      "evidence": [
+        "docs/operations/2026-12-30-rook-offer.md",
+        "docs/operations/2026-12-31-rook-unified.md",
+        "teardown 2026-12-31: freed 0.0 GB; worktree removed"
+      ],
+      "updated": "2026-12-31"
+    },
+    {
+      "id": "sh-rook-positive-ev",
+      "area": "shell",
+      "title": "Offer a funded workout wager with a positive expected return",
+      "status": "live",
+      "size": "M",
+      "summary": "Use frozen workout scores to price optional Kinetics and reward improvement.",
+      "depends": [
+        "sh-rook-unified"
+      ],
+      "evidence": [
+        "Merged #854 via #853 at 565ebbe2f, awaiting the version 72 release receipt",
+        "app/tests/iOS/LiveWorkoutStoreTests.swift",
+        "docs/operations/2026-12-31-rook-positive-ev.md",
+        "game/tests/IronroadServerTests/TrainRouteTests.swift",
+        "teardown 2026-12-31: freed 0.0 GB; worktree removed"
+      ],
+      "updated": "2026-12-31"
+    },
+    {
+      "id": "sh-rook-privacy",
+      "area": "shell",
+      "title": "Check the privacy line for river race results",
+      "status": "done",
+      "size": "S",
+      "summary": "Keep rival race outcomes under the existing privacy notice for game meetings and loot.",
+      "depends": [
+        "sh-rook-evidence"
+      ],
+      "evidence": [
+        "game/tests/IronroadCoreTests/BackupListTests.swift",
+        "game/tests/IronroadCoreTests/PhoneKeepsPlayersApartTests.swift",
+        "game/tests/IronroadQATests/PrivacyPageTests.swift",
+        "teardown 2026-12-31: freed 0.0 GB; worktree removed"
+      ],
+      "updated": "2026-12-31"
+    },
+    {
+      "id": "sh-rook-profile",
+      "area": "shell",
+      "title": "Choose a private training rival",
+      "status": "live",
+      "size": "M",
+      "summary": "Save a rival name, challenge and weekly limit for one player across devices. Match the limit to recent training days.",
+      "depends": [
+        "sh-rook-work-in",
+        "sh-rook-boat"
+      ],
+      "evidence": [
+        "game/sources/IronroadCore/Train/RivalProfile.swift",
+        "game/sources/IronroadPersistence/SQLiteRivalProfileStore.swift",
+        "game/sources/IronroadServer/RivalRoutes.swift",
+        "game/tests/IronroadPersistenceTests/RivalProfileTests.swift",
+        "game/tests/IronroadPersistenceTests/RivalWagerTests.swift",
+        "teardown 2026-12-31: kept resources — Separate profile owner retains the workspace for handover to the workout integration. Recheck after version 71."
+      ],
+      "updated": "2026-12-31"
+    },
+    {
+      "id": "sh-rook-project",
+      "area": "shell",
+      "title": "Regenerate the rival profile project references",
+      "status": "done",
+      "size": "S",
+      "summary": "Make the committed RivalProfileView references repeatable with the pinned XcodeGen.",
+      "depends": [
+        "sh-rook-profile"
+      ],
+      "evidence": [
+        "app/Ironroad.xcodeproj/project.pbxproj",
+        "tools/scripts/regenerate-project.sh",
+        "teardown 2026-12-31: kept resources — Release owner is publishing version 71 receipts from this checkout. The same generated references landed in the widget merge. Recheck after upload."
+      ],
+      "updated": "2026-12-31"
+    },
+    {
+      "id": "sh-rook-return",
+      "area": "shell",
+      "title": "Win back a cosmetic from Rook on the river",
+      "status": "live",
+      "size": "M",
+      "summary": "Link a recorded race to a prior stake and show the confirmed return on the paired Watch. Off by default.",
+      "depends": [
+        "sh-rook-evidence",
+        "sh-rook-profile",
+        "sh-rook-river"
+      ],
+      "evidence": [
+        "app/sources/Shared/releases.json",
+        "app/tests/iOS/MachineSessionTests.swift",
+        "app/tests/watchOS/WatchBesideSessionTests.swift",
+        "docs/operations/2026-12-30-rook-river.md",
+        "game/sources/IronroadPersistence/SQLiteRowRivalDrop.swift",
+        "game/tests/IronroadPersistenceTests/RivalWagerTests.swift",
+        "game/tests/IronroadPersistenceTests/SQLiteRowRivalEvidenceTests.swift",
+        "teardown 2026-12-31: kept resources — Release owner is using the merged checkout for version 71 rehearsal, deployment and receipts. Recheck after upload."
+      ],
+      "updated": "2026-12-31"
+    },
+    {
+      "id": "sh-rook-rivalry",
+      "area": "shell",
+      "title": "Rook remembers the season",
+      "status": "live",
+      "size": "M",
+      "summary": "Let Rook recall settled encounters and keepsakes, vary his stories locally and keep authored dialogue ready.",
+      "depends": [
+        "sh-rook-asides",
+        "sh-rook-keepsakes"
+      ],
+      "evidence": [
+        "docs/product/rook-soul.md",
+        "game/tests/IronroadCoreTests/RookVoiceTests.swift",
+        "teardown 2026-12-31: freed 0.0 GB; worktree removed"
+      ],
+      "updated": "2026-12-31"
+    },
+    {
+      "id": "sh-rook-river",
+      "area": "shell",
+      "title": "Race Rook from the first stroke to the saved row",
+      "status": "live",
+      "size": "M",
+      "summary": "Bring the river, distance, split and race result together on iPhone, iPad and Watch. Keep the personal ghost and the real recording controls.",
+      "depends": [
+        "sh-rook-boat"
+      ],
+      "evidence": [
+        "app/sources/Shared/Train/JourneyScene.swift",
+        "app/sources/Shared/Train/LiveRun.swift",
+        "app/sources/iOS/Pad/PadTrainRow.swift",
+        "app/sources/iOS/Train/ExercisePage.swift",
+        "app/sources/iOS/Train/TrainRunFinish.swift",
+        "app/sources/iOS/Train/TrainRunPaused.swift",
+        "app/sources/iOS/Train/TrainRunRace.swift",
+        "app/sources/iOS/Train/WrittenRow.swift",
+        "app/sources/watchOS/Train/WatchBesideRiver.swift",
+        "app/sources/watchOS/Train/WatchBesideScreen.swift",
+        "app/tests/iOS/LiveRunTests.swift",
+        "app/tests/iOS/PadBesideLinkTests.swift",
+        "app/tests/iOSUITests/TrainRunTests.swift",
+        "app/tests/watchOS/WatchBesideSessionTests.swift",
+        "docs/operations/2026-12-30-rook-river.md",
+        "game/sources/IronroadCore/Train/BesideRow.swift",
+        "game/tests/IronroadCoreTests/RowRivalTests.swift",
+        "teardown 2026-12-31: freed 0.0 GB; worktree removed"
+      ],
+      "updated": "2026-12-31"
+    },
+    {
+      "id": "sh-rook-river-live",
+      "area": "shell",
+      "title": "Recover lost gauntlets from Rook on a verified row",
+      "status": "live",
+      "size": "S",
+      "summary": "One verified win returns a qualifying wager loss. Surprise races never take kit. QA uses the same path.",
+      "depends": [
+        "sh-rook-return",
+        "sh-rook-evidence"
+      ],
+      "evidence": [
+        "docs/operations/2026-12-30-rook-river.md",
+        "game/tests/IronroadPersistenceTests/SQLiteRowRivalEvidenceTests.swift",
+        "teardown 2026-12-31: kept resources — River is running the version 73 snapshot rehearsal, predeploy and Apple upload from sh-rook-river-live. Check for teardown after receipts or by 11:15 GMT on 31 December 2026.",
+        "teardown 2026-12-31: freed 0.0 GB; worktree removed"
+      ],
+      "updated": "2026-12-31"
+    },
+    {
+      "id": "sh-rook-road",
+      "area": "shell",
+      "title": "Rook joins a run, walk or ride at halfway",
+      "status": "live",
+      "size": "M",
+      "summary": "Show Rook alongside a personal ghost in measured runs, walks and rides, using existing movement art on iPhone, iPad and Watch.",
+      "depends": [
+        "sh-row-rival-engine"
+      ],
+      "evidence": [
+        "app/sources/Shared/Train/JourneyScene.swift",
+        "app/sources/iOS/Pad/PadTrainRow.swift",
+        "app/sources/iOS/Train/TrainRunFinish.swift",
+        "app/sources/iOS/Train/TrainRunRace.swift",
+        "app/sources/watchOS/Train/WatchRunRoadPage.swift",
+        "game/tests/IronroadCoreTests/RoadRookTests.swift",
+        "teardown 2026-12-31: kept resources — Road owner retains the original checkout for cross-session release review. Recheck after version 71."
+      ],
+      "updated": "2026-12-31"
+    },
+    {
+      "id": "sh-rook-stakes",
+      "area": "shell",
+      "title": "Fund and settle Rook’s workout wagers",
+      "status": "live",
+      "size": "L",
+      "summary": "Optional server-owned match stakes, shared scoring, two balances and one receipt after forging. Disabled pending release review.",
+      "depends": [
+        "it-smith-wager",
+        "sh-rook-work-in"
+      ],
+      "evidence": [
+        "docs/operations/2026-12-30-rook-stakes.md",
+        "docs/operations/2026-12-31-rook-unified.md",
+        "teardown 2026-12-31: freed 0.0 GB; worktree removed"
+      ],
+      "updated": "2026-12-31"
+    },
+    {
+      "id": "sh-rook-unified",
+      "area": "shell",
+      "title": "One rival across the gym and cardio",
+      "status": "live",
+      "size": "L",
+      "summary": "Combine the Rook profile, races, workout scoring and results in a single review build. Leave production transfers off.",
+      "depends": [
+        "sh-rook-work-in",
+        "sh-rook-boat"
+      ],
+      "evidence": [
+        "docs/operations/2026-12-31-rook-unified.md",
+        "teardown 2026-12-31: freed 0.0 GB; worktree removed"
+      ],
+      "updated": "2026-12-31"
+    },
+    {
+      "id": "sh-rook-visitors",
+      "area": "shell",
+      "title": "Rook visits the road, yard and inn",
+      "status": "live",
+      "size": "L",
+      "summary": "Free recurring visitor matches from measured efforts and real working sets, with fixed lamps and private rival settings.",
+      "depends": [
+        "sh-rook-profile",
+        "it-random-events-ui"
+      ],
+      "evidence": [
+        "docs/product/2026-12-31-rook-visitors.md",
+        "game/tests/IronroadPersistenceTests/RookVisitTests.swift",
+        "game/tests/IronroadPersistenceTests/TwoPlayersEveryRouteTests.swift",
+        "game/tests/IronroadServerTests/RandomEventRouteTests.swift",
+        "teardown 2026-12-31: freed 0.0 GB; worktree removed"
+      ],
+      "updated": "2026-12-31"
     },
     {
       "id": "sh-row-report-fixes",
@@ -12168,7 +12798,7 @@
       "id": "sh-row-rival-engine",
       "area": "shell",
       "title": "Race a comparable rival on a measured row",
-      "status": "dark",
+      "status": "live",
       "size": "M",
       "summary": "Keep the race, personal ghost and Watch readings consistent when a second boat joins at halfway. Presentation stays separate.",
       "depends": [
@@ -12181,8 +12811,7 @@
         "https://github.com/OlliePage/ironroad/pull/834",
         "teardown 2026-12-30: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2026-12-30",
-      "switchedOffBy": "Existing race screens leave allowsRowRival off. The illustrated boats and Watch presentation are still in draft."
+      "updated": "2026-12-30"
     },
     {
       "id": "nt-celebrations",
@@ -12310,6 +12939,26 @@
         "docs/operations/2026-12-22-joint-release.md (the live server, c58f89f, scores by version 7)"
       ],
       "updated": "2026-12-22"
+    },
+    {
+      "id": "pr-projection-totals",
+      "area": "progression",
+      "title": "Share skill totals across projection reports and replay",
+      "status": "branch",
+      "size": "S",
+      "summary": "Build skill totals in one place for both the live projection and reports. Preserve each XP balance and the dates levels fall.",
+      "depends": [
+        "in-projection"
+      ],
+      "evidence": [
+        "game/sources/IronroadCore/Projection.swift",
+        "game/tests/IronroadCoreTests/IncrementalProjectionTests.swift",
+        "game/tests/IronroadCoreTests/ProjectionTests.swift",
+        "game/tests/IronroadPersistenceTests/SQLiteProjectionStoreTests.swift",
+        "game/tests/IronroadPersistenceTests/ScoringReplayAgreementTests.swift"
+      ],
+      "updated": "2027-01-01",
+      "branch": "Codex/pr-projection-totals"
     },
     {
       "id": "pr-rowing-muscles",
@@ -12910,6 +13559,35 @@
       "releaseExemption": "One day's release; the iPhone game does not wait for it."
     },
     {
+      "id": "pl-route-groups",
+      "area": "platform",
+      "title": "Group server inputs and separate device and diary routes",
+      "status": "merged",
+      "size": "M",
+      "summary": "Group dependencies around the features they serve, check readiness by group, and separate notification, device and diary handlers without changing who may use them.",
+      "depends": [
+        "pl-inventory-routes"
+      ],
+      "evidence": [
+        "game/sources/IronroadServer/DiaryRoutes.swift",
+        "game/sources/IronroadServer/NotificationRoutes.swift",
+        "game/sources/IronroadServer/ServerComposition.swift",
+        "game/sources/IronroadServer/WebhookRouter+Build.swift",
+        "game/sources/IronroadServer/WebhookRouter+Inputs.swift",
+        "game/sources/IronroadServer/WebhookRouter.swift",
+        "game/tests/IronroadPersistenceTests/OperatorSummaryTests.swift",
+        "game/tests/IronroadPersistenceTests/SQLiteDiaryStoreTests.swift",
+        "game/tests/IronroadPersistenceTests/SignInServerTests.swift",
+        "game/tests/IronroadServerTests/DevicePushRouteTests.swift",
+        "game/tests/IronroadServerTests/DiaryRouteTests.swift",
+        "game/tests/IronroadServerTests/NotificationPreferenceRouteTests.swift",
+        "game/tests/IronroadServerTests/WatchKeyRouteTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/869",
+        "teardown 2026-12-31: freed 0.0 GB; worktree kept (no worktree at that path)"
+      ],
+      "updated": "2026-12-31"
+    },
+    {
       "id": "sh-welcome-frames",
       "area": "shell",
       "title": "A welcome that shows rather than tells",
@@ -13127,7 +13805,7 @@
       "id": "ch-rowing-pair",
       "area": "character",
       "title": "Two rowers with their own faces and a race on the river",
-      "status": "branch",
+      "status": "paused",
       "size": "L",
       "summary": "Keep the traveller recognisable at every stroke and let Rook join a row in his own black boat, including on the wrist.",
       "depends": [
@@ -13140,7 +13818,8 @@
         "tools/art/wardrobe/rowing-arm.cjs"
       ],
       "updated": "2026-12-30",
-      "branch": "Codex/ch-rowing-pair"
+      "branch": "Codex/ch-rowing-pair",
+      "pauseReason": "The black boat races with the existing stroke. Keep the two rowers on the study branch until the catch and finish poses are approved. Decide on the pennant separately."
     },
     {
       "id": "ch-exercise-art-coverage-tooling",
@@ -13925,6 +14604,23 @@
         "teardown 2026-10-14: freed 5.2 GB; worktree kept (no worktree at that path)"
       ],
       "updated": "2026-12-27"
+    },
+    {
+      "id": "qa-journey-ownership",
+      "area": "quality",
+      "title": "Give each practice run its own Simulator",
+      "status": "branch",
+      "size": "M",
+      "summary": "Select journeys when their test changes, including those outside the UI test folder. Verify the run owns its Simulator before resetting anything and retire that Simulator when the journey ends.",
+      "depends": [
+        "qa-practice-server-command"
+      ],
+      "evidence": [
+        "docs/operations/qa-rig.md",
+        "tools/qa/test_practice_simulator.py"
+      ],
+      "updated": "2027-01-01",
+      "branch": "Codex/qa-journey-ownership"
     },
     {
       "id": "qa-journeys-after-69",
@@ -15865,6 +16561,27 @@
       "updated": "2026-12-27"
     },
     {
+      "id": "pl-inventory-routes",
+      "area": "platform",
+      "title": "Separate the Bag and shop server routes",
+      "status": "merged",
+      "size": "M",
+      "summary": "Move inventory and trading handlers out of the main router. Keep one caller check, Watch permissions, response formats and settlement order.",
+      "depends": [
+        "it-bag-server",
+        "wd-coins-shop"
+      ],
+      "evidence": [
+        "game/sources/IronroadServer/BagRoutes.swift",
+        "game/sources/IronroadServer/ShopRoutes.swift",
+        "game/tests/IronroadPersistenceTests/SQLiteOpenFightTests.swift",
+        "game/tests/IronroadServerTests/PlayerRouteAccessTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/869",
+        "teardown 2026-12-31: freed 0.0 GB; worktree removed"
+      ],
+      "updated": "2026-12-31"
+    },
+    {
       "id": "pl-smaller-app",
       "area": "platform",
       "title": "The iPhone app is a fifth smaller",
@@ -17034,7 +17751,7 @@
       "id": "sh-train-heart-race",
       "area": "shell",
       "title": "Race a gym bike by your heart rate",
-      "status": "designed",
+      "status": "branch",
       "size": "M",
       "summary": "On a gym bike that shares no distance, your heart rate moves you along the road, against an earlier ride moved by yours of that day.",
       "depends": [
@@ -17043,10 +17760,12 @@
         "in-train-heart-trace"
       ],
       "evidence": [
-        "docs/superpowers/plans/2026-12-29-train-race-by-heart-rate.md"
+        "docs/superpowers/plans/2026-12-29-train-race-by-heart-rate.md",
+        "game/tests/IronroadCoreTests/HeartRaceTests.swift"
       ],
-      "updated": "2026-12-29",
-      "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it."
+      "updated": "2026-12-31",
+      "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it.",
+      "branch": "claude/sh-train-heart-race-build"
     },
     {
       "id": "sh-train-history-lines",
@@ -17236,7 +17955,7 @@
       "id": "sh-train-machines",
       "area": "shell",
       "title": "Row a boat with a real rowing machine",
-      "status": "merged",
+      "status": "live",
       "size": "L",
       "summary": "Join a Concept2 rower and row the river against the ghost. Not finished until it has worked on a real machine.",
       "depends": [
@@ -17258,7 +17977,7 @@
         "teardown 2026-12-29: kept resources — never tried on a real machine",
         "teardown 2026-12-30: kept resources — never tried on a real machine"
       ],
-      "updated": "2026-12-30",
+      "updated": "2026-12-31",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
@@ -17283,7 +18002,7 @@
       "id": "sh-train-machines-look",
       "area": "shell",
       "title": "Train looks for gym machines by itself",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "Opening Treadmill, Gym bike or Row: Machine starts the search, and the page says what is near. START then asks: join and start, or start without it. Nothing is joined without a tap.",
       "depends": [
@@ -17300,14 +18019,32 @@
         "teardown 2026-12-29: kept resources — never tried on a real machine",
         "teardown 2026-12-30: kept resources — never tried on a real machine"
       ],
-      "updated": "2026-12-30",
+      "updated": "2026-12-31",
       "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "sh-train-machines-nearest",
+      "area": "shell",
+      "title": "Train offers only the machine beside you",
+      "status": "branch",
+      "size": "S",
+      "summary": "START no longer asks about a machine across the gym or one of another sort. The list still has them, last, and says why. Where nothing is found it says that some makes, such as Precor, share nothing.",
+      "depends": [
+        "sh-train-machines-look"
+      ],
+      "evidence": [
+        "app/tests/iOS/MachineSessionTests.swift",
+        "docs/research/2026-12-27-gym-machines.md"
+      ],
+      "updated": "2026-12-30",
+      "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it.",
+      "branch": "claude/sh-train-machines-nearest"
     },
     {
       "id": "sh-train-treadmill-bike",
       "area": "shell",
       "title": "Treadmill and bicycle",
-      "status": "merged",
+      "status": "live",
       "size": "L",
       "summary": "Join a treadmill or a bike and ride or run against the ghost. Not finished until it has worked on real machines.",
       "depends": [
@@ -17329,7 +18066,7 @@
         "teardown 2026-12-29: kept resources — never tried on a real machine",
         "teardown 2026-12-30: kept resources — never tried on a real machine"
       ],
-      "updated": "2026-12-30",
+      "updated": "2026-12-31",
       "releaseExemption": "An addition Ollie asked for on 27 December 2026; the iPhone game does not wait for it."
     },
     {
@@ -17972,6 +18709,23 @@
       "releaseExemption": "Part of an addition Ollie asked for on 28 December 2026; the iPhone game does not wait for it."
     },
     {
+      "id": "sh-train-routine-search",
+      "area": "shell",
+      "title": "Give routines and past sessions room to browse",
+      "status": "live",
+      "size": "S",
+      "summary": "Give more space to the routine list in Train and open search full screen, with a way back to the same choices.",
+      "releaseExemption": "An improvement to the existing routine chooser. The game can launch without it.",
+      "depends": [
+        "sh-one-routine-screen"
+      ],
+      "evidence": [
+        "app/tests/iOSUITests/IronroadTrainRoutineTests.swift",
+        "teardown 2026-12-30: freed 0.0 GB; worktree kept (no worktree at that path)"
+      ],
+      "updated": "2026-12-30"
+    },
+    {
       "id": "sh-train-treadmill",
       "area": "shell",
       "title": "Join a treadmill",
@@ -18107,18 +18861,19 @@
       "id": "in-train-heart-trace",
       "area": "ingest",
       "title": "A ride's heart rate is kept on the iPhone",
-      "status": "branch",
+      "status": "dark",
       "size": "S",
       "summary": "Every heart-rate reading of a ride is kept, on the iPhone alone, and becomes a road that a ghost can be raced on.",
       "depends": [
         "sh-train-watch-beside"
       ],
       "evidence": [
+        "Version 70.2, TestFlight build 3681",
         "https://github.com/OlliePage/ironroad/pull/802"
       ],
-      "updated": "2026-12-29",
+      "updated": "2026-12-31",
       "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it.",
-      "branch": "claude/in-train-heart-trace"
+      "switchedOffBy": "nothing races it until sh-train-heart-race"
     },
     {
       "id": "pl-open-sign-up",

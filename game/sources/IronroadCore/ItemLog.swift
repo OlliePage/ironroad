@@ -93,8 +93,8 @@ public struct ItemLogSlot: Sendable, Equatable {
 ///   (`ClueScrollGenerator.generate`). The session-drop table can also roll
 ///   one by chance, so the store's count for a fragment sums both sources,
 ///   same rule as the dual-sourced monster items above.
-/// - visitors: one cosmetic per random-event visitor
-///   (`RandomEventVisitors`), never rolled by any drop table.
+/// - visitors: signature pieces, the smith’s cuirasses and Rook’s permanent
+///   keepsakes. The rival’s keepsakes live in the reward ledger alone.
 /// - pets: one slot per skill, which are not items at all.
 public enum ItemLogCatalogue {
     public static let all: [ItemLogSlot] = itemSlots(from: ItemCatalog.allDetails) + petSlots

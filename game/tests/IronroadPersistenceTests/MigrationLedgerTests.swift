@@ -135,8 +135,84 @@ struct MigrationLedgerTests {
         "v120-journey-fork",
         "v121-xp-history",
         "v122-paid-target",
-        "v123-smith-wager"
+        "v123-smith-wager",
+        "v125-rival-profile",
+        "v126-row-rival-outcome",
+        "v127-row-rival-return",
+        "v124-rook-wagers",
+        "v128-rook-positive-ev",
+        "v129-rook-keepsakes",
+        "v130-logged-workout-retry"
     ]
+
+    @Test("Retry index upgrades a populated workout store without changing its records")
+    func retryIndexUpgrade() throws {
+        let queue = try DatabaseQueue()
+        let migrations = IronroadDatabase.migrator
+        try migrations.migrate(queue, upTo: "v129-rook-keepsakes")
+        try queue.write { db in
+            try db.execute(sql: "INSERT INTO account (user_id, local_tag, joined_at) VALUES ('owner', ?, 0)",
+                           arguments: [String(repeating: "a", count: 64)])
+            try db.execute(sql: """
+                INSERT INTO logged_workout (workout_id, user_id, body, started_at, ended_at, received_at)
+                VALUES ('lift', 'owner', X'7B7D', 1, 2, 3)
+                """)
+        }
+        try migrations.migrate(queue)
+        try queue.read { db in
+            let body = try Data.fetchOne(db, sql: "SELECT body FROM logged_workout WHERE user_id = 'owner' AND workout_id = 'lift'")
+            #expect(body == Data("{}".utf8))
+            #expect(try db.indexes(on: "logged_workout").contains {
+                $0.columns == ["user_id", "ended_at", "workout_id"]
+            })
+            #expect(try Row.fetchAll(db, sql: "PRAGMA foreign_key_check").isEmpty)
+            #expect(try String.fetchOne(db, sql: "PRAGMA integrity_check") == "ok")
+        }
+    }
+
+    @Test("The combined store upgrades the profile release and the isolated workout-wager schema without replacing either ledger",
+          arguments: [true, false])
+    func upgradeRivalStores(profileFirst: Bool) throws {
+        let queue = try DatabaseQueue()
+        let migrations = IronroadDatabase.migrator
+        if profileFirst {
+            try migrations.migrate(queue, upTo: "v127-row-rival-return")
+            try queue.write { db in
+                try db.execute(sql: """
+                    INSERT INTO row_rival_outcome (user_id,run_id,ghost_id,ghost_run_id,line,factor,met_at,meeting_id)
+                    VALUES ('owner','row','prior','ghost',5000,1.03,1,'visit')
+                    """)
+            }
+        } else {
+            try migrations.migrate(queue, upTo: "v123-smith-wager")
+            var isolated = DatabaseMigrator()
+            isolated.registerMigration("v124-rook-wagers") { db in try migrateRookWagers(in: db) }
+            try isolated.migrate(queue)
+            try queue.write { db in
+                try db.execute(sql: "INSERT INTO rook_training (user_id,event_id,units) VALUES ('owner','trained',500)")
+                try db.execute(sql: """
+                    INSERT INTO rook_wager (user_id,id,workout_id,state,expires_at,stake,transfer)
+                    VALUES ('owner','paid','done','won',123,4,6), ('owner','open','pending','accepted',124,5,0)
+                    """)
+            }
+        }
+        try migrations.migrate(queue)
+        try queue.read { db in
+            let identifiers = try migrations.appliedIdentifiers(db)
+            #expect(identifiers == Set(Self.expectedIdentifiers))
+            let problems = try AccountTableManifest.problems(in: db)
+            #expect(problems.isEmpty)
+            if profileFirst {
+                let meeting = try String.fetchOne(db, sql: "SELECT meeting_id FROM row_rival_outcome")
+                #expect(meeting == "visit")
+            } else {
+                let units = try Int.fetchOne(db, sql: "SELECT units FROM rook_training")
+                #expect(units == 500)
+                #expect(try Int.fetchOne(db, sql: "SELECT transfer FROM rook_wager WHERE id = 'paid'") == 6)
+                #expect(try Int.fetchOne(db, sql: "SELECT stake FROM rook_wager WHERE state = 'accepted'") == 5)
+            }
+        }
+    }
 
     @Test func energyChecksMigrationPreservesPopulatedV70() throws {
         let queue = try DatabaseQueue()

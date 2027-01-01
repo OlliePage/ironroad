@@ -1,5 +1,10 @@
 # Setting up Ironroad
 
+**Here with a TestFlight invitation?** Follow [your first workout](playtesting.md).
+You can log lifts in Ironroad without Hevy Pro, developer keys or a server of your own.
+
+## Running your own copy
+
 Written for a coding agent to follow with its person nearby. It is plain enough to
 follow by hand.
 
@@ -45,20 +50,20 @@ Remove the server with `./tools/scripts/try-it.sh stop`.
 ## Stage 2: the app in the simulator
 
 This stage needs a Mac with Xcode 26 or later and its iOS platform installed
-(`xcodebuild -downloadPlatform iOS`). The owner builds with Xcode 27.3. The app only talks to `https` addresses, so here
+(`xcodebuild -downloadPlatform iOS`). The app only talks to `https` addresses, so here
 the practice server runs directly on the Mac with a certificate made for it.
 
 1. Make the certificate and the practice keys. Use your own weight in kilograms:
 
    ```sh
    ./tools/scripts/make-qa-certificate.sh
-   BODY_MASS_KG=75 swift run ironroad-qa reset
+   BODY_MASS_KG=75 swift run --package-path game ironroad-qa reset
    ```
 
 2. Start the practice server and leave it running in its own terminal:
 
    ```sh
-   swift run ironroad-qa-server
+   swift run --package-path game ironroad-qa-server
    ```
 
 3. Start an iPhone simulator, trust the certificate, then build and open the app. Pick
@@ -69,8 +74,8 @@ the practice server runs directly on the Mac with a certificate made for it.
    xcrun simctl keychain <device-id> add-root-cert tools/qa/certs/localhost.crt
    xcodebuild -project app/Ironroad.xcodeproj -scheme Ironroad -configuration Debug \
        -destination 'platform=iOS Simulator,id=<device-id>' \
-       -derivedDataPath .build/DerivedData-qa build
-   xcrun simctl install <device-id> .build/DerivedData-qa/Build/Products/Debug-iphonesimulator/Ironroad.app
+       -derivedDataPath game/.build/DerivedData-qa build
+   xcrun simctl install <device-id> game/.build/DerivedData-qa/Build/Products/Debug-iphonesimulator/Ironroad.app
    xcrun simctl launch <device-id> uk.co.ollie.ironroad
    open -a Simulator
    ```
@@ -78,8 +83,10 @@ the practice server runs directly on the Mac with a certificate made for it.
    If you have already run `tools/scripts/personalise.py`, use your own identifier in the
    `launch` line.
 
-4. Put a setup code on the clipboard, then paste it into the app under Settings,
-   Connection:
+4. In the welcome, choose **I have a setup code** on the sign-in screen. If you've
+   already left the welcome, open **Settings → Connectors → Apple account** and
+   expand **Developer settings** in the Debug build. Copy the practice code with
+   the command below and tap **Paste**. Keep the code private.
 
    ```sh
    python3 tools/connection/setup_code.py --env tools/qa/data/qa.env --url https://localhost:8443 --copy
@@ -91,8 +98,8 @@ the practice server runs directly on the Mac with a certificate made for it.
 5. Send some training, with two days between sessions:
 
    ```sh
-   swift run ironroad-qa send full-body-a --repeat 20 --every 2d
-   swift run ironroad-qa clock advance 1d
+   swift run --package-path game ironroad-qa send full-body-a --repeat 20 --every 2d
+   swift run --package-path game ironroad-qa clock advance 1d
    ```
 
 **Check:** pull down on Home to refresh. The total level is above 15, which is where
@@ -113,9 +120,20 @@ use Fly.io. Any host works if it runs a Docker image all the time, keeps one dis
    python3 tools/scripts/personalise.py --fly-app <your-server-name>
    ```
 
-2. In `game/deploy/fly.toml`, set `PUSH_ENABLED = "false"`. Stage 4 turns it on. Until then the
-   server refuses to start with it on. You can also change `primary_region` to one
-   near you.
+2. For a **new, private, single-player server** using the setup code below, change
+   these three values under `[env]` in your own `game/deploy/fly.toml` before the
+   first deploy. Check that `IRONROAD_PUBLIC_URL` points to your host.
+
+   ```toml
+   IRONROAD_SIGN_IN = "off"
+   IRONROAD_SHARED_KEYS = "true"
+   PUSH_ENABLED = "false"
+   ```
+
+   The checked-in settings are for separate Apple accounts. They reject shared
+   setup keys. Never enable shared keys on a multiplayer server. Leave push off
+   until you have your own credentials in stage 4. If you plan to sign the apps,
+   choose your identifiers in stage 4 step 1 **before** creating the database.
 
 3. Get your key from <https://hevy.com/settings?developer>. Then run this in your own
    terminal, not through the agent. It asks for the key, makes up the others and writes
@@ -147,8 +165,7 @@ in Hevy, and `fly logs --app <your-server-name>` shows `Workout scored` within a
 To see it in the app, make a setup code with
 `--env .env --url https://<your-server-name>.fly.dev` as in stage 2.
 
-One server is for one person. Accounts for several players are not finished, so don't
-share yours with someone else.
+This setup code opens your own record on every device that has it. Keep it to yourself.
 
 [The server reference](technical-guide.md) lists every setting. Back up the
 database from time to time: it holds your whole training history.
@@ -167,9 +184,8 @@ signed with a free one.
 
    **The server needs this change too,** and it must have it before its database is
    first created, because the database only accepts devices from the identifier it was
-   built with. If stage 3 is already running, the simplest way is to run this step,
-   delete the Fly volume, create it again and redeploy. That clears the levels on that
-   server. Ask before doing it.
+   built with. If stage 3 is already running with different identifiers, preserve its data.
+   Use a fresh server and volume for the new identifiers or plan a migration first.
 
 2. Open `app/Ironroad.xcodeproj`, choose your iPhone and press Run. Xcode registers the
    identifiers under your account. If it complains about a capability, check that the
@@ -201,6 +217,6 @@ signed with a free one.
 | The server stops at once and names a variable | That setting is missing or too weak. It checks them all before starting. |
 | `The server rejected the access key` in the app | The app has another server's keys. Make a new setup code. |
 | `Couldn't reach the server` in the simulator | The certificate is not trusted. Repeat the `add-root-cert` line. |
-| XP stays at zero after a workout on the practice server | It is waiting for the phone's energy reading. Run `swift run ironroad-qa clock advance 1d`. |
+| XP stays at zero after a workout on the practice server | It is waiting for the phone's energy reading. Run `swift run --package-path game ironroad-qa clock advance 1d`. |
 | An exercise earns nothing | It has no muscle group in the exercise table. See [the content guide](operations/content.md). |
 | A document mentions a file you don't have | It stayed in the owner's private repository. Carry on without it. |

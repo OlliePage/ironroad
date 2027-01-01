@@ -34,7 +34,7 @@ struct PhoneWorkoutOutcomeScreen: View {
     /// are retained with this reveal across later item-log refreshes.
     private let itemLog: PhoneItemLogStore?
     let historyActionLabel: String
-    private let renderIdentity: PhoneOutcomePresentationIdentity
+    @State private var renderIdentity: PhoneOutcomePresentationIdentity
     let revealImmediately: Bool
     /// Nil in previews/tests that construct the screen without a live
     /// connection; the sealed reward then simply opens nothing.
@@ -92,7 +92,7 @@ struct PhoneWorkoutOutcomeScreen: View {
         self.historyActionLabel = historyActionLabel
         // Capture when the presentation is constructed, before its task can
         // yield to a connection change or another presentation.
-        renderIdentity = inbox.presentationIdentity
+        _renderIdentity = State(initialValue: inbox.presentationIdentity)
         self.revealImmediately = revealImmediately
         _detailsExpanded = State(initialValue: detailsExpandedInitially)
         // Ollie, 10 Oct 2026: with level-ups the cards lead and the XP list
@@ -113,7 +113,8 @@ struct PhoneWorkoutOutcomeScreen: View {
     /// The pour takes the place of a forge, and only for a workout logged here.
     static func pourOwed(_ detail: PhoneOutcomeDetail, in inbox: PhoneOutcomeInbox) -> WorkoutPourModel? {
         guard case .canonical(let outcome) = detail, inbox.owesPour(outcome) else { return nil }
-        return WorkoutPourModel(outcome: outcome, summary: nil, pours: true)
+        let summary = LiveWorkoutFiles().rookSummary(for: outcome.workoutID, scope: inbox.presentationIdentity.readScope)
+        return WorkoutPourModel(outcome: outcome, summary: summary, pours: true)
     }
 
     private var renderTaskIdentity: PhoneOutcomeRenderTaskIdentity {
@@ -173,8 +174,13 @@ struct PhoneWorkoutOutcomeScreen: View {
                 // it has already struck outlive a change of width.
                 if let pour {
                     WorkoutPourScreen(model: pour, services: .init(readWorkout: readWorkout, openSealedReward: openSealedReward, drops: drops,
-                                                                   itemLog: itemLog, settings: settings),
+                                                                   itemLog: itemLog, settings: settings).withRook(files: LiveWorkoutFiles(), scope: renderIdentity.readScope),
                                       isPad: isWide, contentPadding: 24, words: pour.outcome.workoutTitle,
+                                      wagerSource: .init(inbox: inbox, identity: renderIdentity, files: LiveWorkoutFiles(),
+                                                         scope: { settings?.accountScope ?? "" }, client: {
+                                          guard let read = settings?.configuration else { return nil }
+                                          return SkillsAPIClient(baseURL: read.url, readKey: read.key)
+                                      }),
                                       ended: { inbox.finishPour(pour.outcome.id, identity: renderIdentity) }, close: { dismiss() }) { _ in EmptyView() }
                         .padding(.top, isWide ? 24 : 0)
                 } else if let (outcome, receipt) = forging {
@@ -264,7 +270,8 @@ struct PhoneWorkoutOutcomeScreen: View {
             }
         }
         .onDisappear {
-            if !isForgeAlone { inbox.finishForge(detail.id, identity: renderIdentity) }
+            // A pour owns its own completion, which can be after the forge.
+            if !isForgeAlone && pour == nil { inbox.finishForge(detail.id, identity: renderIdentity) }
         }
         .onAppear { isScreenVisible = true }
         .onDisappear {

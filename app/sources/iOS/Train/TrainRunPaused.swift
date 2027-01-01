@@ -58,20 +58,24 @@ struct TrainRunPaused: View {
         HeartOrGone { beats(page, isHeld: isHeld) }
     }
 
+    static func pulse(_ now: String, isHeld: Bool = false) -> some View {
+        let across: CGFloat = isHeld ? 38 : 46, size: CGFloat = isHeld ? 52 : 62
+        return HStack(spacing: 8) {
+            // The board's heart fills its frame, and an icon is drawn a little smaller than its own.
+            SkillIcon(skill: .conditioning).scaleEffect(1 / Skill.conditioning.iconScale).frame(width: across, height: across)
+            RunBigFigure(words: now, size: size, id: "train.run.beats").foregroundStyle(IronroadStyle.cream)
+                .frame(minWidth: size * 1.3125, alignment: .leading)
+        }
+        .frame(height: isHeld ? 42 : 50)
+    }
+
     @ViewBuilder
     private static func beats(_ page: RunNumbers, isHeld: Bool) -> some View {
         if let now = page.beats {
-            let across: CGFloat = isHeld ? 38 : 46, size: CGFloat = isHeld ? 52 : 62
             // Over the first of the zones, as on the boards, and with room for three figures whatever it says:
             // the heart does not step aside from 99 to 100.
             VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 8) {
-                    // The board's heart fills its frame, and an icon is drawn a little smaller than its own.
-                    SkillIcon(skill: .conditioning).scaleEffect(1 / Skill.conditioning.iconScale).frame(width: across, height: across)
-                    RunBigFigure(words: now, size: size, id: "train.run.beats").foregroundStyle(IronroadStyle.cream)
-                        .frame(minWidth: size * 1.3125, alignment: .leading)
-                }
-                .frame(height: isHeld ? 42 : 50)
+                pulse(now, isHeld: isHeld)
                 if !page.zones.isEmpty {
                     HStack(alignment: .bottom, spacing: 4) {
                         ForEach(page.zones, id: \.number) { zone in

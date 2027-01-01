@@ -23,29 +23,33 @@ struct PadTrainRow: View {
     /// Nil where there is no map.
     @Environment(RunDesk.self) private var desk: RunDesk?
 
+    @Environment(\.watchBeside) private var beside
+
     /// The third way to see it, which is a page of its own (`PadTrainMap`).
     private var showsMap: Bool { desk?.view == .map }
     /// The square stands over the road, which is too low for it in a low window.
-    private var hasSquare: Bool { desk != nil && showsRoad && window.height >= 720 }
+    private var hasSquare: Bool { desk != nil && showsRoad && window.height >= 720 && read(.now).rowOpponent == nil }
     /// Of the whole map, which the square shows a part of. Both have the one picture.
     private var map: CGSize { CGSize(width: window.width - PadTrainMap.beside, height: window.height - PadTrainMap.beneath) }
 
     var body: some View {
         RunTimeline(read: read) { reading in
-            let page = RunNumbers(reading)
+            let page = RunNumbers(reading), times = roadTimes(reading)
             ZStack(alignment: .top) {
                 if let desk, showsMap {
                     PadTrainMap(reading: reading, desk: desk, taken: hasSquare ? 298 : 84, offers: offers, ghost: ghost, actions: actions, race: race)
                 } else {
                     figures(reading, page)
+                        .environment(\.listedRoadMedals, Set(times.map(\.id)))
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             // In one place, whichever of them it shows.
             .overlay(alignment: .topTrailing) {
                 VStack(spacing: 10) {
-                    if hasSquare, let desk { InkedMapCorner(run: reading.body, desk: desk, map: map) }
+                    if times.isEmpty, hasSquare, let desk { InkedMapCorner(run: reading.body, desk: desk, map: map) }
                     TrainRunViewSwitch(showsRoad: $showsRoad, ground: reading.body.ground, isFaint: true)
+                    if !times.isEmpty { medalTimes(times, activity: reading.body.activity) }
                 }
                 .padding(.top, hasSquare ? 12 : 16)
                 .padding(.trailing, hasSquare || showsMap ? 22 : Self.edge)
@@ -73,36 +77,118 @@ struct PadTrainRow: View {
 
     // MARK: - On the river
 
+    /// Only replace the small map. The switch still opens the full map, which
+    /// keeps its road preview and can return to the same live encounter.
+    private func roadTimes(_ reading: RunReading) -> [RoadMedalTime] {
+        guard hasSquare, !showsMap, window.height >= 754, !reading.body.clock.isPaused,
+              let race = reading.body.race else { return [] }
+        return RoadMedalTime.rows(race, at: reading.body.clock.raceSeconds(at: reading.now))
+    }
+
+    private func medalTimes(_ times: [RoadMedalTime], activity: ActivityType) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(verbatim: activity == .cycling ? "Your best rides" : activity == .walking ? "Your best walks" : "Your best runs")
+                .font(IronroadStyle.gameFont(size: 21))
+            ForEach(times) { time in
+                HStack(spacing: 6) {
+                    MedalMark(medal: time.id, isCoin: true, size: 26)
+                    IronroadStyle.numberText(RaceWords.time(time.seconds), size: 22)
+                        .font(IronroadStyle.gameFont(size: 22))
+                    Spacer(minLength: 0)
+                    if time.isMain {
+                        Text("Your ghost").font(IronroadStyle.gameFont(size: 18))
+                            .foregroundStyle(JourneyScene.ghostName)
+                    } else {
+                        IronroadStyle.numberText(RoadRook.gap(time.gap), size: 18)
+                            .font(IronroadStyle.gameFont(size: 18))
+                            .foregroundStyle(time.gap.rounded() < 0 ? IronroadStyle.lagging : IronroadStyle.progress)
+                    }
+                }
+            }
+        }
+        .foregroundStyle(IronroadStyle.cream)
+        .lineLimit(1).minimumScaleFactor(0.7)
+        .padding(12)
+        .frame(width: InkedMapCorner.side)
+        .background(IronroadStyle.background.opacity(0.87), in: RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color(hex: 0x9A7D48)))
+    }
+
+    /// The machine or outdoor activity, the target and the active clock from this reading.
+    private func roadTitle(_ reading: RunReading, _ page: RunNumbers) -> some View {
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 5) {
+                Text(verbatim: reading.body.kind.name)
+                    .font(IronroadStyle.gameFont(size: 24)).foregroundStyle(IronroadStyle.cream)
+                if let planned = page.planned {
+                    IronroadStyle.numberText(planned, size: 23)
+                        .font(IronroadStyle.gameFont(size: 23)).foregroundStyle(IronroadStyle.figure)
+                }
+            }
+            Spacer(minLength: 0)
+            IronroadStyle.numberText(page.clock, size: 35)
+                .font(IronroadStyle.gameFont(size: 35)).foregroundStyle(IronroadStyle.cream)
+        }
+        .lineLimit(1).minimumScaleFactor(0.7)
+        .padding(.horizontal, 16)
+        .frame(width: 308, height: 76)
+        .background(IronroadStyle.background.opacity(0.87), in: RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color(hex: 0x9A7D48)))
+        .padding(.leading, 25).padding(.top, 49)
+        .allowsHitTesting(false)
+    }
+
     @ViewBuilder
     private func river(_ reading: RunReading, _ page: RunNumbers) -> some View {
         if let race = reading.body.race {
             // What is under it takes 404, with the room for the home bar.
-            TrainRunRoad(race: race, clock: reading.body.clock, turns: reading.body.turns, isWide: true,
-                         corner: hasSquare ? CGSize(width: InkedMapCorner.side + 22, height: 312) : .zero)
+            RiverRaceView(race: race, reading: reading, wide: true,
+                          corner: hasSquare ? CGSize(width: InkedMapCorner.side + 22, height: 312) : .zero)
                 .frame(height: min(430, max(180, window.height - 404)))
+                .overlay(alignment: .topLeading) {
+                    if window.width >= Self.narrowest, window.height >= 754,
+                       race.kit.figure != .boat, !reading.body.clock.isPaused,
+                       race.instant(atRaceSeconds: reading.body.clock.raceSeconds(at: reading.now)).rival != nil {
+                        roadTitle(reading, page)
+                    }
+                }
         }
         IronroadStyle.phoneBronze.frame(height: 5)
         VStack(spacing: 0) {
-            RunXPLine(page: page, size: 36, next: 26).padding(.top, 15)
+            let liveZones = reading.rowOpponent != nil && !page.zones.isEmpty && beside?.isGone != true
+            RunXPLine(page: page, size: liveZones ? 40 : 36, next: 26).padding(.top, liveZones ? 11 : 15)
             strip(reading).padding(.top, 10)
             // On foot it is larger (`PadRun`, `MedalPad`), up to the 10 km that would run into the heart.
             let isLarge = JourneyKit.kit(for: reading.body.activity).figure.isOnFoot && !page.isTimed && (page.distance ?? "").count <= 4
-            HStack(alignment: .top, spacing: 44) {
+            HStack(alignment: .top, spacing: liveZones ? 30 : 44) {
                 VStack(spacing: isLarge ? 16 : 14) {
                     HStack(alignment: .bottom, spacing: 12) {
                         distance(page, size: isLarge ? 116 : 100, unit: 26)
                         Spacer(minLength: 0)
-                        heart(page, picture: 50, size: 66).padding(.bottom, 4)
+                        if liveZones, let current = page.zones.first(where: \.isNow) {
+                            VStack(spacing: 3) {
+                                heart(page, picture: 46, size: 62)
+                                Text("Zone \(current.number)").font(IronroadStyle.gameFont(size: 24))
+                                    .foregroundStyle(RiverZoneBars.colour(current))
+                                    .accessibilityIdentifier("train.run.zone.current")
+                            }
+                        } else {
+                            heart(page, picture: 50, size: 66).padding(.bottom, 4)
+                        }
                     }
                     .frame(height: isLarge ? 92 : 84, alignment: .bottom)
                     RaceFigures(page: page, size: 50, caption: 20)
                 }
                 .frame(width: 390)
+                if liveZones {
+                    RiverZoneBars(zones: page.zones, label: 20, time: 25)
+                        .frame(width: (window.width - 2 * Self.edge - 450) * 0.58)
+                }
                 Group {
                     if reading.body.clock.isPaused { controls(reading) } else { chart(reading) }
                 }
                 .frame(maxWidth: .infinity)
-                if !page.zones.isEmpty { PadZoneBars(zones: page.zones).frame(width: 156) }
+                if !liveZones, !page.zones.isEmpty { PadZoneBars(zones: page.zones).frame(width: 156) }
             }
             .frame(height: 168, alignment: .top)
             .padding(.top, 18)

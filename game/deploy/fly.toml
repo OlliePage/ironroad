@@ -93,6 +93,7 @@ kill_timeout = 300
   # take this line out: nothing already paid changes. A visit already here is
   # then hidden, and keeps the Roadwarden away until its time is up.
   LIFTING_VISITORS_ENABLED = "true"
+  ROOK_VISITS_ENABLED = "true"
   # The Floating Llama, the Stoker and the Withy, judged from Apple Health. Ollie
   # said "you can decide and ship" on 28 December 2026. The app that shows them
   # goes on the phone first, as above. To stop them, take this line out: runbook,

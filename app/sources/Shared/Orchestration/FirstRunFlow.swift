@@ -52,7 +52,7 @@ public struct FirstRunFacts: Sendable, Equatable {
 /// Where the first run leaves the player.
 public enum FirstRunEnding: Sendable, Equatable {
     case game
-    /// The account page can show the refusal and let the player retry.
+    /// Settings › Connectors › Apple account shows why sign-in failed and lets the player retry.
     case connection
     /// Apple's reviewer has a separate account on the test server.
     case review
@@ -120,12 +120,12 @@ public struct FirstRunFlow: Sendable, Equatable {
         if step == .hevy { step = .hevyRefused }
     }
 
-    /// "I don't have Hevy Pro", from either Hevy screen.
+    /// Log lifts in Ironroad, from either Hevy screen.
     public mutating func lacksHevyPro() {
         if step == .hevy || step == .hevyRefused { step = .noHevyPro }
     }
 
-    /// "I have Pro after all".
+    /// Return to the optional Hevy connection.
     public mutating func returnToHevy() {
         if step == .noHevyPro { step = .hevy }
     }
@@ -178,7 +178,7 @@ public enum FirstRunLaunchPolicy {
     public static let forceArgument = "--ironroad-first-run"
     private static let developmentPrefixes = ["--ironroad-", "--roadwarden-", "--pause-curtain"]
 
-    /// Whether a new install opens on the first run.
+    /// A new install opens on the welcome. The server decides who can join.
     public static let isOpen = true
 
     /// A test or a review, which asks for the screens it wants.

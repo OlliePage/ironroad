@@ -2868,6 +2868,35 @@ public struct IronroadDatabase: Sendable {
             try migrateSmithGear(in: db)
             try migrateSmithWagers(in: db)
         }
+        migrator.registerMigration("v125-rival-profile") { db in
+            try migrateRivalProfile(in: db)
+        }
+        migrator.registerMigration("v126-row-rival-outcome") { db in
+            try SQLiteRowRivalLedger.migrate(in: db)
+        }
+        migrator.registerMigration("v127-row-rival-return") { db in
+            try db.execute(sql: """
+                ALTER TABLE row_rival_outcome ADD COLUMN meeting_id TEXT;
+                ALTER TABLE row_rival_outcome ADD COLUMN ghost_speed DOUBLE;
+                ALTER TABLE row_rival_outcome ADD COLUMN drop_candidate TEXT;
+                ALTER TABLE row_rival_outcome ADD COLUMN drop_item TEXT;
+                """)
+        }
+        // The profile and river schema can ship before the separate workout
+        // wager draft. Append the draft's stable ID so either database upgrades.
+        migrator.registerMigration("v124-rook-wagers") { db in
+            try migrateRookWagers(in: db)
+        }
+        migrator.registerMigration("v128-rook-positive-ev") { db in
+            try migratePositiveRookWagers(in: db)
+        }
+        migrator.registerMigration("v129-rook-keepsakes") { db in
+            try migrateRookScorebook(in: db)
+        }
+        // The periodic retry reads only one player's lifts, oldest first.
+        migrator.registerMigration("v130-logged-workout-retry") { db in
+            try db.execute(sql: "CREATE INDEX idx_logged_workout_user_end ON logged_workout (user_id, ended_at, workout_id)")
+        }
         return migrator
     }
 }

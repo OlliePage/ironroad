@@ -18,7 +18,9 @@ struct WorkoutInHand {
     var standing: Standing {
         if let lift = store.workout { return .going(BesideState(lift, next: store.nextExercise)) }
         // The Watch has no page for a stretch yet, so it is not told of one.
-        if let run, let body = run.body { return body.stretches == nil ? .going(BesideState(body, race: tellsRace ? .init(body, at: run.now) : nil)) : .none }
+        if let run, let body = run.body { return body.stretches == nil ? .going(BesideState(body, race: tellsRace ? .init(body, at: run.now, strokes: run.cadence) : nil,
+                                                                    row: tellsRace ? run.wristRow : nil)) : .none }
+        if tellsRace, let offer = run?.offeredRow { return .going(offer) }
         guard store.problem != .couldNotOpen, run?.problem != .couldNotOpen else { return .unknown }
         guard let run, !run.hasLooked else { return .none }
         // Read, and not taken up: iOS may have started the app unseen, and that waits for the player.
@@ -61,6 +63,8 @@ final class PhoneBesideLink: BesideLink {
     /// The workout it was asked to help with, as it stands, until that ends. It
     /// may be an iPad's, which this iPhone has nothing of on its disk.
     @ObservationIgnored private var workout: BesideState?
+    @ObservationIgnored var rowCommand: ((BesideRowCommand) -> Void)?
+    @ObservationIgnored var relayRowCommand: ((BesideRowCommand) -> Void)?
     @ObservationIgnored private var session: (any SharedWatchSession)?
     /// Goes up with every asking, answer and end, so that a wait for one never settles another.
     @ObservationIgnored private var turn = 0
@@ -248,6 +252,16 @@ final class PhoneBesideLink: BesideLink {
             leave()
             lose()
         case .heard(let data):
+            if let command = BesideRowCommand(data), let workout,
+               command.applies(to: workout.of(services.player()), now: now) {
+                let local = command.relayed(for: workout)
+                if case .going(let own) = services.standing(), own.workoutID == workout.workoutID {
+                    rowCommand?(local)
+                } else {
+                    relayRowCommand?(local)
+                }
+                return
+            }
             guard let pulse = BesidePulse(data), pulse.workoutID == workout?.workoutID else { return }
             if state == .lost { state = .helping }
             // A Watch whose clock is ahead would have its reading shown too long.
@@ -283,6 +297,11 @@ final class BesideHost {
     init(_ inHand: WorkoutInHand, link: any BesideLink) {
         self.inHand = inHand
         self.link = link
+        let receive: (BesideRowCommand) -> Void = { [weak run = inHand.run] command in
+            Task { await run?.takeRowCommand(command) }
+        }
+        (link as? PhoneBesideLink)?.rowCommand = receive
+        (link as? PadBesideLinks)?.onRowCommand(receive)
     }
 
     var standing: WorkoutInHand.Standing { inHand.standing }

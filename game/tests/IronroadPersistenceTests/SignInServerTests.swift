@@ -217,7 +217,18 @@ struct SignInServerTests {
                 for (_, key) in keys.byScope {
                     #expect(try await server.status(client, route, key.text) == .unauthorized, "\(uri)")
                 }
-                #expect(try await server.status(client, route, Self.operatorKey) != .unauthorized, "\(uri) for the operator")
+                if uri == "/operator/summary" {
+                    // A valid key alone cannot tell us whether the production
+                    // composition wired every write route.
+                    struct Readiness: Decodable { let writeStoresReady: Bool }
+                    let response = try await client.execute(uri: uri, method: .get,
+                        headers: [.authorization: Self.operatorKey])
+                    try #require(response.status == .ok)
+                    let summary = try APIJSONCoding.decode(Readiness.self, from: Data(buffer: response.body))
+                    #expect(summary.writeStoresReady)
+                } else {
+                    #expect(try await server.status(client, route, Self.operatorKey) != .unauthorized, "\(uri) for the operator")
+                }
                 let shared = try await server.status(client, route, Self.sharedKeys[0].key)
                 #expect((shared != .unauthorized) == (sharedKeys && uri != "/operator/summary"), "\(uri) with the shared read key")
             }

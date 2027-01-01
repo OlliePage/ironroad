@@ -319,7 +319,26 @@ struct XPForecastDayTile: View {
 }
 
 /// Seven tiles, Monday to Sunday.
+struct RivalForecastMark: View {
+    var body: some View {
+        Rectangle().fill(Color(hex: 0xE5AEFB)).frame(width: 5.65, height: 5.65)
+            .rotationEffect(.degrees(45)).frame(width: 8, height: 8)
+    }
+}
+
+struct RivalForecastLabel: View {
+    let title: String
+    init(_ title: String) { self.title = title }
+    var body: some View {
+        HStack(spacing: 6) {
+            RivalForecastMark()
+            Text(title).font(IronroadStyle.gameFont(size: 16)).foregroundStyle(Color(hex: 0xE5AEFB))
+        }
+    }
+}
+
 struct XPForecastWeekStrip: View {
+    let store: XPForecastPhoneStore
     let model: XPForecastWeekModel
     let selected: Date?
     var compact = false
@@ -327,14 +346,21 @@ struct XPForecastWeekStrip: View {
     let onSelect: (XPForecastWeekModel.Tile) -> Void
 
     var body: some View {
-        HStack(spacing: 4) {
-            ForEach(model.tiles) { tile in
-                Button { onSelect(tile) } label: {
-                    XPForecastDayTile(tile: tile, isSelected: selected == tile.day.start, compact: compact)
+        let marks = PadRivalMarks(store: store, dates: model.tiles.map { $0.day.start })
+        VStack(spacing: 4) {
+            HStack(spacing: 4) {
+                ForEach(model.tiles) { tile in
+                    Button { onSelect(tile) } label: {
+                        VStack(spacing: 2) {
+                            XPForecastDayTile(tile: tile, isSelected: selected == tile.day.start, compact: compact)
+                            marks.strip(on: tile.day.start)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("\(identifier).\(tile.day.day)")
                 }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("\(identifier).\(tile.day.day)")
             }
+            if let legend = marks.legend { RivalForecastLabel(legend) }
         }
     }
 }

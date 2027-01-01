@@ -58,7 +58,10 @@ struct PadTrainRest: View {
                     .padding(.horizontal, 30)
                 }
                 .overlay(alignment: .bottom) {
-                    RestLineStrip(workout: workout, rest: rest, now: now, isPad: true, isWide: isWide)
+                    RestRivalLine(place: place, workout: workout, rest: rest, now: now,
+                                  turn: RookRestTurn(workout: workout, rest: rest, now: now),
+                                  aside: place.dialogue.restLine(rest, workout: workout, now: now),
+                                  isPad: true, isWide: isWide)
                 }
                 .clipped()
             }

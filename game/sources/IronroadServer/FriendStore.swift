@@ -7,4 +7,5 @@ public protocol FriendStore: Sendable {
     func friends(at date: Date, for user: UserID) async throws -> FriendsPayload
     /// What everybody else sees this player as, from now on.
     func setName(_ name: String, at date: Date, for user: UserID) async throws
+    func setOutfitSharing(_ shared: Bool, for user: UserID) async throws
 }

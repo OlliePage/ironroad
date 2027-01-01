@@ -157,18 +157,18 @@ struct PadVisitorEncounter: View {
                 Text(notice.title).font(IronroadStyle.gameFont(size: PadPanes.Size.body))
                     .foregroundStyle(IronroadStyle.muted)
                 if stage == .cosmetic {
-                    Text(RandomEventNotice.keepsakeHeading).font(IronroadStyle.gameFont(size: PadPanes.Size.button))
+                    Text(notice.keepsakeHeading).font(IronroadStyle.gameFont(size: PadPanes.Size.button))
                         .foregroundStyle(IronroadStyle.levelUp).padding(.top, 10)
                 }
                 Text(notice.heading(at: stage)).font(IronroadStyle.gameFont(size: PadPanes.Size.pageTitle))
                     .padding(.top, 10)
                 rewardArt(VisitorEncounterLayout.rewardSize(window: window)).padding(.top, 14)
                 if stage == .cosmetic {
-                    Text(RandomEventNotice.keepsakeKind).font(IronroadStyle.gameFont(size: PadPanes.Size.body))
+                    Text(notice.keepsakeKind).font(IronroadStyle.gameFont(size: PadPanes.Size.body))
                         .foregroundStyle(IronroadStyle.muted).padding(.top, 6)
                 }
                 if stage == .lamp || stage == .cosmetic {
-                    Text(RandomEventPresentationCopy.bag).font(IronroadStyle.gameFont(size: PadPanes.Size.button))
+                    Text(notice.destination(at: stage)).font(IronroadStyle.gameFont(size: PadPanes.Size.button))
                         .accessibilityIdentifier("event.reward-in-bag").padding(.top, 6)
                 } else {
                     Text(RandomEventNotice.rewardWaits).font(IronroadStyle.gameFont(size: PadPanes.Size.button))
@@ -295,7 +295,10 @@ private struct PadVisitorNote: View {
     }
 
     @ViewBuilder private var content: some View {
-        if notice.isDeparture {
+        if let rival = notice.rook {
+            RookVisitPaper(notice: notice, rival: rival, stage: stage, now: now)
+                .id(notice.eventID)
+        } else if notice.isDeparture {
             VStack(alignment: .leading, spacing: isRoomy ? 24 : 16) {
                 name
                 RandomEventFailure(notice: notice, isPad: true)

@@ -980,7 +980,9 @@ struct SkillsAPIClient: Sendable {
 
     /// `GET /events`: who is visiting now, and who has been.
     func randomEvents() async throws -> RandomEventsPayload {
-        try await sendAPI(readRequest(path: ["events"]), as: RandomEventsPayload.self)
+        var request = readRequest(path: ["events"])
+        request.setValue("1", forHTTPHeaderField: "X-Ironroad-Rook-Visits")
+        return try await sendAPI(request, as: RandomEventsPayload.self)
     }
 
     /// `POST /events/{id}/complete`, with exactly the bytes kept for it, so that
@@ -1063,3 +1065,34 @@ struct SkillsAPIClient: Sendable {
 }
 
 struct ItemMixRefusal: Error, Sendable { let code: String; let message: String }
+
+extension SkillsAPIClient {
+    func rivalRowReceipt(runID: UUID) async throws -> RivalRowReceipt {
+        let request = readRequest(path: ["rival", "rowing", runID.uuidString.lowercased(), "receipt"])
+        let receipt = try await sendAPI(request, as: RivalRowReceipt.self)
+        guard receipt.runID == runID, receipt.settled || receipt.itemID == nil else { throw SkillsAPIError.malformedResponse }
+        return receipt
+    }
+
+    func rivalForecast() async throws -> RivalProfile {
+        try await sendAPI(readRequest(path: ["rival", "forecast"]), as: RivalProfile.self)
+    }
+
+    func rivalProfile() async throws -> RivalProfile {
+        try await sendAPI(readRequest(path: ["rival"]), as: RivalProfile.self)
+    }
+
+    func saveRival(_ settings: RivalSettings) async throws -> RivalProfile {
+        try await sendAPI(writeRequest(path: ["rival"], method: "PUT", body: settings), as: RivalProfile.self)
+    }
+
+    func meetRival(_ request: RivalMeetingRequest, activity: ActivityType? = nil) async throws -> RivalProfile {
+        var call = try writeRequest(path: ["rival", "meet"], method: "POST", body: request)
+        if let activity { call.setValue(activity.rawValue, forHTTPHeaderField: "X-Ironroad-Rival-Activity") }
+        return try await sendAPI(call, as: RivalProfile.self)
+    }
+
+    func wagerRival(_ request: RivalWagerRequest) async throws -> RivalProfile {
+        try await sendAPI(writeRequest(path: ["rival", "wager"], method: "POST", body: request), as: RivalProfile.self)
+    }
+}

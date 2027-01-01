@@ -17,7 +17,7 @@ import Foundation
 
 // MARK: - Vocabulary
 
-/// The six visitors, in the fixed order `RandomEventVisitors.all` lists them.
+/// The six ordinary visitors and the optional private rival.
 /// These are stored, so they never change. Three of them are now shown under other
 /// names: `quarryman` is the Drystone Waller, `ironbelly` is the Gatepost and
 /// `willow` is the Withy.
@@ -28,9 +28,10 @@ public enum RandomEventVisitorID: String, Sendable, Equatable, Codable, CaseIter
     case quarryman
     case ironbelly
     case willow
+    case rook
 }
 
-/// The nine challenge shapes. Each is set by one visitor, except
+/// The challenge shapes. Each is set by one visitor, except
 /// `efforts_on_skill`, which the Drystone Waller and the Gatepost share.
 /// `strength_goal` replaced `volume_on_skill` (Ollie, 2026-09-24): the total
 /// weight moved in one sitting was "dumb and hard to deliberately do"; the
@@ -45,6 +46,7 @@ public enum RandomEventTemplateID: String, Sendable, Equatable, Codable, CaseIte
     case strengthGoal = "strength_goal"
     case effortsOnSkill = "efforts_on_skill"
     case effortsAcrossGroup = "efforts_across_group"
+    case rookMatch = "rook_match"
     case coreHold = "core_hold"
 }
 
@@ -161,6 +163,7 @@ public enum RandomEventVisitorNames {
         case .quarryman: "The Drystone Waller"
         case .ironbelly: "The Gatepost"
         case .willow: "The Withy"
+        case .rook: "Rook"
         }
     }
 
@@ -247,11 +250,14 @@ public enum RandomEventVisitors {
     private static let byID: [RandomEventVisitorID: RandomEventVisitor] =
         Dictionary(uniqueKeysWithValues: all.map { ($0.id, $0) })
 
-    /// Safe by construction: every `RandomEventVisitorID` case has exactly
-    /// one entry in `all`; `RandomEventsTests` proves it.
+    /// Rook’s first keepsake identifies the collection. His prizes depend on
+    /// verified visitor wins and never use the ordinary cosmetic draw.
+    public static let rook = RandomEventVisitor(id: .rook, name: "Rook", skills: [.endurance],
+        templates: [.rookMatch], path: .serverTrace, cosmeticItemID: "rook_plum_knot",
+        arrivalLine: "Your rival has a challenge for you.", farewellLine: "Till next time.")
     public static func visitor(for id: RandomEventVisitorID) -> RandomEventVisitor {
         // swiftlint:disable:next force_unwrapping
-        byID[id]!
+        id == .rook ? rook : byID[id]!
     }
 }
 
@@ -267,6 +273,7 @@ extension RandomEventVisitor {
         case .stoker: "Ha! My furnace burned longer than you did. I keep the lamp!"
         case .quarryman: "Ha! My wall still stands, and the lamp goes home in my barrow."
         case .ironbelly: "Ha! I did not move, and neither did my lamp."
+        case .rook: "My lamp. I’ll put that in the book!"
         case .willow: "The wind never beat me, and neither did you. I keep the lamp!"
         }
     }
@@ -427,6 +434,8 @@ public struct RandomEventRules: Sendable, Equatable {
         }
     }
 
+    /// A capable phone must also have registered on this account.
+    public var rookVisitsEnabled = false
     /// Chance, per scored session, that a visitor arrives when one may.
     public var arrivalChancePercent: Int
     /// No visitor arrives within this many days of the last arrival.
@@ -1252,6 +1261,7 @@ public enum RandomEventTemplates {
         EventStrengthGoalTemplate(),
         EventEffortsOnSkillTemplate(),
         EventEffortsAcrossGroupTemplate(),
+        RookMatchTemplate(),
         EventCoreHoldTemplate()
     ]
 
@@ -1362,8 +1372,14 @@ public enum RandomEventGenerator {
         }
     }
 
+    public static func visitorTickets(ordinary: [RandomEventVisitor], rookEligible: Bool,
+                                      consecutiveRookVisits: Int) -> [RandomEventVisitor] {
+        guard rookEligible, ordinary.isEmpty || consecutiveRookVisits < 2 else { return ordinary }
+        return ordinary + [RandomEventVisitors.rook, RandomEventVisitors.rook]
+    }
+
     /// Draws the whole visit from `stream`, after `arrives` has been decided:
-    /// visitor (equal odds among the eligible), pitch, template (equal odds
+    /// visitor (one ticket each, two for an eligible rival), pitch, template (equal odds
     /// among the visitor's templates that can choose skills), skills, then
     /// the lamp grade and the cosmetic. Nil when nothing is eligible; the
     /// caller treats that exactly like no arrival.
@@ -1375,6 +1391,13 @@ public enum RandomEventGenerator {
         let visitors = eligibleVisitors(context: context, rules: rules)
         guard !visitors.isEmpty else { return nil }
         let visitor = visitors[stream.draw(0, visitors.count - 1)]
+        return ordinaryVisit(visitor, stream: &stream, context: context, rules: rules)
+    }
+
+    /// The winner of a mixed draw is already known. Never draw a second visitor.
+    public static func ordinaryVisit(_ visitor: RandomEventVisitor, stream: inout SeededStream,
+                                     context: RandomEventContext, rules: RandomEventRules) -> GeneratedRandomEvent? {
+        guard visitor.id != .rook else { return nil }
         let pitch: RandomEventPitch = stream.passes(percent: rules.stretchChancePercent) ? .stretch : .atLevel
 
         // Each template's skill choice consumes its own draws from a forked

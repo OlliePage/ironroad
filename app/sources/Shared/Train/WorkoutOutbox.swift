@@ -102,8 +102,17 @@ final class WorkoutOutbox {
             note(.ok, of: unsent)
             // Before it leaves the outbox, so that closing the app here loses nothing.
             toHealth?.add(unsent, scope: asked)
-            // Left on the disk it would only be sent again, and paid no second time.
-            try? services.files.removeUnsent(id: unsent.id, scope: asked)
+            // A successful POST still counts as saved. If neither archive can
+            // take the summary, leave the original bytes for an idempotent retry.
+            let canRemove: Bool
+            if let summary = unsent.matchSummary {
+                canRemove = !asked.isEmpty && receipt.workoutID == summary.workoutID
+                    && summary.workoutID == LoggedWorkouts.workoutID(for: unsent.id)
+                    && (try? services.files.rememberRook(summary, scope: asked)) != nil
+            } else {
+                canRemove = true
+            }
+            if canRemove { try? services.files.removeUnsent(id: unsent.id, scope: asked) }
             if asked == scope {
                 workouts.removeAll { $0.id == unsent.id }
                 answers[unsent.id] = Saved(receipt)
@@ -165,7 +174,8 @@ final class WorkoutOutbox {
         guard let sent = try? APIJSONCoding.decode(LoggedWorkoutSubmission.self, from: unsent.body),
               let body = try? APIJSONCoding.encode(LoggedWorkoutSubmission(
                 schemaVersion: sent.schemaVersion, id: sent.id, routineID: sent.routineID, title: sent.title, startedAt: sent.startedAt,
-                endedAt: sent.endedAt, keepBoth: true, exercises: sent.exercises, planID: sent.planID, leftOut: sent.leftOut)) else { return nil }
+                endedAt: sent.endedAt, keepBoth: true, exercises: sent.exercises, planID: sent.planID, leftOut: sent.leftOut,
+                rookSlots: sent.rookSlots, rookPracticeSlots: sent.rookPracticeSlots)) else { return nil }
         unsent.body = body
         unsent.question = nil
         guard (try? add(unsent)) != nil else { return nil }

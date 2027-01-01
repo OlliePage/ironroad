@@ -1,6 +1,6 @@
 # Ironroad privacy policy
 
-**Last changed:** 29 December 2026 · **Draft, not published yet**
+**Last changed:** 31 December 2026 · **Draft awaiting publication**
 
 Ironroad is a game that turns your training into experience points (XP). I run it as a hobby, for myself and
 friends I invite. I decide how your information is used and I am responsible for it. The law calls that the
@@ -50,9 +50,15 @@ Your Watch can also join a workout on your own iPad by itself. The two send each
 another key that only your devices hold. Your iPad makes it, iCloud Keychain carries it to your iPhone, and your iPhone hands it to
 your Watch. I never see it, and deleting your account deletes it.
 
-Each reading shows for ten seconds and is not kept. During a run or a walk your iPhone or iPad also counts how long you
+Each reading shows for ten seconds. During a run or a walk your iPhone or iPad also counts how long you
 spend in each of five heart-rate zones, and deletes that once the run is saved to my server or you discard it. My server
 gets neither, and none of these messages go through it.
+
+**On a gym bike, or on a machine you run or walk on,** your iPhone keeps every heart-rate reading of the workout, so that you
+can race it later by how hard your heart worked. They stay on that iPhone. My server never gets them, and they are in no
+backup. It keeps the newest 100 such workouts. The readings go when you discard the workout, when you delete it from the Log
+on that iPhone, and when you delete your account or somebody else signs in there. Deleting the workout on another device
+does not reach them.
 
 | Switch | What my server gets | What it never gets |
 |---|---|---|
@@ -97,6 +103,12 @@ counted stays on my server until you [delete it](#your-rights) or ask me to. Tha
 since deleted in Apple Health or Hevy. It can also include a workout you deleted in an older version of the app, which
 only hid it. Settings says how many of those there are, and deletes them when you say so.
 
+**Your account.** When joining is open, signing in with Apple for the first time creates your account.
+Ironroad keeps an identifier from Apple and when you signed in, last played and signed out.
+It does not ask Apple for your name or email. If Ironroad gives you two words to send me for approval,
+it keeps the words, the identifier and the date of your request for up to 14 days while you wait.
+If I gave your account a name when I let you in, Ironroad keeps that name too.
+
 **From you:** the name you go by, the weight you type in, the workouts you log in Ironroad, the sessions you plan and the choices you make
 in the game. A workout you log is kept as you sent it: its name, times, exercises and sets, with the weights,
 repetitions, times and distances you typed. Routines you make or change in Ironroad are kept too, with a deleted
@@ -113,11 +125,18 @@ much was sent. It does not say what you did.
 
 ## What other players see
 
-Everybody who has an Ironroad account sees everybody else who has one, in a list ranked by total level. They see three
-things about you: the name you go by, your total level and your fifteen skill levels. They see nothing else: no
-workout, weight, place, time, email address or anything from Apple Health.
+Everybody who has an Ironroad account sees everybody else who has one, in a list ranked by total level. They see
+the name you go by, your total level and your fifteen skill levels.
 
-You choose the name, and can change it in Settings, Your name. It does not have to be your real one. Until you choose,
+In Friends you can also let everybody see your avatar wearing your current gear. This starts switched off.
+Ironroad remembers your choice. Switch it off again and the next time someone loads Friends, your outfit is hidden.
+Your bag, workouts, weight, location, email address and Apple Health data stay private.
+
+If you choose a computer rival, Ironroad keeps your settings, the rival’s simulated training and your meetings.
+For a rowing challenge it links the two rows, the rival’s pace, the result and any kit you win back.
+Only you see that rival in your list.
+
+You choose the name, and can change it in Settings → Display name. It does not have to be your real one. Until you choose,
 you show as "New player". The app may suggest the name I typed when I let you in. Nobody else sees that unless you save it.
 You leave the list when your account is deleted. Each player's iPhone or iPad remembers the order of the names from
 the last time they looked, to tell them who has passed them.
@@ -246,11 +265,10 @@ phone than does.
 3. **The welcome for new players** starts with all four Health switches off (D32). It is built, and a test holds it
    to that (`FirstRunHealthChoice.swift`).
 
-**Not built yet.** Change the policy when each of these is ready:
+**Before publication.** Check these against the version going to players.
 
-1. **A player's own account.** There is one account and one set of keys today, so nobody else can join yet. Sign
-   in with Apple adds Apple's identifier for the player, the dates they signed in and out, and when they last used
-   Ironroad.
+1. **A player's own account.** Check the joining mode against the account paragraph above.
+   The TestFlight invitation and the two words a server can ask for are separate steps.
 2. **A player's own Hevy key,** kept on the server so that it can fetch their workouts. It is built, and nobody can
    give one until a secret is set on the server. Before that, add under "From Hevy": *You give Ironroad the key to your
    Hevy account yourself. My server keeps it sealed, uses it only to read your account, and deletes it as soon as you

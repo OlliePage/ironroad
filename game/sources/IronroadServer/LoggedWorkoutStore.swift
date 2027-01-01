@@ -118,8 +118,8 @@ public protocol LoggedWorkoutStore: Sendable {
     /// deleted included, because deleted means deleted. Remembers that it
     /// is, so that nothing later reads the copy as missing or edited.
     func markRepeat(workoutID: String, sharing interval: DateInterval, sets: Int, at date: Date, for user: UserID) async throws -> Bool
-    /// Kept but never handed to scoring: the server stopped between the two.
-    func unclaimed(for user: UserID) async throws -> [String]
+    /// Kept but never handed to scoring. The retry takes a batch, oldest first.
+    func unclaimed(for user: UserID, limit: Int?) async throws -> [String]
     /// Kept, and paid once the player has said what they weigh. The newest first.
     func waitingForWeight(for user: UserID) async throws -> [WaitingWorkoutPayload]
     func lastSets(templateIDs: [String], for user: UserID) async throws -> [String: TrainLastSets]
@@ -130,4 +130,11 @@ public protocol LoggedWorkoutStore: Sendable {
     func againstLastTime(workoutIDs: [String], for user: UserID) async throws -> [String: [LiftAgainstLast]]
     /// Every scored lift that is not deleted, in the order of `runs`.
     func liftsDone(for user: UserID) async throws -> [LiftDone]
+}
+
+extension LoggedWorkoutStore {
+    /// At startup the previous server has stopped, so recover every outstanding lift.
+    public func unclaimed(for user: UserID) async throws -> [String] {
+        try await unclaimed(for: user, limit: nil)
+    }
 }

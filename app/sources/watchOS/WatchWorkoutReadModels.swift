@@ -13,6 +13,8 @@ final class WatchScopedRead<Value: Codable & Sendable>: ObservableObject {
     /// When the server was asked for `value`, which tells how things stood then
     /// and not when the answer came in. Nil for what an earlier launch saved.
     @Published private(set) var lastSuccessfulReadStartedAt: Date?
+    /// A cached read can settle the order of two outfits, never acknowledge a new action.
+    private(set) var observedAt: Date?
     @Published private(set) var cacheError: String?
     /// The server has answered since this began or the connection changed.
     /// Until then `value` is what an earlier launch saved.
@@ -66,8 +68,9 @@ final class WatchScopedRead<Value: Codable & Sendable>: ObservableObject {
             let date = now()
             lastSuccessfulUpdate = date
             lastSuccessfulReadStartedAt = startedAt
+            observedAt = startedAt
             do {
-                try cache.save(payload, at: date, scope: diskScope(scope))
+                try cache.save(payload, at: date, scope: diskScope(scope), observedAt: startedAt)
                 cacheError = nil
             } catch { cacheError = ReadSnapshotCacheError.cannotSave.localizedDescription }
         } catch {
@@ -86,6 +89,7 @@ final class WatchScopedRead<Value: Codable & Sendable>: ObservableObject {
         cancelRefresh()
         guard changesScope else { return }
         hasAnswered = false
+        observedAt = nil
         value = nil; failure = nil; lastSuccessfulUpdate = nil; lastSuccessfulReadStartedAt = nil; cacheError = nil
         guard next.scope != "unconfigured" else { return }
         do {
@@ -93,6 +97,7 @@ final class WatchScopedRead<Value: Codable & Sendable>: ObservableObject {
                 try validate(saved.value)
                 value = saved.value
                 lastSuccessfulUpdate = saved.savedAt
+                observedAt = saved.observedAt ?? saved.savedAt
             }
         } catch { cacheError = ReadSnapshotCacheError.unreadable.localizedDescription }
     }

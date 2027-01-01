@@ -86,6 +86,23 @@ struct WardrobeCacheTests {
         }
     }
 
+    @Test func previewOnlyUsesVerifiedLayersWithoutKeepingAnotherPlayersOutfit() async throws {
+        try await device { root in
+            let store = Store()
+            let cache = try WardrobeCache(local: root, player: "one", root: root)
+            try await cache.prepare([Self.seated], of: Self.cuirass, fetch: store.fetch)
+            let preview = try await cache.preview(Self.seated, of: Self.jerkin, fetch: store.fetch)
+            #expect(preview == [Self.ground, Self.hide])
+            #expect(try await cache.layers(Self.seated, of: Self.cuirass) == [Self.ground, Self.steel])
+            await #expect(throws: WardrobeCache.Fault.missingLayer) {
+                _ = try await cache.layers(Self.seated, of: Self.jerkin)
+            }
+            await #expect(throws: WardrobeCache.Fault.incorrectData) {
+                _ = try await cache.preview(Self.seated, of: Self.jerkin) { _ in Self.steel }
+            }
+        }
+    }
+
     private actor Readiness {
         private(set) var poses = [String]()
         func record(_ pose: String) { poses.append(pose) }
@@ -112,6 +129,32 @@ struct WardrobeCacheTests {
             }
             #expect(await readiness.poses == [Self.seated])
             #expect(!FileManager.default.fileExists(atPath: pins.path))
+        }
+    }
+
+    @Test func missingSeatedLayerStillPreparesRideWithoutReplacingOfflineOutfit() async throws {
+        let ride = Data("ride!".utf8)
+        try await device(riderPlate: ride) { root in
+            let cache = try WardrobeCache(local: root, player: "one", root: root)
+            let readiness = Readiness()
+            try await cache.prepare([Self.seated], of: Self.jerkin, fetch: Store().fetch)
+            let pins = root.appendingPathComponent("Wardrobe/\(PlayerTraces.token("one"))/current.json")
+            let original = try Data(contentsOf: pins)
+            await #expect(throws: WardrobeCache.Fault.missingLayer) {
+                try await cache.prepare([Self.seated, Self.ride], of: Self.cuirass, poseReady: {
+                    await readiness.record($0)
+                }, fetch: { request in
+                    if request.path == "objects/\(Self.digest(Self.steel)).png" {
+                        throw WardrobeCache.Fault.missingLayer
+                    }
+                    return ride
+                })
+            }
+            #expect(await readiness.poses == [Self.ride])
+            #expect(try Data(contentsOf: pins) == original)
+            let restored = try WardrobeCache(local: root, player: "one", root: root)
+            #expect(try await restored.layers(Self.ride, of: Self.cuirass) == [Self.ground, ride])
+            #expect(try await restored.layers(Self.seated, of: Self.jerkin) == [Self.ground, Self.hide])
         }
     }
 
@@ -372,12 +415,14 @@ struct WardrobeTransportTests {
         do {
             _ = try await sender.fetch(Self.object)
             Issue.record("Expected the transport to reject \(scenario)")
+        } catch WardrobeCache.Fault.missingLayer {
+            #expect(scenario == "missing")
         } catch is WardrobeCache.Transport.TemporaryResponse {
             #expect(scenario == "failure")
         } catch WardrobeCache.Fault.incorrectData {
             #expect(["short", "long"].contains(scenario))
         } catch let error as URLError {
-            #expect(scenario != "failure")
+            #expect(scenario != "failure" && scenario != "missing")
             #expect(error.code == .badServerResponse || scenario == "redirect" && error.code == .cancelled)
         }
     }

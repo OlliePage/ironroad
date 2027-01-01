@@ -73,11 +73,36 @@ struct WatchRestScreen: View {
 
     var body: some View {
         WatchTrainPage(hasStone: false) { scale in
-            TimelineView(.periodic(from: rest.endsAt.addingTimeInterval(-3_600), by: 1)) { moment in
-                road(train.time(moment.date), scale)
+            let start = rest.endsAt.addingTimeInterval(-3_600)
+            if let workout = train.workout, let row = train.shown, row == workout.current,
+               workout.rookWagerID == nil, !workout.rookGearLocked, workout.rookAgreement == nil,
+               let lift = workout.rookLift(row) {
+                RookBenchScene()
+                    .frame(width: scale.size.width, height: scale.size.height)
+                    .clipped()
+                LinearGradient(stops: [
+                    .init(color: .black.opacity(0.76), location: 0),
+                    .init(color: .clear, location: 0.43),
+                    .init(color: .clear, location: 0.72),
+                    .init(color: .black.opacity(0.6), location: 1)
+                ], startPoint: .top, endPoint: .bottom)
+                TimelineView(.periodic(from: start, by: 1)) { moment in
+                    let now = train.time(moment.date)
+                    // The score belongs to the set just completed. Keep the next
+                    // set on screen after the opening update, even after a resume.
+                    let showMargin = now < rest.startedAt.addingTimeInterval(12) && now < rest.endsAt.addingTimeInterval(-12)
+                    ZStack(alignment: .topLeading) {
+                        benchClock(now, scale)
+                        comparison(lift, score: showMargin ? train.store.rookScore : nil, scale)
+                    }
+                }
+            } else {
+                TimelineView(.periodic(from: start, by: 1)) { moment in
+                    road(train.time(moment.date), scale)
+                }
+                // Clear of the line round the edge.
+                WatchRunDots(isLower: false, x: 191, scale: scale)
             }
-            // Clear of the line round the edge.
-            WatchRunDots(isLower: false, x: 191, scale: scale)
         }
         .contentShape(Rectangle())
         .onTapGesture { train.leaveRest() }
@@ -104,20 +129,55 @@ struct WatchRestScreen: View {
                 // Its line is taller than its place, which would make the figures smaller. They stand in the middle of it.
                 .fixedSize(horizontal: false, vertical: true)
                 .placed(scale, 6, 38, 196, 70)
-            if let workout = train.workout, let row = train.shown, row == workout.current,
-               let lift = workout.rookLift(row) {
-                Text("\(RowRivalInstant.name)  \(WorkoutLogCopy.rookSet(lift))")
-                    .font(IronroadStyle.gameFont(size: scale(20)))
-                    .foregroundStyle(Color(hex: 0xF1CBFA))
-                    .lineLimit(1).minimumScaleFactor(0.75)
-                    .padding(.horizontal, scale(8)).frame(height: scale(30))
-                    .background(Color(hex: 0x2D1F2B), in: Capsule())
-                    .overlay(Capsule().stroke(Color(hex: 0xAC7999), lineWidth: scale(1)))
-                    // The seated traveller occupies the lower right of the road.
-                    .placed(scale, 16, 111, 120, 30, alignment: .leading)
-            }
             if let next { nextSet(next, scale) }
         }
+    }
+
+    /// The clock sits below the pulse and to the left of the spotter.
+    private func benchClock(_ now: Date, _ scale: WatchBoardScale) -> some View {
+        let left = max(0, rest.endsAt.timeIntervalSince(now).rounded(.up))
+        return ZStack(alignment: .topLeading) {
+            heart(now, scale)
+            Text(left > 0 ? Self.clock(left, isWristDown: isWristDown) : WorkoutLogCopy.ready)
+                .font(IronroadStyle.gameFont(size: scale(51)))
+                .foregroundStyle(WatchTrainColour.figure).outlined(scale(1.8))
+                .lineLimit(1).minimumScaleFactor(0.65)
+                .fixedSize(horizontal: false, vertical: true)
+                .placed(scale, 22, 29, 122, 45)
+        }
+    }
+
+    /// Keep the margin inside the same capsule, leaving the bench in view.
+    private func comparison(_ lift: RookLift, score: RookScore?, _ scale: WatchBoardScale) -> some View {
+        let height: CGFloat = 40
+        return HStack(spacing: scale(6)) {
+            RookPortrait(size: scale(32))
+            Text(train.workout?.rookName ?? RowRivalInstant.name).lineLimit(1).minimumScaleFactor(0.7)
+                .font(IronroadStyle.gameFont(size: scale(19)))
+                .foregroundStyle(Color(hex: 0xEEC1FA))
+                .frame(width: scale(40), alignment: .leading)
+            Color(hex: 0x926880).opacity(0.75).frame(width: scale(1), height: scale(22))
+            Group {
+                if let score {
+                    IronroadStyle.numberText(WorkoutLogCopy.rookRestMargin(score), size: scale(18))
+                        .font(IronroadStyle.gameFont(size: scale(18)))
+                } else {
+                    Text(WorkoutLogCopy.rookSet(lift))
+                        .font(IronroadStyle.gameFont(size: scale(20)))
+                }
+            }
+            .foregroundStyle(WatchTrainColour.figure)
+            .lineLimit(1).minimumScaleFactor(0.72)
+            .frame(maxWidth: .infinity)
+        }
+        .padding(.leading, scale(4)).padding(.trailing, scale(10))
+        .frame(width: scale(180), height: scale(height))
+        .background(LinearGradient(colors: [Color(hex: 0x34232E), Color(hex: 0x191114)],
+                                   startPoint: .top, endPoint: .bottom), in: Capsule())
+        .overlay(Capsule().strokeBorder(Color(hex: 0xB28971), lineWidth: scale(1)))
+        .shadow(color: .black.opacity(0.55), radius: scale(2), y: scale(2))
+        .placed(scale, 14, 232 - height, 180, height)
+        .accessibilityIdentifier("watch.train.rook.rest")
     }
 
     /// With the wrist down the screen is drawn once a minute, so it has no seconds.

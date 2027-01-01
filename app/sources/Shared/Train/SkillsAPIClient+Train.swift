@@ -17,6 +17,28 @@ enum LoggedWorkoutRefusal: Error, Equatable, Sendable {
 
 /// The Train routes. The Watch's complication compiles only the base file.
 extension SkillsAPIClient {
+    var canUseRookService: Bool {
+        guard let url = readRequest(path: ["train"]).url, let host = url.host else { return false }
+        return url.scheme == "https" || (url.scheme == "http" && ["localhost", "127.0.0.1", "::1", "[::1]"].contains(host))
+    }
+
+    func rookOffer(_ request: RookOfferRequest) async throws -> RookWager {
+        guard canUseRookService else { throw URLError(.unsupportedURL) }
+        return try await sendAPI(try writeRequest(path: ["train", "rook", "offer"], method: "POST", body: request), as: RookWager.self)
+    }
+
+    func rookDecision(_ request: RookDecisionRequest) async throws -> RookWager {
+        guard canUseRookService else { throw URLError(.unsupportedURL) }
+        return try await sendAPI(try writeRequest(path: ["train", "rook", "decision"], method: "POST", body: request), as: RookWager.self)
+    }
+
+    func rookWager(workoutID: String) async throws -> RookWager {
+        guard canUseRookService, UUID(uuidString: workoutID)?.uuidString.lowercased() == workoutID else {
+            throw URLError(.unsupportedURL)
+        }
+        return try await read(["train", "rook", workoutID], [], energy: nil, patience: 6)
+    }
+
     func trainHome(energy: RecoveryEnergyXPTier?, timeZone: String) async throws -> TrainHomePayload {
         try await read(["train"], [.init(name: "timeZone", value: timeZone)], energy: energy)
     }
@@ -63,14 +85,17 @@ extension SkillsAPIClient {
 
     /// Sends a finished workout as the exact bytes it was kept as, so that a
     /// second try is the same workout to the server.
-    /// One that names what was left out is sent again without that to a server
-    /// that refuses it for no field it can name, as one from before 29 December
-    /// 2026 does, and to one that has had it that way already.
+    /// Older servers reject unknown fields. Strip them in release order,
+    /// also reproducing the downgraded bytes after a lost receipt.
     func saveLoggedWorkout(body: Data) async throws -> LoggedWorkoutReceipt {
-        do { return try await sendLoggedWorkout(body: body) } catch let refusal as LoggedWorkoutRefusal
-            where refusal == .invalid(reason: nil) || refusal == .conflict {
-            guard let plain = LoggedWorkoutSubmission.withoutLeftOut(body) else { throw refusal }
-            return try await sendLoggedWorkout(body: plain)
+        var attempt = body
+        while true {
+            do { return try await sendLoggedWorkout(body: attempt) } catch let refusal as LoggedWorkoutRefusal
+                where refusal == .invalid(reason: nil) || refusal == .conflict {
+                guard let plain = LoggedWorkoutSubmission.withoutRookPractice(attempt)
+                    ?? LoggedWorkoutSubmission.withoutLeftOut(attempt) else { throw refusal }
+                attempt = plain
+            }
         }
     }
 

@@ -43,6 +43,22 @@ struct FriendsPresentation: Equatable {
         /// From 1. Equal totals share one, and the next place is left out.
         let place: Int
         var isYou: Bool { id == FriendsPresentation.you }
+        var isRival: Bool { id == FriendsPresentation.rival }
+        /// Nil if the wearer keeps their kit private or the server predates outfit sharing.
+        let equipped: [String]?
+
+        var figure: OwnBody {
+            var skills = [Skill: Int]()
+            for entry in levels.skills {
+                if let skill = Skill(rawValue: entry.skill) { skills[skill] = entry.level }
+            }
+            var worn = [WornSlot: ItemID]()
+            for piece in equipped ?? [] {
+                let id = ItemID(rawValue: piece)
+                if let slot = ItemCatalog.item(id)?.slot { worn[slot] = id }
+            }
+            return OwnBody(levels: skills, worn: worn)
+        }
     }
 
     struct Tile: Equatable {
@@ -52,6 +68,7 @@ struct FriendsPresentation: Equatable {
 
     /// The player's own row, which is not in the server's list. It has the name they chose, or "You" until then.
     static let you = -1
+    static let rival = -2
 
     let rows: [Row]
     /// What the others see this player as, or nil until they have chosen.
@@ -59,13 +76,17 @@ struct FriendsPresentation: Equatable {
     /// What to start them off with, if there is anything.
     let suggestedName: String?
 
-    init(_ friends: FriendsPayload) {
+    init(_ friends: FriendsPayload, rival: (name: String, levels: FriendLevels, equipped: [String])? = nil) {
         name = friends.name
         suggestedName = friends.suggestedName
         // The player comes first among equals, then the others from A to Z.
-        var everybody: [(id: Int, name: String, levels: FriendLevels)] = friends.friends.enumerated().map {
-            (id: $0.offset, name: $0.element.name, levels: $0.element.levels)
+        func pieces(_ outfit: FriendOutfit?) -> [String]? {
+            outfit.map { kit in WornSlot.allCases.compactMap { kit.worn[$0.rawValue] } }
         }
+        var everybody: [(id: Int, name: String, levels: FriendLevels, equipped: [String]?)] = friends.friends.enumerated().map {
+            ($0.offset, $0.element.name, $0.element.levels, pieces($0.element.outfit))
+        }
+        if let rival { everybody.append((Self.rival, rival.name, rival.levels, rival.equipped)) }
         everybody.sort { a, b in
             if a.levels.totalLevel != b.levels.totalLevel { return a.levels.totalLevel > b.levels.totalLevel }
             let names = a.name.localizedStandardCompare(b.name)
@@ -73,14 +94,17 @@ struct FriendsPresentation: Equatable {
         }
         let own = friends.you.totalLevel
         let place = everybody.firstIndex { $0.levels.totalLevel <= own } ?? everybody.count
-        everybody.insert((id: Self.you, name: friends.name ?? FriendsCopy.you, levels: friends.you), at: place)
+        everybody.insert((Self.you, friends.name ?? FriendsCopy.you, friends.you, pieces(friends.yourOutfit)), at: place)
         rows = everybody.map { one in
             Row(id: one.id, name: one.name, levels: one.levels,
-                place: 1 + everybody.filter { $0.levels.totalLevel > one.levels.totalLevel }.count)
+                place: 1 + everybody.filter { $0.levels.totalLevel > one.levels.totalLevel }.count,
+                equipped: one.equipped)
         }
     }
 
     var order: FriendsOrder {
+        // Private rivals must never end up in the persisted human pass history.
+        let rows = self.rows.filter { !$0.isRival }
         let you = rows.firstIndex(where: \.isYou) ?? 0
         return FriendsOrder(ahead: rows[..<you].map(\.name), behind: rows[(you + 1)...].map(\.name))
     }

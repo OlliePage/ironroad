@@ -7,6 +7,7 @@ import SwiftUI
 /// `LiveWorkoutStore`, so clearing this place loses nothing.
 @MainActor @Observable
 final class TrainPlace {
+    private(set) var dialogue = RookDialogue()
     enum EntryField { case distance, time }
 
     enum Panel: Equatable {
@@ -52,6 +53,8 @@ final class TrainPlace {
     /// What the player has ticked, or empty once they have unticked it. Nil until then, and TRAIN ticks for itself.
     var ticked: Set<ChooserPick>?
     var search = ""
+    var isFindingRoutine = false
+    var foundRoutine: ChooserPick?
     /// Which of its two lists is open.
     var list = ChooserList.routines
     /// The run planned for today that it opened on Exercises for, by its plan.
@@ -139,6 +142,7 @@ final class TrainPlace {
     var barHeight: CGFloat = 0
 
     func clear() {
+        dialogue = RookDialogue()
         isWorkoutOpen = false
         isRoadOpen = false
         roadOpenedAfter = nil
@@ -147,6 +151,8 @@ final class TrainPlace {
         typed = nil
         ticked = nil
         search = ""
+        isFindingRoutine = false
+        foundRoutine = nil
         list = .routines
         openedFor = nil
         (openedFolders, foldedFolders) = ([], [])
@@ -186,6 +192,14 @@ final class TrainPlace {
         if openedFolders.contains(folder) || forecast?.folderFolding.isExpanded(folder) == true { return true }
         guard let pick = model.opensAt else { return false }
         return model.groups.contains { $0.id == folder && $0.rows.contains { $0.id == pick } }
+    }
+
+    /// Show the match on return without changing the folders saved for planning.
+    func chooseFromSearch(_ pick: ChooserPick, folder: String) {
+        ticked = [pick]
+        foundRoutine = pick
+        foldedFolders.remove(folder)
+        openedFolders.insert(folder)
     }
 
     func toggle(folder: String, in model: ChooserModel, _ forecast: XPForecastPhoneStore?) {

@@ -5,7 +5,8 @@ import SwiftUI
 /// `PadTrainNarrow` in a window with room for one column.
 struct SetTableSizes {
     // The total and its road.
-    let total: CGFloat, last: CGFloat
+    private(set) var total: CGFloat
+    let last: CGFloat
     let road: CGFloat, marker: CGFloat, markerIcon: CGFloat, markerEdge: CGFloat, tick: CGSize
     /// How far the last level's ring reaches past the end of the road.
     /// Last time's tick stands where last time ended, and on a short road only
@@ -18,24 +19,61 @@ struct SetTableSizes {
     // The rows.
     let head: CGFloat, headText: CGFloat
     var row: CGFloat
-    let rowGap: CGFloat, inset: CGFloat, trailing: CGFloat, columnGap: CGFloat
+    var rowGap: CGFloat
+    let inset: CGFloat, trailing: CGFloat, columnGap: CGFloat
     let block: CGFloat, blockCorner: CGFloat, blockText: CGFloat, blockGap: CGFloat
     /// The boards' × is of a taller face, and its line stands lower than the others.
     let timesDrop: CGFloat
     let lastColumn: CGFloat, lastText: CGFloat
-    var loadColumn: CGFloat, countColumn: CGFloat
+    let loadColumn: CGFloat, countColumn: CGFloat
     let figure: CGFloat, xp: CGFloat
 
-    /// Borrow space from the two centred figures. Keep the headers aligned
-    /// and leave the weight picker and rep buttons at their usual sizes.
+    /// A narrow table has a column inside the log. A wide iPad gives Rook
+    /// a separate log beside it. Neither changes the player's picker.
+    private(set) var inlineRook = false
+    private(set) var rookColumn: CGFloat = 0
+    var rookSpace: CGFloat { rookColumn > 0 ? rookColumn + 10 : 0 }
+
+    var rivalPanelGap: CGFloat { inlineRook && row < 42 ? 16 : 0 }
+
     func withRook() -> Self {
         var result = self
-        result.loadColumn = max(55, loadColumn * 0.78)
-        result.countColumn = max(36, countColumn * 0.62)
+        result.inlineRook = true
+        if block == Self.phone.block {
+            // The shorter logged rows leave room to separate the active set.
+            result.total = 34
+            result.tickColumn = 22
+            result.row = 36
+            result.rowGap = 3
+        }
         return result
     }
 
-    let tickColumn: CGFloat, tickGap: CGFloat, checkPlace: Alignment, check: CGSize, checkLine: CGFloat
+    func withRookColumn(width: CGFloat) -> Self {
+        var result = self
+        result.inlineRook = false
+        result.rookColumn = width
+        // Reclaim the blank space around the picker for the paired rows.
+        // Leave the weight, marker clearance and rep buttons at full size.
+        result.panelPadding.top = 8
+        result.panelPadding.bottom = 8
+        result.panel = weight.height + stripTop + cell.height + 16
+        return result
+    }
+
+    var nextCardPadding: EdgeInsets {
+        guard rookColumn > 0 else { return nextPadding }
+        return EdgeInsets(top: 8, leading: nextPadding.leading, bottom: 8, trailing: nextPadding.trailing)
+    }
+
+    /// The next lift has no rep strip. A long name can still grow the card.
+    var nextCardHeight: CGFloat {
+        guard rookColumn > 0 else { return panel - 12 }
+        return nextPicture + nextButton + nextCardPadding.top + nextCardPadding.bottom
+    }
+
+    private(set) var tickColumn: CGFloat
+    let tickGap: CGFloat, checkPlace: Alignment, check: CGSize, checkLine: CGFloat
     let addHeight: CGFloat, addText: CGFloat
     // The set in hand.
     var panel: CGFloat, panelPadding: EdgeInsets
@@ -124,11 +162,21 @@ struct SetTableSizes {
 
     /// The finished rows a little lower, where that is all it takes to keep
     /// every one of them whole above the set in hand while the rest bar stands.
-    func fitting(finished: Int, in height: CGFloat) -> SetTableSizes {
-        let room = (height - panel - panelGap) / CGFloat(max(1, finished)) - rowGap
-        guard finished > 0, room < row, room >= block + 2 else { return self }
+    func fitting(finished: Int, in height: CGFloat, showingNext: Bool = false) -> SetTableSizes {
+        guard finished > 0 else { return self }
+        let count = CGFloat(finished)
+        // The next card has two points above it and eight below.
+        let reserved = showingNext && rookColumn > 0 ? nextCardHeight + 10 : panel + panelGap
+        let room = (height - reserved) / count - rowGap
+        let minimum = block + 2
+        guard room >= minimum else { return self }
+        // In the two logs, leave room for Add a set and the scroll footer.
+        // Otherwise the last tap can slide both first rows under the headings.
+        let footer = rookColumn > 0 ? addHeight + 12 : 0
+        let available = max(minimum, room - footer / count)
+        guard available < row else { return self }
         var fitted = self
-        fitted.row = room.rounded(.down)
+        fitted.row = available.rounded(.down)
         return fitted
     }
 
@@ -156,13 +204,13 @@ extension TrainPalette {
     static let loggedBlock = Color(hex: 0x12261A)
     static let loggedBlockEdge = Color(hex: 0x33543C)
     static let loggedLast = Color(hex: 0x8FA58F)
-    static let good = Color(hex: 0x4CE887)
+    static let good = IronroadStyle.progress
     static let toDo = Color(hex: 0x6D6450)
     static let toDoBlock = Color(hex: 0x8D8264)
-    static let heads = Color(hex: 0x8F8468)
+    static let heads = IronroadStyle.header
     static let line = Color(hex: 0x2F281C)
     static let roadGround = Color(hex: 0x2B251A)
-    static let rest = Color(hex: 0xE8A33D)
+    static let rest = IronroadStyle.amber
     static let failure = Color(hex: 0xE8604A)
     static let drop = Color(hex: 0x6FB4E8)
 

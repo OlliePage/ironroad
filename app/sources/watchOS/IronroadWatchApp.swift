@@ -292,6 +292,11 @@ struct IronroadWatchApp: App {
             .onChange(of: train.beside?.isHelping == true, initial: true) { _, isHelping in
                 if isHelping { showHelping() }
             }
+            .onChange(of: train.beside?.rowReturns?.drop?.runID) { _, runID in
+                guard runID != nil, scenePhase == .active, !train.isBusy, train.beside?.isHelping != true,
+                      outcomePath.isEmpty, notifications.presentedOutcome == nil else { return }
+                outcomePath = [.tab(.train)]
+            }
             .onChange(of: restSelection.tappedAt) { _, tapped in
                 guard tapped != nil else { return }
                 openTrain()
@@ -446,14 +451,6 @@ private struct WatchWardrobe: ViewModifier {
     @ObservedObject var bag: WatchBagReadModel
 
     func body(content: Content) -> some View {
-        let skillRead = skills.acceptedRead
-        let worn: [WornSlot: ItemID]?
-        if settings.wardrobe.isEnabled, let outfit = bag.wardrobeOutfit,
-           skillRead?.payload.wornBySlot == nil || outfit.readAt >= (skills.lastSuccessfulReadStartedAt ?? skillRead?.updatedAt ?? .distantPast) {
-            worn = outfit.worn
-        } else {
-            worn = nil
-        }
-        return content.wardrobe(for: settings, body: skills.ownBody(worn: worn), bodyScope: skillRead?.identity.scope)
+        content.wardrobe(for: settings, body: skills.ownBody(bag: bag.wardrobeOutfit), bodyScope: skills.acceptedRead?.identity.scope)
     }
 }

@@ -46,6 +46,7 @@ struct PadPlanDayPane: View {
                     // One session's card says the same a line below.
                     if tile.actual != nil || tile.sessions.count != 1 { XPForecastDayFigure(tile: tile) }
                 }
+                PadRivalHeadline(store: store, date: tile.day.start, sessions: tile.sessions)
                 content(tile)
             } else if let message = store.weekLoad.failureMessage {
                 XPForecastStateView(title: "FORECAST UNAVAILABLE", message: message, retry: { Task { await store.refreshWeek() } })
@@ -186,6 +187,9 @@ private struct PadPlanSessionCard: View {
                 }
                 Spacer(minLength: 4)
                 if isWide { worth }
+            }
+            if let suggestion = store.rivalDay(tile.day.start)?.suggestion(for: session) {
+                RivalForecastLabel(suggestion)
             }
             if !isWide { worth }
         }

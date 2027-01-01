@@ -20,12 +20,12 @@ Health information. Account changes and disconnects clear the prior snapshot;
 a late response from the old account must not restore it. Failed refreshes may
 retain the current account's last reading, labelled with its original date.
 
-The large widget uses the existing illustrated character portraits shared with
-Watch Home. No equipped weapon selects the unarmed portrait; exactly the
-Ironbound Barbell selects its matching portrait. Missing or unsupported equipment
-shows an unavailable state. These illustrations do not claim to represent live
-body growth or every outfit; that renderer remains a separate roadmap item.
-The portrait and skills must belong to the same active account.
+The large widget uses the eight [front paintings](../art/own-body-brief.md#front-view-in-skills).
+As of 31 December the phone shares only the occupied slots shown on Equipment.
+An item in inventory alone never appears. The widget puts the handle in the hand and
+fits each layer to the selected build. A saved two-state portrait from an older build
+still draws bare or holding the Ironbound Barbell. Missing equipment authority or a
+missing fitting shows the unavailable state. Portrait and skills belong to the same active account.
 
 As requested on 30 September, the last validated portrait remains visible while
 the app is closed, including after the one-hour stale boundary. Age changes the

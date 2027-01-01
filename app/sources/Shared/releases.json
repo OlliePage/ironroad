@@ -2,9 +2,40 @@
   "version": 1,
   "releases": [
     {
+      "date": "2026-12-31",
+      "label": "Version 75",
+      "notes": [
+        "Saved lifts retry automatically, and Rook remembers your shared workout across midnight.",
+        "Your workout highlights appear on parchment above a chest that opens in a burst of gold.",
+        "Rook starts at your levels with empty gear slots and earns XP and finds from his own training.",
+        "Look for the plum diamond in your forecast to see when your rival plans to train.",
+        "See your rival’s kit and workouts, clearer skill levels in Friends and a simpler Power line.",
+        "Rook remembers old matches and the Plum Knot, with new stories that unfold between visits.",
+        "Win rival visits for three keepsakes. Keep a winning streak with the Plum Knot for 5% extra XP.",
+        "Your rival reacts to your sets during rests and remembers standout lifts next time.",
+        "Beat your rival in a surprise row to win back Stoker’s Gauntlets lost in a wager.",
+        "Your rival can visit for a free race, an arm-wrestle or a rematch at the inn.",
+        "The privacy page now lists rival wagers alongside training and meetings.",
+        "If the connection drops during a gear wager, retry it or keep your sets in a solo workout.",
+        "Your traveller now wears your equipped kit and holds your weapon in the large Skills widget.",
+        "Rook can join a run, walk or ride, or set a time to beat from your last swim.",
+        "Meet your rival in Friends, compare gear and choose whether to wager a piece when you train.",
+        "Wager Kinetics on familiar lifts and win extra for beating your last match XP.",
+        "Start, pause and save a connected row from your Watch, with separate gaps to Rook and your ghost.",
+        "On iPad, see last time’s XP and skill progress when all your sets count against Rook.",
+        "On iPad you can see all five sets beside Rook’s as you move to the next lift.",
+        "After forging your Kinetics, see who won the workout and answer Rook.",
+        "You can match Rook on familiar lifts and see how many reps would put you ahead.",
+        "Your rival keeps the same name from the workout invitation to the result after the forge."
+      ]
+    },
+    {
       "date": "2026-12-30",
       "label": "Version 70",
       "notes": [
+        "Train shows more routines at once and opens a full screen to search routines and past sessions.",
+        "Home and the Log show the lift, weight and reps behind a new personal best.",
+        "The workout page now says when you recorded a workout in Ironroad instead of showing its logo.",
         "The Blacksmith may wager gold armour against your silver on a tougher workout within seven days.",
         "Rook sometimes works in between sets so you can compare your lifts with his.",
         "You can hear the anvil ring in the forge and feel each hammer blow grow heavier.",

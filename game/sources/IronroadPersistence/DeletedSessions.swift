@@ -45,6 +45,8 @@ enum DeletedSessions {
 
     /// Rows that stay and lose what they say of the workout.
     static let blanked: [(table: String, sql: String)] = [
+        // Keep only the irreversible wallet movement and replay key.
+        ("rook_wager", "UPDATE rook_wager SET detail = NULL, snapshot = NULL WHERE user_id = ? AND workout_id = ?"),
         ("workout_log", "UPDATE workout_log SET title = 'Workout', started_at = NULL WHERE user_id = ? AND workout_id = ?"),
         ("recovery_energy_workout_debit", """
             UPDATE recovery_energy_workout_debit SET title = 'Workout', started_at = NULL, effort_xp = NULL, effort_reference_xp = NULL
@@ -109,6 +111,9 @@ enum DeletedSessions {
         "random_event": "A visitor, by id.",
         "random_event_reward": "What a visitor gave.",
         "recovery_energy_debit_revision": "What it cost in Energy.",
+        "rival_meeting": "An Ironroad invitation by client UUID. A live stake still needs its rival plan to settle or expire.",
+        "rook_result": "A concluded match and its one-time bonus decision, without any exercise or set history.",
+        "row_rival_outcome": "The game result and unique claim on the row, so deleting a session cannot award its prize twice.",
         "session_drop": "Loot that was won.",
         "session_drop_roll": "The draw for it.",
         "skill_pet": "A pet that was won.",
@@ -136,7 +141,7 @@ enum DeletedSessions {
     /// Those that stay even then: its id, that it was counted, and what it cost.
     static let leftByOne: Set<String> = [
         "data_left_out", "diary_notice", "hevy_workout_left_out", "item_drink_source", "projection_run", "random_event", "random_event_reward",
-        "recovery_energy_debit_revision", "smith_wager", "workout_import_queue", "workout_import_state", "xp_award", "xp_event"
+        "recovery_energy_debit_revision", "rival_meeting", "rook_result", "row_rival_outcome", "smith_wager", "workout_import_queue", "workout_import_state", "xp_award", "xp_event"
     ]
 
     /// Every column that can hold a session's id.
@@ -151,6 +156,9 @@ enum DeletedSessions {
     static func clear(_ ids: some Sequence<String>, at now: Date, in db: Database, for user: UserID) throws {
         func run(_ sql: String, _ arguments: StatementArguments) throws { try db.cachedStatement(sql: sql).execute(arguments: arguments) }
         let ids = ids.sorted()
+        for id in ids {
+            if try rookAwaitingResult(id, in: db, for: user) { throw SQLitePlayerDataStoreError.stillPaid }
+        }
         try clearXPHistory(of: ids, at: now, in: db, for: user)
         var paidAt: Set<String> = []
         for id in ids {

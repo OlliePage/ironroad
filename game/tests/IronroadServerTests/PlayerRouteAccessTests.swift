@@ -104,7 +104,7 @@ struct PlayerRouteAccessTests {
         let router = Self.router()
         let routes = Self.playerRoutes(of: router)
         // The design takes the number of player routes from here.
-        #expect(routes.count == 130, "check the new route's key, then change this number")
+        #expect(routes.count == 140, "check the new route's key, then change this number")
         try await Application(router: router).test(.router) { client in
             for route in routes {
                 func answer(to key: Key?) async throws -> Answer {
@@ -253,7 +253,8 @@ struct PlayerRouteAccessTests {
                 "POST /equipment-discoveries/{id}/action": .ordinary, "POST /bag/drink": .ordinary,
                 "POST /events/{eventID}/complete": .ordinary, "POST /diaries/outings": .replay,
                 "POST /diaries/seen": .ordinary, "POST /diaries/{diary}/{tier}/claim": .ordinary,
-                "PUT /notification-preferences": .ordinary,
+                "PUT /notification-preferences": .ordinary, "PUT /rival": .ordinary, "POST /rival/meet": .ordinary,
+                "POST /rival/wager": .ordinary,
                 "POST /activities/health": .replay, "POST /activities/questions/{recordID}/answer": .replay,
                 "POST /body-mass": .replay,
                 "POST /forecast/routines/refresh": .hevy, "POST /train/workouts": .replay,

@@ -19,6 +19,7 @@ public struct SQLiteLoggedWorkoutStore: LoggedWorkoutStore {
             if !submission.keepBoth, let there = try Self.liftInLog(
                 sharing: DateInterval(start: submission.startedAt, end: submission.endedAt),
                 except: LoggedWorkouts.workoutID(for: submission.id), in: db, for: user) { return .alreadyInLog(there) }
+            try bindRookWager(submission, receivedAt: receivedAt, in: db, for: user)
             try db.execute(sql: """
                 INSERT INTO logged_workout (workout_id, user_id, routine_id, body, started_at, ended_at, received_at)
                 VALUES (?, ?, ?, ?, ?, ?, ?)
@@ -131,13 +132,14 @@ public struct SQLiteLoggedWorkoutStore: LoggedWorkoutStore {
         return DateInterval(start: Date(timeIntervalSince1970: min(start, end)), end: Date(timeIntervalSince1970: end))
     }
 
-    public func unclaimed(for user: UserID) async throws -> [String] {
-        try await database.writer.read { db in
+    public func unclaimed(for user: UserID, limit: Int?) async throws -> [String] {
+        if let limit, limit <= 0 { return [] }
+        return try await database.writer.read { db in
             try String.fetchAll(db, sql: """
                 SELECT workout_id FROM logged_workout l
                 WHERE user_id = ? AND NOT EXISTS (SELECT 1 FROM ingest i WHERE i.workout_id = l.workout_id)
-                ORDER BY ended_at, workout_id
-                """, arguments: [user.rawValue])
+                ORDER BY ended_at, workout_id LIMIT ?
+                """, arguments: [user.rawValue, limit ?? -1])
         }
     }
 

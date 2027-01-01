@@ -20,14 +20,45 @@ struct FinishWorkoutScreen: View {
 
     @Environment(\.smithRoute) private var smithRoute
     @State private var hasWaited = false
+    @State private var aside: (workout: UUID, scope: String, remark: RookFinishAside)?
     /// The question put away with a tap beside it. SAVE WORKOUT brings it back.
     @State private var isPutAway = false
     @State private var questionHeight = AlreadyInLogQuestion.cardSize.height
+    @State private var wagerQuestionHeight = DiscardQuestion.cardSize.height + 80
     @Environment(\.workoutMoment) private var moment
     @Environment(\.openBodyWeight) private var openBodyWeight
     @Environment(LiveRun.self) private var run: LiveRun?
 
+    /// The figure refresh already in progress can supply a forecast. The
+    /// review never waits for it or starts a second request for the wallet.
+    private var asideReview: LiveWorkoutStore.Finish? {
+        guard isInFront, !isAsking, !store.isSaved, store.problem == nil, page.foot == .ask,
+              finish.workout.current != nil, store.rivalClient != nil else { return nil }
+        return finish
+    }
+
+    private func prepareAside() async {
+        guard let review = asideReview else { aside = nil; return }
+        let scope = store.services.scope()
+        let workout = review.workout
+        guard !scope.isEmpty, aside?.workout != workout.id, let current = workout.current,
+              hasWager || workout.rookGearLocked || workout.rookLift(current) != nil else { return }
+        let figures = review.figures
+        let now = store.now
+        let readWallet = !hasWager && !workout.rookGearLocked && store.unreadable.isEmpty
+            && NotSentYetNotice.count(store, run) == 0
+        let candidate = await Task.detached(priority: .utility) {
+            let wallet = readWallet ? (try? ReadSnapshotCache<SkillsPayload>.skills().load(scope: scope)) : nil
+            return RookFinishAside.review(workout, figures: figures, now: now,
+                                          wallet: wallet?.value.kinetics, observedAt: wallet?.observedAt)
+        }.value
+        guard let candidate, !Task.isCancelled, asideReview == review, scope == store.services.scope(),
+              store.services.files.withVoice(scope: scope, { $0.claimFinishAside(for: workout.id) }) == true else { return }
+        aside = (workout.id, scope, candidate)
+    }
+
     private var sizes: FinishSizes { isPad ? .pad : .phone }
+    private var hasWager: Bool { finish.workout.rookWagerID != nil }
     private var page: FinishPresentation {
         FinishPresentation(finish: finish, saved: store.saved, isSaved: store.isSaved, hasWaited: hasWaited, device: DeviceWords.kind,
                            unsent: max(1, NotSentYetNotice.count(store, run)))
@@ -47,7 +78,7 @@ struct FinishWorkoutScreen: View {
                 // In the place of what was here, line for line.
                 FinishPour(result: result, summary: WorkoutFinishSummary(finish.workout, finishedAt: finish.workout.finishedAt ?? store.now,
                                                                          figures: finish.figures),
-                           inbox: inbox, services: services, isPad: isPad, contentPadding: contentPadding, words: words,
+                           inbox: inbox, services: services, training: store.services, isPad: isPad, contentPadding: contentPadding, words: words,
                            leave: leave, list: exercises)
                     .id(result.outcome.id)
             } else {
@@ -57,10 +88,25 @@ struct FinishWorkoutScreen: View {
         }
         // Shrunk, it is still there to come back to, so it must not be found as open.
         .containerIdentifier(isInFront ? "train.finish.page" : "train.finish.shrunk")
+        .task(id: asideReview) { await prepareAside() }
+        .task(id: aside?.remark.expiresAt) {
+            guard let expiry = aside?.remark.expiresAt else { return }
+            do {
+                try await Task.sleep(for: .seconds(max(0, expiry.timeIntervalSince(store.now))))
+                guard !Task.isCancelled, aside?.remark.expiresAt == expiry else { return }
+                aside = nil
+            } catch { return }
+        }
         .task(id: result?.outcome.id) {
             guard result != nil, let route = smithRoute, route.wager.state == .accepted,
                   route.wager.routineID == finish.workout.routineID else { return }
             await route.refresh()
+        }
+        .task(id: result?.outcome.id) {
+            guard result != nil, finish.workout.rookGearLocked, let client = store.rivalClient,
+                  let profile = try? await client.rivalProfile(),
+                  profile.wager?.last?.workoutID == finish.workout.id else { return }
+            NotificationCenter.default.post(name: .rivalGearChanged, object: nil)
         }
         .task(id: store.isSaved) {
             #if DEBUG
@@ -88,6 +134,12 @@ struct FinishWorkoutScreen: View {
             } else {
                 ScrollView {
                     VStack(spacing: 0) {
+                        if let aside, aside.workout == finish.workout.id, aside.scope == store.services.scope(),
+                           asideReview != nil, let line = aside.remark.line(at: store.now) {
+                            RookSpeechBox(name: finish.workout.rookName, line: line, mood: .amused)
+                                .padding(.vertical, 12)
+                                .allowsHitTesting(false)
+                        }
                         ForEach(page.skills) { row in
                             FinishSkillRow(skill: row.skill, level: row.level, progress: row.progress, gain: row.toPay, sizes: sizes, isSmall: isSmall)
                         }
@@ -138,8 +190,8 @@ struct FinishWorkoutScreen: View {
                 Button(WorkoutLogCopy.keepGoingAlone, action: keepGoing)
                     .buttonStyle(TrainStartButtonStyle(height: sizes.save, text: sizes.saveText))
                     .accessibilityIdentifier("train.finish.keep-going")
-                // With no set to lose there is nothing to ask.
-                discardButton(discard)
+                // The server may already hold the stake before the first set.
+                if hasWager { askToDiscard } else { discardButton(discard) }
             }
         case .ask:
             VStack(spacing: 12) {
@@ -150,13 +202,11 @@ struct FinishWorkoutScreen: View {
                 let keep = Button(WorkoutLogCopy.keepGoing, action: keepGoing)
                     .buttonStyle(TrainQuietButtonStyle(height: sizes.keep, text: sizes.keepText))
                     .accessibilityIdentifier("train.finish.keep-going")
-                let discard = discardButton { place.panel = .discard }
-                    .anchorPreference(key: PanelAnchorKey.self, value: .bounds) { place.panel == .discard ? PanelAnchors(button: $0) : nil }
                 if isPad {
-                    HStack(spacing: 12) { keep; discard }
+                    HStack(spacing: 12) { keep; askToDiscard }
                 } else {
                     keep
-                    discard
+                    askToDiscard
                 }
             }
         case .waiting:
@@ -214,6 +264,11 @@ struct FinishWorkoutScreen: View {
         .padding(.bottom, isPad ? 0 : 4)
     }
 
+    private var askToDiscard: some View {
+        discardButton { place.panel = .discard }
+            .anchorPreference(key: PanelAnchorKey.self, value: .bounds) { place.panel == .discard ? PanelAnchors(button: $0) : nil }
+    }
+
     @ViewBuilder
     private func discardButton(_ action: @escaping () -> Void) -> some View {
         let button = Button(WorkoutLogCopy.discard, action: action).accessibilityIdentifier("train.finish.discard")
@@ -268,7 +323,8 @@ struct FinishWorkoutScreen: View {
     @ViewBuilder
     private var asked: some View {
         if place.panel == .discard {
-            DiscardQuestion(count: finish.workout.setsDone, xp: page.total, isCard: isPad, keep: { place.panel = nil }, discard: discard)
+            DiscardQuestion(count: finish.workout.setsDone, xp: page.total, isCard: isPad, hasWager: hasWager,
+                            keep: { place.panel = nil }, discard: discard)
         } else if let question {
             AlreadyInLogQuestion(there: question, now: store.now, isCard: isPad, answer: answer)
         }
@@ -283,14 +339,17 @@ struct FinishWorkoutScreen: View {
                     Color.black.opacity(0.6).padding(-2_000).contentShape(Rectangle()).onTapGesture(perform: putAway)
                         .accessibilityIdentifier("train.panel.scrim")
                     let isDiscard = place.panel == .discard
+                    let discardSize = hasWager ? CGSize(width: min(DiscardQuestion.cardSize.width, proxy.size.width - 16),
+                                                       height: wagerQuestionHeight) : DiscardQuestion.cardSize
                     PadPanelCard(anchor: proxy[anchor], page: proxy.size,
-                                 size: isDiscard ? DiscardQuestion.cardSize
+                                 size: isDiscard ? discardSize
                                      : CGSize(width: min(AlreadyInLogQuestion.cardSize.width, proxy.size.width - 16), height: questionHeight),
                                  side: .above, gap: isDiscard ? 16 : 14) {
                         asked.fixedSize(horizontal: false, vertical: true)
                             // A long name is never cut, so it makes the card taller.
                             .onGeometryChange(for: CGFloat.self, of: \.size.height) { height in
                                 if !isDiscard { questionHeight = max(AlreadyInLogQuestion.cardSize.height, height) }
+                                else if hasWager { wagerQuestionHeight = height + 26 }
                             }
                     }
                 }
@@ -311,24 +370,34 @@ private struct FinishPour<List: View>: View {
     let words: String?
     let leave: () -> Void
     let list: (Bool) -> List
+    let training: LiveWorkoutStore.Services
     @State private var model: WorkoutPourModel
+    @State private var renderIdentity: PhoneOutcomePresentationIdentity
 
-    init(result: PhoneClaimedResult, summary: WorkoutFinishSummary, inbox: PhoneOutcomeInbox, services: WorkoutPourServices, isPad: Bool,
+    init(result: PhoneClaimedResult, summary: WorkoutFinishSummary, inbox: PhoneOutcomeInbox, services: WorkoutPourServices,
+         training: LiveWorkoutStore.Services, isPad: Bool,
          contentPadding: CGFloat, words: String?, leave: @escaping () -> Void, list: @escaping (Bool) -> List) {
         self.inbox = inbox
         self.services = services
+        self.training = training
         self.isPad = isPad
         self.contentPadding = contentPadding
         self.words = words
         self.leave = leave
         self.list = list
         _model = State(initialValue: WorkoutPourModel(outcome: result.outcome, summary: summary, pours: result.pours))
+        _renderIdentity = State(initialValue: inbox.presentationIdentity)
     }
 
     var body: some View {
         WorkoutPourScreen(model: model, services: services, isPad: isPad, contentPadding: contentPadding, words: words, hasList: true,
-                          ended: { inbox.finishPour(model.outcome.id, identity: inbox.presentationIdentity) }, close: leave, list: list)
-            .task { await inbox.didRenderCanonical(.init(outcome: model.outcome, identity: inbox.presentationIdentity)) }
+                          wagerSource: .init(inbox: inbox, identity: renderIdentity, files: training.files,
+                                             scope: training.scope, client: training.client),
+                          ended: { inbox.finishPour(model.outcome.id, identity: renderIdentity) }, close: leave, list: list)
+            .task {
+                await inbox.didRenderFinish(.init(outcome: model.outcome, identity: renderIdentity),
+                                            hasMatch: model.summary?.hasRookMatch == true, funded: model.summary?.rookWagerID != nil)
+            }
     }
 }
 
@@ -381,6 +450,7 @@ struct DiscardQuestion: View {
     let detail: String
     let keepWords: String
     let isCard: Bool
+    private var hasWager = false
     /// A run's buttons are flat, as `RunDoneDiscard` draws them.
     let isFlat: Bool
     let keep: () -> Void
@@ -393,9 +463,12 @@ struct DiscardQuestion: View {
     }
 
     /// - Parameter xp: what they would have paid, as it is written. Nil where nobody can say.
-    init(count: Int, xp: String?, isCard: Bool, keep: @escaping () -> Void, discard: @escaping () -> Void) {
-        self.init(title: WorkoutLogCopy.discard(sets: count), detail: WorkoutLogCopy.goes(count, xp: xp), keepWords: WorkoutLogCopy.keep(count),
+    init(count: Int, xp: String?, isCard: Bool, hasWager: Bool = false, keep: @escaping () -> Void, discard: @escaping () -> Void) {
+        self.init(title: count == 0 ? WorkoutLogCopy.discardThis : WorkoutLogCopy.discard(sets: count),
+                  detail: count == 0 ? WorkoutLogCopy.noSetsYet : WorkoutLogCopy.goes(count, xp: xp),
+                  keepWords: count == 0 ? WorkoutLogCopy.keepGoing : WorkoutLogCopy.keep(count),
                   isCard: isCard, keep: keep, discard: discard)
+        self.hasWager = hasWager
     }
 
     static let cardSize = CGSize(width: 380, height: 206)
@@ -412,6 +485,14 @@ struct DiscardQuestion: View {
                 .foregroundStyle(IronroadStyle.muted)
                 .frame(height: 24)
                 .padding(.top, isCard ? 8 : 4)
+            if hasWager {
+                Text("Discarding transfers no Kinetics. Your stake may stay on hold for up to 24 hours after you accepted the wager.")
+                    .font(IronroadStyle.gameFont(size: isCard ? 21 : 20))
+                    .foregroundStyle(IronroadStyle.cream)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 12)
+            }
             Group {
                 if isCard {
                     HStack(spacing: 12) {
@@ -537,17 +618,18 @@ struct FinishQuestionButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         let shape = RoundedRectangle(cornerRadius: 8)
+        let colours = isDanger ? IronroadStyle.dangerButton : IronroadStyle.plainButton
         configuration.label
             .font(IronroadStyle.gameFont(size: 24))
-            .foregroundStyle(Color(hex: isDanger ? 0xFFA08C : 0xFFE7B0))
+            .foregroundStyle(Color(hex: colours.words))
             .frame(maxWidth: .infinity, minHeight: 60, maxHeight: 60)
             .background {
-                shape.fill(LinearGradient(colors: isDanger ? [Color(hex: 0x5E2119), Color(hex: 0x34110D)] : [Color(hex: 0x2E2618), Color(hex: 0x1B160E)],
+                shape.fill(LinearGradient(colors: [Color(hex: colours.top), Color(hex: colours.foot)],
                                           startPoint: .top, endPoint: .bottom))
                     .overlay(alignment: .top) {
                         Color(hex: isDanger ? 0xB0553F : 0x8B6A35).opacity(isDanger ? 0.53 : 0.4).frame(height: 1).padding(.top, 1).padding(.horizontal, 6)
                     }
-                    .overlay { shape.strokeBorder(Color(hex: isDanger ? 0x9A3A2C : 0x6D5A38)) }
+                    .overlay { shape.strokeBorder(Color(hex: colours.edge)) }
                     .shadow(color: .black.opacity(0.73), radius: 2.5, y: 2)
             }
             .brightness(configuration.isPressed ? 0.08 : 0)

@@ -84,31 +84,21 @@ public struct SQLiteIngestLedger: IngestLedger {
 
     public func recoverableWorkoutIDs() async throws -> [String] {
         try await database.writer.read { db in
-            let rows = try Row.fetchAll(
-                db,
-                sql: """
-                    SELECT workout_id, state
-                    FROM ingest
-                    WHERE user_id = ?
-                    ORDER BY since ASC, workout_id ASC
-                    """,
-                arguments: [user.rawValue]
-            )
-
-            return try rows.compactMap { row in
+            // Two disjoint ranges on idx_ingest_user_state skip completed history
+            // without hiding corrupt states, which an IN list would silently drop.
+            let rows = try Row.fetchAll(db, sql: """
+                SELECT workout_id, state, since FROM ingest WHERE user_id = :user AND state < 'completed'
+                UNION ALL
+                SELECT workout_id, state, since FROM ingest WHERE user_id = :user AND state > 'completed'
+                ORDER BY since, workout_id
+                """, arguments: ["user": user.rawValue])
+            return try rows.map { row in
                 let workoutID: String = row["workout_id"]
                 let state: String = row["state"]
-                switch state {
-                case "inFlight", "failed":
-                    return workoutID
-                case "completed":
-                    return nil
-                default:
-                    throw SQLiteIngestLedgerError.invalidState(
-                        workoutID: workoutID,
-                        state: state
-                    )
+                guard state == "inFlight" || state == "failed" else {
+                    throw SQLiteIngestLedgerError.invalidState(workoutID: workoutID, state: state)
                 }
+                return workoutID
             }
         }
     }

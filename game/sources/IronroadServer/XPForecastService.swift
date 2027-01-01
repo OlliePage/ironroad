@@ -1276,7 +1276,7 @@ public struct XPForecastService: Sendable {
             },
             activities: result.activities.map {
                 XPForecastActivityPayload(title: $0.title, xp: Self.credited($0.baseXPBySkill, from: result),
-                                          skills: XPForecastSkillAmountPayload.rows($0.baseXPBySkill))
+                                          skills: XPForecastSkillAmountPayload.rows($0.baseXPBySkill), activity: $0.activity)
             },
             scoringContext: planned.editableExerciseIDs.isEmpty ? nil : XPForecastScoringContextPayload(
                 session: planned, comebackMultiplier: result.comebackMultiplier, drinkMultiplier: result.drinkMultiplier,

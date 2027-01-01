@@ -134,6 +134,34 @@ final class XPForecastPhoneStore {
     var actionMessage: String?
 
     private var generation = 0
+    private var rivalReads = 0
+    private var rivalSchedule: RivalProfile?
+    private var rivalExpiry = Date.distantPast
+
+    func rivalDay(_ date: Date) -> RivalForecastDay? {
+        guard let profile = rivalSchedule, today < rivalExpiry else { return nil }
+        return RivalForecastDay(profile, date: date, today: today, calendar: calendar)
+    }
+
+    func followRivalSchedule() async {
+        guard let connection else { return }
+        rivalReads += 1
+        let stamp = (generation, rivalReads)
+        rivalSchedule = nil
+        defer {
+            if stamp == (generation, rivalReads) { rivalSchedule = nil }
+        }
+        while !Task.isCancelled && stamp == (generation, rivalReads) {
+            let answer = try? await makeClient(connection).rivalForecast()
+            guard !Task.isCancelled, stamp == (generation, rivalReads) else { return }
+            let london = SkillWeeklyXP.calendar
+            let expiry = london.date(byAdding: .day, value: 1, to: london.startOfDay(for: today))
+            rivalExpiry = min(today.addingTimeInterval(300), expiry ?? .distantFuture)
+            rivalSchedule = answer
+            let seconds = max(1, rivalExpiry.timeIntervalSince(today))
+            do { try await Task.sleep(for: .seconds(seconds)) } catch { return }
+        }
+    }
     /// How many reads of the week on show are out.
     @ObservationIgnored private var weekReads = 0
     /// The Monday `weekOffset` counted from when the strip was last read.
@@ -167,6 +195,7 @@ final class XPForecastPhoneStore {
         guard connection != self.connection else { return }
         self.connection = connection
         generation += 1
+        rivalSchedule = nil
         rereading?.cancel()
         rereading = nil
         needsReread = false
@@ -1064,5 +1093,50 @@ final class XPForecastPhoneStore {
         case let known as SkillsAPIError: known.errorDescription ?? "Something went wrong."
         default: "Something went wrong."
         }
+    }
+}
+
+/// A view of the schedule, kept separate from the player's forecast and totals.
+struct RivalForecastDay {
+    let headline: String
+    let legend: String
+    private let name: String
+    private let available: Bool
+    private let plan: RivalPlan?
+
+    init?(_ profile: RivalProfile, date: Date, today: Date, calendar: XPForecastCalendar) {
+        guard profile.settings.state == .active, let season = profile.season else { return nil }
+        let start = calendar.day(containing: date).start
+        let current = calendar.day(containing: today).start
+        let london = SkillWeeklyXP.calendar
+        func matches(_ instant: Date) -> Bool { calendar.day(containing: instant).start == start }
+        let rival = profile.settings.name
+        name = rival
+        legend = "\(rival) trains"
+        if let confirmed = profile.confirmedTrainingDay, matches(confirmed) {
+            headline = "Training with \(rival)"
+        } else if let entry = season.sessions?.first(where: { matches($0.date) }) {
+            headline = entry.title == "Training together" ? "Trained with \(rival)" : "\(rival) trained · \(entry.title)"
+        } else if start >= current, let next = season.plan?.first(where: { matches($0.date) }) {
+            headline = "\(legend)\(start == current ? " today" : "") · \(next.title)"
+            plan = next
+            let end = london.date(byAdding: .day, value: 7, to: profile.weekStart)
+            available = profile.meetingsThisWeek < profile.effectiveLimit || next.date >= (end ?? .distantFuture)
+            return
+        } else { return nil }
+        plan = nil
+        available = false
+    }
+
+    func suggestion(for session: XPForecastSessionPayload) -> String? {
+        guard available, let plan, SkillWeeklyXP.calendar.isDate(session.plannedAt, inSameDayAs: plan.date) else { return nil }
+        if let activity = plan.activity {
+            guard session.activities.contains(where: { $0.activity == activity }) else { return nil }
+        } else {
+            guard session.routineID != nil, session.exercises.contains(where: { exercise in
+                !exercise.usesBodyMass && exercise.sets.contains { $0.kind == "normal" }
+            }) else { return nil }
+        }
+        return "\(name) may join"
     }
 }

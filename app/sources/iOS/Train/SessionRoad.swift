@@ -116,15 +116,35 @@ struct SessionRoad: View {
     let road: LiveWorkoutScorer.Road?
     let sizes: SetTableSizes
 
+    var comparisonEnd: Double? = nil
+
     /// Where a level's ring has its centre.
     static func ring(at xp: Double, end: Double, across width: CGFloat, sizes: SetTableSizes) -> CGFloat {
         let farthest = sizes.marker / 2 - sizes.ringPast
         return min(width - farthest, max(farthest, width * xp / end))
     }
 
+    /// The scorer supplies at most two milestones in XP order. Keep their
+    /// centres as close as possible to the true positions on a short split bar.
+    /// The fill, tick and earned state still use the exact XP values.
+    private func markerCentre(_ level: LiveWorkoutScorer.Level, end: Double, width: CGFloat) -> CGFloat {
+        func centre(_ marker: LiveWorkoutScorer.Level) -> CGFloat {
+            Self.ring(at: marker.at, end: end, across: width, sizes: sizes)
+        }
+        guard comparisonEnd != nil, let pair = road?.levels, pair.count == 2 else {
+            return centre(level)
+        }
+        let left = centre(pair[0]), right = centre(pair[1])
+        let inset = sizes.marker / 2 - sizes.ringPast
+        let gap = min(sizes.marker + 4, max(0, width - 2 * inset))
+        guard right - left < gap else { return centre(level) }
+        let first = min(width - inset - gap, max(inset, (left + right - gap) / 2))
+        return level == pair[0] ? first : first + gap
+    }
+
     var body: some View {
         GeometryReader { proxy in
-            let end = road?.end ?? 0
+            let end = comparisonEnd ?? road?.end ?? 0
             let place = { (xp: Double) in end > 0 ? proxy.size.width * min(1, max(0, xp / end)) : 0 }
             ZStack(alignment: .leading) {
                 // Its own height, or the rings would stretch it to theirs.
@@ -138,7 +158,7 @@ struct SessionRoad: View {
                         .overlay {
                             Circle().strokeBorder(total >= level.at ? TrainPalette.good : TrainPalette.edge, lineWidth: sizes.markerEdge)
                         }
-                        .offset(x: Self.ring(at: level.at, end: end, across: proxy.size.width, sizes: sizes) - sizes.marker / 2)
+                        .offset(x: markerCentre(level, end: end, width: proxy.size.width) - sizes.marker / 2)
                 }
                 // Over the rings, or one that stands there would hide it.
                 if let last, end > 0 {

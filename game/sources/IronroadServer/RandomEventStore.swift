@@ -10,6 +10,7 @@ public enum RandomEventStoreError: Error, Sendable, Equatable {
 
 public protocol RandomEventStore: Sendable {
     func events(at date: Date, for user: UserID) async throws -> RandomEventsPayload
+    func replyToRook(_ request: RookVisitReply, at date: Date, for user: UserID) async throws -> RandomEventPayload
     func decideSmithWager(_ request: SmithWagerDecision, at date: Date, for user: UserID) async throws -> SmithWager
     func markSmithFarewell(_ request: SmithFarewellRequest, at date: Date, for user: UserID) async throws -> SmithFarewellRequest
     func setCapability(_ request: RandomEventCapabilityRequest, at date: Date, for user: UserID) async throws

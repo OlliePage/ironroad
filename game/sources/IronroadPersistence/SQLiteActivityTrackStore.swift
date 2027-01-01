@@ -49,6 +49,11 @@ public struct SQLiteActivityTrackStore: ActivityTrackStore {
                                  submission.isIndoor, submission.distanceSource.rawValue, submission.stepSeconds, metres, digest,
                                  receivedAt.timeIntervalSince1970, submission.target.metres, submission.target.seconds,
                                  submission.wonBy?.rawValue])
+            if submission.activity == .rowing, submission.distanceSource == .machine,
+               let id = UUID(uuidString: submission.runID) {
+                try SQLiteRowRivalLedger.settle(in: db, for: user, runID: id, at: receivedAt,
+                                               meetingID: submission.rowMeetingID)
+            }
             return .recorded
         }
     }
@@ -137,15 +142,14 @@ public struct SQLiteActivityTrackStore: ActivityTrackStore {
     }
 }
 
-/// The app an entry in the Log was made in. A run Ironroad recorded reaches the
-/// server through Apple Health, so its ID says Health, and only its track says
-/// it was made here.
+/// Ironroad sends outings through the Health route. Use the recording flag
+/// even before the track arrives, and the track for older recordings.
 func logBadge(ofEntry entryID: String, in db: Database, for user: UserID) throws -> LogBadge {
     guard ActivityAwards.isActivityAwardID(entryID), try Bool.fetchOne(db, sql: """
         SELECT EXISTS (
-            SELECT 1 FROM activity_track track
-            JOIN activity_record record ON record.user_id = track.user_id AND record.record_id = track.record_id
-            WHERE track.user_id = ? AND record.activity_id = ? AND record.link_state <> 'pending')
+            SELECT 1 FROM activity_record record
+            WHERE record.user_id = ? AND record.activity_id = ? AND record.link_state <> 'pending'
+              AND (\(recordedHereSQL)) = 1)
         """, arguments: [user.rawValue, entryID]) == true else { return LogBadge(entryID: entryID) }
     return .ironroad
 }

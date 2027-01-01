@@ -8,10 +8,10 @@ struct RowRivalTests {
     private let start = Date(timeIntervalSince1970: 1_798_394_400)
 
     private func row(_ byte: String = "00", activity: ActivityType = .rowing, source: ActivityDistanceSource = .machine,
-                     previous: Double = 5_000, kind: GhostKind = .lastTime, optIn: Bool = true) throws -> RunBody {
+                     previous: Double = 5_000, kind: GhostKind = .lastTime, optIn: Bool = true, ghostID: String = "past") throws -> RunBody {
         let id = try #require(UUID(uuidString: "4CA9380A-128B-47AB-8071-AD2CF22101\(byte)"))
         var body = RunBody(runID: id, activity: activity, isIndoor: true, plannedMetres: 5_000, startedAt: start, distanceSource: source)
-        let ghost = Ghost(kind: kind, name: "Last time", raceSeconds: 1_250, distanceMetres: previous, headStartMetres: 0, runID: "past")
+        let ghost = Ghost(kind: kind, name: "Last time", raceSeconds: 1_250, distanceMetres: previous, headStartMetres: 0, runID: ghostID)
         body.race = RaceState(activity: activity, plannedMetres: 5_000, ghost: ghost, allowsRowRival: optIn)
         return body
     }
@@ -19,6 +19,82 @@ struct RowRivalTests {
     private func reach(_ body: inout RunBody, _ metres: Double, _ seconds: Double) {
         body.reach(metres, at: start + seconds)
         body.reachRace(at: start + seconds)
+    }
+
+    private let prior = "activity-health-8f2b41c0-7e9d-4a65-83ba-1e7c9d05f301"
+
+    private var enabled: RivalProfile {
+        var profile = RivalProfile(settings: .init(revision: 7, state: .active, name: "Kellan"), weekStart: start,
+                                   trainingDays: [1, 1, 1, 1], meetingsThisWeek: 0)
+        profile.rowReturnsEnabled = true
+        return profile
+    }
+
+    private func reply(_ run: RunBody, ghost: String? = nil, line: Double = 5_000, speed: Double = 3.5) -> RivalProfile {
+        var answer = enabled
+        answer.rowMeeting = RivalRowMeeting(runID: run.runID, ghostID: ghost ?? prior, line: line, factor: 1.05,
+                                            ghostSpeed: speed, meetingID: UUID())
+        return answer
+    }
+
+    @Test("Only the invited measured row sends its original personal ghost and target")
+    func invitation() throws {
+        var body = try row(optIn: false, ghostID: prior)
+        #expect(body.rowRivalRequest(enabled) == nil)
+        reach(&body, 100, 25)
+        let request = try #require(body.rowRivalRequest(enabled))
+        #expect(request.workoutID == body.runID && request.rowGhostID == prior && request.rowMetres == 5_000)
+        var older = enabled
+        older.rowReturnsEnabled = nil
+        var capped = RivalProfile(settings: enabled.settings, weekStart: start, trainingDays: [], meetingsThisWeek: 1)
+        capped.rowReturnsEnabled = true
+        #expect(body.rowRivalRequest(older) == nil && body.rowRivalRequest(capped) == nil)
+        for var other in try [row("40", ghostID: prior), row(source: .typed, ghostID: prior), row(ghostID: "outing-imported"),
+                              row(previous: 3_000, ghostID: prior), row(kind: .setPace, ghostID: prior)] {
+            reach(&other, 100, 25)
+            #expect(other.rowRivalRequest(enabled) == nil)
+        }
+        let wrong = try row("01", ghostID: prior)
+        for bad in [enabled, reply(wrong), reply(body, ghost: prior + "2"), reply(body, line: 1_000), reply(body, speed: 0)] {
+            let accepted = body.acceptRowRival(bad, for: request)
+            #expect(!accepted)
+        }
+        reach(&body, 2_500, 625)
+        let late = reply(body)
+        let accepted = body.acceptRowRival(late, for: request)
+        #expect(!accepted && body.race?.instant(atRaceSeconds: 625).rival == nil)
+    }
+
+    @Test("The server's frozen pace survives a restart and a changed ghost. Only the observed win can be checked after Save",
+          arguments: [true, false])
+    func frozenMeeting(win: Bool) throws {
+        var body = try row(optIn: false, ghostID: prior)
+        reach(&body, 100, 25)
+        let request = try #require(body.rowRivalRequest(enabled)), answer = reply(body)
+        let accepted = body.acceptRowRival(answer, for: request)
+        #expect(accepted && body.rowRivalRequest(enabled) == nil)
+        let replacement = reply(body, speed: 4)
+        let repeated = body.acceptRowRival(replacement, for: request)
+        #expect(!repeated)
+        body = try JSONDecoder().decode(RunBody.self, from: JSONEncoder().encode(body))
+        body.clock.pause(at: start + 25)
+        body.pauseRace(at: start + 25)
+        body.race(.pace(500, kit: .rowing), at: start + 26)
+        body.clock.resume(at: start + 125)
+        body.resumeRace(at: start + 125)
+        reach(&body, 100, 125)
+        reach(&body, 2_500, 725)
+        let instant = try #require(body.race?.instant(atRaceSeconds: 725))
+        let rival = try #require(instant.rival)
+        #expect(instant.rivalName == "Kellan" && abs(rival.metresPerSecond - 3.5 * 1.05) < 0.001)
+        let seconds = win ? 1_350.0 : 1_460.0
+        reach(&body, 5_000, seconds)
+        #expect(body.winningRowMeetingID == nil)
+        body.finish(at: start + seconds)
+        #expect(body.rivalResult(at: start + seconds)?.youWon == win)
+        #expect(body.winningRowMeetingID == (win ? answer.rowMeeting?.meetingID : nil))
+        body.typedMetres = 5_000
+        #expect(body.winningRowMeetingID == nil)
     }
 
     @Test("Existing callers and older saved rows remain ordinary ghost races")
@@ -133,5 +209,32 @@ struct RowRivalTests {
         let data = try #require(state.data)
         #expect(data.count < BesideState.mostBytes)
         #expect(BesideState(data) == state)
+    }
+
+    @Test("Watch controls follow the current row, its player and its clock")
+    func commands() throws {
+        var body = try row()
+        reach(&body, 2_500, 625)
+        let now = start + 625
+        let live = BesideRow(phase: .live, rowerConnected: true)
+        let host = BesideState(body, race: .init(body, at: now, strokes: 27), row: live)
+        let sent = host.of("owner").numbered(12)
+        let sentData = try #require(sent.data)
+        let display = try #require(BesideState(sentData))
+        #expect(display.race?.cadence == 27)
+        #expect(display.row == live && display.over.row == nil)
+        let pause = BesideRowCommand(display, action: .pause, at: now)
+        let pauseData = try #require(pause.data)
+        let received = try #require(BesideRowCommand(pauseData))
+        #expect(received.applies(to: sent.numbered(14), now: now + 1))
+        #expect(!received.applies(to: sent.of("someone else"), now: now))
+        #expect(!received.applies(to: host, now: now))
+        #expect(!received.applies(to: sent.over, now: now))
+        #expect(!received.applies(to: sent, now: now + 10))
+        #expect(received.relayed(for: host).applies(to: host, now: now))
+        #expect(!BesideRowCommand(display, action: .save, at: now).applies(to: display, now: now))
+        #expect(!BesideRowCommand(display, action: .discard, at: now).applies(to: display, now: now))
+        body.clock.pause(at: now)
+        #expect(!received.applies(to: BesideState(body, row: live).of("owner"), now: now))
     }
 }

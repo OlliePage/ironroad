@@ -94,7 +94,7 @@ private func workout(
 struct RandomEventRegistryTests {
     @Test("Every visitor id resolves to exactly one visitor, in declaration order")
     func visitorsResolve() {
-        #expect(RandomEventVisitors.all.map(\.id) == RandomEventVisitorID.allCases)
+        #expect((RandomEventVisitors.all + [RandomEventVisitors.rook]).map(\.id) == RandomEventVisitorID.allCases)
         for id in RandomEventVisitorID.allCases {
             #expect(RandomEventVisitors.visitor(for: id).id == id)
         }
@@ -110,7 +110,7 @@ struct RandomEventRegistryTests {
             }
         }
         let owners = RandomEventTemplateID.allCases.map { id in
-            RandomEventVisitors.all.filter { $0.templates.contains(id) }.count
+            (RandomEventVisitors.all + [RandomEventVisitors.rook]).filter { $0.templates.contains(id) }.count
         }
         #expect(owners.allSatisfy { $0 >= 1 })
     }
@@ -323,8 +323,8 @@ struct RandomEventGenerationTests {
         #expect(a == b)
         let events = sample(300, context: ctx)
         #expect(events.count == 300)
-        #expect(Set(events.map(\.visitorID)).count == RandomEventVisitorID.allCases.count)
-        #expect(Set(events.map(\.templateID)).count == RandomEventTemplateID.allCases.count)
+        #expect(Set(events.map(\.visitorID)) == Set(RandomEventVisitors.all.map(\.id)))
+        #expect(Set(events.map(\.templateID)) == Set(RandomEventTemplateID.allCases).subtracting([.rookMatch]))
     }
 
     @Test("Nothing is generated when nothing is trained or no path is available")

@@ -12,7 +12,7 @@ struct XPForecastHomeBlock: View {
     // in its header row.
     var body: some View {
         Group {
-            if store.isPlanned { plannedBlock } else { firstUseBlock }
+            if store.isPlanned || store.weekModel.tiles.contains(where: { store.rivalDay($0.day.start) != nil }) { plannedBlock } else { firstUseBlock }
         }
         .task(id: store.connection?.scope) { await store.readWeekIfNeeded() }
         .modifier(XPForecastNudgeDestination(store: store))
@@ -199,7 +199,7 @@ struct XPForecastHomeBlock: View {
             home: { Task { await store.showWeek(offset: 0) } },
             identifier: "phone.home.forecast.week")
 
-        XPForecastWeekStrip(model: model, selected: store.selectedTile?.day.start, compact: true) { tile in
+        XPForecastWeekStrip(store: store, model: model, selected: store.selectedTile?.day.start, compact: true) { tile in
             store.selectedDay = tile.day.start
         }
 
@@ -335,6 +335,7 @@ struct XPForecastDayPanel: View {
             Text(tile.dayLine(store.calendar))
                 .font(IronroadStyle.font(.body, size: 15)).tracking(1.4)
                 .foregroundStyle(tile.dayColour)
+            PadRivalHeadline(store: store, date: tile.day.start, sessions: tile.sessions)
             if let actual = tile.actual {
                 XPForecastEarnedRow(actual: actual)
                 levelUps(actual.levelUps)
@@ -382,6 +383,9 @@ struct XPForecastDayPanel: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("phone.home.forecast.session.\(session.planID)")
+                    if let suggestion = store.rivalDay(tile.day.start)?.suggestion(for: session) {
+                        RivalForecastLabel(suggestion)
+                    }
                     if !session.coverage.isComplete, session.coverage.estimatedExerciseCount > 0 {
                         Text(XPForecastPlanText.meta(session.coverage))
                             .font(IronroadStyle.font(.body, size: 15)).foregroundStyle(IronroadStyle.lagging)

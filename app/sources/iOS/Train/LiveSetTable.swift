@@ -18,6 +18,9 @@ struct SetTableHeads: View {
     let heads: LiveWorkoutPresentation.Heads
     let sizes: SetTableSizes
 
+    let store: LiveWorkoutStore
+    let workout: LiveWorkout
+
     var body: some View {
         SetColumns(sizes: sizes) {
             head(WorkoutLogCopy.setHead).frame(width: sizes.block, alignment: .leading)
@@ -27,12 +30,37 @@ struct SetTableHeads: View {
             if let load = heads.load { head(load) }
         } count: {
             head(heads.count)
+        } rival: {
+            if let score = store.rookScore {
+                RookScoreButton(store: store, workout: workout, score: score, text: sizes.headText) {
+                    rivalHeading(disclosesScore: true)
+                }
+            } else {
+                rivalHeading(disclosesScore: false)
+            }
         } xp: {
             head(WorkoutLogCopy.xpHead)
         } check: {
             EmptyView()
         }
-        .frame(height: sizes.head)
+        .frame(height: sizes.inlineRook ? max(32, sizes.head) : sizes.head)
+    }
+
+    private func rivalHeading(disclosesScore: Bool) -> some View {
+        HStack(spacing: 3) {
+            RookPortrait(size: max(22, sizes.head - 4))
+            ViewThatFits(in: .horizontal) {
+                Text(workout.rookName)
+                    .font(IronroadStyle.gameFont(size: sizes.headText))
+                    .fixedSize()
+                Color.clear.frame(width: 0)
+            }
+            if disclosesScore && sizes.block != SetTableSizes.phone.block {
+                TrainChevron().stroke(lineWidth: 1.5).frame(width: 8, height: 4)
+            }
+        }
+        .foregroundStyle(Color(hex: 0xE9BFEA))
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private func head(_ words: String) -> some View {
@@ -58,24 +86,46 @@ struct LiveSetTable: View {
 
     var body: some View {
         let rows = page.rows(block)
+        // One different weight makes all the weights in this column useful.
+        let showLoad = sizes.inlineRook && block.rows.contains { set in
+            guard let lift = page.workout.rookLift(.init(block: block.id, row: set.id)) else { return false }
+            return set.set.weightKilograms != lift.kilograms
+        }
         let lastLogged = rows.last { $0.state == .logged }?.id, isOpenAgain = page.workout.reopened?.block == block.id
         VStack(spacing: 0) {
             ForEach(rows) { row in
-                if row.state == .current {
-                    CurrentSetPanel(store: store, place: place, page: page, block: block, row: row, sizes: sizes)
-                        .padding(.top, row.id == rows.first?.id ? 2 : 0)
-                        .padding(.bottom, sizes.panelGap)
-                        .anchorPreference(key: HitPlaceKey.self, value: .bounds) { [.panel: $0] }
-                        .transformAnchorPreference(key: PanelAnchorKey.self, value: .bounds) { $0?.openSet = $1 }
-                        .id(Self.currentID)
-                } else {
-                    SetRowView(row: row, rook: page.workout.rookLift(row.id), hit: hit?.row == row.id ? hit : nil, sizes: sizes, place: place,
-                               undo: !isOpenAgain && row.id == lastLogged ? { undo() } : nil,
-                               correct: isOpenAgain && row.state == .logged ? { correct(row.id) } : nil)
-                        .padding(.bottom, sizes.rowGap)
+                let lift = page.workout.rookLift(row.id)
+                let current = row.state == .current
+                HStack(alignment: .top, spacing: 10) {
+                    if current {
+                        CurrentSetPanel(store: store, place: place, page: page, block: block, row: row, sizes: sizes)
+                            .anchorPreference(key: HitPlaceKey.self, value: .bounds) { [.panel: $0] }
+                            .transformAnchorPreference(key: PanelAnchorKey.self, value: .bounds) { $0?.openSet = $1 }
+                            .id(Self.currentID)
+                    } else {
+                        SetRowView(row: row, rook: lift, showLoad: showLoad, hit: hit?.row == row.id ? hit : nil, sizes: sizes, place: place,
+                                   undo: !isOpenAgain && row.id == lastLogged ? { undo() } : nil,
+                                   correct: isOpenAgain && row.state == .logged ? { correct(row.id) } : nil)
+                    }
+                    if sizes.rookColumn > 0 {
+                        VStack(spacing: 8) {
+                            PadRookSet(lift: lift, size: sizes.headText, number: row.mark, current: current,
+                                       status: page.workout.rest == nil ? "Next" : "Resting",
+                                       xp: store.rookScore?.rookByRow[row.id.row])
+                                .frame(width: sizes.rookColumn, height: sizes.row)
+                            if current, let score = store.rookScore {
+                                PadRookBreakdown(page: page, score: score)
+                                    .frame(width: sizes.rookColumn, height: max(0, sizes.panel - sizes.row - 8))
+                            }
+                        }
+                    }
                 }
+                .padding(.top, current ? (row.id == rows.first?.id ? 2 : sizes.rivalPanelGap) : 0)
+                .padding(.bottom, current ? sizes.panelGap : sizes.rowGap)
             }
-            if page.workout.current == nil, page.workout.correcting == nil { allDone.id(Self.currentID) }
+            if page.workout.current == nil, page.workout.correcting == nil {
+                allDone.padding(.trailing, sizes.rookSpace).id(Self.currentID)
+            }
             Button {
                 place.panel = nil
                 store.change { $0.addSet(to: block.id, id: UUID()) }
@@ -89,7 +139,10 @@ struct LiveSetTable: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("train.add-set")
-            if let next = page.workout.next.flatMap(page.workout.block) { nextCard(next).id(Self.currentID) }
+            .padding(.trailing, sizes.rookSpace)
+            if let next = page.workout.next.flatMap(page.workout.block) {
+                nextCard(next).padding(.trailing, sizes.rookSpace).id(Self.currentID)
+            }
         }
     }
 
@@ -145,7 +198,7 @@ struct LiveSetTable: View {
             .buttonStyle(TrainStartButtonStyle(height: sizes.nextButton, text: sizes.buttonText))
             .accessibilityIdentifier("train.next-exercise")
         }
-        .modifier(SetPanel(sizes: sizes, padding: sizes.nextPadding, height: sizes.panel - 12, isGrowing: true))
+        .modifier(SetPanel(sizes: sizes, padding: sizes.nextCardPadding, height: sizes.nextCardHeight, isGrowing: true))
         .padding(.top, 2)
         .padding(.bottom, 8)
     }
@@ -178,16 +231,46 @@ struct SetPanel: ViewModifier {
 }
 
 /// The table's columns, which its heads, its rows and the panel all stand in.
-struct SetColumns<Block: View, Last: View, Load: View, Count: View, XP: View, Check: View>: View {
+struct SetColumns<Block: View, Last: View, Load: View, Count: View, Rival: View, XP: View, Check: View>: View {
     let sizes: SetTableSizes
     @ViewBuilder let block: Block
     @ViewBuilder let last: Last
     @ViewBuilder let load: Load
     @ViewBuilder let count: Count
+    @ViewBuilder let rival: Rival
     @ViewBuilder let xp: XP
     @ViewBuilder let check: Check
 
     var body: some View {
+        if sizes.inlineRook {
+            GeometryReader { proxy in
+                // Keep exactly the same column centres from the heading to
+                // the last logged row, even with decimal loads and long XP.
+                let fixed = sizes.inset + sizes.trailing + sizes.block + sizes.blockGap
+                // Leave a gutter between a different load and a four-digit XP award.
+                let phone = sizes.block == SetTableSizes.phone.block
+                let gutter: CGFloat = phone ? min(12, max(7, proxy.size.width - 360)) : 0
+                let rest = sizes.tickColumn + sizes.tickGap + 6 * sizes.columnGap + gutter
+                let width = max(0, proxy.size.width - fixed - rest)
+                HStack(spacing: sizes.columnGap) {
+                    block.padding(.trailing, sizes.blockGap)
+                    ZStack { Color.clear; last }.frame(width: width * 0.24)
+                    ZStack { Color.clear; load }.frame(width: width * (phone ? 0.20 : 0.17))
+                    ZStack { Color.clear; count }.frame(width: width * (phone ? 0.13 : 0.15))
+                    ZStack { Color.clear; rival }.frame(width: width * 0.25)
+                    ZStack { Color.clear; xp }.frame(width: width * (phone ? 0.18 : 0.19)).padding(.leading, gutter)
+                    ZStack(alignment: sizes.checkPlace) { Color.clear; check }.frame(width: sizes.tickColumn).padding(.leading, sizes.tickGap)
+                }
+                .frame(height: proxy.size.height)
+                .padding(.leading, sizes.inset)
+                .padding(.trailing, sizes.trailing)
+            }
+        } else {
+            ordinaryColumns
+        }
+    }
+
+    private var ordinaryColumns: some View {
         HStack(spacing: sizes.columnGap) {
             block.padding(.trailing, sizes.blockGap)
             ZStack(alignment: .leading) { Color.clear; last }.frame(width: sizes.lastColumn, alignment: .leading)
@@ -245,6 +328,7 @@ private extension LiveWorkoutPresentation.Row {
 private struct SetRowView: View {
     let row: LiveWorkoutPresentation.Row
     let rook: RookLift?
+    let showLoad: Bool
     /// Only when this is the set just logged.
     let hit: LiveWorkoutStore.Hit?
     let sizes: SetTableSizes
@@ -275,7 +359,8 @@ private struct SetRowView: View {
         .background {
             if isLogged {
                 HitTimeline(hit: hit) { time in
-                    TrainPalette.logged.mix(with: TrainPalette.flash, by: time.map(SetHitMotion.flash) ?? 0)
+                    RoundedRectangle(cornerRadius: sizes.inlineRook || sizes.rookColumn > 0 ? 5 : 0)
+                        .fill(TrainPalette.logged.mix(with: TrainPalette.flash, by: time.map(SetHitMotion.flash) ?? 0))
                 }
             }
         }
@@ -291,29 +376,20 @@ private struct SetRowView: View {
                 IronroadStyle.numberText(last, size: sizes.lastText)
                     .font(IronroadStyle.gameFont(size: last == WorkoutLogCopy.firstTime ? sizes.lastText * 0.9 : sizes.lastText))
                     .foregroundStyle(row.beatsLast ? TrainPalette.good : row.fallsShort ? TrainPalette.rest : isLogged ? TrainPalette.loggedLast : TrainPalette.toDo)
-                    .fixedSize()
+                    .lineLimit(1).minimumScaleFactor(0.65)
+                    .fixedSize(horizontal: !sizes.inlineRook, vertical: true)
                     .offset(y: last.contains("×") ? sizes.timesDrop : 0)
             }
         } load: {
             figure(row.load)
         } count: {
             figure(row.count)
-        } xp: {
+        } rival: {
             if let rook, isLogged {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 5) {
-                        RookPill(lift: rook, size: sizes.headText)
-                        experience
-                    }.fixedSize()
-                    HStack(spacing: 3) {
-                        RookPill(lift: rook, size: sizes.headText, compact: true)
-                        experience
-                    }.fixedSize()
-                    experience
-                }
-            } else {
-                experience
+                RookPill(lift: rook, size: sizes.headText, showLoad: showLoad)
             }
+        } xp: {
+            experience
         } check: {
             if row.hasRecord, row.hasLetter {
                 RecordRosette(size: min(sizes.rosette.row, sizes.tickColumn))
@@ -333,12 +409,14 @@ private struct SetRowView: View {
             IronroadStyle.numberText(xp, size: sizes.xp)
                 .font(IronroadStyle.gameFont(size: sizes.xp))
                 .foregroundStyle(row.kind == "warmup" ? IronroadStyle.muted : IronroadStyle.figure)
-                .fixedSize()
+                .lineLimit(1).minimumScaleFactor(0.65)
+                .fixedSize(horizontal: !sizes.inlineRook, vertical: true)
         case .waiting:
             Text(WorkoutLogCopy.xpWaiting)
                 .font(IronroadStyle.gameFont(size: sizes.headText))
                 .foregroundStyle(TrainPalette.loggedLast)
-                .fixedSize()
+                .lineLimit(1).minimumScaleFactor(0.65)
+                .fixedSize(horizontal: !sizes.inlineRook, vertical: true)
         case .blank:
             EmptyView()
         }
@@ -350,7 +428,8 @@ private struct SetRowView: View {
             Text(figure)
                 .font(IronroadStyle.gameFont(size: sizes.figure))
                 .foregroundStyle(isLogged ? IronroadStyle.cream : TrainPalette.toDo)
-                .fixedSize()
+                .lineLimit(1).minimumScaleFactor(0.65)
+                .fixedSize(horizontal: !sizes.inlineRook, vertical: true)
         }
     }
 }
@@ -358,17 +437,18 @@ private struct SetRowView: View {
 private struct RookPill: View {
     let lift: RookLift
     let size: CGFloat
-    var compact = false
+    let showLoad: Bool
 
     var body: some View {
-        let name = compact ? "" : "\(RowRivalInstant.name)  "
-        Text(name + WorkoutLogCopy.rookSet(lift, compact: true))
-            .font(IronroadStyle.gameFont(size: size))
+        Text(showLoad ? WorkoutLogCopy.rookSet(lift, compact: true) : String(lift.reps))
+            .font(IronroadStyle.gameFont(size: size + (showLoad ? 1 : 3)))
             .foregroundStyle(Color(hex: 0xF1CBFA))
-            .lineLimit(1).minimumScaleFactor(0.8)
-            .padding(.horizontal, compact ? 4 : 7).padding(.vertical, 3)
+            .lineLimit(1).minimumScaleFactor(0.65)
+            .padding(.horizontal, 4)
+            .frame(width: showLoad ? nil : size * 2.25, height: size + 7)
+            .frame(maxWidth: showLoad ? .infinity : nil)
             .background(Color(hex: 0x2D1F2B), in: Capsule())
-            .overlay(Capsule().stroke(Color(hex: 0xAC7999)))
+            .overlay(Capsule().strokeBorder(Color(hex: 0x915D7F)))
     }
 }
 
@@ -383,6 +463,15 @@ struct CurrentSetPanel: View {
     let sizes: SetTableSizes
     /// What to do to the bar, on the rest road.
     var advice: String?
+    var onRestRoad = false
+
+    private var rookReps: Int? {
+        guard !isPutRight, let lift = page.workout.rookLift(row.id) else { return nil }
+        // On the road the comparison strip already gives both figures. A face
+        // under a different load would imply that Rook lifted that weight.
+        if onRestRoad, page.workout.row(row.id)?.set.weightKilograms != lift.kilograms { return nil }
+        return lift.reps
+    }
 
     private var kind: LiftEntryKind { page.kind(block) }
     /// The seconds are being typed, or the kind chosen that only the strip leads to.
@@ -414,22 +503,47 @@ struct CurrentSetPanel: View {
                     Spacer(minLength: 0)
                     if let advice {
                         RestAdvice(words: advice).padding(.trailing, sizes.panelPadding.trailing)
-                    } else if let lift = page.workout.rookLift(row.id) {
-                        Menu {
-                            Button("Train solo") { store.change { $0.trainSolo() } }
-                        } label: {
-                            RookPill(lift: lift, size: sizes.lastText)
+                    } else if !isPutRight, let lift = page.workout.rookLift(row.id) {
+                        if let score = store.rookScore {
+                            if let reps = score.leadAt {
+                                let target = WorkoutLogCopy.repsForLead(reps)
+                                Text(page.workout.rookWagerID == nil ? target : "Est. \(target)")
+                                    .font(IronroadStyle.gameFont(size: sizes.headText))
+                                    .foregroundStyle(IronroadStyle.figure)
+                                    .lineLimit(2).minimumScaleFactor(0.75)
+                                    .multilineTextAlignment(.trailing)
+                                    .padding(.trailing, sizes.panelPadding.trailing)
+                                    .accessibilityIdentifier("train.rook.target")
+                            } else if sizes.rookColumn == 0, lift.reps > store.strip.count {
+                                // A count beyond the picker cannot carry the portrait.
+                                RookPill(lift: lift, size: sizes.headText, showLoad: true)
+                                    .frame(maxWidth: sizes.headText * 4.5)
+                                    .padding(.trailing, sizes.panelPadding.trailing)
+                            }
+                        } else if page.workout.rookWagerID != nil || page.workout.rookGearLocked {
+                            RookPill(lift: lift, size: sizes.headText, showLoad: true)
+                                .frame(maxWidth: sizes.headText * 4.5)
+                                .padding(.trailing, sizes.panelPadding.trailing)
+                        } else {
+                            // Older comparison drafts have no match score to open.
+                            Menu {
+                                Button(WorkoutLogCopy.trainSolo) { store.change(isNews: false) { $0.trainSolo() } }
+                            } label: {
+                                RookPill(lift: lift, size: sizes.headText, showLoad: true)
+                                    .frame(maxWidth: sizes.headText * 4.5)
+                            }
+                            .buttonStyle(.plain)
+                            .padding(.trailing, sizes.panelPadding.trailing)
+                            .accessibilityIdentifier("train.rook")
                         }
-                        .buttonStyle(.plain)
-                        .padding(.trailing, sizes.panelPadding.trailing)
-                        .accessibilityIdentifier("train.rook")
                     }
                 }
                 .frame(height: sizes.weight.height)
                 .padding(.leading, sizes.panelPadding.leading)
                 Spacer(minLength: 0)
                 RepStrip(xp: store.strip, step: kind == .timed ? LiveWorkoutScorer.holdStep : 1, aim: page.aim(row.id),
-                         record: isPutRight ? nil : LiveRecords.rosette(page.workout, through: store.strip.count), sizes: sizes, log: log)
+                         record: isPutRight || (onRestRoad && page.workout.rookLift(row.id) != nil) ? nil : LiveRecords.rosette(page.workout, through: store.strip.count),
+                         rook: rookReps, sizes: sizes, log: log)
                     .modifier(TapsOnceStill())
                     // Another set starts its own strip, at its own aim. A new weight does not.
                     .id(row.id)

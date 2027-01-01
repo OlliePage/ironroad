@@ -18,26 +18,41 @@ struct RestRoadScreen<Foot: View>: View {
     var body: some View {
         GeometryReader { proxy in
             let isNarrow = proxy.size.width > 450
+            // Keep the clock in one place as the bench gives way to the road.
+            let bench = RookRestTurn(workout: workout, rest: rest)
             TimelineView(.periodic(from: rest.startedAt, by: 1)) { timeline in
                 // A fifteen counts at once, not at the next second.
                 let now = still ?? max(timeline.date, .now)
+                let turn = bench?.visible(during: rest, now: now)
+                let aside = place.isWorkoutOpen && place.panel == nil ? place.dialogue.restLine(rest, workout: workout, now: now) : nil
                 VStack(spacing: 0) {
                     ZStack(alignment: .top) {
                         RestRoadScene(workout: workout, light: RestRoad.light(rest, now: now))
                             .animation(still == nil ? .easeInOut(duration: 0.5) : nil, value: rest.endsAt)
                             // The bronze edge lies over the painting's foot.
                             .padding(.bottom, -6)
+                        if turn != nil {
+                            // The strip sits below the bench. On short screens crop
+                            // the feet first so the clock stays over the sky.
+                            GeometryReader { scene in
+                                RookBenchScene()
+                                    .frame(height: max(scene.size.height, scene.size.width * 1.4))
+                            }
+                            .clipped()
+                            .padding(.bottom, aside == nil ? RestLineStrip.turnHeight - 2 : 0)
+                        }
                         LinearGradient(colors: [Color(hex: 0x0D0B08).opacity(0.6), Color(hex: 0x0D0B08).opacity(0)], startPoint: .top, endPoint: .bottom)
-                            .frame(height: 60)
-                        sky(now: now, margin: isNarrow ? 18 : 12)
+                            .frame(height: turn == nil ? 60 : 180)
+                        sky(now: now, margin: isNarrow ? 18 : 12, aboveBench: bench != nil)
                             .padding(.top, max(34, insets.top - 4))
                     }
                     .frame(maxHeight: .infinity)
                     .contentShape(Rectangle())
                     .onTapGesture { place.panel = nil }
                     .overlay(alignment: .bottom) {
-                        RestLineStrip(workout: workout, rest: rest, now: now, isPad: false)
+                        RestRivalLine(place: place, workout: workout, rest: rest, now: now, turn: turn, aside: aside)
                     }
+                    .animation(still == nil ? .easeInOut(duration: 0.45) : nil, value: turn != nil)
                     .clipped()
                     RestSetPanel(store: store, place: place, workout: workout, isNarrow: isNarrow) { foot }
                         .padding(.bottom, insets.bottom)
@@ -48,8 +63,8 @@ struct RestRoadScreen<Foot: View>: View {
         .containerIdentifier("train.rest-road")
     }
 
-    private func sky(now: Date, margin: CGFloat) -> some View {
-        VStack(spacing: 6) {
+    private func sky(now: Date, margin: CGFloat, aboveBench: Bool) -> some View {
+        VStack(spacing: aboveBench ? 0 : 6) {
             HStack {
                 Button { place.leaveRoad(store) } label: {
                     TrainChevron().stroke(IronroadStyle.cream, lineWidth: 2.5)
@@ -68,12 +83,12 @@ struct RestRoadScreen<Foot: View>: View {
             .padding(.horizontal, margin == 12 ? 4 : 0)
             HStack(spacing: 4) {
                 fifteen("−15", id: "train.rest.less", by: -15)
-                RestClockFigure(rest: rest, now: now, size: 104, readySize: 84, edge: 3)
+                RestClockFigure(rest: rest, now: now, size: aboveBench ? 84 : 104, readySize: aboveBench ? 68 : 84, edge: 3)
                     .offset(y: -3)
                     .frame(maxWidth: .infinity)
                 fifteen("+15", id: "train.rest.more", by: 15)
             }
-            .frame(height: 92)
+            .frame(height: aboveBench ? 56 : 92)
         }
         .padding(.horizontal, margin)
     }
@@ -109,32 +124,73 @@ struct RestClockFigure: View {
     }
 }
 
+/// His turn lasts twelve seconds. A personal note always has the road to itself.
+struct RookRestTurn {
+    let load: String
+    let reply: String
+    let isFinal: Bool
+
+    init?(workout: LiveWorkout, rest: LiveWorkout.Rest, now: Date) {
+        guard let turn = Self(workout: workout, rest: rest)?.visible(during: rest, now: now) else { return nil }
+        self = turn
+    }
+
+    func visible(during rest: LiveWorkout.Rest, now: Date) -> Self? {
+        guard RestRoad.showsLine(rest, now: now),
+              now.timeIntervalSince(rest.startedAt) < RestRoad.lineAfter + 12 else { return nil }
+        return self
+    }
+
+    init?(workout: LiveWorkout, rest: LiveWorkout.Rest) {
+        guard workout.rookWagerID == nil, !workout.rookGearLocked, workout.rookAgreement == nil,
+              workout.restLine?.kind != .note,
+              rest.endsAt.timeIntervalSince(rest.startedAt) >= RestRoad.shortestRestWithLine,
+              let reply = WorkoutLogCopy.rookReply(workout, after: rest.after),
+              let current = workout.current, let lift = workout.rookLift(current),
+              let block = workout.block(current.block) else { return nil }
+        self.load = WorkoutLogCopy.rookSet(lift)
+        self.reply = reply
+        self.isFinal = block.loggedCount == block.rows.count - 1
+    }
+}
+
 /// The one line of a rest, across the foot of the road. Its words slide in once
 /// and stand still. With nothing to say there is no strip.
 struct RestLineStrip: View {
+    @Environment(\.freeVisitor) private var visitor
     let workout: LiveWorkout
     let rest: LiveWorkout.Rest
     let now: Date
     let isPad: Bool
     /// An iPad on its side has room for bigger letters.
     var isWide = false
+    let turn: RookRestTurn?
+    static let turnHeight: CGFloat = 47
     @Environment(\.workoutInstant) private var still
     @State private var width: CGFloat = 0
 
-    private var message: (heading: String, text: String)? {
-        let line = workout.restLine
-        if line?.kind != .note, now.timeIntervalSince(rest.startedAt) < RestRoad.lineAfter + 12,
-           let reply = WorkoutLogCopy.rookReply(workout, after: rest.after) {
-            return (RowRivalInstant.name, reply)
-        }
-        return line.map { (WorkoutLogCopy.heading($0.kind), $0.text) }
-    }
-
     var body: some View {
-        if let message {
+        if let turn {
+            rival(turn)
+                .allowsHitTesting(false)
+        } else if let visitor, let line = visitor.freeRound(in: workout, after: rest.after, now: now) {
+            HStack(spacing: 10) {
+                RookPortrait(size: 35)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(line.heading).font(IronroadStyle.gameFont(size: 16))
+                    Text(line.mark).font(IronroadStyle.gameFont(size: 18))
+                }
+            }
+            .lineLimit(1).minimumScaleFactor(0.75)
+            .foregroundStyle(IronroadStyle.cream)
+            .padding(.horizontal, 12)
+            .frame(maxWidth: .infinity, minHeight: isPad ? 82 : Self.turnHeight, alignment: .leading)
+            .background(Color(hex: 0x231921))
+            .allowsHitTesting(false)
+        } else if let line = workout.restLine {
             let isShown = RestRoad.showsLine(rest, now: now)
             let isToCome = now < rest.startedAt.addingTimeInterval(RestRoad.lineAfter)
-            words(message.text, heading: message.heading)
+            words(line.text, heading: WorkoutLogCopy.heading(line.kind))
                 .shadow(color: .black, radius: 1.5, y: 2)
                 .offset(x: isToCome ? width : 0)
                 .animation(still == nil ? .timingCurve(0.2, 0.8, 0.2, 1, duration: 0.9) : nil, value: isToCome)
@@ -149,6 +205,49 @@ struct RestLineStrip: View {
                 .animation(still == nil ? .easeOut(duration: 0.5) : nil, value: isShown)
                 .allowsHitTesting(false)
         }
+    }
+
+    private func rival(_ turn: RookRestTurn) -> some View {
+        HStack(spacing: isPad ? 16 : 9) {
+            RookPortrait(size: isPad ? 58 : 35)
+            Text(workout.rookName)
+                .font(IronroadStyle.gameFont(size: isPad ? 30 : 20))
+                .foregroundStyle(Color(hex: 0xF1CBFA))
+                .lineLimit(1).minimumScaleFactor(0.7)
+            if isPad {
+                TrainPalette.gold.frame(width: 2, height: 34)
+                // Keep his reply on the wide strip. The load is already in it.
+                Text(reply(turn))
+                    .font(IronroadStyle.gameFont(size: isWide ? 34 : 30))
+                    .lineLimit(2).minimumScaleFactor(0.75)
+                    .accessibilityIdentifier("train.road.line")
+            } else {
+                Text(turn.isFinal ? "Final set" : "Next set")
+                    .font(IronroadStyle.gameFont(size: 19))
+                    .padding(.leading, 16)
+                Spacer(minLength: 0)
+                Text(turn.load)
+                    .font(IronroadStyle.gameFont(size: 23))
+                    .foregroundStyle(IronroadStyle.figure)
+                    .layoutPriority(1)
+                    .accessibilityIdentifier("train.road.line")
+            }
+        }
+        .lineLimit(1).minimumScaleFactor(0.75)
+        .foregroundStyle(IronroadStyle.cream)
+        .padding(.leading, isPad ? 34 : 11)
+        .padding(.trailing, isPad ? 34 : 17)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(height: isPad ? 82 : Self.turnHeight)
+        .background(Color(hex: 0x231921))
+        .overlay(alignment: .top) { TrainPalette.gold.frame(height: 2) }
+        .overlay(alignment: .bottom) { if isPad { TrainPalette.gold.frame(height: 2) } }
+    }
+
+    private func reply(_ turn: RookRestTurn) -> AttributedString {
+        var text = AttributedString(sentence(turn.reply))
+        if let load = text.range(of: sentence(turn.load)) { text[load].foregroundColor = IronroadStyle.figure }
+        return text
     }
 
     /// "62.5 kg × 8" is one thing to read, and never parted at the end of a line.
@@ -235,5 +334,43 @@ extension LiveWorkoutStore {
         change { $0.moveRest(by: seconds, now: now) }
         guard panel == nil, workout?.reopened == nil, let rest = workout?.rest, rest.endsAt <= now, let next = workout?.next else { return }
         change { $0.bringForward(next) }
+    }
+}
+
+extension EnvironmentValues {
+    @Entry var freeVisitor: RandomEventPayload? = nil
+}
+
+/// Keep the timer clear on compact phones and when an editor is open.
+struct RestRivalLine: View {
+    let place: TrainPlace
+    let workout: LiveWorkout
+    let rest: LiveWorkout.Rest
+    let now: Date
+    let turn: RookRestTurn?
+    let aside: RookAside?
+    var isPad = false
+    var isWide = false
+
+    var body: some View {
+        GeometryReader { scene in
+            let room = scene.size.height - (isPad ? (isWide ? 490 : 570) : turn != nil ? 182 : 224)
+            VStack(spacing: 0) {
+                Spacer(minLength: 0)
+                if let aside, room >= 158 {
+                    RookSpeechBox(name: workout.rookName, line: place.dialogue.words(for: aside), mood: aside.mood,
+                                  setLabel: turn.map { $0.isFinal ? "Final set" : "Next set" }, load: turn?.load)
+                        .frame(maxWidth: isPad ? 580 : 440)
+                        .padding(.horizontal, 11).padding(.bottom, 10)
+                        .onChange(of: aside, initial: true) { place.dialogue.displayed(aside) }
+                        .transition(.opacity)
+                } else {
+                    RestLineStrip(workout: workout, rest: rest, now: now, isPad: isPad, isWide: isWide, turn: turn)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .animation(.easeInOut(duration: 0.32), value: aside)
+        }
+        .allowsHitTesting(false)
     }
 }

@@ -261,31 +261,34 @@ struct PhoneRootScreen: View {
         _diaryCelebration = StateObject(wrappedValue: PhoneDiaryCelebrationQueue(diaries: sharedDiaries))
         _outcomeInbox = ObservedObject(wrappedValue: notifications.inbox)
         let sharedEquipment: PhoneEquipmentViewModel
+        let sharedBag: PhoneBagStore
         #if DEBUG
         if !runsLiveRefreshes, CommandLine.arguments.contains("--ironroad-inventory-review") {
             sharedEquipment = PhoneEquipmentViewModel.preview(
                 equipped: CommandLine.arguments.contains("--ironroad-review-equipped"))
             if ItemMixingReview.requested {
-                _bagStore = StateObject(wrappedValue: ItemMixingReview.store(settings: settings))
+                sharedBag = ItemMixingReview.store(settings: settings)
             } else {
-            _bagStore = StateObject(wrappedValue: PhoneBagStore.preview(
-                items: CommandLine.arguments.contains("--ironroad-lamp-ritual-review")
-                    ? [ItemStack(itemID: LampGrade.lesser.itemID, quantity: 3),
-                       ItemStack(itemID: LampGrade.greater.itemID, quantity: 5)]
-                    : (CommandLine.arguments.contains("--ironroad-review-art-slots") ? Self.artSlotReviewStacks : [])))
+                sharedBag = PhoneBagStore.preview(
+                    items: CommandLine.arguments.contains("--ironroad-lamp-ritual-review")
+                        ? [ItemStack(itemID: LampGrade.lesser.itemID, quantity: 3),
+                           ItemStack(itemID: LampGrade.greater.itemID, quantity: 5)]
+                        : (CommandLine.arguments.contains("--ironroad-review-art-slots") ? Self.artSlotReviewStacks : []))
             }
         } else {
             sharedEquipment = PhoneEquipmentViewModel(settings: settings)
-            _bagStore = StateObject(wrappedValue: PhoneBagStore(settings: settings))
+            sharedBag = PhoneBagStore(settings: settings)
         }
         #else
         sharedEquipment = PhoneEquipmentViewModel(settings: settings)
-        _bagStore = StateObject(wrappedValue: PhoneBagStore(settings: settings))
+        sharedBag = PhoneBagStore(settings: settings)
         #endif
+        _bagStore = StateObject(wrappedValue: sharedBag)
         let chosenEquipment = equipment ?? sharedEquipment
         _equipmentModel = StateObject(wrappedValue: chosenEquipment)
         _widgetPublisher = StateObject(wrappedValue: PhoneSkillsWidgetPublisher(
-            settings: settings, skills: viewModel, equipment: chosenEquipment, enabled: runsLiveRefreshes))
+            settings: settings, skills: viewModel, equipment: chosenEquipment, bag: sharedBag, enabled: runsLiveRefreshes,
+            appearanceCache: .init(kind: "widget-appearance", validate: { _ in })))
         #if DEBUG
             let demoFight = CommandLine.arguments.contains("--ironroad-demo-fight")
         #else
@@ -624,10 +627,12 @@ struct PhoneRootScreen: View {
         }
         .animation(.snappy(duration: 0.3), value: outcomeInbox.banner?.id)
         .modifier(RoutineHost(store: liveWorkout, place: place.train, forecast: xpForecast, plan: place.plan, isPhone: shellLayout.style == .phone))
-        .modifier(ExercisesHost(store: liveWorkout, place: place.train, isPhone: shellLayout.style == .phone))
+        .modifier(ExercisesHost(store: liveWorkout, forecast: XPForecastFeature.isEnabled() || XPForecastDemo.isEnabled ? xpForecast : nil,
+                                place: place.train, isPhone: shellLayout.style == .phone))
         .modifier(PlanExerciseHost(store: xpForecast, live: liveWorkout, place: place, isPhone: shellLayout.style == .phone))
         .modifier(LiveWorkoutHost(store: liveWorkout, place: place.train, layout: shellLayout, isInFront: workoutIsInFront,
                                   inbox: outcomeInbox, services: pourServices, openTrain: openTrain, finishClosed: finishClosed))
+        .environment(\.freeVisitor, liveWorkout.rivalClient == nil || liveWorkout.rivalProfile?.match != nil ? nil : randomEvents.trainingVisit)
         .modifier(TrainRunHost(desk: place.train.run, isPad: shellLayout.style == .pad, inbox: outcomeInbox, services: pourServices,
                                client: { [settings] in
                                    settings.configuration.map { SkillsAPIClient(baseURL: $0.url, readKey: $0.key, appWriteKey: settings.appWriteKey) }
@@ -730,7 +735,7 @@ struct PhoneRootScreen: View {
             if let notice = randomEventNotice {
                 PhoneRandomEventEncounter(notice: notice,
                     stage: RandomEventPresentationStage(rawValue: randomEvents.presentationStage) ?? .board,
-                    artwork: RandomEventArtwork(visitorID: notice.visitorID),
+                    artwork: notice.artwork,
                     advance: advanceRandomEvent, skip: skipRandomEvent)
                     .environment(\.shellLayout, shellLayout)
             }
@@ -875,6 +880,17 @@ struct PhoneRootScreen: View {
             guard runsLiveRefreshes else { return }
             Task { await equipmentModel.refresh(); await bagStore.refresh() }
         }
+        .onReceive(NotificationCenter.default.publisher(for: .rivalGearChanged)) { _ in
+            guard runsLiveRefreshes else { return }
+            Task {
+                await equipmentModel.refresh()
+                await bagStore.refresh()
+            }
+        }
+        .onChange(of: liveWorkout.workout?.rest?.startedAt) { _, began in
+            guard began != nil, runsLiveRefreshes, liveWorkout.rivalClient != nil else { return }
+            Task { await randomEvents.refreshVisitorAtRest() }
+        }
         .onChange(of: cardioStore.pendingWorkoutCount) { _, _ in
             guard runsLiveRefreshes else { return }
             Task { await randomEvents.refresh() }
@@ -945,17 +961,6 @@ struct PhoneRootScreen: View {
             && outcomeInbox.notifications.contains { $0.workoutOutcome != nil }
     }
 
-    private var wardrobeBody: OwnBody? {
-        guard settings.wardrobe.isEnabled else { return viewModel.ownBody(worn: bagStore.snapshot?.wornBySlot) }
-        let skillRead = viewModel.acceptedRead
-        guard let outfit = bagStore.wardrobeOutfit,
-              skillRead?.payload.wornBySlot == nil ||
-                outfit.readAt >= (skillRead?.outfitObservedAt ?? .distantPast) else {
-            return viewModel.ownBody()
-        }
-        return viewModel.ownBody(worn: outfit.worn)
-    }
-
     // Keep layout and lifecycle as separate expressions so the complete shell
     // remains tractable for the SwiftUI type checker as services are added.
     var body: some View {
@@ -965,7 +970,7 @@ struct PhoneRootScreen: View {
         .environment(whetstones)
         .environment(liveWorkout)
         .environment(bestiary)
-        .wardrobe(for: settings, body: wardrobeBody, bodyScope: viewModel.acceptedRead?.identity.scope)
+        .wardrobe(for: settings, body: viewModel.ownBody(bag: bagStore.wardrobeOutfit), bodyScope: viewModel.acceptedRead?.identity.scope)
         .environment(\.openConnection, { openConnection() })
         .environment(\.openBodyWeight, { openBodyWeight() })
         .environment(\.signInHasEnded, settings.signInHasEnded)
@@ -1000,6 +1005,10 @@ struct PhoneRootScreen: View {
             case .refresh: refreshNow()
             case nil: break
             }
+        }
+        .task(id: "\(xpForecast.connection?.scope ?? "")-\(scenePhase)-\(friends.rival?.settings.revision ?? -1)-\(liveWorkout.rivalProfile?.meetingsThisWeek ?? 0)-\(liveWorkout.workout?.id.uuidString ?? "")") {
+            guard scenePhase == .active, XPForecastFeature.isEnabled() else { return }
+            await xpForecast.followRivalSchedule()
         }
         // Pause restoration owns its own task: slow energy, Health or bag
         // requests must never delay protection status on launch/foreground.
@@ -1208,6 +1217,7 @@ struct PhoneRootScreen: View {
         #endif
         return WorkoutPourServices(readWorkout: readWorkout, openSealedReward: openSealedReward, drops: workoutHistory.drops,
                                    itemLog: itemLogStore, settings: settings)
+            .withRook(files: liveWorkout.services.files, scope: settings.accountScope)
     }
 
     private func readWorkout(_ id: String) async throws -> WorkoutDetailPayload {
@@ -1235,10 +1245,15 @@ struct PhoneRootScreen: View {
 
     private var randomEventNotice: RandomEventNotice? {
         guard let event = randomEvents.currentEvent else { return nil }
+        let scope = settings.accountScope
         return RandomEventNotice(event: event, bestMetres: randomEvents.bestMetres,
             checking: randomEvents.checking, isDeparture: randomEvents.isDepartureFarewell,
             measuredHere: event.visitorID == .floatingLlama ? prayerStore.isEnabled : cardioStore.enabled,
-            quickestMinutes: randomEvents.payload?.quickestMinutes(ofVisit: event.id))
+            quickestMinutes: randomEvents.payload?.quickestMinutes(ofVisit: event.id),
+            answer: { [weak randomEvents, weak settings] stretch in
+                guard settings?.accountScope == scope else { return false }
+                return await randomEvents?.answerRook(event.id, stretch: stretch) ?? false
+            })
     }
 
     private var canPresentRandomEvent: Bool {
@@ -1981,7 +1996,7 @@ struct PhoneRootScreen: View {
                                        openDiaryID: $pendingDiaryPushRoute) {
                     if let notice = randomEventNotice {
                         PhoneRandomEventBoard(notice: notice, stage: stage,
-                            artwork: RandomEventArtwork(visitorID: notice.visitorID), continueAction: continueVisit,
+                            artwork: notice.artwork, continueAction: continueVisit,
                             record: randomEvents.record)
                     } else {
                         PhoneRandomEventBoard(notice: nil, continueAction: {}, record: randomEvents.record)

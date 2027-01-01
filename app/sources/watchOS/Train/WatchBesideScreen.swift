@@ -16,6 +16,33 @@ final class WatchBesideFace {
     private(set) var isPutAway = false
     /// Of a race: the page with the figures, under the road.
     var showsNumbers = false
+    enum RowPage: Int { case controls, river, numbers, zones }
+    var rowPage = RowPage.river
+
+    /// Controls and figures sit either side of the river. The crown also
+    /// reaches the heart chart, just beyond the figures.
+    func swipeRow(_ offset: CGSize) {
+        if abs(offset.height) > abs(offset.width) {
+            if rowPage == .river, offset.height < 0 { return showZones(true) }
+            if rowPage == .zones { return showZones(offset.height < 0) }
+        } else if rowPage == .zones {
+            rowPage = .river
+        } else if rowPage == .numbers, offset.width < 0 {
+            return
+        }
+        turnRowPage(forward: (abs(offset.width) > abs(offset.height) ? offset.width : offset.height) < 0)
+    }
+
+    func showZones(_ show: Bool) {
+        rowPage = show ? .zones : .river
+        showsBack = false
+    }
+
+    func turnRowPage(forward: Bool) {
+        guard let next = RowPage(rawValue: rowPage.rawValue + (forward ? 1 : -1)) else { return }
+        rowPage = next
+        showsBack = false
+    }
     /// A touch on a race brings up the way back for a moment. The boards have no room for it.
     var showsBack = false
     /// The heart as the last set began. A rest's is green once it is back there.
@@ -30,6 +57,12 @@ final class WatchBesideFace {
 
     /// At every word from the iPhone, and once a second.
     func follow(_ state: BesideState?, pulse: Int?, now: Date) {
+        if state?.workoutID != heard?.workoutID || state?.row?.phase != heard?.row?.phase {
+            rowPage = .river
+            showsBack = false
+        } else if heard?.pausedAt != nil, state?.pausedAt == nil, rowPage == .controls {
+            rowPage = .river
+        }
         if state?.workoutID != heard?.workoutID { (heard, pulseNow, pulseAtSet, recordAt, showsNumbers) = (nil, nil, nil, nil, false) }
         if let state, let heard {
             if state.records > heard.records { recordAt = now }
@@ -59,8 +92,8 @@ final class WatchBesideFace {
     #endif
 }
 
-/// The iPhone's workout on the wrist: the heart first, and nothing that logs,
-/// changes or ends it.
+/// The recording device owns the session. Only a row that accepts commands
+/// offers controls, and the displayed state always comes back from the host.
 struct WatchBesideScreen: View {
     let train: WatchTrain
     let helper: WatchBesideSession
@@ -77,8 +110,36 @@ struct WatchBesideScreen: View {
     private var isOnRiver: Bool { !isWristDown && shown(train.time(.now)) == .river }
     /// The page under it, which there is while the iPhone tells of a race.
     private var hasNumbers: Bool { isOnRiver && helper.lostAt == nil && helper.state?.race != nil && helper.state?.metres != nil }
+    private var rowPages: Bool { isOnRiver && helper.lostAt == nil && helper.state?.row?.phase == .live }
 
     var body: some View {
+        Group {
+            // The recorder has stopped the clock. Leave the result and its
+            // buttons outside the live timeline, swipe and crown gestures.
+            if isOnRiver, helper.lostAt == nil, let state = helper.state, state.kind == .row,
+               let row = state.row, row.phase == .finish {
+                WatchTrainPage { scale in
+                    WatchRowRace(train: train, helper: helper, state: state, row: row, art: art,
+                                 now: train.time(.now), pulse: nil, scale: scale)
+                        .id(state.workoutID)
+                    if face.showsBack {
+                        WatchBesideBack(scale: scale, back: face.putAway).placed(scale, 14, 9, 30, 30)
+                    }
+                }
+            } else {
+                livePage
+            }
+        }
+        .task(id: face.showsBack) {
+            guard face.showsBack, (try? await Task.sleep(for: .seconds(4))) != nil else { return }
+            face.showsBack = false
+        }
+        .loads($art, for: kit)
+        .onChange(of: helper.state, initial: true) { follow() }
+        .containerIdentifier("watch.beside")
+    }
+
+    private var livePage: some View {
         WatchTrainPage(hasStone: !isWristDown) { scale in
             if isWristDown {
                 if let river {
@@ -108,21 +169,17 @@ struct WatchBesideScreen: View {
             }
         }
         .animation(.easeOut(duration: 0.3), value: face.showsNumbers)
+        .animation(.easeOut(duration: 0.18), value: face.rowPage)
         .contentShape(Rectangle())
-        // The same two pages as a run of the Watch's own, and the same ways between them.
         .onTapGesture { if isOnRiver { face.showsBack.toggle() } }
         .gesture(DragGesture(minimumDistance: 20).onEnded { drag in
+            if rowPages { return face.swipeRow(drag.translation) }
             guard hasNumbers, abs(drag.translation.height) > abs(drag.translation.width) else { return }
             face.showsNumbers = drag.translation.height < 0
         })
-        .modifier(WatchCrown(isOn: hasNumbers) { notches in face.showsNumbers = notches > 0 })
-        .task(id: face.showsBack) {
-            guard face.showsBack, (try? await Task.sleep(for: .seconds(4))) != nil else { return }
-            face.showsBack = false
-        }
-        .loads($art, for: kit)
-        .onChange(of: helper.state, initial: true) { follow() }
-        .containerIdentifier("watch.beside")
+        .modifier(WatchCrown(isOn: hasNumbers || rowPages) { notches in
+            if rowPages { face.turnRowPage(forward: notches > 0) } else { face.showsNumbers = notches > 0 }
+        })
     }
 
     private func follow() {
@@ -168,7 +225,9 @@ struct WatchBesideScreen: View {
     /// The river or the road over the whole screen, and the figures under it (boards `WatchRowPlain` and `WatchRidePlain`).
     @ViewBuilder
     private func race(_ now: Date, _ pulse: Int?, _ scale: WatchBoardScale) -> some View {
-        if face.showsNumbers, helper.lostAt == nil, let state = helper.state, state.rivalResult == nil,
+        if helper.lostAt == nil, let state = helper.state, state.kind == .row, let row = state.row {
+            WatchRowRace(train: train, helper: helper, state: state, row: row, art: art, now: now, pulse: pulse, scale: scale)
+        } else if face.showsNumbers, helper.lostAt == nil, let state = helper.state, state.rivalResult == nil,
            let numbers = RunNumbers(state, now: now, beats: pulse, zone: zone(pulse), zoneSeconds: helper.zoneSeconds(at: now)) {
             ZStack(alignment: .topLeading) {
                 WatchRunFigures(numbers: numbers, strip: helper.road.strip(at: now), hasZones: true, scale: scale)

@@ -49,6 +49,10 @@ extension WebhookRouter {
             }
         }
 
+        if let service, let wagers = service.rookWagers {
+            registerRookWagers(on: players, service: service, store: wagers, now: now)
+        }
+
         players.get("/train", .read) { request, _, caller -> Response in
             do {
                 guard let service, service.parts(for: caller.user)[.lift] else {
@@ -135,7 +139,9 @@ extension WebhookRouter {
                 let sent = try decodeExactJSON(
                     LoggedWorkoutSubmission.self, from: body,
                     keys: ["schemaVersion", "id", "title", "startedAt", "endedAt", "keepBoth", "exercises"],
-                    optionalKeys: ["routineID", "planID", "leftOut"], repeatedKeys: .betweenObjects)
+                    // Both gear and Kinetic matches carry a slot map. The
+                    // recording writer validates it against the accepted stake.
+                    optionalKeys: ["routineID", "planID", "leftOut", "rookSlots", "rookPracticeSlots"], repeatedKeys: .betweenObjects)
                 let workoutID = LoggedWorkouts.workoutID(for: sent.id)
                 // First, or one sent again would be told of the other that the player
                 // chose to keep beside it, or that it is too old now.

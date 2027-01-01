@@ -182,6 +182,8 @@ public struct WorkoutSummaryPayload: Codable, Sendable, Equatable, Identifiable 
         get { newBest ?? false }
         set { newBest = newValue ? true : nil }
     }
+    /// The first confirmed best in exercise order. Older lists have only the rosette flag.
+    public var bestSet: WorkoutNewBestPayload?
     /// The best it holds, for one of its player's three fastest at a distance.
     /// Worked out when the Log is read, so it moves when another is deleted.
     public var medal: MedalHolder?
@@ -218,6 +220,7 @@ public struct WorkoutSummaryPayload: Codable, Sendable, Equatable, Identifiable 
     private enum CodingKeys: String, CodingKey {
         case id, title, startedAt, endedAt, totalXP, exerciseCount, attributions, detailsAvailable, recoveryEnergyDebit, recoveryEnergyXP, bonusWeekend, comeback, drinks, bonusAttributions, historyAdjustments, badge, pictureTemplateID, medal, comparison
         case newBest = "hasNewBest"
+        case bestSet
     }
 
     public init(
