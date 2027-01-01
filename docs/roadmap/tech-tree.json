@@ -3851,16 +3851,16 @@
       "id": "sh-crumbling-stone",
       "area": "shell",
       "title": "Show a level at risk with crumbling stone",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Distinguish past wear from an imminent drop with a broken edge on a sharper stone.",
       "depends": [],
       "evidence": [
-        "game/tests/IronroadCoreTests/SkillFadingTests.swift"
+        "game/tests/IronroadCoreTests/SkillFadingTests.swift",
+        "teardown 2027-01-01: freed 0.0 GB; worktree removed"
       ],
       "updated": "2027-01-01",
-      "releaseExemption": "Approved TestFlight follow-up on 1 January 2027. This improves an existing feature after the production readiness milestone.",
-      "branch": "Codex/sh-testflight-kit"
+      "releaseExemption": "Approved TestFlight follow-up on 1 January 2027. This improves an existing feature after the production readiness milestone."
     },
     {
       "id": "pl-fly",
@@ -4695,6 +4695,21 @@
         "game/sources/ironroad-qa"
       ],
       "updated": "2026-12-27"
+    },
+    {
+      "id": "qa-rival-kit-rollover",
+      "area": "quality",
+      "title": "Check won kit at the season boundary",
+      "status": "done",
+      "size": "S",
+      "summary": "Verify the wager transfer as it happens, then verify ownership after another season of wear.",
+      "depends": [],
+      "evidence": [
+        "game/tests/IronroadPersistenceTests/RivalWagerTests.swift",
+        "teardown 2027-01-01: freed 0.0 GB; worktree removed"
+      ],
+      "updated": "2027-01-01",
+      "releaseExemption": "Regression coverage of season settlement after release readiness. No player-facing change."
     },
     {
       "id": "qa-fixtures",
@@ -5967,16 +5982,17 @@
       "id": "sh-testflight-kit",
       "area": "shell",
       "title": "Wear equipment in Power and player portraits",
-      "status": "branch",
+      "status": "merged",
       "size": "L",
       "summary": "Use the current equipment and build for a fitted standing traveller, including the hand grips. Show all routes to the next level above the bar.",
       "depends": [],
       "evidence": [
-        "app/tests/iOS/EquippedPortraitTests.swift"
+        "app/tests/iOS/EquippedPortraitTests.swift",
+        "teardown 2027-01-01: freed 0.0 GB; worktree kept (worktree is in use or process snapshot is untrusted)",
+        "teardown 2027-01-01: freed 0.0 GB; worktree removed"
       ],
       "updated": "2027-01-01",
-      "releaseExemption": "Approved TestFlight follow-up on 1 January 2027. This improves an existing feature after the production readiness milestone.",
-      "branch": "Codex/sh-testflight-kit"
+      "releaseExemption": "Approved TestFlight follow-up on 1 January 2027. This improves an existing feature after the production readiness milestone."
     },
     {
       "id": "sh-tab-overlays",
@@ -6048,16 +6064,16 @@
       "id": "sh-workout-source",
       "area": "shell",
       "title": "Show imported workout sources and keep XP together",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "Leave native workouts unbranded across Home, Log, Connectors and pending workouts. Keep total XP on one line.",
       "depends": [],
       "evidence": [
-        "app/tests/iOS/LogBadgeTests.swift"
+        "app/tests/iOS/LogBadgeTests.swift",
+        "teardown 2027-01-01: freed 0.0 GB; worktree removed"
       ],
       "updated": "2027-01-01",
-      "releaseExemption": "Approved TestFlight follow-up on 1 January 2027. This improves an existing feature after the production readiness milestone.",
-      "branch": "Codex/sh-testflight-kit"
+      "releaseExemption": "Approved TestFlight follow-up on 1 January 2027. This improves an existing feature after the production readiness milestone."
     },
     {
       "id": "sh-watch-connection-ownership",
@@ -8084,16 +8100,16 @@
       "id": "sh-planned-rival",
       "area": "shell",
       "title": "Train alongside a rival on a planned lift",
-      "status": "branch",
+      "status": "merged",
       "size": "L",
       "summary": "Show training days in the forecast. Offer eligible free matches on planned lifts and preserve the plan and sets through settlement.",
       "depends": [],
       "evidence": [
-        "game/tests/IronroadPersistenceTests/TrainServiceTests.swift"
+        "game/tests/IronroadPersistenceTests/TrainServiceTests.swift",
+        "teardown 2027-01-01: freed 0.0 GB; worktree removed"
       ],
       "updated": "2027-01-01",
-      "releaseExemption": "Approved TestFlight follow-up on 1 January 2027. This improves an existing feature after the production readiness milestone.",
-      "branch": "Codex/sh-testflight-kit"
+      "releaseExemption": "Approved TestFlight follow-up on 1 January 2027. This improves an existing feature after the production readiness milestone."
     },
     {
       "id": "sh-policy-link",
@@ -10844,16 +10860,16 @@
       "id": "sh-skills-friends",
       "area": "shell",
       "title": "Skills, Friends and visitor notices",
-      "status": "branch",
+      "status": "merged",
       "size": "L",
       "summary": "Put Combat above the grid and Friends on the fifth tab, move Wiki into Settings, and light the Challenges tab only for an unseen visit.",
       "depends": [],
       "evidence": [
-        "app/tests/iOS/FriendsStoreTests.swift"
+        "app/tests/iOS/FriendsStoreTests.swift",
+        "teardown 2027-01-01: freed 0.0 GB; worktree removed"
       ],
       "updated": "2027-01-01",
-      "releaseExemption": "Approved TestFlight follow-up on 1 January 2027. This improves an existing feature after the production readiness milestone.",
-      "branch": "Codex/sh-testflight-kit"
+      "releaseExemption": "Approved TestFlight follow-up on 1 January 2027. This improves an existing feature after the production readiness milestone."
     },
     {
       "id": "sh-small-faults-64",
@@ -12455,6 +12471,21 @@
         "teardown 2026-10-14: freed 0.0 GB; worktree kept (HEAD is not contained in origin/master)"
       ],
       "updated": "2026-12-27"
+    },
+    {
+      "id": "sh-practice-key-scope",
+      "area": "shell",
+      "title": "Prove a planned lift cannot reuse an occupied workout ID",
+      "status": "done",
+      "size": "S",
+      "summary": "Test the global uniqueness check without reading another player’s history.",
+      "depends": [],
+      "evidence": [
+        "game/tests/IronroadCoreTests/AccountScopeScanTests.swift",
+        "teardown 2027-01-01: freed 0.0 GB; worktree removed"
+      ],
+      "updated": "2027-01-01",
+      "releaseExemption": "Regression coverage for planned lifts after the production readiness milestone. No player-facing change."
     },
     {
       "id": "sh-remove-accessibility",
