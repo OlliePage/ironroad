@@ -31,6 +31,8 @@ class LeaseTests(unittest.TestCase):
             self.addCleanup(patcher.stop)
 
     def command(self, action, *args):
+        if action == 'list' and args[0] == 'runtimes':
+            return json.dumps(dict(runtimes=[dict(identifier='iOS', runtimeRoot='/runtime')]))
         if action == 'list':
             return json.dumps(dict(devices={'iOS': list(self.inventory.values())}))
         self.actions.append((action, *args))
@@ -97,13 +99,35 @@ with sims.for_test(os.environ['EXPECTED_DEVICE'], None, 'cert'):
                                                   ['keychain', lease.udid, 'add-root-cert', 'cert']])
         self.assertEqual(set(self.inventory), {self.reference})
 
-    def test_only_the_device_app_itself_is_ignored_when_checking_open_callers(self):
+    def test_the_devices_own_app_is_ignored_but_not_a_caller_of_its_path(self):
         with self.lane() as lease, patch.object(sims, 'birth', return_value=lease.record['birth']):
             app = lease.record['directory'] + '/data/Containers/Bundle/app'
             with patch.object(sims.subprocess, 'check_output', return_value='9 9 ' + app):
                 lease.idle()
             with patch.object(sims.subprocess, 'check_output', return_value='9 9 rsync ' + app), self.assertRaises(SystemExit):
                 lease.idle()
+
+    def test_bootstrap_requires_the_devices_exact_plist_and_its_runtime_executable(self):
+        def executable(pid, buffer, size):
+            self.assertEqual(pid, 9)
+            buffer.value = binary
+            return len(binary)
+
+        with self.lane() as lease, patch.object(sims, 'birth', return_value=lease.record['birth']):
+            command = '9 9 launchd_sim ' + lease.record['directory'] + '/data/var/run/launchd_bootstrap.plist'
+            with patch.object(sims.subprocess, 'check_output', return_value=command) as ps, \
+                    patch.object(sims.ctypes, 'CDLL') as library:
+                library.return_value.proc_pidpath.side_effect = executable
+                binary = b'/runtime/sbin/launchd_sim'
+                lease.idle()
+                for other in (command + '.copy', command.replace('launchd_sim ', 'rsync ')):
+                    ps.return_value = other
+                    with self.assertRaises(SystemExit):
+                        lease.idle()
+                ps.return_value = command
+                for binary in (b'/other/sbin/launchd_sim', b''):
+                    with self.assertRaises(SystemExit):
+                        lease.idle()
 
     def test_same_pid_after_restart_and_unlocked_receipts_are_refused(self):
         with self.lane() as lease:

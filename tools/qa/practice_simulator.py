@@ -5,6 +5,7 @@ locked receipt, never the authority to find somebody else's Simulator by name.
 """
 
 from contextlib import contextmanager
+import ctypes
 import fcntl
 import json
 import os
@@ -34,6 +35,17 @@ def birth(pid):
     value = subprocess.check_output(['ps', '-p', str(pid), '-o', 'lstart='], text=True, timeout=10).strip()
     require(value, 'cannot verify the practice runner.')
     return value
+
+
+def runtime_launcher(pid, runtime):
+    """ps shows only launchd_sim. Check its actual executable against this device's runtime."""
+    binary = ctypes.create_string_buffer(4096)  # PROC_PIDPATHINFO_MAXSIZE
+    if ctypes.CDLL('/usr/lib/libproc.dylib').proc_pidpath(pid, binary, len(binary)) <= 0:
+        return False
+    runtimes = json.loads(app_check.simctl('list', 'runtimes', '--json'))['runtimes']
+    return any(item['identifier'] == runtime and
+               os.fsdecode(binary.value) == str(Path(item['runtimeRoot']) / 'sbin/launchd_sim')
+               for item in runtimes)
 
 
 class Lease:
@@ -68,6 +80,7 @@ class Lease:
         """Check callers before resetting or retiring. Running apps have their device's path in argv."""
         commands = subprocess.check_output(['ps', '-Aww', '-o', 'pid=,pgid=,command='], text=True, timeout=15)
         require(commands.strip(), 'cannot check Simulator callers.')
+        bootstrap = 'launchd_sim ' + self.record['directory'] + '/data/var/run/launchd_bootstrap.plist'
         for line in commands.splitlines():
             pid, group, command = line.strip().split(None, 2)
             # The UI test driving an update must itself stay open.
@@ -76,6 +89,8 @@ class Lease:
             # Ignore an app running *from* this device. A tool naming the same path
             # as an argument is an external caller and must block the reset.
             if command.startswith(self.record['directory'] + '/data/'):
+                continue
+            if command == bootstrap and runtime_launcher(int(pid), self.record['runtime']):
                 continue
             require(self.udid.lower() not in command.lower(),
                     f'another process ({pid}) is using Simulator {self.udid}.')
@@ -124,10 +139,10 @@ def fresh(output, name, model, *runtime):
             udid = app_check.simctl('create', record['name'], model, *runtime).strip()
             record['udid'] = udid
             require(str(uuid.UUID(udid)).upper() == udid.upper() and udid not in before, 'no new Simulator UUID returned.')
-            _, created = devices()[udid]
+            runtime_id, created = devices()[udid]
             directory = Path(created['dataPath']).parent.resolve(strict=True)
             require(directory.name == udid and created['name'] == record['name'], 'unrecognised Simulator after creation.')
-            record.update(directory=str(directory), inode=directory.stat().st_ino)
+            record.update(directory=str(directory), inode=directory.stat().st_ino, runtime=runtime_id)
             write()
             device = Lease(receipt.fileno(), record)
             app_check.simctl('bootstatus', udid, '-b')
