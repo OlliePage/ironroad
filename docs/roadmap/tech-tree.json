@@ -2943,6 +2943,20 @@
       "updated": "2026-12-27"
     },
     {
+      "id": "ch-wardrobe-94",
+      "area": "character",
+      "title": "Fit mixed lifting armour to the traveller",
+      "status": "active",
+      "size": "L",
+      "summary": "Dress the eight builds for both weapon grips, including all 94 combinations of adjoining grades from Leather through Blackiron. Check the actual app views.",
+      "session": "Codex/ch-wardrobe-94 — Build the fitted armour wardrobe and review the results.",
+      "depends": [
+        "sh-friends-avatar-kit"
+      ],
+      "evidence": [],
+      "updated": "2027-01-01"
+    },
+    {
       "id": "ch-wardrobe-cache",
       "area": "character",
       "title": "Keep just the artwork needed for the current outfit",
@@ -5226,10 +5240,11 @@
         "sh-rook-return",
         "sh-rook-evidence",
         "sh-rook-river-live",
-        "sh-rook-career-play"
+        "sh-rook-career-play",
+        "ch-wardrobe-94"
       ],
       "evidence": [],
-      "updated": "2026-12-31"
+      "updated": "2027-01-01"
     },
     {
       "id": "go-collections",
