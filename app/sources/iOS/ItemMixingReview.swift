@@ -26,8 +26,13 @@ private enum KitReviewBag {
         ? ["leather_hood": 20, "strongmans_harness": 15, "ironbound_headguard": 10, "knurled_gauntlets": 5] : [:]
     static var quantities: [ItemID: Int] { Dictionary(uniqueKeysWithValues: stacks) }
 
-    /// Saves the slots as drawn, with the gap before the boots.
+    private static var isArranged = false
+
+    /// Saves the slots as drawn, with the gap before the boots. Once: the root page is made again whenever the
+    /// settings change, and this changes them, so the page never stood still for long enough to be tapped.
     static func arrange(_ settings: ConnectionSettings) {
+        guard !isArranged else { return }
+        isArranged = true
         settings.forgetInventoryArrangementForReview()
         var slots = InventoryArrangement()
         slots.includeMissing(availableIDs: [InventoryArrangement.currencyID, "clue:review-scroll", "clue:review-casket",

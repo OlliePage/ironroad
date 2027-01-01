@@ -36,6 +36,7 @@ final class IronroadTrainTests: XCTestCase {
     }
 
     func testInspectRecordsThenOpenWorkoutChest() throws {
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "An iPad has the records on the page itself, and no button for them")
         launch("--ironroad-train-state", "RushDoneRecords")
         XCTAssertTrue(app.buttons["train.finish.details"].waitForExistence(timeout: 12))
         XCTAssertFalse(element("train.finish.records").exists)
