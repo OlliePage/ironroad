@@ -293,6 +293,7 @@ struct TrainServiceTests {
     func plannedRivalSettlement(_ scenario: String) async throws {
         let routine = Self.routine("push", [Self.benches(3)])
         let world = try await World([routine])
+        try await SQLiteAccountStore(database: world.database).prepareOwner(readKey: "planned-rival-test", at: Self.now)
         let plans = world.forecasts.store
         try await plans.insertPlan(Self.planned("a", routine), for: .owner)
         let start = try await world.start(plan: "a"), id = UUID()
