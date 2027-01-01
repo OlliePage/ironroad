@@ -3851,14 +3851,16 @@
       "id": "sh-crumbling-stone",
       "area": "shell",
       "title": "Show a level at risk with crumbling stone",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Distinguish past wear from an imminent drop with a broken edge on a sharper stone.",
-      "session": "Codex/sh-crumbling-stone — Show a level at risk with crumbling stone",
       "depends": [],
-      "evidence": [],
+      "evidence": [
+        "game/tests/IronroadCoreTests/SkillFadingTests.swift"
+      ],
       "updated": "2027-01-01",
-      "releaseExemption": "Approved TestFlight follow-up on 1 January 2027. This improves an existing feature after the production readiness milestone."
+      "releaseExemption": "Approved TestFlight follow-up on 1 January 2027. This improves an existing feature after the production readiness milestone.",
+      "branch": "Codex/sh-testflight-kit"
     },
     {
       "id": "pl-fly",
@@ -5965,14 +5967,16 @@
       "id": "sh-testflight-kit",
       "area": "shell",
       "title": "Wear equipment in Power and player portraits",
-      "status": "active",
+      "status": "branch",
       "size": "L",
       "summary": "Use the current equipment and build for a fitted standing traveller, including the hand grips. Show all routes to the next level above the bar.",
-      "session": "Codex/sh-testflight-kit — Wear equipment in Power and player portraits",
       "depends": [],
-      "evidence": [],
+      "evidence": [
+        "app/tests/iOS/EquippedPortraitTests.swift"
+      ],
       "updated": "2027-01-01",
-      "releaseExemption": "Approved TestFlight follow-up on 1 January 2027. This improves an existing feature after the production readiness milestone."
+      "releaseExemption": "Approved TestFlight follow-up on 1 January 2027. This improves an existing feature after the production readiness milestone.",
+      "branch": "Codex/sh-testflight-kit"
     },
     {
       "id": "sh-tab-overlays",
@@ -6044,14 +6048,16 @@
       "id": "sh-workout-source",
       "area": "shell",
       "title": "Show imported workout sources and keep XP together",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Leave native workouts unbranded across Home, Log, Connectors and pending workouts. Keep total XP on one line.",
-      "session": "Codex/sh-workout-source — Show imported workout sources and keep XP together",
       "depends": [],
-      "evidence": [],
+      "evidence": [
+        "app/tests/iOS/LogBadgeTests.swift"
+      ],
       "updated": "2027-01-01",
-      "releaseExemption": "Approved TestFlight follow-up on 1 January 2027. This improves an existing feature after the production readiness milestone."
+      "releaseExemption": "Approved TestFlight follow-up on 1 January 2027. This improves an existing feature after the production readiness milestone.",
+      "branch": "Codex/sh-testflight-kit"
     },
     {
       "id": "sh-watch-connection-ownership",
@@ -8062,14 +8068,16 @@
       "id": "sh-planned-rival",
       "area": "shell",
       "title": "Train alongside a rival on a planned lift",
-      "status": "active",
+      "status": "branch",
       "size": "L",
       "summary": "Show training days in the forecast. Offer eligible free matches on planned lifts and preserve the plan and sets through settlement.",
-      "session": "Codex/sh-planned-rival — Train alongside a rival on a planned lift",
       "depends": [],
-      "evidence": [],
+      "evidence": [
+        "game/tests/IronroadPersistenceTests/TrainServiceTests.swift"
+      ],
       "updated": "2027-01-01",
-      "releaseExemption": "Approved TestFlight follow-up on 1 January 2027. This improves an existing feature after the production readiness milestone."
+      "releaseExemption": "Approved TestFlight follow-up on 1 January 2027. This improves an existing feature after the production readiness milestone.",
+      "branch": "Codex/sh-testflight-kit"
     },
     {
       "id": "sh-policy-link",
@@ -10820,14 +10828,16 @@
       "id": "sh-skills-friends",
       "area": "shell",
       "title": "Skills, Friends and visitor notices",
-      "status": "active",
+      "status": "branch",
       "size": "L",
       "summary": "Put Combat above the grid and Friends on the fifth tab, move Wiki into Settings, and light the Challenges tab only for an unseen visit.",
-      "session": "Codex/sh-skills-friends — Skills, Friends and visitor notices",
       "depends": [],
-      "evidence": [],
+      "evidence": [
+        "app/tests/iOS/FriendsStoreTests.swift"
+      ],
       "updated": "2027-01-01",
-      "releaseExemption": "Approved TestFlight follow-up on 1 January 2027. This improves an existing feature after the production readiness milestone."
+      "releaseExemption": "Approved TestFlight follow-up on 1 January 2027. This improves an existing feature after the production readiness milestone.",
+      "branch": "Codex/sh-testflight-kit"
     },
     {
       "id": "sh-small-faults-64",
