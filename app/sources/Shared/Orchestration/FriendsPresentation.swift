@@ -44,7 +44,7 @@ struct FriendsPresentation: Equatable {
         let place: Int
         var isYou: Bool { id == FriendsPresentation.you }
         var isRival: Bool { id == FriendsPresentation.rival }
-        /// Nil if the wearer keeps their kit private or the server predates outfit sharing.
+        /// An empty list means nothing equipped. Older servers may omit the outfit entirely.
         let equipped: [String]?
 
         var figure: OwnBody {

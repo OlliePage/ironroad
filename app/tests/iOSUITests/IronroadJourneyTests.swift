@@ -897,6 +897,7 @@ final class IronroadJourneyTests: XCTestCase {
         let before = element(row).frame.midY
         tap(row)
         tap("friends.profile.gear")
+        seeWords("Abbey Cowl")
         tap("phone.panel.back")
         see(row)
         check(abs(element(row).frame.midY - before) < 2, "Back moved the ranking")

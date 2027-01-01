@@ -2766,15 +2766,24 @@
       "releaseExemption": "Correct the existing player physique after the readiness milestone.",
       "area": "character",
       "title": "Show the muscles each player trains",
-      "status": "active",
+      "status": "merged",
       "size": "L",
       "summary": "Follow current lifting skills separately in portraits, workouts and the Watch and widget views. Keep gear fitted and the starting build untrained.",
-      "session": "Codex/ch-skill-physique — Make avatar growth match the individual skills in Friends, Skills and training.",
       "depends": [
         "sh-testflight-kit",
         "ch-traveller-front"
       ],
-      "evidence": [],
+      "evidence": [
+        "app/tests/iOS/EquippedPortraitTests.swift",
+        "app/tests/iOS/OwnBodyArtTests.swift",
+        "app/tests/iOS/PhoneSkillsWidgetPresentationTests.swift",
+        "app/tests/iOS/RestRoadScreenTests.swift",
+        "docs/art/own-body-brief.md",
+        "game/tests/IronroadCoreTests/OwnBodyTests.swift",
+        "teardown 2027-01-01: freed 0.0 GB; worktree kept (worktree is in use or process snapshot is untrusted)",
+        "teardown 2027-01-01: kept resources — Codex is removing the local test builds. Recheck the worktree when the runners close, before recording delivery.",
+        "teardown 2027-01-01: freed 0.0 GB; worktree removed"
+      ],
       "updated": "2027-01-01"
     },
     {
@@ -3799,14 +3808,16 @@
       "id": "sh-friends-gear",
       "area": "shell",
       "title": "Show everyone’s equipped kit in Friends",
-      "status": "active",
+      "status": "merged",
       "size": "S",
       "summary": "Everyone sees each friend’s equipped kit. Only the current player’s rival belongs on their list.",
-      "session": "Codex/sh-friends-gear — Remove the sharing switch and check separate players and their rivals.",
       "depends": [
         "sh-skills-friends"
       ],
-      "evidence": [],
+      "evidence": [
+        "app/tests/iOS/FriendsStoreTests.swift",
+        "teardown 2027-01-01: freed 0.0 GB; worktree removed"
+      ],
       "updated": "2027-01-01",
       "releaseExemption": "Follow-up to the Friends tab after release readiness."
     },

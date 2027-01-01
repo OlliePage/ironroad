@@ -4,7 +4,7 @@
 
 ![The traveller at lifting levels 1, 20, 40, 60, 80 and 99](../images/brochure/growth.jpg)
 
-Tap **Power level** in Skills on iPhone or iPad to inspect the build under the kit. The Watch and the
+Open **Combat** in Skills on iPhone or iPad and hide the gear to inspect the build. The Watch and the
 large Skills widget use the same paintings. Watch retains the separate Ironbound Barbell badge.
 The large widget fits the equipped items to the selected build. Keep the fingers over the handle,
 the soles on the baseline and the shoulder cloth behind the body.
@@ -12,9 +12,18 @@ The [two uneven builds](../images/brochure/mixed.jpg) are complete drawings. Kee
 and neck intact when drawing another build.
 
 The [master sheet](../../design/concepts/character/2026-12-30-front/growth.png) reads across each row.
-The last two figures have upper and lower levels of 80/20 and 20/80. `OwnBody.frontPortrait` compares
-mean growth stages for seven upper skills including core and four leg skills. It picks the nearest pair,
-giving the two halves equal weight. This selection only applies to portraits. Motion uses the book below.
+The last two figures have upper and lower levels of 80/20 and 20/80. `OwnBody.frontPortrait` picks
+the painting nearest the median stage of the seven upper skills and the median of the four leg skills.
+That gives a starting shape and the matching clothes. Each of the eleven muscles then follows its own
+current level in twenty stages. A gain in one arm skill can change the sleeve while keeping the same
+base drawing. A fading skill follows the same stages back down. Only lifting skills shape the body.
+
+Friends and Skills use the plain front view for an empty or hidden outfit. For equipped players
+`EquippedPortrait` uses the standing or two-handed pose, softens the untrained chest and waist,
+fits the clothes with the wearer and draws the weapon and fingers over them. Rook keeps his own
+portrait. For a visual check compare a new player and two with equal totals who trained different
+muscles. Repeat with hidden gear, a one-handed weapon and the Ironbound Barbell. The grip should stay
+on the handle, and the feet should stay put.
 
 With the [wardrobe dependencies](../../tools/art/wardrobe/package.json) installed, run
 `node tools/art/wardrobe/front.cjs` from the root to update the shared WatchArt catalogue and both
@@ -44,12 +53,13 @@ set the anatomy, light and fabric. The [painting notes](2026-12-30-rest-painting
 the source details. Keep the weight on the seat or soles, wrists resting against the linen and
 the same warm light across skin, fabric, iron and road.
 
-On phone and iPad, [the plain stretch](rest-valley.html?pose=stretch) uses one painting at
-every level. Watch stays seated. At the seat the cuirass, leather leggings and wooden-heeled
-boots can be worn in any combination. The paintings share a silhouette. Other visible kit
-falls back to the fitted layers. Check for a change in build when adding just one item.
+On phone and iPad, [the plain stretch](rest-valley.html?pose=stretch) uses a standing painting.
+Watch stays seated. At the seat the cuirass, leather leggings and wooden-heeled boots can be worn
+in any combination. `RestPortrait` assembles the outfit before shaping the figure, then lights it
+as the clock runs. Other visible kit uses the fitted layers. Check the contact with the stone,
+wrists, boots and the edge of the wrap when adding just one item.
 
-A paused run in linen has six whole drawings selected by average lifting stage. The layered
+A paused run in linen starts from six whole drawings selected by average lifting stage. The layered
 book also holds six standing studies for each orientation. The app checks the painted rest
 portraits first. The [earlier pause and stretch comparison](../images/brochure/profiles.jpg)
 shows the book alone. Keep those studies and the early pixel rider as history. For new poses
@@ -68,7 +78,12 @@ The panorama is drawn at 4× and the three foreground assets at 6×. Preserve th
 and the different scrolling speeds. Check the join over a whole repeat. Regenerate the catalogue with
 `python3 tools/art/train_run_assets.py --scenery-only` and run `python3 tools/art/tests/test_train_run_assets.py`.
 
-The ride uses six growth drawings per group. Walking, running and rowing use two.
+The ride uses six source drawings per group. Walking, running and rowing use two.
+`MotionFit` in `OwnBodyArt.swift` applies the difference between the drawn stage and the
+wearer's own stage for each muscle along the bones of every frame. It runs on both bundled
+and downloaded layers. Keep the joint coordinates in step with the wardrobe rig when changing
+the stride, stroke or pedal positions. The browser fitting room shows the source layers.
+Inspect the final shapes in the apps, including the wrist-sized frames.
 Try the 66 wearable items in the [fitting room](wardrobe-gallery.html). All eleven poses take kit
 for head, neck, cape, body, legs, hands and feet. The cheer and defeat drawings follow the
 on-foot model. The landscape, bodies, kit, bicycle and skiff use OpenAI ImageGen illustrations made from

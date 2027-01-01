@@ -3,8 +3,9 @@
   "releases": [
     {
       "date": "2027-01-01",
-      "label": "Version 77",
+      "label": "Version 78",
       "notes": [
+        "Friends now see your equipped gear automatically. Only you see your rival.",
         "Skills shows Combat above the tiles. Tap it to see how to reach the next level in your kit.",
         "A skill about to drop today crumbles at the edges. Cracks show earlier losses.",
         "Find Friends on the top bar, see their kit and open the Wiki from Settings.",
@@ -15,7 +16,8 @@
         "Your workout highlights appear on parchment above a chest that opens in a burst of gold.",
         "The iPhone view fills the screen, with wider pages and stone bars that reach the edges.",
         "On iPhone and iPad, sign in with Apple from the welcome without looking for a setup code.",
-        "On a gym bike with your Watch on, race an earlier ride by how hard your heart works."
+        "On a gym bike with your Watch on, race an earlier ride by how hard your heart works.",
+        "Your traveller shows the muscles you train in Friends, Skills, workouts and the large widget."
       ]
     },
     {

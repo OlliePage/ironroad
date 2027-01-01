@@ -8,7 +8,7 @@ extension WebhookRouter {
     static let maximumFriendBodyBytes = 1_024
 
     /// Everybody who plays (`docs/product/2026-12-28-friends-everybody.md`), and
-    /// what the caller goes by. All three routes are shut to a Watch.
+    /// what the caller goes by. Both routes are shut to a Watch.
     ///
     /// No name and no two players' ids together may ever reach the log.
     static func registerFriendRoutes(
@@ -27,19 +27,6 @@ extension WebhookRouter {
 
         players.get("/friends", .read) { _, _, caller -> Response in
             await answer("read them") { try await apiJSONResponse(.ok, $0.friends(at: now(), for: caller.user)) }
-        }
-
-        players.put("/friends/outfit", .appWrite) { request, _, caller -> Response in
-            guard store != nil else { return busy() }
-            guard let body = try? await request.body.collect(upTo: maximumFriendBodyBytes) else {
-                return apiError(.contentTooLarge, code: "payload_too_large", message: "The request is too large.")
-            }
-            guard let sent = try? decodeExactJSON(FriendOutfitSharing.self, from: Data(body.readableBytesView), keys: ["shared"])
-            else { return apiError(.badRequest, code: "invalid_request", message: "The request is not valid.") }
-            return await answer("keep an outfit choice") {
-                try await $0.setOutfitSharing(sent.shared, for: caller.user)
-                return try apiJSONResponse(.ok, sent)
-            }
         }
 
         players.put("/friends/name", .appWrite) { request, _, caller -> Response in

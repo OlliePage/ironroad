@@ -14,7 +14,8 @@ shared setup code.
 |---|---|
 | Home | Check Energy, fading skills and your plan for the week. |
 | Train | Start with Push, Pull or Legs, pick your own routine or repeat a past session. Log sets, rest, finish and save. Try a timed stretch or an outing. |
-| Skills | Tap a skill for its history, **Power level** for your traveller or **Total level** for Friends on iPhone. |
+| Skills | Tap a skill for its history or **Combat** for your traveller. |
+| Friends | On iPhone and iPad, tap a player to see their levels and equipped gear. Only you see your rival in the list. |
 | Log | Open a saved workout to check the sets, XP and personal bests. Look in Collections for pets and visitor keepsakes. |
 | Challenges | Read a visitor's terms. A free challenge, a practice match and a wager have different rewards. |
 | Inventory | Inspect a drop, use a lamp, change kit or repair worn gear with Kinetics. |

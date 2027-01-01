@@ -40,7 +40,7 @@ struct PadFriendsPage: View {
                         if store.rival?.season == nil { RivalEntry(store: store) { place.choose(FriendsPresentation.rival) } }
                         ForEach(friends.rows) { row in
                             Button { place.choose(row.id, in: friends) } label: {
-                                FriendsRow(row: row, height: width >= 800 ? 138 : 104, failed: store.problem != nil)
+                                FriendsRow(row: row, height: width >= 800 ? 138 : 104)
                                     .padChosen(row.id == chosen.id, cornerRadius: 6)
                             }
                             .buttonStyle(.plain)

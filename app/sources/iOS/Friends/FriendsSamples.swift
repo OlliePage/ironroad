@@ -46,7 +46,15 @@ struct FriendsSamples {
     private var client: SkillsAPIClient {
         SkillsAPIClient(baseURL: URL(string: "https://ironroad.invalid")!, readKey: "sample", appWriteKey: "sample", transport: { [words] request in
             if words.contains("failed") { throw URLError(.notConnectedToInternet) }
-            let body = try request.httpMethod == "PUT" ? request.httpBody ?? Data() : APIJSONCoding.encode(Self.payload(words))
+            let body: Data
+            if request.url?.lastPathComponent == "rival" {
+                let profile = RivalProfile(settings: RivalSettings(), weekStart: .now, trainingDays: [1, 1, 1, 1], meetingsThisWeek: 0)
+                body = try APIJSONCoding.encode(profile)
+            } else if request.httpMethod == "PUT" {
+                body = request.httpBody ?? Data()
+            } else {
+                body = try APIJSONCoding.encode(Self.payload(words))
+            }
             return (body, HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
         })
     }
@@ -54,13 +62,17 @@ struct FriendsSamples {
     private static func payload(_ words: Set<String>) -> FriendsPayload {
         func levels(_ levels: [Int]) -> FriendLevels { FriendLevels(levelsBySkill: Dictionary(uniqueKeysWithValues: zip(Skill.allCases, levels))) }
         let others = [
-            FriendPayload(name: "Morgan", levels: levels([62, 71, 58, 55, 52, 49, 74, 66, 70, 41, 63, 55, 47, 28, 21])),
-            FriendPayload(name: "Robin", levels: levels([48, 55, 44, 41, 40, 39, 60, 52, 57, 38, 49, 71, 58, 31, 12])),
-            FriendPayload(name: "Alex from work", levels: levels([51, 49, 47, 44, 43, 40, 52, 48, 50, 33, 45, 40, 36, 19, 1])),
-            FriendPayload(name: FriendName.none, levels: levels([]))
+            FriendPayload(name: "Morgan", levels: levels([62, 71, 58, 55, 52, 49, 74, 66, 70, 41, 63, 55, 47, 28, 21]),
+                          outfit: .init(worn: ["head": "abbey_cowl", "body": "leather_jerkin", "hands": "abbey_handwraps"])),
+            FriendPayload(name: "Robin", levels: levels([48, 55, 44, 41, 40, 39, 60, 52, 57, 38, 49, 71, 58, 31, 12]),
+                          outfit: .init(worn: ["weapon": "wood_axe", "shield": "wayfarer_shield"])),
+            FriendPayload(name: "Alex from work", levels: levels([51, 49, 47, 44, 43, 40, 52, 48, 50, 33, 45, 40, 36, 19, 1]),
+                          outfit: .init(worn: ["body": "plate_cuirass"])),
+            FriendPayload(name: FriendName.none, levels: levels([]), outfit: .init(worn: [:]))
         ]
         return FriendsPayload(name: words.contains("name") ? nil : "Sam", suggestedName: words.contains("name") ? "Sam" : nil,
-                              you: levels([69, 81, 74, 64, 54, 64, 73, 72, 76, 1, 72, 1, 1, 1, 1]), friends: words.contains("alone") ? [] : others)
+                              you: levels([69, 81, 74, 64, 54, 64, 73, 72, 76, 1, 72, 1, 1, 1, 1]), friends: words.contains("alone") ? [] : others,
+                              yourOutfit: .init(worn: ["weapon": "ironbound_barbell"]))
     }
 }
 #endif
