@@ -1800,68 +1800,6 @@ struct PhoneSkillLedgerMessagePanel: View {
     }
 }
 
-private struct PhoneSkillXPFact: View {
-    let label: String
-    let value: String
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(label)
-                .font(IronroadStyle.font(.label, size: 12))
-                .tracking(0.45)
-                .foregroundStyle(IronroadStyle.header)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-
-            Text(value)
-                .font(IronroadStyle.gameFont(size: 17))
-                .foregroundStyle(IronroadStyle.figure)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-        }
-        .padding(8)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .stoneSurface(
-            IronroadStyle.inset,
-            border: IronroadStyle.phoneBevelDark,
-            cornerRadius: 2,
-            seed: PhoneSkillDetailFormat.seed(for: label)
-        )
-    }
-}
-
-private struct PhoneSkillLedgerRow: View {
-    let title: String
-    let explanation: String
-    let value: Double
-    let colour: Color
-    var emphasised = false
-
-    var body: some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title.uppercased())
-                    .font(IronroadStyle.gameFont(size: emphasised ? 17 : 15))
-                    .lineLimit(2)
-                    .foregroundStyle(emphasised ? IronroadStyle.cream : colour)
-
-                Text(explanation)
-                    .font(IronroadStyle.font(.body))
-                    .foregroundStyle(IronroadStyle.muted)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            Spacer(minLength: 8)
-
-            IronroadStyle.numberText(XPFormat.whole(value), size: emphasised ? 21 : 18)
-                .foregroundStyle(colour)
-                .lineLimit(1)
-                .minimumScaleFactor(0.65)
-        }
-        .padding(.vertical, 10)
-    }
-}
-
 private enum PhoneSkillDetailFormat {
     static func ledgerDate(_ date: Date) -> String {
         date.formatted(

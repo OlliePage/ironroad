@@ -958,20 +958,6 @@ struct PhoneDiaryCelebrationView: View {
             previewOpenedAgoMS: previewChestOpenedAgoMS)
     }
 
-    /// The reward's pixel sprite: the prototype's lamp for every tier lamp,
-    /// its hood for the Mountain Hood. The other Elite cosmetics have no
-    /// prototype sprite yet, so they show their inventory art.
-    @ViewBuilder
-    private func rewardSprite(_ item: DiaryRewardItemPayload, cosmetic: Bool) -> some View {
-        if !cosmetic {
-            PixelSpriteView(sprite: .lamp, scale: 3)
-        } else if item.itemID == "summit_hood" {
-            PixelSpriteView(sprite: .hood, scale: 4)
-        } else {
-            ItemArtwork(itemID: ItemID(rawValue: item.itemID)).frame(width: 56, height: 56)
-        }
-    }
-
     /// `.msg`: the catch-up page's line after Claim all, or its failure.
     @ViewBuilder
     func claimMessage(landed: Bool) -> some View {

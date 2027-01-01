@@ -462,23 +462,6 @@ struct PhoneHomeScreen: View {
     }
 }
 
-private struct PhoneHomeHeadlineNumber: View {
-    let label: String
-    let value: Int
-
-    var body: some View {
-        VStack(spacing: 3) {
-            SectionLabel(label)
-            Text(value, format: .number.grouping(.never))
-                .font(IronroadStyle.gameFont(size: 35))
-                .foregroundStyle(IronroadStyle.figure)
-                .contentTransition(.numericText())
-                .shadow(color: .black, radius: 0, x: 1, y: 1)
-        }
-        .frame(maxWidth: .infinity)
-    }
-}
-
 private struct PhoneHomeSectionHeading: View {
     let title: String
     let detail: String

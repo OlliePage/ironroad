@@ -235,46 +235,6 @@ struct WatchSourceStatusCard: View {
     }
 }
 
-private struct WatchRecentWorkouts: View {
-    @ObservedObject var settings: ConnectionSettings
-    @ObservedObject var history: WatchWorkoutListViewModel
-    let onWorkout: (String) -> Void
-
-    var body: some View {
-        let identity = ReadRequestIdentity.current(settings)
-        WatchWorkoutPanel(title: "RECENT WORKOUTS", seed: 3_724) {
-            if history.workouts.isEmpty {
-                Text(history.isLoading ? "Loading workouts…"
-                     : history.errorMessage == nil ? "No workouts yet." : "Workouts could not be loaded.")
-                if history.errorMessage == nil && !history.isLoading {
-                    Text("Imported workouts and their XP will appear here.")
-                        .foregroundStyle(WatchWorkoutStyle.muted)
-                }
-            }
-            ForEach(history.workouts.prefix(50)) { workout in
-                Button {
-                    guard identity == .current(settings) else { return }
-                    onWorkout(workout.id)
-                } label: {
-                    WatchWorkoutRecordLabel(title: workout.title, date: workout.endedAt,
-                        detail: "\(XPFormat.whole(workout.totalXPIncludingMuscleMemory)) workout XP",
-                        comparison: ComparisonLine.lines(workout.comparison))
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("watch.workouts.history.\(workout.id)")
-            }
-            if let message = history.errorMessage {
-                Text(message).foregroundStyle(IronroadStyle.lagging)
-                if history.hasLoadedOnce { Text("Showing saved workouts.").foregroundStyle(WatchWorkoutStyle.muted) }
-            }
-            if let date = history.lastSuccessfulUpdate {
-                Text("Saved \(date.formatted(date: .abbreviated, time: .shortened))").foregroundStyle(WatchWorkoutStyle.muted)
-            }
-            if let error = history.cacheError { Text(error).foregroundStyle(IronroadStyle.lagging) }
-        }
-    }
-}
-
 struct WatchResultsScreen: View {
     @ObservedObject var settings: ConnectionSettings
     @ObservedObject var notifications: WatchNotificationCoordinator
