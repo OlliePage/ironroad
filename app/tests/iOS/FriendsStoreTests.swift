@@ -179,8 +179,8 @@ struct FriendsStoreTests {
         let hood = FriendPayload(name: "Kit", levels: levels, outfit: .init(worn: ["head": "abbey_cowl"]))
         let wraps = FriendPayload(name: "Kit", levels: levels, outfit: .init(worn: ["hands": "abbey_handwraps"]))
         let empty = FriendPayload(name: "Sam", levels: levels, outfit: .init(worn: [:]))
-        let hidden = FriendPayload(name: "Alex", levels: levels)
-        let page = FriendsPresentation(.init(name: "Me", you: levels, friends: [hood, wraps, empty, hidden]))
+        let legacy = FriendPayload(name: "Alex", levels: levels)
+        let page = FriendsPresentation(.init(name: "Me", you: levels, friends: [hood, wraps, empty, legacy]))
         let place = FriendsPlace()
         #expect(page.rows.allSatisfy { $0.place == 1 })
         #expect(!place.asksName(page))
@@ -190,57 +190,99 @@ struct FriendsStoreTests {
         #expect(place.player(in: page)?.figure.worn[.head] == "abbey_cowl")
         place.choose(1, in: page)
         #expect(place.player(in: page)?.figure.worn == [.hands: "abbey_handwraps"])
-        let swapped = FriendsPresentation(.init(name: "Me", you: levels, friends: [wraps, hood, empty, hidden]))
+        let swapped = FriendsPresentation(.init(name: "Me", you: levels, friends: [wraps, hood, empty, legacy]))
         #expect(place.player(in: swapped) == nil)
         place.reconcile(swapped)
         #expect(place.player(in: page) == nil)
         place.choose(2, in: page)
-        let changed = FriendsPresentation(.init(name: "Me", you: levels, friends: [hood, wraps, hidden, empty]))
+        let changed = FriendsPresentation(.init(name: "Me", you: levels, friends: [hood, wraps, legacy, empty]))
         #expect(place.player(in: changed) == nil)
         place.clear()
         #expect(place.player(in: page) == nil)
     }
 
-    @Test("The latest privacy setting and a failed refresh both remove previously shared gear")
-    func staleGear() async throws {
-        let device = Device(), store = device.store(), players = Self.payload("Kit")
-        let kit = FriendPayload(name: "Kit", levels: players.you, outfit: .init(worn: ["hands": "abbey_handwraps"]))
-        let shared = FriendsPayload(name: nil, you: players.you, friends: [kit])
-        try device.says(shared)
+    @Test("The last confirmed kit stays during a failed refresh and a late answer cannot undo a removal")
+    func latestGear() async throws {
+        let device = Device(), store = device.store(), levels = Self.payload().you
+        func list(_ worn: [String: String]) -> FriendsPayload {
+            FriendsPayload(name: nil, you: levels,
+                           friends: [FriendPayload(name: "Kit", levels: levels, outfit: .init(worn: worn))],
+                           yourOutfit: .init(worn: ["head": "abbey_cowl"]))
+        }
+        let old = list(["hands": "abbey_handwraps"])
+        try device.says(old)
         await store.refresh()
-        #expect(store.friends?.other(0)?.equipped == ["abbey_handwraps"])
-        try device.says(shared)
-        try device.says(players)
-        device.meanwhile = { await store.refresh() }
+        try device.says(list(["body": "plate_cuirass"]))
         await store.refresh()
-        #expect(store.friends?.other(0)?.equipped == nil)
-        try device.says(shared)
-        await store.refresh()
-        try device.says(shared)
+        try device.says(old)
         device.answers.append(nil)
         device.meanwhile = { await store.refresh() }
         await store.refresh()
         #expect(store.problem == .noSignal)
-        #expect(store.friends?.other(0)?.name == "Kit")
-        #expect(store.friends?.other(0)?.equipped == nil)
+        #expect(store.friends?.other(0)?.figure.worn == [.body: "plate_cuirass"])
+        #expect(store.friends?.rows.first(where: \.isYou)?.figure.worn == [.head: "abbey_cowl"])
+        try device.says(old)
+        try device.says(list([:]))
+        device.meanwhile = { await store.refresh() }
+        await store.refresh()
+        #expect(store.problem == nil)
+        #expect(store.friends?.other(0)?.equipped == [])
+        #expect(store.friends?.other(0)?.figure.worn.isEmpty == true)
     }
 
-    @Test("Outfit sharing requires a confirmed write and a later name change preserves it")
-    func outfitSharing() async throws {
-        let device = Device(), store = device.store(), players = Self.payload("Kit")
-        let outfit = FriendOutfit(worn: ["body": "leather_jerkin"])
-        try device.says(FriendsPayload(name: nil, you: players.you, friends: players.friends, yourOutfit: outfit, sharingOutfit: false))
+    @Test("A single list read dresses every wearer, including a new player, and a rename keeps the outfits")
+    func allOutfits() async throws {
+        let device = Device(), store = device.store(), levels = Self.payload().you
+        let people = [
+            FriendPayload(name: "Kit", levels: levels, outfit: .init(worn: ["hands": "abbey_handwraps"])),
+            FriendPayload(name: FriendName.none, levels: levels,
+                          outfit: .init(worn: ["weapon": "wood_axe", "shield": "wayfarer_shield"]))
+        ]
+        let own = FriendOutfit(worn: ["body": "leather_jerkin"])
+        try device.says(FriendsPayload(name: nil, you: levels, friends: people, yourOutfit: own))
         await store.refresh()
-        device.says(503, "service_unavailable")
-        #expect(await store.shareOutfit(true, account: "one") == false)
-        #expect(store.sharingOutfit == false)
-        try device.says(FriendOutfitSharing(shared: true))
-        #expect(await store.shareOutfit(true, account: "one"))
-        #expect(device.asked.last == "PUT /friends/outfit write")
+        let page = try #require(store.friends)
+        #expect(page.other(0)?.figure.worn == [.hands: "abbey_handwraps"])
+        #expect(page.other(1)?.figure.worn == [.weapon: "wood_axe", .shield: "wayfarer_shield"])
+        #expect(page.rows.first(where: \.isYou)?.figure.worn == [.body: "leather_jerkin"])
         try device.says(FriendNamePayload(name: "Sam"))
         #expect(await store.setName("Sam") == nil)
-        #expect(store.sharingOutfit == true)
-        #expect(store.friends?.rows.first?.equipped == ["leather_jerkin"])
+        #expect(store.friends?.rows.map(\.equipped) == page.rows.map(\.equipped))
+        #expect(device.asked == ["GET /friends read", "PUT /friends/name write"])
+    }
+
+    @Test("Each account sees only its own rival alongside the same human wearers")
+    func rivalAndKitAfterSwitch() async throws {
+        let device = Device(), store = device.store(), levels = Self.payload().you
+        let person = FriendPayload(name: "Rook", levels: levels, outfit: .init(worn: ["body": "plate_cuirass"]))
+        let people = FriendsPayload(name: "Sam", you: levels, friends: [person], yourOutfit: .init(worn: [:]))
+        var season = RivalCareer(seed: 3, daysPerWeek: 1, weeklyXP: 1200, levels: levels.skills, difficulty: .normal).season
+        season.equipped = ["abbey_cowl"]
+        let profile = RivalProfile(settings: RivalSettings(state: .active, name: "Rook", difficulty: .normal, weeklyLimit: 1),
+                                   weekStart: .now, trainingDays: [1, 1, 1, 1], meetingsThisWeek: 0, season: season)
+        try device.says(people)
+        await store.refresh()
+        try device.says(profile)
+        await store.refreshRival()
+        let page = try #require(store.friends)
+        #expect(page.other(0)?.figure.worn == [.body: "plate_cuirass"])
+        #expect(page.other(FriendsPresentation.rival)?.figure.worn == [.head: "abbey_cowl"])
+        #expect(page.order == FriendsPresentation(people).order)
+        store.shows(page.order)
+        #expect(device.store().friends == nil)
+        try device.says(profile)
+        try device.says(people)
+        device.meanwhile = {
+            device.scope = "two"
+            store.clear()
+            await store.refresh()
+        }
+        await store.refreshRival()
+        #expect(store.rival == nil)
+        #expect(store.friends?.rows.contains(where: \.isRival) == false)
+        #expect(store.friends?.other(0)?.figure.worn == [.body: "plate_cuirass"])
+        device.scope = "one"
+        #expect(store.friends == nil && store.rival == nil)
     }
 
     @Test("What cannot be a name is not sent, and what the server refuses says why and changes nothing", arguments: [

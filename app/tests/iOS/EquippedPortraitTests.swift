@@ -36,10 +36,10 @@ struct EquippedPortraitTests {
     @Test func outfitsBelongToOneViewerAndOneBody() {
         let traveller = OwnBody(levels: [.chest: 40], worn: [.weapon: "wood_axe", .shield: "wayfarer_shield"])
         let visible = PortraitSubject(traveller: traveller)
-        let privateKit = PortraitSubject(traveller: traveller, worn: [:])
+        let emptyKit = PortraitSubject(traveller: traveller, worn: [:])
         #expect(visible.worn == traveller.worn)
-        #expect(privateKit.worn.isEmpty)
-        #expect(privateKit != visible)
+        #expect(emptyKit.worn.isEmpty)
+        #expect(emptyKit != visible)
         #expect(PortraitSubject(traveller: traveller, rival: true) != visible)
         #expect(PortraitSubject(traveller: traveller, worn: [.body: "wood_axe"]).worn.isEmpty)
         #expect(PortraitSubject(traveller: traveller, worn: [.head: "../../unknown"]).worn.isEmpty)

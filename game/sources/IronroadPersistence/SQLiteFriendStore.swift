@@ -3,7 +3,7 @@ import GRDB
 import IronroadCore
 import IronroadServer
 
-/// Everybody who plays, their levels, and what each goes by
+/// Everybody who plays, their display name, levels and currently equipped kit
 /// (`docs/product/2026-12-28-friends-everybody.md`).
 public struct SQLiteFriendStore: FriendStore {
     public enum StoreError: Error, Sendable, Equatable {
@@ -36,8 +36,8 @@ public struct SQLiteFriendStore: FriendStore {
                 name: you.name, suggestedName: suggestedName, you: levels(of: user, at: date, in: db),
                 friends: players.filter { $0.user != user }.map {
                     try FriendPayload(name: $0.name ?? FriendName.none, levels: levels(of: $0.user, at: date, in: db),
-                                      outfit: $0.sharing ? outfit(of: $0.user, in: db) : nil)
-                }, yourOutfit: outfit(of: user, in: db), sharingOutfit: you.sharing)
+                                      outfit: outfit(of: $0.user, in: db))
+                }, yourOutfit: outfit(of: user, in: db))
         }
     }
 
@@ -46,12 +46,12 @@ public struct SQLiteFriendStore: FriendStore {
     /// (`SignInMode.open`), whoever can install the app can have one. Whoever is
     /// still waiting is in `join_request` and has no account, and one that was
     /// closed, or is being deleted, says so in `closed_at`.
-    private func everybody(in db: Database) throws -> [(user: UserID, name: String?, sharing: Bool)] {
+    private func everybody(in db: Database) throws -> [(user: UserID, name: String?)] {
         try Row.fetchAll(db, sql: """
-            SELECT user_id, name, visibility IS 'shared' AS sharing FROM account
-            LEFT JOIN player_name USING (user_id) LEFT JOIN friend_outfit USING (user_id)
+            SELECT user_id, name FROM account
+            LEFT JOIN player_name USING (user_id)
             WHERE closed_at IS NULL ORDER BY joined_at, user_id
-            """).map { try (UserID($0["user_id"]), $0["name"], $0["sharing"]) }
+            """).map { try (UserID($0["user_id"]), $0["name"]) }
     }
 
     /// Project only the two display columns. Reject anything outside the
@@ -74,16 +74,6 @@ public struct SQLiteFriendStore: FriendStore {
         return FriendOutfit(worn: worn)
     }
 
-    public func setOutfitSharing(_ shared: Bool, for user: UserID) async throws {
-        try await database.writer.write { db in
-            guard try everybody(in: db).contains(where: { $0.user == user }) else { throw StoreError.noOpenAccount }
-            try db.execute(sql: """
-                INSERT INTO friend_outfit (user_id, visibility) VALUES (?, ?)
-                ON CONFLICT (user_id) DO UPDATE SET visibility = excluded.visibility
-                """, arguments: [user.rawValue, shared ? "shared" : "hidden"])
-        }
-    }
-
     /// The levels that this player's own `GET /skills` shows.
     func levels(of user: UserID, at date: Date, in db: Database) throws -> FriendLevels {
         let totals = liveDecay
@@ -103,7 +93,8 @@ public struct SQLiteFriendStore: FriendStore {
     }
 }
 
-/// No row means private. A player can choose this before choosing a name.
+/// Historical schema. Preserve existing rows for account export and erasure.
+/// They no longer determine what anyone can see in Friends.
 func migrateFriendOutfits(in db: Database) throws {
     try db.execute(sql: """
         CREATE TABLE friend_outfit (

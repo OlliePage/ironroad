@@ -4,8 +4,7 @@ import ImageIO
 import IronroadCore
 import SwiftUI
 
-/// Display-only. The caller decides which outfit this viewer is allowed to see.
-/// A nil override uses this traveller's items, while [:] deliberately hides them.
+/// Draw only this traveller's current kit. An explicit empty loadout clears all slots.
 struct EquippedPortrait: View {
     let subject: PortraitSubject
     @Environment(\.displayScale) private var scale

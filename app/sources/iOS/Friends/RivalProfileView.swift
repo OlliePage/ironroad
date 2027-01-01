@@ -12,6 +12,7 @@ struct FriendProfileView: View {
 
     var body: some View {
         VStack(spacing: wide ? 12 : 8) {
+            if !wide, !player.isRival { FriendsProblemLine(problem: store.problem) }
             if page == .levels {
                 identity
             } else {
@@ -60,7 +61,7 @@ struct FriendProfileView: View {
                 EquippedPortrait(traveller: player.figure, rival: player.isRival)
                     .frame(width: width, height: proxy.size.height - 10)
                 VStack(alignment: .leading, spacing: 6) {
-                    FriendNameLine(row: player, failed: store.problem != nil, size: 29)
+                    FriendNameLine(row: player, size: 29)
                     if let items = player.equipped {
                         if items.isEmpty {
                             RivalWords("Nothing equipped", colour: IronroadStyle.muted)
@@ -150,9 +151,6 @@ private struct FriendGear: View {
             } else {
                 RivalRetry(store: store)
             }
-        } else if store.problem != nil {
-            RivalWords("Gear unavailable. Pull down to try again.")
-            if player.isYou { OutfitChoice(store: store) }
         } else if let equipped = player.equipped {
             HStack(spacing: 8) {
                 EquippedPortrait(traveller: player.figure)
@@ -174,12 +172,8 @@ private struct FriendGear: View {
                     }
                 }
             }
-            if player.isYou { OutfitChoice(store: store) }
-        } else if player.isYou {
-            RivalWords("Gear unavailable", colour: IronroadStyle.muted)
-            OutfitChoice(store: store)
         } else {
-            RivalWords("This player keeps their gear private.")
+            RivalWords("Gear unavailable. Pull down to try again.", colour: IronroadStyle.muted)
         }
     }
 }
@@ -388,31 +382,6 @@ private struct RivalTrainingEntry: View {
         return HStack {
             ItemArtwork(itemID: item, fit: .slot).frame(width: 34, height: 34)
             RivalWords(count > 1 ? "Found \(count) × \(name)" : "Found \(name)", colour: IronroadStyle.figure)
-        }
-    }
-}
-
-struct OutfitChoice: View {
-    let store: FriendsStore
-    @State private var updating = false
-    @State private var failed = false
-
-    var body: some View {
-        if let shared = store.sharingOutfit {
-            Toggle("Show my worn gear", isOn: Binding(get: { shared }, set: { value in
-                let account = store.scope
-                updating = true
-                Task {
-                    failed = !(await store.shareOutfit(value, account: account))
-                    updating = false
-                }
-            }))
-            .font(IronroadStyle.gameFont(size: 20))
-            .foregroundStyle(IronroadStyle.cream)
-            .disabled(updating)
-            .accessibilityIdentifier("friends.gear.shared")
-            RivalWords("When on, everybody who plays can see your outfit. Your bag stays private.", colour: IronroadStyle.muted)
-            if failed { RivalWords("Could not change sharing. Try again.", colour: IronroadStyle.decayText) }
         }
     }
 }

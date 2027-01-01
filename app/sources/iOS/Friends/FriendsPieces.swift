@@ -55,7 +55,6 @@ struct FriendFrame: ViewModifier {
 
 struct FriendNameLine: View {
     let row: FriendsPresentation.Row
-    let failed: Bool
     var size: CGFloat = 26
 
     var body: some View {
@@ -64,10 +63,8 @@ struct FriendNameLine: View {
                 .foregroundStyle(Color(hex: row.isRival ? 0xE7B5FC : row.isYou ? 0xDCBC7D : 0xBAD4BD))
             if row.isRival {
                 Text("Your rival").foregroundStyle(Color(hex: 0xE3C6F5))
-            } else if failed {
+            } else if row.equipped == nil {
                 Text("Gear unavailable").foregroundStyle(IronroadStyle.muted)
-            } else if row.equipped == nil && !row.isYou {
-                Text("Gear private").foregroundStyle(IronroadStyle.muted)
             }
         }
         .font(IronroadStyle.gameFont(size: 17))
@@ -79,7 +76,6 @@ struct FriendsRow: View {
     let row: FriendsPresentation.Row
     var opens = false
     var height: CGFloat = 145
-    var failed = false
 
     var body: some View {
         GeometryReader { proxy in
@@ -90,7 +86,7 @@ struct FriendsRow: View {
                     .background(Color.black.opacity(0.42), in: RoundedRectangle(cornerRadius: 3))
                 EquippedPortrait(traveller: row.figure, rival: row.isRival)
                     .frame(width: min(proxy.size.width * 0.28, height * 0.69), height: height - 10)
-                FriendNameLine(row: row, failed: failed)
+                FriendNameLine(row: row)
                 IronroadStyle.numberText("\(row.levels.totalLevel)", size: 26)
                     .foregroundStyle(IronroadStyle.figure)
                     .shadow(color: .black, radius: 0, x: 1, y: 1)
@@ -297,7 +293,6 @@ struct FriendNameForm: View {
                     .buttonStyle(TrainQuietButtonStyle(height: 44, text: 20))
                     .accessibilityIdentifier("friends.name.not-now")
             } else {
-                OutfitChoice(store: store)
                 RivalSettingsPanel(store: store)
                     .id(store.scope)
                     .task { await store.refreshRival() }

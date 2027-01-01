@@ -16,7 +16,7 @@ import Testing
 ///
 /// A leak need not name anyone: it can be one too many in a count. So each
 /// answer is compared with the same server's had the other never joined. One
-/// route is let off, for four fields: `Leaderboard`.
+/// route has a narrow exception for the public profile: `Leaderboard`.
 @Suite("Two players on one server, through every route")
 struct TwoPlayersEveryRouteTests {
     /// 08:00 UTC on 15 February 2027, past everything that the fixture played.
@@ -86,20 +86,41 @@ struct TwoPlayersEveryRouteTests {
         #expect(found.all.isEmpty, "\(found.all.joined(separator: "\n"))")
     }
 
-    @Test("The leaderboard tells a name, a total level and the fifteen levels, and any more is a fault")
+    @Test("The leaderboard tells only a human name, total, fifteen levels and the gear that player wears")
     func leaderboard() throws {
         func levels(_ level: Int, of skills: [Skill] = Skill.allCases) -> [String: Any] {
             ["totalLevel": level * skills.count, "skills": skills.map { ["skill": $0.rawValue, "level": level] as [String: Any] }]
         }
-        func player(_ name: String, _ levels: [String: Any]) -> [String: Any] { ["name": name, "levels": levels] }
+        func player(_ name: String, _ levels: [String: Any], worn: [String: String] = [:]) -> [String: Any] {
+            ["name": name, "levels": levels, "outfit": ["worn": worn]]
+        }
         let rowan = player("Rowan", levels(3)), alex = player("Alex", levels(7))
-        func faults(_ rows: [[String: Any]], _ more: [String: Any] = [:]) throws -> [String] {
-            let alone: [String: Any] = ["you": levels(3), "friends": [rowan]]
+        func faults(_ rows: [[String: Any]], _ more: [String: Any] = [:], worn: [String: String] = [:]) throws -> [String] {
+            let alone: [String: Any] = ["you": levels(3), "yourOutfit": ["worn": [String: String]()], "friends": [rowan]]
             let together = alone.merging(["friends": rows]) { $1 }.merging(more) { $1 }
             return Leaderboard.faults(in: String(decoding: try Step.json(together), as: UTF8.self),
-                                      alone: String(decoding: try Step.json(alone), as: UTF8.self), hiding: ["subject-of-alex"])
+                                      alone: String(decoding: try Step.json(alone), as: UTF8.self), hiding: ["subject-of-alex"],
+                                      name: "Alex", worn: worn)
         }
         #expect(try faults([alex, rowan]) == [])
+        let gear = ["head": "leather_hood", "weapon": "ironbound_barbell"]
+        let dressed = player("Alex", levels(7), worn: gear)
+        #expect(try faults([rowan, dressed], worn: gear) == [])
+        #expect(try !faults([rowan, dressed]).isEmpty, "a valid outfit worn by somebody else")
+        #expect(try !faults([rowan, alex], worn: gear).isEmpty, "missing equipped items")
+        #expect(try !faults([rowan, alex.filter { $0.key != "outfit" }]).isEmpty)
+        #expect(try !faults([rowan, player("Rook", levels(7))]).isEmpty, "a rival replacing the human")
+        #expect(try !faults([rowan, alex, player("Rook", levels(7))]).isEmpty, "a rival in the list")
+        for invalid in [["head": "ironbound_barbell"], ["body": "leather_hood"], ["head": "coins"],
+                        ["head": "subject-of-alex"], ["reserve": "leather_hood"]] {
+            #expect(try !faults([rowan, player("Alex", levels(7), worn: invalid)], worn: invalid).isEmpty)
+        }
+        let malformed: [Any] = [NSNull(), [String: Any](), ["worn": NSNull()], ["worn": ["head": 1]],
+                                ["worn": ["head": ["item": "leather_hood", "source": "private"]]],
+                                ["worn": gear, "reserve": ["abbey_cowl"]] as [String: Any]]
+        for value in malformed {
+            #expect(try !faults([rowan, alex.merging(["outfit": value]) { $1 }], worn: gear).isEmpty)
+        }
 
         let tooMuch: [String: Any] = ["linkID": "5e0c1f52", "rank": 1, "email": "alex@example.com", "xp": 9_000, "weight": 80,
                                       "lastWorkoutAt": "2027-02-15T08:00:00Z", "joinedAt": NSNull(), "bag": [Any]()]
@@ -132,7 +153,9 @@ struct TwoPlayersEveryRouteTests {
                     let ids: [String] = try Belongings(user: other, database: both.database).row("""
                         SELECT user_id, local_tag, apple_subject FROM account WHERE user_id = :user
                         """).databaseValues.compactMap(String.fromDatabaseValue)
-                    Leaderboard.faults(in: answers.0.text, alone: answers.1.text, hiding: ids).forEach { found.add("\(step.route): \($0)") }
+                    if !Leaderboard.rows(answers.1.text).isEmpty { found.add("A lone player has company in /friends") }
+                    Leaderboard.faults(in: answers.0.text, alone: answers.1.text, hiding: ids, name: "Called \(other)",
+                                       worn: ["head": Self.hat(of: other)]).forEach { found.add("\(step.route): \($0)") }
                     continue
                 }
                 if let difference = answers.0.difference(from: answers.1) {
@@ -271,10 +294,23 @@ struct TwoPlayersEveryRouteTests {
         return try UserID(try #require(user))
     }
 
+    private static func hat(of player: UserID) -> String { player == .owner ? "leather_hood" : "abbey_cowl" }
+
     /// So that there is something of the other's in every table there is.
     private static func fill(_ user: UserID, in path: String) throws {
         let database = try IronroadDatabase(path: path)
         try AccountDataFixture.fillEmptyTables(database, for: [user])
+        // Give the other player a known, distinct outfit independently of the route.
+        try database.writer.write { db in
+            try db.execute(sql: "UPDATE bag_item SET worn_slot = NULL WHERE user_id = ? AND worn_slot IS NOT NULL",
+                           arguments: [user.rawValue])
+            try db.execute(sql: "UPDATE equipment_drop SET equipped_at = NULL WHERE user_id = ? AND discarded_at IS NULL",
+                           arguments: [user.rawValue])
+            let hat = Self.hat(of: user)
+            try bagAdjust(db, item: ItemID(rawValue: hat), by: 1, at: Self.start, for: user)
+            try db.execute(sql: "UPDATE bag_item SET worn_slot = 'head' WHERE user_id = ? AND item_id = ?",
+                           arguments: [user.rawValue, hat])
+        }
         let empty = try database.writer.read { db in
             try AccountTableManifest.accountTables.filter { try AccountDataFixture.rowCount($0, for: user, in: db) == 0 }
         }
@@ -455,14 +491,11 @@ private func spell(_ value: Any) -> String {
     }
 }
 
-/// The one thing that a player is told of another: on the leaderboard, the name,
-/// the total level and the fifteen levels of everybody with an account (Ollie,
-/// 28 December 2026). It is let off for one route and for these fields. Nothing
-/// is added here without Ollie's word and a change to the privacy policy.
+/// Only human names, totals, skill levels and currently worn catalogue items
+/// cross accounts. Neither a private rival nor an item's history belongs here.
 private enum Leaderboard {
     static let route = "GET /friends"
     private static let list = "friends"
-    private static let fields: Set<String> = ["name", "levels.totalLevel", "levels.skills[].skill", "levels.skills[].level"]
 
     /// Those in the list who are not there alone.
     static func others(in together: String, alone: String) -> [[String: Any]] {
@@ -476,32 +509,47 @@ private enum Leaderboard {
 
     /// What `together` tells beyond that of the one other player there is.
     /// `ids` are the account's own, which are nobody's name.
-    static func faults(in together: String, alone: String, hiding ids: [String]) -> [String] {
+    static func faults(in together: String, alone: String, hiding ids: [String], name expectedName: String,
+                       worn expectedWorn: [String: String]) -> [String] {
         guard var rest = object(together), var before = object(alone), rest[list] is [[String: Any]], before[list] is [[String: Any]] else {
             return ["it has no list named \(list)"]
         }
         rest.removeValue(forKey: list)
         before.removeValue(forKey: list)
         var faults: [String] = []
+        if !Set(rest.keys).isSubset(of: ["you", "name", "suggestedName", "yourOutfit"]) {
+            faults.append("unexpected top-level profile field")
+        }
         if spell(rest) != spell(before) { faults.append("beside the list, \(spell(rest)), and alone \(spell(before))") }
         let others = Self.others(in: together, alone: alone)
         if others.count != 1 || rows(together).count != rows(alone).count + 1 {
             faults.append("\(rows(together).count) in the list, and \(rows(alone).count) alone, for one more player")
         }
         for row in others {
-            let told = Set(paths(of: row))
-            if told != fields { faults.append("it tells \(told.subtracting(fields).sorted()), and not \(fields.subtracting(told).sorted())") }
+            guard Set(row.keys) == ["name", "levels", "outfit"],
+                  let levels = row["levels"] as? [String: Any], Set(levels.keys) == ["totalLevel", "skills"],
+                  let tiles = levels["skills"] as? [[String: Any]], tiles.allSatisfy({ Set($0.keys) == ["skill", "level"] }),
+                  let outfit = row["outfit"] as? [String: Any], Set(outfit.keys) == ["worn"],
+                  let worn = outfit["worn"] as? [String: String] else {
+                faults.append("unexpected or missing public profile fields")
+                continue
+            }
             let name = row["name"] as? String ?? ""
-            if name.isEmpty || name.contains("@") || ids.contains(name) { faults.append("the name is \"\(name)\"") }
-            let levels = row["levels"] as? [String: Any], tiles = levels?["skills"] as? [[String: Any]] ?? []
+            if name != expectedName || FriendName.kept(name) != name || ids.contains(name) { faults.append("unexpected player name") }
+            if worn != expectedWorn { faults.append("the outfit is not this player's worn gear") }
+            for (slot, id) in worn {
+                let actual = EquipmentItemID(rawValue: id).map { EquipmentCatalog.item($0).slot.rawValue }
+                    ?? ItemCatalog.item(ItemID(rawValue: id))?.slot?.rawValue
+                if actual != slot { faults.append("unknown item or incorrect equipment slot") }
+            }
             var bySkill: [Skill: Int] = [:]
             for tile in tiles {
                 if let skill = (tile["skill"] as? String).flatMap(Skill.init(rawValue:)) { bySkill[skill] = tile["level"] as? Int }
             }
             if tiles.count != Skill.allCases.count || bySkill.count != tiles.count
                 || !bySkill.values.allSatisfy({ (LevelCurve.minimumLevel...LevelCurve.maximumLevel).contains($0) })
-                || levels?["totalLevel"] as? Int != HeadlineNumbers.totalLevel(levelsBySkill: bySkill) {
-                faults.append("the levels are not the fifteen and their total: \(spell(levels ?? [:]))")
+                || levels["totalLevel"] as? Int != HeadlineNumbers.totalLevel(levelsBySkill: bySkill) {
+                faults.append("the levels are not the fifteen and their total: \(spell(levels))")
             }
         }
         return faults
@@ -511,17 +559,7 @@ private enum Leaderboard {
         (try? JSONSerialization.jsonObject(with: Data(text.utf8))) as? [String: Any]
     }
 
-    private static func rows(_ text: String) -> [[String: Any]] { object(text)?[list] as? [[String: Any]] ?? [] }
-
-    /// Every field there is, an empty one too: `levels.skills[].level`.
-    private static func paths(of value: Any, at path: String = "") -> [String] {
-        switch value {
-        case let object as [String: Any] where !object.isEmpty:
-            object.flatMap { paths(of: $0.value, at: path.isEmpty ? $0.key : "\(path).\($0.key)") }
-        case let list as [Any] where !list.isEmpty: list.flatMap { paths(of: $0, at: "\(path)[]") }
-        default: [path]
-        }
-    }
+    static func rows(_ text: String) -> [[String: Any]] { object(text)?[list] as? [[String: Any]] ?? [] }
 }
 
 /// What one player has, by the names a request would use. Each is looked up when
@@ -679,7 +717,6 @@ private struct Step: Sendable {
         }),
         // What the others see them as.
         Step("PUT /friends/name", body: { mine, _ in try json(["name": "Called \(mine.user)"]) }),
-        Step("PUT /friends/outfit", body: { _, _ in try wire(FriendOutfitSharing(shared: false)) }),
         Step("DELETE /watch/key"), Step("POST /watch/key")
     ]
 

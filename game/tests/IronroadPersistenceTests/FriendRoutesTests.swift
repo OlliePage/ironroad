@@ -20,17 +20,19 @@ struct FriendRoutesTests {
 
     // MARK: What the others see
 
-    /// Decision 26, and Ollie on 28 December 2026. A new key here needs Ollie's
-    /// word and a new privacy policy.
-    @Test("Unless shared, only the wearer sees an outfit alongside their levels")
+    /// The Friends disclosure covers exactly the fields checked here.
+    @Test("Every player has an outfit, even when all their slots are empty")
     func nothingElse() async throws {
         try await withServer { server in
             try await server.name(Self.rowan, "Ro")
             let answer = try #require(try JSONSerialization.jsonObject(with: await server.friends(of: Self.alex)) as? [String: Any])
-            #expect(Set(answer.keys) == ["you", "friends", "yourOutfit", "sharingOutfit"])
-            #expect((answer["sharingOutfit"] as? Bool) == false)
+            #expect(Set(answer.keys) == ["you", "friends", "yourOutfit"])
             let friends = try #require(answer["friends"] as? [[String: Any]])
-            #expect(friends.allSatisfy { Set($0.keys) == ["name", "levels"] })
+            #expect(friends.allSatisfy { Set($0.keys) == ["name", "levels", "outfit"] })
+            for value in [answer["yourOutfit"]] + friends.map({ $0["outfit"] }) {
+                let outfit = try #require(value as? [String: [String: String]])
+                #expect(outfit == ["worn": [:]])
+            }
             #expect(friends.compactMap { $0["name"] as? String } == ["Ro", "New player"], "Sandy has not chosen one yet")
             for levels in [answer["you"]] + friends.map({ $0["levels"] }) {
                 let levels = try #require(levels as? [String: Any])
@@ -42,8 +44,9 @@ struct FriendRoutesTests {
         }
     }
 
-    @Test("Worn gear is private by default, chosen by the wearer, current and revocable")
-    func outfitSharing() async throws {
+    @Test("Everybody sees current gear from the bag and drops, including when an old phone hid it",
+          arguments: [false, true])
+    func wornGear(legacyHidden: Bool) async throws {
         try await withServer { server in
             try await server.database.writer.write { db in
                 try db.execute(sql: """
@@ -59,23 +62,20 @@ struct FriendRoutesTests {
                         VALUES ('rowan', 'ironbound_barbell', 'weapon', 'private-source', 1250, 0.01, 0.25, 60, 80);
                     """)
             }
-            let route = "/friends/outfit", yes = #"{"shared":true}"#
+            if legacyHidden {
+                try await server.database.writer.write {
+                    try $0.execute(sql: "INSERT INTO friend_outfit (user_id, visibility) VALUES ('rowan', 'hidden')")
+                }
+            }
             let worn = FriendOutfit(worn: ["head": "leather_hood", "weapon": "ironbound_barbell"])
             #expect(try await server.payload(of: Self.rowan).yourOutfit == worn)
-            #expect(try await server.payload(of: Self.alex).friends.first?.outfit == nil)
-            #expect(try await server.call(.put, route, yes, as: Self.rowan, key: \.read).status == .unauthorized)
-            for body in [#"{"shared":true,"user":"rowan"}"#, #"{"shared":"true"}"#, "{}"] {
-                #expect(try await server.call(.put, route, body, as: Self.alex).status == .badRequest)
-            }
-            #expect(try await server.payload(of: Self.rowan).sharingOutfit == false)
-            for _ in 0..<2 {
-                let response = try await server.call(.put, route, yes, as: Self.rowan)
-                #expect(response.status == .ok && response.body == Data(yes.utf8))
-            }
+            #expect(try await server.payload(of: Self.sandy).friends.last?.outfit == worn)
+            let obsolete = try await server.call(.put, "/friends/outfit", #"{"shared":false}"#, as: Self.rowan)
+            #expect(obsolete.status == .notFound)
             let publicData = try await server.friends(of: Self.alex)
             let alex = try APIJSONCoding.decode(FriendsPayload.self, from: publicData)
             #expect(alex.friends.first?.outfit == worn)
-            #expect(alex.friends.last?.outfit == nil && alex.sharingOutfit == false)
+            #expect(alex.friends.last?.outfit?.worn == [:])
             let json = try #require(try JSONSerialization.jsonObject(with: publicData) as? [String: Any])
             let rows = try #require(json["friends"] as? [[String: Any]])
             let outfit = try #require(rows.first?["outfit"] as? [String: [String: String]])
@@ -85,14 +85,50 @@ struct FriendRoutesTests {
                 try $0.execute(sql: "UPDATE bag_item SET worn_slot = NULL WHERE user_id = 'rowan'")
             }
             #expect(try await server.payload(of: Self.sandy).friends.last?.outfit?.worn == ["weapon": "ironbound_barbell"])
-            #expect(try await server.call(.put, route, #"{"shared":false}"#, as: Self.rowan).status == .ok)
-            #expect(try await server.payload(of: Self.alex).friends.first?.outfit == nil)
+            try await server.database.writer.write {
+                try $0.execute(sql: "UPDATE equipment_drop SET equipped_at = NULL WHERE user_id = 'rowan'")
+            }
+            #expect(try await server.payload(of: Self.alex).friends.first?.outfit?.worn == [:])
+        }
+    }
+
+    @Test("All three players see the same human outfits but fetch only their own rival")
+    func separateRivals() async throws {
+        try await withServer { server in
+            let profiles = SQLiteRivalProfileStore(database: server.database)
+            let players = [(Self.alex, "Alex", "Birch", "leather_hood"),
+                           (Self.rowan, "Rowan", "Flint", "leather_jerkin"),
+                           (Self.sandy, "Sandy", "Hazel", "wayfarer_boots")]
+            for (user, name, rival, item) in players {
+                try await server.name(user, name)
+                _ = try await profiles.save(.init(state: .active, name: rival), at: Self.start, for: user)
+                let slot = try #require(ItemCatalog.item(ItemID(rawValue: item))?.slot?.rawValue)
+                try await server.database.writer.write {
+                    try $0.execute(sql: """
+                        INSERT INTO bag_item (user_id, item_id, quantity, worn_slot, updated_at)
+                        VALUES (?, ?, 1, ?, 1)
+                        """, arguments: [user.rawValue, item, slot])
+                }
+            }
+            for (viewer, _, ownRival, _) in players {
+                let list = try await server.payload(of: viewer)
+                let others = players.filter { $0.0 != viewer }
+                #expect(list.friends.map(\.name) == others.map { $0.1 })
+                for (row, other) in zip(list.friends, others) {
+                    let outfit = try #require(row.outfit)
+                    #expect(Array(outfit.worn.values) == [other.3])
+                }
+                let result = try await server.call(.get, "/rival", as: viewer)
+                try #require(result.status == .ok)
+                let profile = try APIJSONCoding.decode(RivalProfile.self, from: result.body)
+                #expect(profile.settings.name == ownRival)
+            }
         }
     }
 
     /// The other player here has trained, fought, run, planned, weighed
     /// themselves and named exercises: a row in every account table.
-    @Test("Of all that a player keeps, the others are sent a name and levels: no workout, weight, place, email, date or account",
+    @Test("Of all that a player keeps, others see only a name, levels and worn catalogue items",
           arguments: AccountDataFixture.users)
     func privateRecord(other: UserID) async throws {
         try await AccountDataFixture.inFolder { folder in
@@ -107,9 +143,15 @@ struct FriendRoutesTests {
             let seen = try #require(payload.friends.first)
             #expect(payload.friends.count == 1 && seen.levels.totalLevel > Skill.allCases.count, "They have trained")
 
-            // Every text in it is a skill or the name they chose, and every
-            // number is a level.
-            let sent = Self.values(in: try JSONSerialization.jsonObject(with: APIJSONCoding.encode(seen)))
+            let outfit = try #require(seen.outfit)
+            for (slot, id) in outfit.worn {
+                let expected = EquipmentItemID(rawValue: id).map { EquipmentCatalog.item($0).slot.rawValue }
+                    ?? ItemCatalog.item(ItemID(rawValue: id))?.slot?.rawValue
+                #expect(expected == slot)
+            }
+            var row = try #require(try JSONSerialization.jsonObject(with: APIJSONCoding.encode(seen)) as? [String: Any])
+            #expect(row.removeValue(forKey: "outfit") as? [String: [String: String]] == ["worn": outfit.worn])
+            let sent = Self.values(in: row)
             #expect(Set(sent.texts).subtracting(Skill.allCases.map(\.rawValue)) == ["name of \(other)"])
             #expect(sent.numbers.sorted() == (seen.levels.skills.map(\.level) + [seen.levels.totalLevel]).sorted())
             #expect(seen.levels.skills.allSatisfy { (1...99).contains($0.level) })
