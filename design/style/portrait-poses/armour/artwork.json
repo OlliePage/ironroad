@@ -1,0 +1,829 @@
+{
+  "one/leather": {
+    "tool": "OpenAI ImageGen",
+    "transparent_background": true,
+    "sha256": "6e02a8e9e3fa987eace9a476533bd522542d88682b3e243d99e5013ea2856e6e",
+    "references": [
+      {
+        "name": "rest-base.png",
+        "sha256": "825f59f51b54bfd9e525d4758ac57ff8b2b344875f2e1040a625b8633306a63e"
+      },
+      {
+        "name": "leather-pair.png",
+        "sha256": "4d94a5b660b42a4925b70c81e2108d97995b1de6f883d5074f5948204dfaa882"
+      }
+    ]
+  },
+  "one/ironbound": {
+    "tool": "OpenAI ImageGen",
+    "transparent_background": true,
+    "sha256": "9f2ec02de8190dc4295cebcb5de0f83c49b4eb5a88d694e8f4a7e17b9497144f",
+    "references": [
+      {
+        "name": "rest-base.png",
+        "sha256": "825f59f51b54bfd9e525d4758ac57ff8b2b344875f2e1040a625b8633306a63e"
+      },
+      {
+        "name": "ironbound-35-40.png",
+        "sha256": "736e5ce460e17e4fbd1927932b4a376dd79df5f129ee4ffa113a139ca588775c"
+      }
+    ]
+  },
+  "one/plate": {
+    "tool": "OpenAI ImageGen",
+    "transparent_background": true,
+    "sha256": "3d0b90673dc94314d75656d9fbaa8d991bc8aa25da4f1e482f6ae7be2378b758",
+    "references": [
+      {
+        "name": "rest-base.png",
+        "sha256": "825f59f51b54bfd9e525d4758ac57ff8b2b344875f2e1040a625b8633306a63e"
+      },
+      {
+        "name": "plate-3.png",
+        "sha256": "4cdccfba397d912e9d73b6e43e519b76048b4f8bcc7e65b8b55c1bf3af3603b6"
+      }
+    ]
+  },
+  "one/blackiron": {
+    "tool": "OpenAI ImageGen",
+    "transparent_background": true,
+    "sha256": "5c703614fee3a83fa64fc1c26caf3374e01d314d1d21fcc328b05c831e48a054",
+    "references": [
+      {
+        "name": "alternate-blackiron.png",
+        "sha256": "fe3da07e29023f8654e61aa67fbff51c27f0f22e3c95671a64d837f4aa40d74e"
+      },
+      {
+        "name": "blackiron-75-80-85-revision-3.png",
+        "sha256": "83f3383d65ca4b4be60877cb3a32dbae8233447944ca97cc4628438debf3b136"
+      },
+      {
+        "name": "Item_blackiron_helm@3x.png",
+        "sha256": "bf0c745b573f235d13da69288d6dae94add985fe1dfbae6d248151d5b3c55b29"
+      }
+    ]
+  },
+  "one/rook-leather": {
+    "tool": "OpenAI ImageGen",
+    "transparent_background": true,
+    "sha256": "637779a67ea7bd2b77e7c2e0dcb1b0b04cc19f589dddb08e771bd174cd87008d",
+    "references": [
+      {
+        "name": "leather.png",
+        "sha256": "6e02a8e9e3fa987eace9a476533bd522542d88682b3e243d99e5013ea2856e6e"
+      },
+      {
+        "name": "RookFront.png",
+        "sha256": "c34df5ff2da5cce2e7916aa28537f6028efcdc441f06443dae4da54e874db6ec"
+      }
+    ]
+  },
+  "one/rook-ironbound": {
+    "tool": "OpenAI ImageGen",
+    "transparent_background": true,
+    "sha256": "ad2a294b612677f435fb6a2d025cbe4f482397f78bc84a71d00574c75838bc4e",
+    "references": [
+      {
+        "name": "ironbound.png",
+        "sha256": "9f2ec02de8190dc4295cebcb5de0f83c49b4eb5a88d694e8f4a7e17b9497144f"
+      },
+      {
+        "name": "RookFront.png",
+        "sha256": "c34df5ff2da5cce2e7916aa28537f6028efcdc441f06443dae4da54e874db6ec"
+      }
+    ]
+  },
+  "one/guard-jerkin": {
+    "tool": "OpenAI ImageGen",
+    "transparent_background": true,
+    "sha256": "1ed839ebca9e668c70eb9ade2707b328a27dbe4460bb724e36d6eaf75a8f0f21",
+    "references": [
+      {
+        "name": "leather.png",
+        "sha256": "6e02a8e9e3fa987eace9a476533bd522542d88682b3e243d99e5013ea2856e6e"
+      },
+      {
+        "name": "ironbound.png",
+        "sha256": "9f2ec02de8190dc4295cebcb5de0f83c49b4eb5a88d694e8f4a7e17b9497144f"
+      }
+    ]
+  },
+  "one/abbey": {
+    "tool": "OpenAI ImageGen",
+    "transparent_background": true,
+    "sha256": "add9bf1ee4f24529cd917ea1c644130de75dfc0e83d2579e596b70fd90c78df9",
+    "references": [
+      {
+        "name": "rest-base.png",
+        "sha256": "825f59f51b54bfd9e525d4758ac57ff8b2b344875f2e1040a625b8633306a63e"
+      },
+      {
+        "name": "Item_abbey_cowl@3x.png",
+        "sha256": "ec7657281a8c9e5574e3fa25f302fb2f67ba4c3c62db3d33a99d7064733ceabe"
+      },
+      {
+        "name": "Item_leather_jerkin@3x.png",
+        "sha256": "0e470cc3751aa3c90c812564af0f99d0203fe5dfa1ec023b915104f18b78753b"
+      },
+      {
+        "name": "Item_abbey_handwraps@3x.png",
+        "sha256": "a8fc56c29d5a76237d345538038f823452d15eb64fd6388492f3fa3e30355bea"
+      }
+    ]
+  },
+  "one/mix-12": {
+    "tool": "OpenAI ImageGen",
+    "transparent_background": true,
+    "sha256": "e28655ea6a2b64a7798ae7d6ffacc5c67504a4f81a8c943c053d30bdfbfbdf3a",
+    "references": [
+      {
+        "name": "ironbound.png",
+        "sha256": "9f2ec02de8190dc4295cebcb5de0f83c49b4eb5a88d694e8f4a7e17b9497144f"
+      },
+      {
+        "name": "leather.png",
+        "sha256": "6e02a8e9e3fa987eace9a476533bd522542d88682b3e243d99e5013ea2856e6e"
+      }
+    ]
+  },
+  "one/mix-23": {
+    "tool": "OpenAI ImageGen",
+    "transparent_background": true,
+    "sha256": "5987de27b40be07128c06aeb5abd8eb19f1617fe20ec34454fc928b9ba0ecf9c",
+    "references": [
+      {
+        "name": "plate.png",
+        "sha256": "3d0b90673dc94314d75656d9fbaa8d991bc8aa25da4f1e482f6ae7be2378b758"
+      },
+      {
+        "name": "ironbound.png",
+        "sha256": "9f2ec02de8190dc4295cebcb5de0f83c49b4eb5a88d694e8f4a7e17b9497144f"
+      }
+    ]
+  },
+  "one/mix-32": {
+    "tool": "OpenAI ImageGen",
+    "transparent_background": true,
+    "sha256": "19c0600e523ff08e13f4311a9889f7def978ea3f8686d5ecdc98fb7568d799cf",
+    "references": [
+      {
+        "name": "ironbound.png",
+        "sha256": "9f2ec02de8190dc4295cebcb5de0f83c49b4eb5a88d694e8f4a7e17b9497144f"
+      },
+      {
+        "name": "plate.png",
+        "sha256": "3d0b90673dc94314d75656d9fbaa8d991bc8aa25da4f1e482f6ae7be2378b758"
+      }
+    ]
+  },
+  "one/mix-34": {
+    "tool": "OpenAI ImageGen",
+    "transparent_background": true,
+    "sha256": "e9aca42147ec699c7cc5f55dbdb0ac1bd1f209050d261fbab56fb71abaaf8a81",
+    "references": [
+      {
+        "name": "blackiron.png",
+        "sha256": "5c703614fee3a83fa64fc1c26caf3374e01d314d1d21fcc328b05c831e48a054"
+      },
+      {
+        "name": "plate.png",
+        "sha256": "3d0b90673dc94314d75656d9fbaa8d991bc8aa25da4f1e482f6ae7be2378b758"
+      }
+    ]
+  },
+  "one/mix-43": {
+    "tool": "OpenAI ImageGen",
+    "transparent_background": true,
+    "sha256": "9a6825eeda84f42ddf5da93daaa7a395cf708b1753af4abc1ca7a543eba22f74",
+    "references": [
+      {
+        "name": "plate.png",
+        "sha256": "3d0b90673dc94314d75656d9fbaa8d991bc8aa25da4f1e482f6ae7be2378b758"
+      },
+      {
+        "name": "blackiron.png",
+        "sha256": "5c703614fee3a83fa64fc1c26caf3374e01d314d1d21fcc328b05c831e48a054"
+      }
+    ]
+  },
+  "one/rook-mix-12": {
+    "tool": "OpenAI ImageGen",
+    "transparent_background": true,
+    "sha256": "1596f9150293227efd4b402268ec3ef09c3f50b3fdf8f64766cd161dd5de3854",
+    "references": [
+      {
+        "name": "ironbound.png",
+        "sha256": "9f2ec02de8190dc4295cebcb5de0f83c49b4eb5a88d694e8f4a7e17b9497144f"
+      },
+      {
+        "name": "rook-leather.png",
+        "sha256": "637779a67ea7bd2b77e7c2e0dcb1b0b04cc19f589dddb08e771bd174cd87008d"
+      }
+    ]
+  },
+  "one/rook-mix-21": {
+    "tool": "OpenAI ImageGen",
+    "transparent_background": true,
+    "sha256": "b0be782a2b2f44564868bb08f38b44bd8a112c101761b5d8527c7183a0de7e69",
+    "references": [
+      {
+        "name": "guard-jerkin.png",
+        "sha256": "1ed839ebca9e668c70eb9ade2707b328a27dbe4460bb724e36d6eaf75a8f0f21"
+      },
+      {
+        "name": "rook-ironbound.png",
+        "sha256": "ad2a294b612677f435fb6a2d025cbe4f482397f78bc84a71d00574c75838bc4e"
+      }
+    ]
+  },
+  "one/rook-mix-23": {
+    "tool": "OpenAI ImageGen",
+    "transparent_background": true,
+    "sha256": "6b024d0a7ea818c0c904759a3f22ebf014c2c7ec627d1708475b5846e5cb4609",
+    "references": [
+      {
+        "name": "plate.png",
+        "sha256": "3d0b90673dc94314d75656d9fbaa8d991bc8aa25da4f1e482f6ae7be2378b758"
+      },
+      {
+        "name": "rook-ironbound.png",
+        "sha256": "ad2a294b612677f435fb6a2d025cbe4f482397f78bc84a71d00574c75838bc4e"
+      }
+    ]
+  },
+  "one/boots-12": {
+    "tool": "OpenAI ImageGen",
+    "transparent_background": true,
+    "sha256": "65b78b522856465480e2bc95dabdf57322cacdb963062c70d51f00d3fa44c734",
+    "references": [
+      {
+        "name": "leather.png",
+        "sha256": "6e02a8e9e3fa987eace9a476533bd522542d88682b3e243d99e5013ea2856e6e"
+      },
+      {
+        "name": "ironbound.png",
+        "sha256": "9f2ec02de8190dc4295cebcb5de0f83c49b4eb5a88d694e8f4a7e17b9497144f"
+      },
+      {
+        "name": "Item_wooden_heeled_boots@3x.png",
+        "sha256": "ac4791b64730d721f66fc133b400eb701bce53862aa5116e6866f3f6caf9d511"
+      }
+    ]
+  },
+  "one/boots-23": {
+    "tool": "OpenAI ImageGen",
+    "transparent_background": true,
+    "sha256": "55b85bc66ad1415780c48566a7f710cf56cfef93f82924a4b3d4649b17802910",
+    "references": [
+      {
+        "name": "ironbound.png",
+        "sha256": "9f2ec02de8190dc4295cebcb5de0f83c49b4eb5a88d694e8f4a7e17b9497144f"
+      },
+      {
+        "name": "plate.png",
+        "sha256": "3d0b90673dc94314d75656d9fbaa8d991bc8aa25da4f1e482f6ae7be2378b758"
+      },
+      {
+        "name": "Item_plate_sabatons@3x.png",
+        "sha256": "fde01bd96dbb04e885ca99e7e4c81a2852826de11b8ad23d2a3f2b65902d842b"
+      }
+    ]
+  },
+  "one/boots-32": {
+    "tool": "OpenAI ImageGen",
+    "transparent_background": true,
+    "sha256": "bef075d2a561b893a1b166d4620e3cdac48c429ce803537e1d0aeea72419a19f",
+    "references": [
+      {
+        "name": "plate.png",
+        "sha256": "3d0b90673dc94314d75656d9fbaa8d991bc8aa25da4f1e482f6ae7be2378b758"
+      },
+      {
+        "name": "ironbound.png",
+        "sha256": "9f2ec02de8190dc4295cebcb5de0f83c49b4eb5a88d694e8f4a7e17b9497144f"
+      },
+      {
+        "name": "Item_wooden_heeled_boots@3x.png",
+        "sha256": "ac4791b64730d721f66fc133b400eb701bce53862aa5116e6866f3f6caf9d511"
+      }
+    ]
+  },
+  "one/glove-12": {
+    "tool": "OpenAI ImageGen",
+    "transparent_background": true,
+    "sha256": "0e0f8c0d8f4a41aedf0077e10f74341995c7fd93d6e3884a33e3718be34159e0",
+    "references": [
+      {
+        "name": "leather.png",
+        "sha256": "6e02a8e9e3fa987eace9a476533bd522542d88682b3e243d99e5013ea2856e6e"
+      },
+      {
+        "name": "ironbound.png",
+        "sha256": "9f2ec02de8190dc4295cebcb5de0f83c49b4eb5a88d694e8f4a7e17b9497144f"
+      }
+    ]
+  },
+  "one/glove-21": {
+    "tool": "OpenAI ImageGen",
+    "transparent_background": true,
+    "sha256": "687fa25d8fcd207178ae32a2d85ad94a417795620bc172130615237be4edb808",
+    "references": [
+      {
+        "name": "ironbound.png",
+        "sha256": "9f2ec02de8190dc4295cebcb5de0f83c49b4eb5a88d694e8f4a7e17b9497144f"
+      },
+      {
+        "name": "leather.png",
+        "sha256": "6e02a8e9e3fa987eace9a476533bd522542d88682b3e243d99e5013ea2856e6e"
+      }
+    ]
+  },
+  "one/glove-23": {
+    "tool": "OpenAI ImageGen",
+    "transparent_background": true,
+    "sha256": "1832c0c5d6e8ee2f02632cdb03498743eafa376eb143ff4a97c3e3d892e71593",
+    "references": [
+      {
+        "name": "ironbound.png",
+        "sha256": "9f2ec02de8190dc4295cebcb5de0f83c49b4eb5a88d694e8f4a7e17b9497144f"
+      },
+      {
+        "name": "plate.png",
+        "sha256": "3d0b90673dc94314d75656d9fbaa8d991bc8aa25da4f1e482f6ae7be2378b758"
+      }
+    ]
+  },
+  "one/glove-32": {
+    "tool": "OpenAI ImageGen",
+    "transparent_background": true,
+    "sha256": "1559a9456e9d9b241a056e861dc345b8c579fab2edb96884aa16c332d4be5bb4",
+    "references": [
+      {
+        "name": "plate.png",
+        "sha256": "3d0b90673dc94314d75656d9fbaa8d991bc8aa25da4f1e482f6ae7be2378b758"
+      },
+      {
+        "name": "ironbound.png",
+        "sha256": "9f2ec02de8190dc4295cebcb5de0f83c49b4eb5a88d694e8f4a7e17b9497144f"
+      }
+    ]
+  },
+  "one/glove-34": {
+    "tool": "OpenAI ImageGen",
+    "transparent_background": true,
+    "sha256": "6eda6facc3cc147e708ec14167a357c7cca5a7e445a3b005ac90613b638f2c4e",
+    "references": [
+      {
+        "name": "plate.png",
+        "sha256": "3d0b90673dc94314d75656d9fbaa8d991bc8aa25da4f1e482f6ae7be2378b758"
+      },
+      {
+        "name": "blackiron.png",
+        "sha256": "5c703614fee3a83fa64fc1c26caf3374e01d314d1d21fcc328b05c831e48a054"
+      }
+    ]
+  },
+  "one/glove-43": {
+    "tool": "OpenAI ImageGen",
+    "transparent_background": true,
+    "sha256": "3c81975bfd56806d9a5f80b779513fd5be1bd14622aa38f3f37613de8fe1820e",
+    "references": [
+      {
+        "name": "blackiron.png",
+        "sha256": "5c703614fee3a83fa64fc1c26caf3374e01d314d1d21fcc328b05c831e48a054"
+      },
+      {
+        "name": "plate.png",
+        "sha256": "3d0b90673dc94314d75656d9fbaa8d991bc8aa25da4f1e482f6ae7be2378b758"
+      }
+    ]
+  },
+  "one/lean": {
+    "tool": "OpenAI ImageGen",
+    "transparent_background": true,
+    "sha256": "d76f2344652cc40e3c937f8a704ed0f9013ca32294995c32747e561fd2abb44d",
+    "references": [
+      {
+        "name": "ironbound.png",
+        "sha256": "9f2ec02de8190dc4295cebcb5de0f83c49b4eb5a88d694e8f4a7e17b9497144f"
+      }
+    ]
+  },
+  "one/buckler": {
+    "tool": "OpenAI ImageGen",
+    "transparent_background": true,
+    "sha256": "c03891e71edf2b6f87d8ad72bfa5c5a91bf06d1668243ba6cc0dac89d4ef8e53",
+    "references": [
+      {
+        "name": "Item_bumper_plate_buckler@3x.png",
+        "sha256": "901360fedfb6da6a470db7aca56dcedf629feea671ed5de68eacabbf8cfe92df"
+      }
+    ]
+  },
+  "two/leather": {
+    "tool": "OpenAI ImageGen",
+    "transparent_background": true,
+    "sha256": "db75d440d6417b48e674d891a36c7a8a4820fbcce656cc7cb9ae94bdfa842141",
+    "references": [
+      {
+        "name": "grip-base.png",
+        "sha256": "d5b76d5b5270a26a7396077aeff50ce9991aff03764aa0566df1537acac446e8"
+      },
+      {
+        "name": "leather-pair.png",
+        "sha256": "4d94a5b660b42a4925b70c81e2108d97995b1de6f883d5074f5948204dfaa882"
+      }
+    ]
+  },
+  "two/ironbound": {
+    "tool": "OpenAI ImageGen",
+    "transparent_background": true,
+    "sha256": "4029537c066cef326fc7df34568aba55e6219c4a0772415f6eb4ad71948df185",
+    "references": [
+      {
+        "name": "grip-base.png",
+        "sha256": "d5b76d5b5270a26a7396077aeff50ce9991aff03764aa0566df1537acac446e8"
+      },
+      {
+        "name": "ironbound-35-40.png",
+        "sha256": "736e5ce460e17e4fbd1927932b4a376dd79df5f129ee4ffa113a139ca588775c"
+      }
+    ]
+  },
+  "two/plate": {
+    "tool": "OpenAI ImageGen",
+    "transparent_background": true,
+    "sha256": "07f45ebf1cdb831efd1f3536548a33848859490245f28d5166581ae3a842359e",
+    "references": [
+      {
+        "name": "grip-base.png",
+        "sha256": "d5b76d5b5270a26a7396077aeff50ce9991aff03764aa0566df1537acac446e8"
+      },
+      {
+        "name": "plate-3.png",
+        "sha256": "4cdccfba397d912e9d73b6e43e519b76048b4f8bcc7e65b8b55c1bf3af3603b6"
+      }
+    ]
+  },
+  "two/blackiron": {
+    "tool": "OpenAI ImageGen",
+    "transparent_background": true,
+    "sha256": "d36f3dd326db09d055b8eb325aacc606b052431b6587f6e189eb948c964b69b5",
+    "references": [
+      {
+        "name": "grip-base.png",
+        "sha256": "d5b76d5b5270a26a7396077aeff50ce9991aff03764aa0566df1537acac446e8"
+      },
+      {
+        "name": "blackiron-75-80-85-revision-3.png",
+        "sha256": "83f3383d65ca4b4be60877cb3a32dbae8233447944ca97cc4628438debf3b136"
+      }
+    ]
+  },
+  "two/rook-leather": {
+    "tool": "OpenAI ImageGen",
+    "transparent_background": true,
+    "sha256": "45763dccfead206fb5c66bccab89a9d9e857794e1718193f4fa3879b51500f45",
+    "references": [
+      {
+        "name": "leather.png",
+        "sha256": "db75d440d6417b48e674d891a36c7a8a4820fbcce656cc7cb9ae94bdfa842141"
+      },
+      {
+        "name": "RookFront.png",
+        "sha256": "c34df5ff2da5cce2e7916aa28537f6028efcdc441f06443dae4da54e874db6ec"
+      }
+    ]
+  },
+  "two/rook-ironbound": {
+    "tool": "OpenAI ImageGen",
+    "transparent_background": true,
+    "sha256": "39005dce964448fb42821e6d1258d9402d3505cb17b26b0179d3917a7bf92f13",
+    "references": [
+      {
+        "name": "ironbound.png",
+        "sha256": "4029537c066cef326fc7df34568aba55e6219c4a0772415f6eb4ad71948df185"
+      },
+      {
+        "name": "RookFront.png",
+        "sha256": "c34df5ff2da5cce2e7916aa28537f6028efcdc441f06443dae4da54e874db6ec"
+      }
+    ]
+  },
+  "two/guard-jerkin": {
+    "tool": "OpenAI ImageGen",
+    "transparent_background": true,
+    "sha256": "f29960132c8f34339af9acbbc739e0f5c8318193fddcd0c64eb3242488c8a799",
+    "references": [
+      {
+        "name": "leather.png",
+        "sha256": "db75d440d6417b48e674d891a36c7a8a4820fbcce656cc7cb9ae94bdfa842141"
+      },
+      {
+        "name": "ironbound.png",
+        "sha256": "4029537c066cef326fc7df34568aba55e6219c4a0772415f6eb4ad71948df185"
+      }
+    ]
+  },
+  "two/abbey": {
+    "tool": "OpenAI ImageGen",
+    "transparent_background": true,
+    "sha256": "3008ff263d3db3f6941bcc93cea535dde2382075170b9dd4fbfad6b3b5b2609f",
+    "references": [
+      {
+        "name": "grip-base.png",
+        "sha256": "d5b76d5b5270a26a7396077aeff50ce9991aff03764aa0566df1537acac446e8"
+      },
+      {
+        "name": "Item_abbey_cowl@3x.png",
+        "sha256": "ec7657281a8c9e5574e3fa25f302fb2f67ba4c3c62db3d33a99d7064733ceabe"
+      },
+      {
+        "name": "Item_leather_jerkin@3x.png",
+        "sha256": "0e470cc3751aa3c90c812564af0f99d0203fe5dfa1ec023b915104f18b78753b"
+      },
+      {
+        "name": "Item_abbey_handwraps@3x.png",
+        "sha256": "a8fc56c29d5a76237d345538038f823452d15eb64fd6388492f3fa3e30355bea"
+      }
+    ]
+  },
+  "two/mix-12": {
+    "tool": "OpenAI ImageGen",
+    "transparent_background": true,
+    "sha256": "501b49137487dc766099773430930e3fa1b6de2c2ea54cd2dff3ce9700262402",
+    "references": [
+      {
+        "name": "ironbound.png",
+        "sha256": "4029537c066cef326fc7df34568aba55e6219c4a0772415f6eb4ad71948df185"
+      },
+      {
+        "name": "leather.png",
+        "sha256": "db75d440d6417b48e674d891a36c7a8a4820fbcce656cc7cb9ae94bdfa842141"
+      }
+    ]
+  },
+  "two/mix-23": {
+    "tool": "OpenAI ImageGen",
+    "transparent_background": true,
+    "sha256": "806d7fca942dbbee6ffc42fa8996808b5a8ae62f0f2c1c93404e473f03caf27a",
+    "references": [
+      {
+        "name": "plate.png",
+        "sha256": "07f45ebf1cdb831efd1f3536548a33848859490245f28d5166581ae3a842359e"
+      },
+      {
+        "name": "ironbound.png",
+        "sha256": "4029537c066cef326fc7df34568aba55e6219c4a0772415f6eb4ad71948df185"
+      }
+    ]
+  },
+  "two/mix-32": {
+    "tool": "OpenAI ImageGen",
+    "transparent_background": true,
+    "sha256": "251a77e23b2e8948de93dbea0f60df95d95471e6425f1b0a873043627ac372fb",
+    "references": [
+      {
+        "name": "ironbound.png",
+        "sha256": "4029537c066cef326fc7df34568aba55e6219c4a0772415f6eb4ad71948df185"
+      },
+      {
+        "name": "plate.png",
+        "sha256": "07f45ebf1cdb831efd1f3536548a33848859490245f28d5166581ae3a842359e"
+      }
+    ]
+  },
+  "two/mix-34": {
+    "tool": "OpenAI ImageGen",
+    "transparent_background": true,
+    "sha256": "47200dfcc96f52f0ef7b8abf09a6ce308ddfef84711959d659faca68798bed37",
+    "references": [
+      {
+        "name": "blackiron.png",
+        "sha256": "d36f3dd326db09d055b8eb325aacc606b052431b6587f6e189eb948c964b69b5"
+      },
+      {
+        "name": "plate.png",
+        "sha256": "07f45ebf1cdb831efd1f3536548a33848859490245f28d5166581ae3a842359e"
+      }
+    ]
+  },
+  "two/mix-43": {
+    "tool": "OpenAI ImageGen",
+    "transparent_background": true,
+    "sha256": "b182cbdaf8bfa9b75580db55b49972e64e197f6f8555e6a422906ca89e3f4a2a",
+    "references": [
+      {
+        "name": "plate.png",
+        "sha256": "07f45ebf1cdb831efd1f3536548a33848859490245f28d5166581ae3a842359e"
+      },
+      {
+        "name": "blackiron.png",
+        "sha256": "d36f3dd326db09d055b8eb325aacc606b052431b6587f6e189eb948c964b69b5"
+      }
+    ]
+  },
+  "two/rook-mix-12": {
+    "tool": "OpenAI ImageGen",
+    "transparent_background": true,
+    "sha256": "2c6363f69d68d6ae7e21364d74a7593f93e7e43ca5771864326aa0cca2367c4c",
+    "references": [
+      {
+        "name": "ironbound.png",
+        "sha256": "4029537c066cef326fc7df34568aba55e6219c4a0772415f6eb4ad71948df185"
+      },
+      {
+        "name": "rook-leather.png",
+        "sha256": "45763dccfead206fb5c66bccab89a9d9e857794e1718193f4fa3879b51500f45"
+      }
+    ]
+  },
+  "two/rook-mix-21": {
+    "tool": "OpenAI ImageGen",
+    "transparent_background": true,
+    "sha256": "56a27f0b4ddfd5834395752e28a6066e32438601ab620a746cc91196fd611fae",
+    "references": [
+      {
+        "name": "guard-jerkin.png",
+        "sha256": "f29960132c8f34339af9acbbc739e0f5c8318193fddcd0c64eb3242488c8a799"
+      },
+      {
+        "name": "rook-ironbound.png",
+        "sha256": "39005dce964448fb42821e6d1258d9402d3505cb17b26b0179d3917a7bf92f13"
+      }
+    ]
+  },
+  "two/rook-mix-23": {
+    "tool": "OpenAI ImageGen",
+    "transparent_background": true,
+    "sha256": "1893424e1cac33c150791ec78749ddb8806d9ce8d5ba0caa2c552b3066e27ebb",
+    "references": [
+      {
+        "name": "plate.png",
+        "sha256": "07f45ebf1cdb831efd1f3536548a33848859490245f28d5166581ae3a842359e"
+      },
+      {
+        "name": "rook-ironbound.png",
+        "sha256": "39005dce964448fb42821e6d1258d9402d3505cb17b26b0179d3917a7bf92f13"
+      }
+    ]
+  },
+  "two/boots-12": {
+    "tool": "OpenAI ImageGen",
+    "transparent_background": true,
+    "sha256": "4237867773dbe9b7edade30a9ee8ed23bedb352a79ae70fbfb2cb047801bcbff",
+    "references": [
+      {
+        "name": "leather.png",
+        "sha256": "db75d440d6417b48e674d891a36c7a8a4820fbcce656cc7cb9ae94bdfa842141"
+      },
+      {
+        "name": "ironbound.png",
+        "sha256": "4029537c066cef326fc7df34568aba55e6219c4a0772415f6eb4ad71948df185"
+      },
+      {
+        "name": "Item_wooden_heeled_boots@3x.png",
+        "sha256": "ac4791b64730d721f66fc133b400eb701bce53862aa5116e6866f3f6caf9d511"
+      }
+    ]
+  },
+  "two/boots-23": {
+    "tool": "OpenAI ImageGen",
+    "transparent_background": true,
+    "sha256": "ad320d48c9eb7efa016f6570541605581241f9439572526c805ad09ca02ae2b6",
+    "references": [
+      {
+        "name": "ironbound.png",
+        "sha256": "4029537c066cef326fc7df34568aba55e6219c4a0772415f6eb4ad71948df185"
+      },
+      {
+        "name": "plate.png",
+        "sha256": "07f45ebf1cdb831efd1f3536548a33848859490245f28d5166581ae3a842359e"
+      },
+      {
+        "name": "Item_plate_sabatons@3x.png",
+        "sha256": "fde01bd96dbb04e885ca99e7e4c81a2852826de11b8ad23d2a3f2b65902d842b"
+      }
+    ]
+  },
+  "two/boots-32": {
+    "tool": "OpenAI ImageGen",
+    "transparent_background": true,
+    "sha256": "52c4a2ad40dbd4eba6f1838b65122241baae8a56e34c48c3a6532e32c0e511c0",
+    "references": [
+      {
+        "name": "plate.png",
+        "sha256": "07f45ebf1cdb831efd1f3536548a33848859490245f28d5166581ae3a842359e"
+      },
+      {
+        "name": "ironbound.png",
+        "sha256": "4029537c066cef326fc7df34568aba55e6219c4a0772415f6eb4ad71948df185"
+      },
+      {
+        "name": "Item_wooden_heeled_boots@3x.png",
+        "sha256": "ac4791b64730d721f66fc133b400eb701bce53862aa5116e6866f3f6caf9d511"
+      }
+    ]
+  },
+  "two/glove-12": {
+    "tool": "OpenAI ImageGen",
+    "transparent_background": true,
+    "sha256": "837fcac2304b5405f699d87467733d28895c71e0fa2d64e3f7a0b178beab835e",
+    "references": [
+      {
+        "name": "leather.png",
+        "sha256": "db75d440d6417b48e674d891a36c7a8a4820fbcce656cc7cb9ae94bdfa842141"
+      },
+      {
+        "name": "ironbound.png",
+        "sha256": "4029537c066cef326fc7df34568aba55e6219c4a0772415f6eb4ad71948df185"
+      }
+    ]
+  },
+  "two/glove-21": {
+    "tool": "OpenAI ImageGen",
+    "transparent_background": true,
+    "sha256": "13c4df9b40e22cefe2da656e073d22c922a4646bbb287fa15c22ec6557da87ea",
+    "references": [
+      {
+        "name": "ironbound.png",
+        "sha256": "4029537c066cef326fc7df34568aba55e6219c4a0772415f6eb4ad71948df185"
+      },
+      {
+        "name": "leather.png",
+        "sha256": "db75d440d6417b48e674d891a36c7a8a4820fbcce656cc7cb9ae94bdfa842141"
+      }
+    ]
+  },
+  "two/glove-23": {
+    "tool": "OpenAI ImageGen",
+    "transparent_background": true,
+    "sha256": "cff837068ab2d02d3ca6ca6fadf87741d2a1b66c3c02a36d3757d3a1255f793b",
+    "references": [
+      {
+        "name": "ironbound.png",
+        "sha256": "4029537c066cef326fc7df34568aba55e6219c4a0772415f6eb4ad71948df185"
+      },
+      {
+        "name": "plate.png",
+        "sha256": "07f45ebf1cdb831efd1f3536548a33848859490245f28d5166581ae3a842359e"
+      }
+    ]
+  },
+  "two/glove-32": {
+    "tool": "OpenAI ImageGen",
+    "transparent_background": true,
+    "sha256": "9e2e367eb6b2f3b16e2fcf8bd5bdd629d8820f84727a6abecb4c2fdee4321694",
+    "references": [
+      {
+        "name": "plate.png",
+        "sha256": "07f45ebf1cdb831efd1f3536548a33848859490245f28d5166581ae3a842359e"
+      },
+      {
+        "name": "ironbound.png",
+        "sha256": "4029537c066cef326fc7df34568aba55e6219c4a0772415f6eb4ad71948df185"
+      }
+    ]
+  },
+  "two/glove-34": {
+    "tool": "OpenAI ImageGen",
+    "transparent_background": true,
+    "sha256": "10c6805f4ea5318b45831ebde075f1b10b8e7a82d849de6b3ffeb2fcffbd4a03",
+    "references": [
+      {
+        "name": "plate.png",
+        "sha256": "07f45ebf1cdb831efd1f3536548a33848859490245f28d5166581ae3a842359e"
+      },
+      {
+        "name": "blackiron.png",
+        "sha256": "d36f3dd326db09d055b8eb325aacc606b052431b6587f6e189eb948c964b69b5"
+      }
+    ]
+  },
+  "two/glove-43": {
+    "tool": "OpenAI ImageGen",
+    "transparent_background": true,
+    "sha256": "7b3ed8a59efcd57f601429f82fb3e42928a2d610bdb3349bd286eb90441a5e0f",
+    "references": [
+      {
+        "name": "blackiron.png",
+        "sha256": "d36f3dd326db09d055b8eb325aacc606b052431b6587f6e189eb948c964b69b5"
+      },
+      {
+        "name": "plate.png",
+        "sha256": "07f45ebf1cdb831efd1f3536548a33848859490245f28d5166581ae3a842359e"
+      }
+    ]
+  },
+  "two/lean": {
+    "tool": "OpenAI ImageGen",
+    "transparent_background": true,
+    "sha256": "5762e23a36ab402f2ec75d91e56b0829850ae529ff78e19443f36cd8b41f20b4",
+    "references": [
+      {
+        "name": "ironbound.png",
+        "sha256": "4029537c066cef326fc7df34568aba55e6219c4a0772415f6eb4ad71948df185"
+      }
+    ]
+  }
+}

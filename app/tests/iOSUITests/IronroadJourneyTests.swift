@@ -890,6 +890,12 @@ final class IronroadJourneyTests: XCTestCase {
     }
 
     func testFriendsAndTheGuide() {
+        // XCUITest considers the controls idle before the off-main painter
+        // has decoded the outfit. Let the picture arrive before capturing.
+        func portrait(_ name: String) {
+            Thread.sleep(forTimeInterval: 0.8)
+            photograph(name)
+        }
         open("--ironroad-ui-smoke", "--ironroad-demo-world", "--ironroad-open=friends/name/rival")
         tap("friends.name.not-now")
         let row = "phone.friends.player.0"
@@ -904,7 +910,7 @@ final class IronroadJourneyTests: XCTestCase {
         see("friends.gear.equipment")
         check(tabs.map { element($0).frame } == frames, "Switching to Gear moved the profile tabs")
         gone("friends.gear.head")
-        photograph("friend-avatar")
+        portrait("friend-avatar")
         tap("friends.gear.equipment")
         tap("friends.gear.head")
         seeWords("Abbey Cowl")
@@ -918,10 +924,16 @@ final class IronroadJourneyTests: XCTestCase {
         see(row)
         check(abs(element(row).frame.midY - before) < 2, "Back moved the ranking")
 
+        tapInView("phone.friends.player.1")
+        tap("friends.profile.gear")
+        see("friends.gear.avatar")
+        portrait("friend-axe")
+        tap("phone.panel.back")
+
         tapInView("phone.friends.player.-1")
         tap("friends.profile.gear")
         see("friends.gear.avatar")
-        photograph("own-avatar")
+        portrait("own-avatar")
         tap("friends.gear.equipment")
         tap("friends.gear.weapon")
         seeWords("Ironbound Barbell")
@@ -931,7 +943,7 @@ final class IronroadJourneyTests: XCTestCase {
         tapInView("phone.friends.player.-2")
         tap("friends.profile.gear")
         see("friends.gear.avatar")
-        photograph("rival-avatar")
+        portrait("rival-avatar")
         tap("friends.gear.equipment")
         see("friends.rival.gear.head")
         check(!app.staticTexts["You both need gear you can wager."].exists, "An empty kit asked for a wager")
@@ -940,6 +952,13 @@ final class IronroadJourneyTests: XCTestCase {
         tap("phone.navigation.skills")
         tap("phone.skills.fitness")
         see("phone.fitness.guide")
+        see("phone.fitness.gear")
+        portrait("combat-armour")
+        tap("phone.fitness.gear")
+        check(button("phone.fitness.gear").label == "Show gear", "Combat did not hide the kit")
+        portrait("combat-hidden")
+        tap("phone.fitness.gear")
+        check(button("phone.fitness.gear").label == "Hide gear", "Combat did not restore the kit")
         tap("phone.fitness.close")
         gone("phone.fitness.guide")
         tap("phone.navigation.settings")

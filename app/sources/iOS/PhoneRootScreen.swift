@@ -531,7 +531,9 @@ struct PhoneRootScreen: View {
                     if let source = fitnessGuideSource {
                         // A tab opens its page and puts the card away, so the iPad's rail is left alone.
                         let beside = layout.rail.map { CGRect(x: $0.maxX, y: 0, width: well.width - $0.maxX, height: well.height) } ?? well
-                        Button { fitnessGuideSource = nil } label: { Color.clear.contentShape(Rectangle()) }
+                        Button { fitnessGuideSource = nil } label: {
+                            Color.black.opacity(source == "skills" ? 0.48 : 0).contentShape(Rectangle())
+                        }
                             .buttonStyle(.plain).frame(width: beside.width, height: beside.height)
                             .position(x: beside.midX, y: beside.midY)
                             .keyboardShortcut(.cancelAction)

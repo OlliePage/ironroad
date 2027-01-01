@@ -19,6 +19,13 @@ struct EquippedPortrait: View {
     var body: some View {
         if let build = subject.build, subject.worn.isEmpty {
             SkillPortrait(traveller: build).equatable()
+        } else if subject.worn.isEmpty {
+            // Rook has a complete standing illustration in his own clothes.
+            GeometryReader { room in
+                Image("RookFront").resizable().interpolation(.high).scaledToFit()
+                    .frame(width: room.size.width, height: room.size.height * 0.94)
+                    .position(x: room.size.width / 2, y: room.size.height / 2)
+            }
         } else {
             equipped
         }
@@ -105,14 +112,50 @@ struct EquippedPortraitArt {
         let items: [String: Item]
     }
 
+    // Each entry describes a complete dressed figure. Neighbouring outfits
+    // share a painting only where both sides of the join are unchanged.
+    struct Outfit: Decodable {
+        let layers: [Layer]
+        let fingers: Layer
+        let rival: Layer?
+        let relaxed: Layer?
+    }
+
     let directory: URL
     let book: Book
+    let outfits: [String: Outfit]
+    let accessories: [String: Layer]
 
     static var bundled: Self? {
-        guard let url = Bundle.main.resourceURL?.appendingPathComponent("PortraitGear"),
-              let data = try? Data(contentsOf: url.appendingPathComponent("index.json")),
-              let book = try? JSONDecoder().decode(Book.self, from: data) else { return nil }
-        return Self(directory: url, book: book)
+        guard let url = Bundle.main.resourceURL?.appendingPathComponent("PortraitGear") else { return nil }
+        return try? Self(directory: url)
+    }
+
+    init(directory: URL) throws {
+        self.directory = directory
+        let decoder = JSONDecoder()
+        book = try decoder.decode(Book.self, from: Data(contentsOf: directory.appendingPathComponent("index.json")))
+        outfits = try decoder.decode([String: Outfit].self,
+            from: Data(contentsOf: directory.appendingPathComponent("armour/index.json")))
+        accessories = try decoder.decode([String: Layer].self,
+            from: Data(contentsOf: directory.appendingPathComponent("armour/extras.json")))
+    }
+
+    private static let grades = Dictionary(uniqueKeysWithValues: OutfitGrade.allCases.flatMap { grade in
+        OutfitLadder.live.pieces(in: grade).map { ($0.id, String(grade.rawValue + 1)) }
+    })
+
+    func outfitKey(_ subject: PortraitSubject) -> String? {
+        let stance = subject.figure.hasPrefix("two-") ? "two-" : "one-"
+        let kit = subject.worn
+        if subject.build != nil, kit[.head] == "abbey_cowl", kit[.body] == "leather_jerkin",
+           kit[.hands] == "abbey_handwraps", kit[.legs] == nil, kit[.feet] == nil {
+            return stance + "abbey"
+        }
+        let grades = OutfitLadder.slots.compactMap { kit[$0].flatMap { Self.grades[$0] } }
+        guard grades.count == OutfitLadder.slots.count else { return nil }
+        let key = stance + grades.joined()
+        return outfits[key] == nil ? nil : key
     }
 
     func render(_ subject: PortraitSubject, detail: Bool, showGear: Bool = true) -> CGImage? {
@@ -120,6 +163,8 @@ struct EquippedPortraitArt {
         // Hide only the fitted layers and their masks. The grip and the
         // weapon's canvas still determine where this traveller stands.
         let worn = showGear ? subject.worn : [:]
+        let outfit = showGear ? outfitKey(subject).flatMap { outfits[$0] } : nil
+        let two = subject.figure.hasPrefix("two-")
         var fits = [WornSlot: Fit]()
         var weapon: Layer?
         for (slot, id) in subject.worn {
@@ -127,9 +172,13 @@ struct EquippedPortraitArt {
             if slot == .weapon {
                 guard item.twoHanded == ItemCatalog.isTwoHanded(id), let layer = item.weapon else { return nil }
                 weapon = layer
-            } else if showGear {
+            } else if showGear && (outfit == nil || !OutfitLadder.slots.contains(slot)) {
                 guard let fit = item.fits[subject.figure] else { return nil }
-                fits[slot] = fit
+                if let layer = accessories[(two ? "two-" : "one-") + id.rawValue], outfit != nil {
+                    fits[slot] = Fit(layer: layer, over: nil)
+                } else {
+                    fits[slot] = fit
+                }
             }
         }
 
@@ -161,84 +210,99 @@ struct EquippedPortraitArt {
             return true
         }
 
+        // Recover the broad tones of the exposed skin from this painting
+        // before adding accessories. Leave the straps and metal in focus.
+        func soften(_ region: CGRect, opacity: Double) {
+            guard opacity > 0,
+                  let original = canvas.makeImage(),
+                  let patch = original.cropping(to: CGRect(
+                    x: region.minX * scale, y: CGFloat(canvas.height) - region.maxY * scale,
+                    width: region.width * scale, height: region.height * scale)),
+                  let small = CGContext(data: nil, width: 9, height: 7, bitsPerComponent: 8,
+                    bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                    bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return }
+            small.interpolationQuality = .high
+            small.draw(patch, in: CGRect(x: 0, y: 0, width: small.width, height: small.height))
+            guard let tones = small.makeImage() else { return }
+            canvas.saveGState()
+            canvas.setBlendMode(.sourceAtop)
+            for i in 0..<6 {
+                let inset = CGFloat(i) / 24
+                canvas.addEllipse(in: region.insetBy(dx: inset * region.width, dy: inset * region.height))
+                canvas.clip()
+                canvas.setAlpha(opacity / CGFloat(6 - i))
+                canvas.draw(tones, in: region)
+            }
+            canvas.restoreGState()
+        }
+
         let sash = worn[.cape] == "ironbelly_sash"
         guard sash || draw(fits[.cape]?.layer) else { return nil }
-        canvas.saveGState()
-        // A short kilt reveals the calves. Full breeches hide both the
-        // linen wrap and the legs. Preserve the toes for open sandals.
-        let bottom = worn[.feet] == nil ? 1536 : 1420
-        if let legs = worn[.legs] {
-            canvas.addRect(rect(0, 0, 1024, 601))
-            if legs.rawValue.hasSuffix("_skirt") {
-                // Both robes rise at the sides. Follow the splayed stance
-                // under the folds so the ankles meet the fabric on each side.
-                let centre = subject.figure.hasPrefix("two-") ? 398 : 497
-                func point(_ offset: Int, _ y: Int) -> CGPoint {
-                    CGPoint(x: centre + offset - left, y: height + top - y)
-                }
-                canvas.addLines(between: [
-                    point(-215, 1190), point(215, 1190), point(310, 1285),
-                    point(390, bottom), point(-390, bottom), point(-310, 1285),
-                ])
-                canvas.closePath()
-            } else {
-                let short = ["leather_leggings", "fellrunners_breeches", "heather_kilt"].contains(legs.rawValue)
-                let hem = short ? 1116 : 1380
-                canvas.addRect(rect(0, hem, 1024, bottom - hem))
+        let bookInHand = outfit != nil && worn[.shield] == "book_of_the_dead"
+        if bookInHand, !draw(fits[.shield]?.layer) { return nil }
+        if let outfit {
+            for (index, layer) in outfit.layers.enumerated() {
+                let rivalHead = index == 0 && subject.build == nil ? outfit.rival : nil
+                guard draw(rivalHead ?? layer) else { return nil }
             }
-            canvas.clip()
-        } else {
-            canvas.clip(to: rect(0, 0, 1024, bottom))
-        }
-        if let head = worn[.head]?.rawValue, !head.contains("goggles") && !head.contains("wreath") && !head.contains("laurel") {
-            // The hair is inside the helmet or lining. Preserve the eyes
-            // through the opening and the shoulders under the collar.
-            let centre = subject.figure.hasPrefix("two-") ? 375 : 505
-            canvas.addRect(rect(0, 214, 1024, 1322))
-            canvas.addRect(rect(centre - 78, 71, 156, 143))
-            canvas.clip()
-        }
-        guard draw(pose.base) else { return nil }
-        let two = subject.figure.hasPrefix("two-")
-        if let body = subject.build {
-            // Neither weapon stance was painted with an untrained torso.
-            // Take the broad tones from this very painting before adding
-            // clothes, then let the painted definition return independently.
-            let centre = two ? 383 : 498
-            func soften(_ region: CGRect, skill: Skill) {
-                let opacity = max(0, 0.42 - body.growth(skill) * 0.75)
-                guard opacity > 0,
-                      let original = canvas.makeImage(),
-                      let patch = original.cropping(to: CGRect(
-                        x: region.minX * scale, y: CGFloat(canvas.height) - region.maxY * scale,
-                        width: region.width * scale, height: region.height * scale)),
-                      let small = CGContext(data: nil, width: 9, height: 7, bitsPerComponent: 8,
-                        bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
-                        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return }
-                small.interpolationQuality = .high
-                small.draw(patch, in: CGRect(x: 0, y: 0, width: small.width, height: small.height))
-                guard let tones = small.makeImage() else { return }
+            if let relaxed = outfit.relaxed, let body = subject.build {
                 canvas.saveGState()
-                canvas.setBlendMode(.sourceAtop)
-                for i in 0..<6 {
-                    let inset = CGFloat(i) / 24
-                    canvas.addEllipse(in: region.insetBy(dx: inset * region.width, dy: inset * region.height))
-                    canvas.clip()
-                    canvas.setAlpha(opacity / CGFloat(6 - i))
-                    canvas.draw(tones, in: region)
-                }
+                canvas.setAlpha(max(0, 1 - body.growth(.core) * 1.6))
+                guard draw(relaxed) else { return nil }
                 canvas.restoreGState()
             }
-            soften(rect(centre - 147, 260, 294, 196), skill: .chest)
-            soften(rect(centre - 116, 385, 232, 226), skill: .core)
+            guard !sash || draw(fits[.cape]?.layer), draw(fits[.neck]?.layer) else { return nil }
+        } else {
+            canvas.saveGState()
+            // A short kilt reveals the calves. Full breeches hide both the
+            // linen wrap and the legs. Preserve the toes for open sandals.
+            let bottom = worn[.feet] == nil ? 1536 : 1420
+            if let legs = worn[.legs] {
+                canvas.addRect(rect(0, 0, 1024, 601))
+                if legs.rawValue.hasSuffix("_skirt") {
+                    // Both robes rise at the sides. Follow the splayed stance
+                    // under the folds so the ankles meet the fabric on each side.
+                    let centre = subject.figure.hasPrefix("two-") ? 398 : 497
+                    func point(_ offset: Int, _ y: Int) -> CGPoint {
+                        CGPoint(x: centre + offset - left, y: height + top - y)
+                    }
+                    canvas.addLines(between: [
+                        point(-215, 1190), point(215, 1190), point(310, 1285),
+                        point(390, bottom), point(-390, bottom), point(-310, 1285),
+                    ])
+                    canvas.closePath()
+                } else {
+                    let short = ["leather_leggings", "fellrunners_breeches", "heather_kilt"].contains(legs.rawValue)
+                    let hem = short ? 1116 : 1380
+                    canvas.addRect(rect(0, hem, 1024, bottom - hem))
+                }
+                canvas.clip()
+            } else {
+                canvas.clip(to: rect(0, 0, 1024, bottom))
+            }
+            if let head = worn[.head]?.rawValue, !head.contains("goggles") && !head.contains("wreath") && !head.contains("laurel") {
+                // The hair is inside the helmet or lining. Preserve the eyes
+                // through the opening and the shoulders under the collar.
+                let centre = subject.figure.hasPrefix("two-") ? 375 : 505
+                canvas.addRect(rect(0, 214, 1024, 1322))
+                canvas.addRect(rect(centre - 78, 71, 156, 143))
+                canvas.clip()
+            }
+            guard draw(pose.base) else { return nil }
+            if let body = subject.build {
+                let centre = two ? 383 : 498
+                soften(rect(centre - 147, 260, 294, 196), opacity: 0.42 - body.growth(.chest) * 0.75)
+                soften(rect(centre - 116, 385, 232, 226), opacity: 0.42 - body.growth(.core) * 0.75)
+            }
+            canvas.restoreGState()
+            guard draw(fits[.legs]?.layer), draw(fits[.feet]?.layer), draw(fits[.body]?.layer),
+                  !sash || draw(fits[.cape]?.layer), draw(fits[.neck]?.layer), draw(fits[.head]?.layer),
+                  draw(pose.forearm) else { return nil }
         }
-        canvas.restoreGState()
-        guard draw(fits[.legs]?.layer), draw(fits[.feet]?.layer), draw(fits[.body]?.layer),
-              !sash || draw(fits[.cape]?.layer), draw(fits[.neck]?.layer), draw(fits[.head]?.layer),
-              draw(pose.forearm) else { return nil }
         if let body = subject.build {
             guard let clothed = canvas.makeImage(),
-                  let person = Self.fit(clothed, body: body, two: two, scale: scale, left: left, top: top)
+                  let person = Self.fit(clothed, body: body, two: two, scale: scale, left: left, top: top,
+                                        dressed: outfit != nil)
             else { return nil }
             canvas.saveGState()
             canvas.setBlendMode(.copy)
@@ -247,8 +311,9 @@ struct EquippedPortraitArt {
             canvas.restoreGState()
         }
         guard draw(fits[.hands]?.layer), draw(showGear ? weapon : nil),
-              draw(fits[.hands]?.over ?? pose.fingers), draw(fits[.ring]?.layer),
-              draw(fits[.shield]?.layer) else { return nil }
+              !showGear || weapon == nil || draw(outfit?.fingers ?? fits[.hands]?.over ?? pose.fingers),
+              draw(fits[.ring]?.layer),
+              bookInHand || draw(fits[.shield]?.layer) else { return nil }
         return canvas.makeImage()
     }
 
@@ -256,9 +321,11 @@ struct EquippedPortraitArt {
     /// nearby contour outwards, falling to zero before the next joint. Keep
     /// the fitted clothes on the same surface and the weapon perfectly rigid.
     private static func fit(_ image: CGImage, body: OwnBody, two: Bool, scale: Double,
-                            left: Int, top: Int) -> CGImage? {
+                            left: Int, top: Int, dressed: Bool) -> CGImage? {
         let centre = two ? 391.0 : 498.0
-        let base = body.frontPortraitGrowth
+        // These whole-figure paintings start at the middle build. The
+        // older individual pieces already incorporate their nearest anchor.
+        let base = dressed ? (upper: 0.48, lower: 0.48) : body.frontPortraitGrowth
         let shoulder = body.growth(.shoulders) - base.upper
         let chest = body.growth(.chest) - base.upper
         let back = body.growth(.back) - base.upper
@@ -313,6 +380,25 @@ struct EquippedPortraitArt {
                     * bell(u - stance - 47, 105)
                 let shin = (two ? 225.0 : 169.0) + (y - 1100) * (two ? 0.26 : 0.14)
                 dx += calves * (u - shin) * 0.65 * bell(u - shin, 165) * bell(y - 1201, 182)
+            }
+            if dressed {
+                // Carry the whole silhouette with the skeleton, including
+                // the outside edge of the armour. Lock the closed fists to
+                // the shaft and the boots to the ground in both poses.
+                let lift = shoulder * 0.52 + chest * 0.28 + back * 0.20
+                let torso = bell(y - 388, 232) * min(u, 256) * 0.19 * lift
+                let thigh = (quads + hamstrings + hips) / 3
+                // Both legs meet at the same stationary centre seam.
+                let leg = bell(y - 925, 310) * (u - (two ? 184 : 147)) * 0.27 * thigh
+                dx = (dx * (y < 640 ? 0.46 : 0.68) + torso + leg) * (1 - bell(u, 116))
+                dy *= 0.52
+                let grip = two
+                    ? max(bell(x - 512, 180) * bell(y - 459, 176),
+                          bell(x - 216, 180) * bell(y - 685, 176))
+                    : bell(u - 275, 155) * bell(y - 819, 180)
+                let free = max(0, 1 - grip * 2.8)
+                dx *= free
+                dy *= free
             }
             return (px - dx * side * scale, py - dy * scale)
         }

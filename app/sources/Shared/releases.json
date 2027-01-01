@@ -5,6 +5,7 @@
       "date": "2027-01-01",
       "label": "Version 78",
       "notes": [
+        "In Friends and Combat, mixed armour now fits your build and the way you hold your weapon.",
         "Switch between Avatar and Equipment in Friends. Hiding gear in Combat keeps the same pose.",
         "Friends now see your equipped gear automatically. Only you see your rival.",
         "Skills shows Combat above the tiles. Tap it to see how to reach the next level in your kit.",
