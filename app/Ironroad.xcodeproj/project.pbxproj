@@ -910,6 +910,7 @@
 		8B540A4661D743A81DE7A469 /* VistaSky.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4EFB5C539967301DB70AD65C /* VistaSky.swift */; };
 		8B9532F95654F373BDE9BD8F /* RecoveryEnergyCarryOver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52EF385C2E0C7F0C089BA9C5 /* RecoveryEnergyCarryOver.swift */; };
 		8BA62573E31342485A50EA4E /* WatchActivityQuestion.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB2DB8CC8A68ECA7052FC84B /* WatchActivityQuestion.swift */; };
+		8BD6EA992EB5196915FEF7A9 /* HeartFairnessScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = C75E629FF03F492A12A8D681 /* HeartFairnessScreen.swift */; };
 		8BE0819B65DE84ACCB8A6F00 /* HealthRouteReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C05D8139E818684FB09631F /* HealthRouteReader.swift */; };
 		8BF35A0C6F3148A4BF9A664E /* RegionDocumentFiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5F4A107EA4F17DEC225A3F5 /* RegionDocumentFiles.swift */; };
 		8BFCB542549E7854E9766E24 /* WatchStatComplicationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CFD8B8F906451D5883E8DE0 /* WatchStatComplicationTests.swift */; };
@@ -2670,6 +2671,7 @@
 		C68B9728860D601D304D1EB3 /* PhonePetsScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhonePetsScreen.swift; sourceTree = "<group>"; };
 		C6F84AE31CE35A3DFB7CB33C /* TrainPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainPage.swift; sourceTree = "<group>"; };
 		C7245FECE84E794B0F7CC373 /* WorkoutOutbox.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutOutbox.swift; sourceTree = "<group>"; };
+		C75E629FF03F492A12A8D681 /* HeartFairnessScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeartFairnessScreen.swift; sourceTree = "<group>"; };
 		C76EC68B05C2BD6029378FBB /* PhoneSkillTileLayoutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneSkillTileLayoutTests.swift; sourceTree = "<group>"; };
 		C78DDD589D1B82009F95E6A0 /* PadResultSkills.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PadResultSkills.swift; sourceTree = "<group>"; };
 		C7A4B3C7B35A4494E4E988ED /* WatchActivityReceiptView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchActivityReceiptView.swift; sourceTree = "<group>"; };
@@ -3526,6 +3528,7 @@
 				6C05D8139E818684FB09631F /* HealthRouteReader.swift */,
 				7E36A8A807BB834B36A2019B /* HealthRunTrack.swift */,
 				FE0BE257023D3155613A1FD2 /* HeartChip.swift */,
+				C75E629FF03F492A12A8D681 /* HeartFairnessScreen.swift */,
 				C32C825AD94F528CEED06622 /* HevyMark.swift */,
 				80F0B9B17A259F3EFB6F05D4 /* HevyVersionPage.swift */,
 				83EBD654542F707950B8B790 /* HoldRing.swift */,
@@ -6295,6 +6298,7 @@
 				8324FD2A9131904F2F59EB77 /* HealthSourceNote.swift in Sources */,
 				944082EB283CFCFB4FA6827F /* HealthWorkoutMapping.swift in Sources */,
 				CC1DD262A72E906675EA5E4F /* HeartChip.swift in Sources */,
+				8BD6EA992EB5196915FEF7A9 /* HeartFairnessScreen.swift in Sources */,
 				D3E94A73B0502E1C28BBFB64 /* HeartTraceFiles.swift in Sources */,
 				3FB124107F57BFF9CC64DFF8 /* HevyConnectionCopy.swift in Sources */,
 				033A60A8DD5475EB1BA19F10 /* HevyMark.swift in Sources */,

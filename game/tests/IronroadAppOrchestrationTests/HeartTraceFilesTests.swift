@@ -70,6 +70,24 @@ struct HeartTraceFilesTests {
         #expect(phone.files.trace(of: ride, scope: Self.me)?.readings.count == 201 + 158)
     }
 
+    @Test("The score of its races is beside them, and one that was lost before five minutes counts and is nobody to race")
+    func score() throws {
+        let phone = Phone(), won = Self.run(daysAgo: 3), lost = Self.run(daysAgo: 2), other = Self.run(daysAgo: 1)
+        phone.hear(won, 0...360)
+        phone.files.keep(won, until: won.clock.startedAt + 360, wonBy: .you, scope: Self.me)
+        phone.hear(lost, 0...120)
+        phone.files.keep(lost, until: lost.clock.startedAt + 120, wonBy: .ghost, scope: Self.me)
+        phone.hear(other, 0...360)
+        phone.files.keep(other, until: other.clock.startedAt + 360, scope: Self.me)
+        let kind = WorkoutRecordingKind(activity: .cycling, isIndoor: true)
+        #expect(phone.files.score(kind, before: Self.start, scope: Self.me) == GhostScore(ghost: 1, you: 1))
+        #expect(phone.files.score(kind, before: lost.clock.startedAt, scope: Self.me) == GhostScore(you: 1))
+        #expect(phone.files.score(.init(activity: .running, isIndoor: true), before: Self.start, scope: Self.me) == GhostScore())
+        #expect(phone.files.score(kind, before: Self.start, scope: Self.friend) == GhostScore())
+        #expect(phone.files.rides(scope: Self.me).map(\.canBeRaced) == [true, false, true])
+        #expect(phone.files.trace(ofRun: won.runID, scope: Self.me)?.readings == phone.files.readings(of: won.runID, scope: Self.me))
+    }
+
     @Test("One that is too short, or was hardly heard, is not kept at all")
     func nobodyToRace() {
         let phone = Phone(), short = Self.run(), silent = Self.run()

@@ -20,6 +20,21 @@ public struct RaceResult: Codable, Sendable, Equatable {
         case other
     }
 
+    /// Of a race by heart rate alone (`HeartRace`). Its metres are the picture's, and are told to nobody.
+    public struct Heart: Codable, Sendable, Equatable {
+        /// So far in front is a win, and less is a tie.
+        public let needsSeconds: Double
+        /// Beats a minute, over the whole of each ride.
+        public let yourBeats: Double
+        public let itsBeats: Double
+
+        public init(needsSeconds: Double, yourBeats: Double, itsBeats: Double) {
+            self.needsSeconds = needsSeconds
+            self.yourBeats = yourBeats
+            self.itsBeats = itsBeats
+        }
+    }
+
     public let ghost: Ghost
     /// The ghost's time less yours, so above nothing you were there first.
     public let gapSeconds: Double
@@ -29,21 +44,27 @@ public struct RaceResult: Codable, Sendable, Equatable {
     public let raceSeconds: Double
     public let stop: Stop?
     public let change: Change?
+    /// Nil where the race was by how far.
+    public let heart: Heart?
 
-    public init(ghost: Ghost, gapSeconds: Double, gapMetres: Double, raceSeconds: Double, stop: Stop? = nil, change: Change? = nil) {
+    public init(ghost: Ghost, gapSeconds: Double, gapMetres: Double, raceSeconds: Double, stop: Stop? = nil, change: Change? = nil, heart: Heart? = nil) {
         self.ghost = ghost
         self.gapSeconds = gapSeconds
         self.gapMetres = gapMetres
         self.raceSeconds = raceSeconds
         self.stop = stop
         self.change = change
+        self.heart = heart
     }
 
     /// Of the race's time, from where the party is as wild as it gets.
     private static let wildest = 0.1
 
     /// As with the medals: to beat somebody, be faster.
-    public var ghostWon: Bool { stop != nil || gapSeconds < 0.05 }
+    public var ghostWon: Bool { stop != nil || gapSeconds < wins }
+    /// Too close to say, and so the ghost's.
+    public var isTie: Bool { stop == nil && abs(gapSeconds) < wins }
+    private var wins: Double { heart?.needsSeconds ?? 0.05 }
     /// Only a race run to its end against the ghost you set off with.
     public var counts: Bool { change == nil }
     /// As it stands in the score.

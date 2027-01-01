@@ -41,7 +41,8 @@ public struct HeartTrace: Codable, Sendable, Equatable {
     /// The nearest reading stands for this long before the first and after the last. Then nobody knows.
     static let holds = 60.0
     /// Less than this much of it heard, or shorter than this, is nobody to race.
-    static let leastHeard = 0.8, leastSeconds = 300.0
+    static let leastHeard = 0.8
+    public static let leastSeconds = 300.0
 
     /// In the order they were measured.
     public private(set) var readings: [Reading] = []

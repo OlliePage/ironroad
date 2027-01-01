@@ -33,6 +33,7 @@ enum RunRecording {
             client: { settings.configuration.map { SkillsAPIClient(baseURL: $0.url, readKey: $0.key, appWriteKey: settings.appWriteKey) } },
             scope: { settings.accountScope },
             hearts: measures ? HeartTraceFiles() : nil,
+            olderHeart: { await HealthKitWorkoutClient.shared.gymBikeRide($0) },
             recorder: recorder,
             distance: { kind, file in
                 if kind.machine != nil, machine.isHeld(for: kind.machine) {

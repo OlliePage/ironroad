@@ -18,6 +18,8 @@ public enum GhostWords {
         let trail = [.rowing, .swimming].contains(activity) ? "wake" : "dust"
         if let stop = result.stop { return stopped(stop, activity) }
         if end.moment == .noWin { return "No win" }
+        // By heart a tie can be a minute wide, and nobody has anybody's number.
+        if result.heart != nil, result.isTie { return "Your ghost pipped you" }
         if result.ghostWon {
             let who = medal ?? "Your ghost"
             return switch share {
@@ -52,6 +54,7 @@ public enum GhostWords {
     /// Under it, in one line: "By 0:12, 44 m in front of last time", or "Your ghost rowed on, 322 m ahead".
     static func line(_ end: RaceEnd, _ activity: ActivityType) -> String {
         let result = end.result, apart = metres(result.gapMetres)
+        if let heart = result.heart { return line(result, heart, activity) }
         if let stop = result.stop {
             let on = wentOn(result, activity)
             guard abs(result.gapMetres) >= 0.5 else { return "\(on), level with you" }
@@ -62,6 +65,37 @@ public enum GhostWords {
         let by = by(result.gapSeconds)
         return "\(by.prefix(1).uppercased())\(by.dropFirst()), \(apart) in front of \(result.ghostWon ? "you" : behind(result.ghost))"
     }
+
+    // MARK: - By heart rate, which has seconds and no metres
+
+    /// "You worked harder, by 1:35".
+    private static func line(_ result: RaceResult, _ heart: RaceResult.Heart, _ activity: ActivityType) -> String {
+        if result.stop != nil { return "\(wentOn(result, activity)), \(apart(result))" }
+        if result.isTie { return "\(short(result)) in it. Under \(tie(heart)) is a tie" }
+        return "\(result.ghostWon ? "It" : "You") worked harder, \(by(result.gapSeconds))"
+    }
+
+    private static func told(_ result: RaceResult, _ heart: RaceResult.Heart, _ activity: ActivityType) -> String {
+        if let stop = result.stop { return "Your ghost won. \(stoppedShort(stop, activity))." }
+        if result.isTie {
+            return "\(result.gapSeconds < 0 ? "Your ghost was" : "You were") \(short(result)) in front. Under \(tie(heart)) is a tie, and a tie is the ghost's."
+        }
+        return result.ghostWon ? "Your ghost worked harder. It won \(by(result.gapSeconds))." : "You worked harder. You won \(by(result.gapSeconds))."
+    }
+
+    /// "0:20 ahead", "1:05 behind you" or "level with you", of a ghost.
+    fileprivate static func apart(_ result: RaceResult) -> String {
+        abs(result.gapSeconds) < 1 ? "level with you" : RaceWords.time(abs(result.gapSeconds)) + (result.gapSeconds > 0 ? " behind you" : " ahead")
+    }
+
+    /// Cut, so that a tie never reads as long as a win.
+    private static func short(_ result: RaceResult) -> String { RaceWords.time(abs(result.gapSeconds).rounded(.down)) }
+
+    /// How far in front is a win, rounded up so that it is always enough.
+    public static func tie(_ heart: RaceResult.Heart) -> String { RaceWords.time((heart.needsSeconds - 0.001).rounded(.up)) }
+
+    /// "Your heart 153, its heart 150".
+    fileprivate static func beats(_ heart: RaceResult.Heart) -> String { "Your heart \(Int(heart.yourBeats.rounded())), its heart \(Int(heart.itsBeats.rounded()))" }
 
     /// "by 0:41".
     static func by(_ seconds: Double) -> String { abs(seconds) < 1 ? "by less than a second" : "by \(RaceWords.time(abs(seconds)))" }
@@ -168,6 +202,7 @@ public enum GhostWords {
     /// For the finish itself: "Your ghost won by 0:41.", or "Your ghost won. You stopped at 3.2 of 5 km.", and "Ghost 3, you 1."
     public static func lines(_ end: RaceEnd, _ activity: ActivityType) -> [String] {
         func told(_ result: RaceResult) -> String {
+            if let heart = result.heart { return self.told(result, heart, activity) }
             let who = result.ghost.medal.map(MedalWords.name)
             if let stop = result.stop { return "\(who ?? "Your ghost") won. \(stoppedShort(stop, activity))." }
             if result.ghostWon { return "\(who ?? "Your ghost") won \(by(result.gapSeconds))." }
@@ -177,8 +212,27 @@ public enum GhostWords {
         return [told(end.result), end.isMain ? nil : also(end), score(end.score) + "."].compactMap { $0 }
     }
 
+    /// Won, lost, tied and stopped, by heart rate.
+    private static let byHeart: [String] = {
+        let ghost = Ghost.pace(330, kit: .cycling)
+        let stop = RaceResult.Stop(metres: 0, activeSeconds: 1_500, target: .seconds(1_800), share: 0.83)
+        var words: [String] = []
+        for gap in [95.0, -95, 38, -38, 0] {
+            for stop in [nil, stop] {
+                let result = RaceResult(ghost: ghost, gapSeconds: gap, gapMetres: gap, raceSeconds: 1_800, stop: stop,
+                                        heart: .init(needsSeconds: 54, yourBeats: 153, itsBeats: 150))
+                guard let end = RaceEnd([result], before: GhostScore(ghost: 1)) else { continue }
+                let page = GhostPage(end, activity: .cycling, ran: nil, now: Date(timeIntervalSince1970: 0), calendar: .current)
+                words += lines(end, .cycling) + page.words + page.brief
+            }
+        }
+        return words
+    }()
+
     /// Every kind of sentence there is, for the check on what the app says.
-    public static let all: [String] = {
+    public static let all: [String] = byHeart + byDistance
+
+    private static let byDistance: [String] = {
         let rows = JourneyKit.kit(for: .rowing), pace = Ghost.pace(330, kit: .running)
         let stop = RaceResult.Stop(metres: 3_200, activeSeconds: 1_000, target: .metres(5_000), share: 0.64)
         let lost = RaceResult(ghost: pace, gapSeconds: -41, gapMetres: -180, raceSeconds: 1_600)
@@ -226,7 +280,10 @@ public struct GhostPage: Sendable, Equatable {
         whose = GhostWords.whose(result.ghost, activity, ran: ran, now: now, calendar: calendar)
         score = GhostWords.score(end.score)
         var also = GhostWords.also(end), briefAlso = GhostWords.others(end).first, briefGap: String?
-        if result.stop != nil {
+        if let heart = result.heart {
+            by = result.stop != nil ? GhostWords.wentOn(result, activity) : result.isTie ? "a tie" : GhostWords.by(result.gapSeconds)
+            gap = result.stop != nil ? GhostWords.apart(result) : GhostWords.beats(heart)
+        } else if result.stop != nil {
             by = GhostWords.wentOn(result, activity)
             gap = "You were \(apart) \(result.gapMetres < 0 ? "behind" : "in front")"
         } else if result.ghostWon {
