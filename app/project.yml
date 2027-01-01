@@ -188,6 +188,7 @@ targets:
       - path: sources/Shared/FadingArrow.swift
       - path: sources/Shared/SkillIcons.xcassets
       - path: sources/Shared/IronroadStyle.swift
+      - path: sources/Shared/PhysiqueRaster.swift
       - path: sources/Shared/Fonts
       - path: sources/watchOS/WatchArt.xcassets
     dependencies:
@@ -251,6 +252,7 @@ targets:
       - path: sources/Shared/LevelUpParchment.swift
       - path: sources/Shared/SkillIcon.swift
       - path: sources/Shared/IronroadStyle.swift
+      - path: sources/Shared/PhysiqueRaster.swift
       - path: sources/Shared/Fonts/runescape_uf.ttf
       - path: sources/Shared/SkillIcons.xcassets
     dependencies:

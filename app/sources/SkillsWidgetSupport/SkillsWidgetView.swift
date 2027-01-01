@@ -84,9 +84,7 @@ struct SkillsWidgetView: View {
         Group {
             let levels = Dictionary(uniqueKeysWithValues: snapshot.skills.map { ($0.skill, $0.level) })
             let traveller = OwnBody(levels: levels)
-            let build = traveller.frontPortrait
-            if let slots = snapshot.equippedSlots(at: date), let body = UIImage(named: build)?.cgImage,
-               let portrait = gear?.render(body, build: build, worn: slots) {
+            if let slots = snapshot.equippedSlots(at: date), let portrait = gear?.render(traveller, worn: slots) {
                 Image(uiImage: UIImage(cgImage: portrait))
                     .resizable().interpolation(.high).scaledToFit()
             } else {

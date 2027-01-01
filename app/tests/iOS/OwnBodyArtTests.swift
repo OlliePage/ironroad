@@ -16,6 +16,53 @@ final class OwnBodyArtTests: XCTestCase {
 
     override func tearDown() { try? FileManager.default.removeItem(at: folder) }
 
+    func testMotionGrowsTheTrainedMuscleBetweenPaintedSizes() throws {
+        let art = OwnBodyArt.shipped
+        func frame(_ skill: Skill, _ level: Int) throws -> [UInt8] {
+            let figure = art.figure("TrainGhostCheer", of: OwnBody(levels: [skill: level]))
+            let image = try XCTUnwrap(figure.drawings.first?.cgImage)
+            XCTAssertEqual(figure.margin, 12)
+            return try pixels(image)
+        }
+        // The upper arms are raised clear of the legs in the first cheer.
+        let start = try frame(.biceps, 1), middle = try frame(.biceps, 31), strong = try frame(.biceps, 80)
+        func area(_ bytes: [UInt8]) -> Int {
+            stride(from: 3, to: bytes.count, by: 4).reduce(0) { $0 + Int(bytes[$1]) }
+        }
+        XCTAssertLessThan(area(start), area(middle))
+        XCTAssertLessThan(area(middle), area(strong))
+        XCTAssertFalse(strong == (try frame(.triceps, 80)))
+        XCTAssertTrue(start.suffix(start.count / 3) == strong.suffix(strong.count / 3))
+    }
+
+    func testVerifiedGearFollowsTheLegWhileTheFootStaysPlanted() throws {
+        let pose = "TrainRunPaused"
+        let book = BodyArtBook(pictures: [pose: [
+            .init(name: "near-breeches", skills: [.quads, .hamstrings, .glutes], stages: [1, 20],
+                  slot: .legs, items: ["leather_leggings"]),
+            .init(name: "near-foot")
+        ]], scales: [pose: 2])
+        try JSONEncoder().encode(book).write(to: folder.appendingPathComponent("book.json"))
+        let art = OwnBodyArt(folder: folder, baseOnly: true)
+        let size = CGSize(width: 192, height: 136)
+        let leg = try XCTUnwrap(sheetImage(size) {
+            UIColor.blue.setFill()
+            UIRectFill(CGRect(x: 89, y: 77, width: 16, height: 26))
+        }.pngData())
+        let foot = try XCTUnwrap(sheetImage(size) {
+            UIColor.red.setFill()
+            UIRectFill(CGRect(x: 84, y: 125, width: 15, height: 8))
+        }.pngData())
+        func picture(_ level: Int) throws -> [UInt8] {
+            let body = OwnBody(levels: [.quads: level], worn: [.legs: "leather_leggings"])
+            let figure = try XCTUnwrap(art.figure(pose, of: body, layers: [leg, foot]))
+            return try pixels(XCTUnwrap(figure.drawings.first?.cgImage))
+        }
+        let start = try picture(1), trained = try picture(50)
+        XCTAssertFalse(start == trained)
+        XCTAssertTrue(start.suffix(192 * 4 * 12) == trained.suffix(192 * 4 * 12))
+    }
+
     /// The stand-in's own daylight is given as a body, so the nine lights made from it have to be the nine that were painted.
     func testRestingBodyIsLitAsTheRoadIs() throws {
         for name in ["RestRoadTallSitting", "RestRoadTallStanding", "RestRoadWideSitting", "RestRoadWideStanding"] {

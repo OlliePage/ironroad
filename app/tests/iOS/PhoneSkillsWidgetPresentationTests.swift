@@ -13,15 +13,89 @@ struct PhoneSkillsWidgetPresentationTests {
         Bundle(for: WidgetTestResources.self).resourceURL.flatMap { WidgetGear(directory: $0.appendingPathComponent("WidgetGear")) }
     }
 
+    private func pixels(_ image: CGImage, _ rows: Range<Int>) throws -> Data {
+        let rect = CGRect(x: 0, y: rows.lowerBound, width: image.width, height: rows.count)
+        let crop = try #require(image.cropping(to: rect))
+        let space = try #require(CGColorSpace(name: CGColorSpace.sRGB))
+        let bitmap = try #require(CGContext(data: nil, width: crop.width, height: crop.height, bitsPerComponent: 8,
+            bytesPerRow: crop.width * 4, space: space,
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        bitmap.draw(crop, in: CGRect(origin: .zero, size: rect.size))
+        return Data(bytes: try #require(bitmap.data), count: bitmap.bytesPerRow * bitmap.height)
+    }
+
+    @Test func individualSkillsChangeTheFrontPainting() throws {
+        let start = try #require(SkillPortrait.image(for: OwnBody(levels: [:])))
+        var seen = Set<Data>()
+        for skill in Skill.lifting {
+            let body = OwnBody(levels: [skill: 99])
+            let image = try #require(SkillPortrait.image(for: body))
+            let legs = [Skill.quads, .glutes, .hamstrings, .calves].contains(skill)
+            let changed = legs ? 215..<440 : 75..<235
+            let steady = legs ? 0..<190 : 285..<488
+            let muscle = try pixels(image, changed)
+            let original = try pixels(start, changed)
+            let grew = muscle != original
+            let distinct = seen.insert(muscle).inserted
+            #expect(grew, "\(skill) must show")
+            #expect(distinct, "\(skill) must have its own shape")
+            let still = try pixels(image, steady) == pixels(start, steady)
+            #expect(still, "Training \(skill) changed the other half of the body")
+        }
+    }
+
+    @Test func sleevesGrowWithTheArmAndLeaveTheGripInPlace() throws {
+        let gear = try #require(self.gear)
+        let worn = ["body": "plate_cuirass", "weapon": "ironbound_barbell"]
+        func portrait(_ level: Int) throws -> CGImage {
+            let body = OwnBody(levels: [.biceps: level])
+            return try #require(gear.render(body, worn: worn))
+        }
+        let start = try portrait(1), firstGain = try portrait(6), strong = try portrait(99)
+        let arms = try [start, firstGain, strong].map { try pixels($0, 135..<183) }
+        let grips = try [start, firstGain, strong].map { try pixels($0, 252..<286) }
+        #expect(Set(arms).count == 3)
+        #expect(Set(grips).count == 1)
+    }
+
+    @Test func trainedLimbsGainWidthBetweenTheJoints() throws {
+        func span(_ image: CGImage, at row: Int) throws -> Int {
+            // First opaque run from the left, up to the gap beside the torso
+            // or between the legs. A shifted arm has the same width.
+            let bytes = try pixels(image, row..<(row + 1))
+            let alpha = stride(from: 3, to: bytes.count, by: 4).map { bytes[$0] }
+            return alpha.drop(while: { $0 < 128 }).prefix(while: { $0 >= 128 }).count
+        }
+        // Crossing from the second intermediate painting to the next used
+        // to narrow the arm, even though the player had trained it.
+        var levels = Dictionary(uniqueKeysWithValues: Skill.lifting.map { ($0, 50) })
+        for skill in [Skill.chest, .back, .shoulders] { levels[skill] = 51 }
+        let beforeGain = try #require(SkillPortrait.image(for: OwnBody(levels: levels)))
+        levels[.biceps] = 51
+        let afterGain = try #require(SkillPortrait.image(for: OwnBody(levels: levels)))
+        let previousWidth = try span(beforeGain, at: 165), newWidth = try span(afterGain, at: 165)
+        #expect(newWidth >= previousWidth)
+        let base = try #require(SkillPortrait.image(for: OwnBody(levels: [:])))
+        for (skill, row) in [(Skill.biceps, 160), (.triceps, 165), (.forearms, 195),
+                             (.quads, 310), (.hamstrings, 310), (.calves, 375)] {
+            let body = OwnBody(levels: [skill: 99])
+            let trained = try #require(SkillPortrait.image(for: body))
+            let before = try span(base, at: row), after = try span(trained, at: row)
+            #expect(after >= before + 5, "\(skill) grew too little")
+            #expect(after < 2 * before, "\(skill) closed the gap")
+        }
+    }
+
     @Test func equippedPortraits() throws {
         let gear = try #require(self.gear)
-        for suffix in ["1", "20", "40", "60", "80", "99", "Upper", "Lower"] {
-            let build = "TravellerFront" + suffix
-            let body = try #require(UIImage(named: build)?.cgImage)
+        for (upper, lower) in [(1, 1), (20, 20), (40, 40), (60, 60), (80, 80), (99, 99), (80, 20), (20, 80)] {
+            var levels = Dictionary(uniqueKeysWithValues: Skill.lifting.map { ($0, upper) })
+            for skill in [Skill.quads, .glutes, .hamstrings, .calves] { levels[skill] = lower }
+            let body = OwnBody(levels: levels)
             for item in ItemCatalog.all {
                 guard let slot = item.slot else { continue }
                 try autoreleasepool {
-                    let image = try #require(gear.render(body, build: build, worn: [slot.rawValue: item.id.rawValue]))
+                    let image = try #require(gear.render(body, worn: [slot.rawValue: item.id.rawValue]))
                     #expect(image.width == 352 && image.height == 512)
                 }
             }

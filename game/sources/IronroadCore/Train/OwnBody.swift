@@ -29,26 +29,42 @@ public struct OwnBody: Hashable, Sendable {
         min(stages, max(1, 1 + (level - 1) * stages / LevelCurve.maximumLevel))
     }
 
-    /// A front portrait is a whole painting, including the two uneven builds.
-    /// Compare the mean stage of each half, giving legs and upper body equal weight.
-    public var frontPortrait: String {
-        func mean(_ skills: [Skill]) -> Double {
-            Double(skills.reduce(0) { $0 + grown[$1, default: 1] }) / Double(skills.count)
+    /// From the untrained to the strongest drawing, in the same steps for every pose.
+    public func growth(_ skill: Skill) -> Double {
+        Double(grown[skill, default: 1] - 1) / Double(Self.stages - 1)
+    }
+
+    /// Pick a base drawing for the gear and the overall stance. An isolated
+    /// gain belongs to its own muscle, never to the whole figure.
+    public var frontPortrait: String { "TravellerFront" + anchor.name }
+
+    /// Already painted growth. Only the difference needs to be drawn.
+    public var frontPortraitGrowth: (upper: Double, lower: Double) {
+        let base = anchor
+        return (Double(base.upper - 1) / Double(Self.stages - 1),
+                Double(base.lower - 1) / Double(Self.stages - 1))
+    }
+
+    private var anchor: (name: String, upper: Int, lower: Int) {
+        func median(_ skills: [Skill]) -> Double {
+            let values = skills.map { grown[$0, default: 1] }.sorted()
+            return Double(values[(values.count - 1) / 2] + values[values.count / 2]) / 2
         }
-        let upper = mean([.chest, .back, .shoulders, .biceps, .triceps, .forearms, .core])
-        let lower = mean([.quads, .hamstrings, .glutes, .calves])
-        var selected = "1"
+        let upper = median([.chest, .back, .shoulders, .biceps, .triceps, .forearms, .core])
+        let lower = median([.quads, .hamstrings, .glutes, .calves])
+        var selected = ("1", 1, 1)
         var nearest = Double.infinity
         for (name, top, legs) in Self.portraits {
-            let dx = upper - Double(Self.stage(level: top))
-            let dy = lower - Double(Self.stage(level: legs))
+            let x = Self.stage(level: top), y = Self.stage(level: legs)
+            let dx = upper - Double(x)
+            let dy = lower - Double(y)
             let distance = dx * dx + dy * dy
             if distance < nearest {
-                selected = name
+                selected = (name, x, y)
                 nearest = distance
             }
         }
-        return "TravellerFront" + selected
+        return selected
     }
 
     private static let portraits: [(String, Int, Int)] =
