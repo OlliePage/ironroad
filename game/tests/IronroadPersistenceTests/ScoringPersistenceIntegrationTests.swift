@@ -352,7 +352,7 @@ struct ScoringPersistenceIntegrationTests {
         }
     }
 
-    @Test("Production dispatch through `any WorkoutScoreStore` reaches the SQLite pet path, not the protocol-extension fallback")
+    @Test("The processor saves pet wins through the production store")
     func productionDispatchReachesSQLitePetPath() async throws {
         let database = try IronroadDatabase.inMemory()
         let template = HevyExerciseTemplate(
@@ -375,13 +375,7 @@ struct ScoringPersistenceIntegrationTests {
                 )
             ]
         )
-        // `scoreStore:` is typed `SQLiteWorkoutScoreStore` here but received by
-        // `ScoringWorkoutProcessor` through its `any WorkoutScoreStore` seam, the
-        // same one production composition uses. A roll of 0 wins every pet the
-        // gate offers, so a `skill_pet` row surviving this path (rather than
-        // silently vanishing into the protocol extension's non-rolling default
-        // `commit` overload) proves the dispatch reaches `SQLiteWorkoutScoreStore`'s
-        // override rather than falling back to a discarded roll.
+        // A zero roll wins every eligible pet. Check the rows the processor actually saved.
         let processor = ScoringWorkoutProcessor(
             fetchWorkout: { _ in workout },
             templates: IntegrationTemplates(values: ["bench-template": template]),
@@ -425,14 +419,7 @@ struct ScoringPersistenceIntegrationTests {
                 )
             ]
         )
-        // Same proof as the pet test above, for `it-drop-table`: a roll of 0
-        // wins every entry of `SessionDropTable.default` that can still drop, so `session_drop`
-        // rows surviving this path (rather than vanishing into the
-        // protocol-extension fallback that writes nothing) prove dispatch
-        // reaches `SQLiteWorkoutScoreStore`'s full production `commit`
-        // overload (the one carrying `sessionDrops:` and `clueScrollRoll:`).
-        // A roll of 0 also wins `it-quests`'s extra roll, so a `clue_scroll`
-        // row surviving this path proves the same thing for that step.
+        // Zero wins every eligible session drop and the extra clue roll.
         let processor = ScoringWorkoutProcessor(
             fetchWorkout: { _ in workout },
             templates: IntegrationTemplates(values: ["bench-template": template]),
