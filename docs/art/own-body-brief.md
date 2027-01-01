@@ -5,7 +5,7 @@
 ![The traveller at lifting levels 1, 20, 40, 60, 80 and 99](../images/brochure/growth.jpg)
 
 Open **Combat** in Skills on iPhone or iPad and hide the gear to inspect the build. The Watch and the
-large Skills widget use the same paintings. Watch retains the separate Ironbound Barbell badge.
+large Skills widget use the front paintings above. Watch retains the separate Ironbound Barbell badge.
 The large widget fits the equipped items to the selected build. Keep the fingers over the handle,
 the soles on the baseline and the shoulder cloth behind the body.
 The [two uneven builds](../images/brochure/mixed.jpg) are complete drawings. Keep the waist, hands
@@ -18,12 +18,13 @@ That gives a starting shape and the matching clothes. Each of the eleven muscles
 current level in twenty stages. A gain in one arm skill can change the sleeve while keeping the same
 base drawing. A fading skill follows the same stages back down. Only lifting skills shape the body.
 
-Friends and Skills use the plain front view for an empty or hidden outfit. For equipped players
-`EquippedPortrait` uses the standing or two-handed pose, softens the untrained chest and waist,
-fits the clothes with the wearer and draws the weapon and fingers over them. Rook keeps his own
-portrait. For a visual check compare a new player and two with equal totals who trained different
-muscles. Repeat with hidden gear, a one-handed weapon and the Ironbound Barbell. The grip should stay
-on the handle, and the feet should stay put.
+Friends and Skills use the plain front view when the player has nothing equipped. For equipped
+players `EquippedPortrait` uses the standing or two-handed pose, softens the untrained chest
+and waist, fits the clothes with the wearer and draws the weapon and fingers over them.
+**Hide gear** removes the items while keeping the same pose, build, lighting and framing.
+Rook keeps his own portrait. For a visual check compare a new player and two with equal totals who
+trained different muscles. Repeat with hidden gear, a one-handed weapon and the Ironbound Barbell.
+The grip should stay on the handle, and the feet should stay put.
 
 With the [wardrobe dependencies](../../tools/art/wardrobe/package.json) installed, run
 `node tools/art/wardrobe/front.cjs` from the root to update the shared WatchArt catalogue and both

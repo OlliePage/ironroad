@@ -21,7 +21,7 @@ extension FriendsStore {
 /// Made-up players for `--ironroad-open=friends`, so a picture or a
 /// screen test needs no server. More words: `player` opens one of them, `name`
 /// asks the player's own name, `passed` has somebody who went past them, `alone`
-/// has nobody else, `failed` has no signal.
+/// has nobody else, `failed` has no signal, `rival` adds Rook in his first week.
 struct FriendsSamples {
     let words: Set<String>
 
@@ -48,7 +48,12 @@ struct FriendsSamples {
             if words.contains("failed") { throw URLError(.notConnectedToInternet) }
             let body: Data
             if request.url?.lastPathComponent == "rival" {
-                let profile = RivalProfile(settings: RivalSettings(), weekStart: .now, trainingDays: [1, 1, 1, 1], meetingsThisWeek: 0)
+                let active = words.contains("rival")
+                let season = active ? RivalCareer(seed: 3, daysPerWeek: 1, weeklyXP: 0,
+                    levels: Self.payload(words).you.skills, difficulty: .normal).season : nil
+                let profile = RivalProfile(settings: RivalSettings(state: active ? .active : .unintroduced),
+                    weekStart: .now, trainingDays: [1, 1, 1, 1], meetingsThisWeek: 0, season: season,
+                    wager: active ? RivalWager(available: [], locked: nil, last: nil) : nil)
                 body = try APIJSONCoding.encode(profile)
             } else if request.httpMethod == "PUT" {
                 body = request.httpBody ?? Data()

@@ -22,33 +22,46 @@ struct FriendsStoreTests {
 
     @Test("Rook starts empty and only his worn pieces fill the board")
     func rivalKit() throws {
-        let empty = RivalKit(equipped: [], reserve: ["abbey_handwraps"])
+        func kit(equipped: [String], reserve: [String], id: Int = FriendsPresentation.rival) -> FriendKit {
+            let row = FriendsPresentation.Row(id: id, name: "Player", levels: FriendLevels(levelsBySkill: [:]),
+                                              place: 1, equipped: equipped)
+            return FriendKit(player: row, reserve: reserve)
+        }
+        let empty = kit(equipped: [], reserve: ["abbey_handwraps"])
         #expect(empty.worn.bySlot.isEmpty)
         #expect(empty.reserve == ["abbey_handwraps"])
-        let partial = RivalKit(equipped: ["abbey_handwraps"], reserve: ["abbey_cowl"])
+        let partial = kit(equipped: ["abbey_handwraps"], reserve: ["abbey_cowl"])
         #expect(partial.worn.bySlot == [.hands: .bagItem("abbey_handwraps")])
+        for id in [FriendsPresentation.you, 0] {
+            let human = kit(equipped: ["abbey_handwraps"], reserve: ["abbey_cowl"], id: id)
+            #expect(human.worn == partial.worn)
+            #expect(human.reserve.isEmpty)
+        }
 
         // Include every socket for which the catalogue has a one-handed outfit.
         let outfit = WornSlot.allCases.compactMap { slot in
             ItemCatalog.all.first { $0.slot == slot && !$0.twoHanded }
         }
-        let full = RivalKit(equipped: outfit.map { $0.id.rawValue }, reserve: [])
+        let full = kit(equipped: outfit.map { $0.id.rawValue }, reserve: [])
         for piece in outfit {
             let slot = try #require(piece.slot)
             #expect(full.worn.bySlot[slot]?.itemID == piece.id)
         }
         let bar = EquipmentItemID.ironboundBarbell.rawValue
-        let blocked = RivalKit(equipped: [bar, "basalt_tower_shield"], reserve: [])
+        let blocked = kit(equipped: [bar, "basalt_tower_shield"], reserve: [])
         #expect(blocked.worn.bySlot[.shield] == nil)
         #expect(PhoneShieldSlotBlock.blockingWeaponName(loadout: blocked.worn) == "Ironbound Barbell")
-        #expect(RivalKit.availableStakes([bar, "abbey_handwraps"], sources: [bar: "private"]) == ["abbey_handwraps"])
-        #expect(RivalKit.availableStakes([bar], sources: nil) == [bar])
+        #expect(FriendKit.availableStakes([bar, "abbey_handwraps"], sources: [bar: "private"]) == ["abbey_handwraps"])
+        #expect(FriendKit.availableStakes([bar], sources: nil) == [bar])
     }
 
-    @Test("Every Equipment socket remains tappable on both rival boards")
+    @Test("All eleven sockets fit on a narrow profile, a short phone and an iPad")
     func rivalSockets() {
         #expect(PhoneWornSlot.allCases.compactMap(\.core).count == 11)
-        for board in [RivalKit.compact, KitPageLayout.lattice(in: CGSize(width: 320, height: 368))] {
+        for room in [CGSize(width: 217, height: 300), CGSize(width: 272, height: 210),
+                     CGSize(width: 360, height: 380), CGSize(width: 480, height: 680)] {
+            let board = FriendKit.board(in: room)
+            #expect(board.size.width <= room.width)
             let bounds = CGRect(origin: .zero, size: board.size)
             var occupied = [CGRect]()
             for slot in PhoneWornSlot.allCases {

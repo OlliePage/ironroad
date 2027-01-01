@@ -2,6 +2,7 @@ import Foundation
 import CoreGraphics
 import IronroadCore
 import Testing
+import UIKit
 @testable import Ironroad
 
 @Suite("Equipped portraits")
@@ -43,6 +44,41 @@ struct EquippedPortraitTests {
         #expect(PortraitSubject(traveller: traveller, rival: true) != visible)
         #expect(PortraitSubject(traveller: traveller, worn: [.body: "wood_axe"]).worn.isEmpty)
         #expect(PortraitSubject(traveller: traveller, worn: [.head: "../../unknown"]).worn.isEmpty)
+    }
+
+    @Test(.notBeforeARelease("compares the Combat portrait with gear shown and hidden"))
+    func hidingGearPreservesTheWearerAndBothWeaponStances() throws {
+        let art = try #require(EquippedPortraitArt.bundled)
+        var levels = Dictionary(uniqueKeysWithValues: Skill.lifting.map { ($0, 40) })
+        levels[.chest] = 64
+        levels[.calves] = 55
+        let traveller = OwnBody(levels: levels)
+        for weapon: ItemID in ["wood_axe", "ironbound_barbell"] {
+            let held = PortraitSubject(traveller: traveller, worn: [.weapon: weapon])
+            let dressed = PortraitSubject(traveller: traveller, worn: [.weapon: weapon,
+                .head: "plate_helm", .legs: "plate_greaves", .feet: "plate_sabatons", .hands: "plate_gauntlets"])
+            let shown = try #require(art.render(held, detail: true))
+            let hidden = try #require(art.render(held, detail: true, showGear: false))
+            let stripped = try #require(art.render(dressed, detail: true, showGear: false))
+            if weapon == "ironbound_barbell" {
+                Attachment.record(try #require(UIImage(cgImage: shown).pngData()), named: "combat-barbell-shown.png")
+                Attachment.record(try #require(UIImage(cgImage: hidden).pngData()), named: "combat-barbell-hidden.png")
+            }
+            #expect(shown.width == hidden.width)
+            #expect(shown.height == hidden.height)
+            let armed = try #require(shown.dataProvider?.data) as Data
+            let bare = try #require(hidden.dataProvider?.data) as Data
+            let unmasked = try #require(stripped.dataProvider?.data) as Data
+            let weaponDisappears = armed != bare
+            let allClothesAndMasksDisappear = unmasked == bare
+            // Both weapons end above the lower third. Every pixel of the
+            // exposed legs and linen there should stay exactly in place.
+            let rows = shown.bytesPerRow * (shown.height / 3)
+            let sameStance = armed.suffix(rows) == bare.suffix(rows)
+            #expect(weaponDisappears)
+            #expect(allClothesAndMasksDisappear)
+            #expect(sameStance)
+        }
     }
 
     @Test func everyWearableHasFittingsForBothStances() throws {

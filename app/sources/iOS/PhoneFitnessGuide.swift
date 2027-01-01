@@ -53,7 +53,7 @@ struct PhoneFitnessGuide: View {
             HStack(spacing: 6) {
                 ZStack {
                     if let traveller, let worn {
-                        EquippedPortrait(traveller: traveller, worn: showGear ? worn : [:])
+                        EquippedPortrait(traveller: traveller, worn: worn, showGear: showGear)
                     }
                 }
                 .frame(width: isPad ? 108 : 92, height: isPad ? 140 : 116)
