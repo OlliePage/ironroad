@@ -1049,13 +1049,7 @@ struct PhoneRootScreen: View {
             // Read before anybody opens it, so the list is there at once.
             async let everybody: Void = friends.refresh()
             _ = await (energy, equipment, cardio, prayer, bodyMassHealth, everybody)
-            await randomEvents.refresh()
-            await bagStore.refresh()
-            await petStore.refresh()
-            await itemLogStore.refresh()
-            await clueScrolls.refresh()
-            await diaries.refresh()
-            if Self.previewsWorld { await journey.refresh() }
+            await refreshPlayerStores()
         }
         .onAppear {
             outcomeInbox.configureSmallXP(credentialsProvider: { [weak settings] in
@@ -1078,15 +1072,7 @@ struct PhoneRootScreen: View {
             liveWorkout.onUpdate = { [weak xpForecast] in xpForecast?.updated($0) }
             liveWorkout.onRoutinesSaved = { [weak xpForecast] in xpForecast?.routinesWereSaved() }
             bagStore.onPayChanged = { [weak xpForecast] in Task { await xpForecast?.refreshShown() } }
-            workoutCoordinator.setActive(runsLiveRefreshes && scenePhase == .active)
-            randomEvents.setActive(runsLiveRefreshes && scenePhase == .active)
-            bagStore.setActive((runsLiveRefreshes || runsMixingReview) && scenePhase == .active)
-            petStore.setActive(runsLiveRefreshes && scenePhase == .active)
-            itemLogStore.setActive(runsLiveRefreshes && scenePhase == .active)
-            shopStore.setActive(runsLiveRefreshes && scenePhase == .active)
-            clueScrolls.setActive(runsLiveRefreshes && scenePhase == .active)
-            decayPause.setActive(runsPauseRefreshes && scenePhase == .active)
-            diaries.setActive(runsLiveRefreshes && scenePhase == .active)
+            updateServiceActivity(for: scenePhase)
         }
         .onChange(of: PhoneOutcomeSmallXPCredentials.current(settings)) { _, _ in
             outcomeInbox.configureSmallXP(credentialsProvider: { [weak settings] in
@@ -1097,15 +1083,7 @@ struct PhoneRootScreen: View {
         .onChange(of: scenePhase) { old, phase in
             outcomeInbox.setSmallXPActive(phase == .active)
             if phase == .active { Task { await outcomeInbox.acknowledgeShown() } }
-            workoutCoordinator.setActive(runsLiveRefreshes && phase == .active)
-            randomEvents.setActive(runsLiveRefreshes && phase == .active)
-            bagStore.setActive((runsLiveRefreshes || runsMixingReview) && phase == .active)
-            petStore.setActive(runsLiveRefreshes && phase == .active)
-            itemLogStore.setActive(runsLiveRefreshes && phase == .active)
-            shopStore.setActive(runsLiveRefreshes && phase == .active)
-            clueScrolls.setActive(runsLiveRefreshes && phase == .active)
-            decayPause.setActive(runsPauseRefreshes && phase == .active)
-            diaries.setActive(runsLiveRefreshes && phase == .active)
+            updateServiceActivity(for: phase)
             if phase == .background { notifications.didEnterBackground() }
             // Coming back, not a glance at a notification: each forecast
             // replays the player's whole history on the server.
@@ -1419,6 +1397,30 @@ struct PhoneRootScreen: View {
             &+ cardioStore.awardRevision &+ prayerStore.awardRevision
     }
 
+    private func updateServiceActivity(for phase: ScenePhase) {
+        let live = runsLiveRefreshes && phase == .active
+        workoutCoordinator.setActive(live)
+        randomEvents.setActive(live)
+        bagStore.setActive((runsLiveRefreshes || runsMixingReview) && phase == .active)
+        petStore.setActive(live)
+        itemLogStore.setActive(live)
+        shopStore.setActive(live)
+        clueScrolls.setActive(live)
+        decayPause.setActive(runsPauseRefreshes && phase == .active)
+        diaries.setActive(live)
+    }
+
+    private func refreshPlayerStores() async {
+        await randomEvents.refresh()
+        await bagStore.refresh()
+        await petStore.refresh()
+        await itemLogStore.refresh()
+        await clueScrolls.refresh()
+        // Returning to the foreground can present a diary celebration.
+        await diaries.refresh()
+        if Self.previewsWorld { await journey.refresh() }
+    }
+
     /// Everything the game reads again when it comes to the front.
     private func refreshScene() {
         sceneRefreshTask?.cancel()
@@ -1432,18 +1434,7 @@ struct PhoneRootScreen: View {
             async let notifications: Void = notifications
                 .refreshAuthorizationAndRegistration()
             _ = await (energy, equipment, cardio, prayer, bodyMassHealth, notifications)
-            await randomEvents.refresh()
-            await bagStore.refresh()
-            await petStore.refresh()
-            await itemLogStore.refresh()
-            await clueScrolls.refresh()
-            // The primary moment (DESIGN.md §2): "the scene becomes
-            // active" is one of the celebration's own safe-moment
-            // triggers, so the diary book must be refreshed here too
-            // (coordinator review 28 Sep, blocker 3), not only when
-            // the player opens Challenges.
-            await diaries.refresh()
-            if Self.previewsWorld { await journey.refresh() }
+            await refreshPlayerStores()
         }
     }
 
