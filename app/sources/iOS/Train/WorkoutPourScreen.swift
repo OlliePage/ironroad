@@ -156,6 +156,7 @@ struct WorkoutPourScreen<List: View>: View {
     @ViewBuilder let list: (_ isUpright: Bool) -> List
 
     @State private var isChestOpen = false
+    @State private var breakdown: [FinishRecordGroup]?
     private enum Step { case xp, forge, checking, unavailable, cancelled, result }
     @State private var match: RookResult?
     @State private var step = Step.xp
@@ -204,6 +205,19 @@ struct WorkoutPourScreen<List: View>: View {
         .contentShape(Rectangle())
         // A tap completes the XP here. The forge has its own Skip.
         .gesture(TapGesture().onEnded { model.finishNow() }, including: model.isOver ? .subviews : .all)
+        .inFrameDetail(item: $breakdown, identifier: "train.finish.breakdown", title: { _ in "" }, hasOwnBack: true) { groups in
+            VStack(spacing: 16) {
+                ScrollView {
+                    FinishRecordList(groups: groups, sizes: .pad)
+                }
+                .scrollBounceBehavior(.basedOnSize)
+                Button(WorkoutLogCopy.done) { breakdown = nil }
+                    .buttonStyle(TrainStartButtonStyle(height: 54, text: 24))
+                    .accessibilityIdentifier("train.finish.details.done")
+            }
+            .padding(20)
+            .padding(.top, 10)
+        }
         .onAppear { isOnScreen = true }
         .onDisappear {
             isOnScreen = false
@@ -349,7 +363,7 @@ struct WorkoutPourScreen<List: View>: View {
                     .padding(.top, 12)
                 }
                 if hasChest {
-                    FinishPrizes(tiles: model.tiles, sizes: prizes, aboveChest: true, details: records)
+                    FinishPrizes(tiles: model.tiles, sizes: prizes, details: records) { breakdown = $0 }
                         .padding(.top, isTall ? 28 : 12)
                 } else {
                     finishPrizes(prizes)
