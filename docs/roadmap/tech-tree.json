@@ -8188,16 +8188,18 @@
       "id": "sh-phone-lifecycle",
       "area": "shell",
       "title": "Share phone lifecycle updates",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Keep the phone services in step on launch and resume while preserving the Bag review, pause and account-change rules.",
-      "session": "Codex/sh-phone-lifecycle — Share the repeated service activation and ordered refresh calls.",
       "depends": [
         "sh-iphone",
         "sh-unified-phone-app"
       ],
-      "evidence": [],
-      "updated": "2027-01-01"
+      "evidence": [
+        "app/tests/iOS/PhoneDecayPauseStoreTests.swift"
+      ],
+      "updated": "2027-01-01",
+      "branch": "Codex/sh-phone-lifecycle"
     },
     {
       "id": "sh-phone-feedback",
