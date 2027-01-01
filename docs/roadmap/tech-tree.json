@@ -4722,6 +4722,21 @@
       "updated": "2026-12-27"
     },
     {
+      "id": "qa-clock-in-a-folder-name",
+      "area": "quality",
+      "title": "A release's clock cannot fail its own tests",
+      "releaseExemption": "A tool's own test; no player waits for it.",
+      "status": "active",
+      "size": "S",
+      "summary": "The script tests look for private numbers in what is printed, and took the time in a release's folder name for one.",
+      "session": "claude/qa-clock-in-a-folder-name — leaving the folder's own name out of what is searched",
+      "depends": [
+        "qa-train-hands-on"
+      ],
+      "evidence": [],
+      "updated": "2027-01-01"
+    },
+    {
       "id": "qa-rig",
       "area": "quality",
       "title": "QA rig",
