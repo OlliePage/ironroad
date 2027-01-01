@@ -15329,10 +15329,9 @@
       "id": "pl-release-76",
       "area": "platform",
       "title": "Version 76 on Fly and TestFlight",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Ship saved-lift recovery, the workout highlights and Apple sign-in with a verified database upgrade.",
-      "session": "Codex/pl-release-76 — Align the four unshipped notes with this release and check the server and iPhone together",
       "depends": [
         "pl-playtest-reliability",
         "sh-chest-breakdown",
@@ -15340,8 +15339,11 @@
         "sh-phone-edge-to-edge",
         "sh-welcome-apple"
       ],
-      "evidence": [],
-      "updated": "2027-01-01"
+      "evidence": [
+        "app/sources/Shared/releases.json"
+      ],
+      "updated": "2027-01-01",
+      "branch": "Codex/pl-release-76"
     },
     {
       "id": "pl-release-check-follows",
