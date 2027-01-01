@@ -10765,6 +10765,19 @@
       "updated": "2026-09-28"
     },
     {
+      "id": "sh-skills-friends",
+      "area": "shell",
+      "title": "Skills, Friends and visitor notices",
+      "status": "active",
+      "size": "L",
+      "summary": "Put Combat above the grid and Friends on the fifth tab, move Wiki into Settings, and light the Challenges tab only for an unseen visit.",
+      "session": "Codex/sh-skills-friends — Skills, Friends and visitor notices",
+      "depends": [],
+      "evidence": [],
+      "updated": "2027-01-01",
+      "releaseExemption": "Approved TestFlight follow-up on 1 January 2027. This improves an existing feature after the production readiness milestone."
+    },
+    {
       "id": "sh-small-faults-64",
       "area": "shell",
       "title": "Cancel works to its edge",
