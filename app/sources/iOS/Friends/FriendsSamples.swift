@@ -43,6 +43,10 @@ struct FriendsSamples {
         return FriendsStore(.init(client: { server }, scope: { scope }, defaults: defaults))
     }
 
+    var traveller: OwnBody? {
+        FriendsPresentation(Self.payload(words)).rows.first(where: \.isYou)?.figure
+    }
+
     private var client: SkillsAPIClient {
         SkillsAPIClient(baseURL: URL(string: "https://ironroad.invalid")!, readKey: "sample", appWriteKey: "sample", transport: { [words] request in
             if words.contains("failed") { throw URLError(.notConnectedToInternet) }
@@ -70,14 +74,18 @@ struct FriendsSamples {
             FriendPayload(name: "Morgan", levels: levels([62, 71, 58, 55, 52, 49, 74, 66, 70, 41, 63, 55, 47, 28, 21]),
                           outfit: .init(worn: ["head": "abbey_cowl", "body": "leather_jerkin", "hands": "abbey_handwraps"])),
             FriendPayload(name: "Robin", levels: levels([48, 55, 44, 41, 40, 39, 60, 52, 57, 38, 49, 71, 58, 31, 12]),
-                          outfit: .init(worn: ["weapon": "wood_axe", "shield": "wayfarer_shield"])),
+                          outfit: .init(worn: ["weapon": "wood_axe", "shield": "wayfarer_shield",
+                            "head": "leather_hood", "body": "strongmans_harness", "legs": "leather_leggings",
+                            "hands": "knurled_gauntlets", "feet": "wayfarer_boots"])),
             FriendPayload(name: "Alex from work", levels: levels([51, 49, 47, 44, 43, 40, 52, 48, 50, 33, 45, 40, 36, 19, 1]),
                           outfit: .init(worn: ["body": "plate_cuirass"])),
             FriendPayload(name: FriendName.none, levels: levels([]), outfit: .init(worn: [:]))
         ]
         return FriendsPayload(name: words.contains("name") ? nil : "Sam", suggestedName: words.contains("name") ? "Sam" : nil,
                               you: levels([69, 81, 74, 64, 54, 64, 73, 72, 76, 1, 72, 1, 1, 1, 1]), friends: words.contains("alone") ? [] : others,
-                              yourOutfit: .init(worn: ["weapon": "ironbound_barbell"]))
+                              yourOutfit: .init(worn: ["weapon": "ironbound_barbell",
+                                "head": "plate_helm", "body": "blackiron_cuirass", "legs": "plate_greaves",
+                                "hands": "blackiron_gauntlets", "feet": "plate_sabatons"]))
     }
 }
 #endif

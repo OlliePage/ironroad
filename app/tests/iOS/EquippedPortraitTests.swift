@@ -34,6 +34,55 @@ struct EquippedPortraitTests {
         }
     }
 
+    @Test func everyAdjacentUpgradeHasItsOwnPaintingAndKeepsTheWearer() throws {
+        let art = try #require(EquippedPortraitArt.bundled)
+        let grades = OutfitGrade.allCases.map { OutfitLadder.live.pieces(in: $0) }
+        let legs: Set<Skill> = [.quads, .hamstrings, .glutes, .calves]
+        let builds = [(1, 1), (20, 20), (40, 40), (60, 60), (80, 80), (99, 99), (20, 80), (80, 20)]
+        let bodies = builds.map { upper, lower in
+            OwnBody(levels: Dictionary(uniqueKeysWithValues: Skill.lifting.map {
+                ($0, legs.contains($0) ? lower : upper)
+            }))
+        }
+        var seen = Set<String>()
+        for (before, after) in zip(grades, grades.dropFirst()) {
+            for mask in 0..<32 {
+                var kit = [WornSlot: ItemID]()
+                for (i, slot) in OutfitLadder.slots.enumerated() {
+                    kit[slot] = (mask & (1 << i) == 0 ? before : after)[i].id
+                }
+                for weapon: ItemID in ["wood_axe", "ironbound_barbell"] {
+                    kit[.weapon] = weapon
+                    for body in bodies {
+                        let subject = PortraitSubject(traveller: body, worn: kit)
+                        let key = try #require(art.outfitKey(subject))
+                        guard seen.insert(key).inserted else { continue }
+                        let painting = try #require(art.outfits[key])
+                        for layer in painting.layers + [painting.fingers, painting.rival].compactMap({ $0 }) {
+                            let url = art.directory.appendingPathComponent(layer.file + ".png")
+                            #expect(FileManager.default.fileExists(atPath: url.path))
+                        }
+                    }
+                }
+            }
+        }
+        #expect(seen.count == 188)
+        var kit: [WornSlot: ItemID] = [.head: "ironbound_headguard", .body: "leather_jerkin",
+            .hands: "knurled_gauntlets", .legs: "leather_leggings", .feet: "wayfarer_boots"]
+        for weapon: ItemID in ["wood_axe", "ironbound_barbell"] {
+            kit[.weapon] = weapon
+            var drawn = Set<Data>()
+            for body in bodies {
+                let subject = PortraitSubject(traveller: body, worn: kit)
+                let image = try #require(art.render(subject, detail: false))
+                let pixels = try #require(image.dataProvider?.data) as Data
+                #expect(drawn.insert(pixels).inserted)
+            }
+        }
+        kit[.head] = "blackiron_helm"
+        #expect(art.outfitKey(PortraitSubject(traveller: bodies[0], worn: kit)) == nil)
+    }
+
     @Test func outfitsBelongToOneViewerAndOneBody() {
         let traveller = OwnBody(levels: [.chest: 40], worn: [.weapon: "wood_axe", .shield: "wayfarer_shield"])
         let visible = PortraitSubject(traveller: traveller)
@@ -56,7 +105,7 @@ struct EquippedPortraitTests {
         for weapon: ItemID in ["wood_axe", "ironbound_barbell"] {
             let held = PortraitSubject(traveller: traveller, worn: [.weapon: weapon])
             let dressed = PortraitSubject(traveller: traveller, worn: [.weapon: weapon,
-                .head: "plate_helm", .legs: "plate_greaves", .feet: "plate_sabatons", .hands: "plate_gauntlets"])
+                .head: "plate_helm", .body: "blackiron_cuirass", .legs: "plate_greaves", .feet: "plate_sabatons", .hands: "plate_gauntlets"])
             let shown = try #require(art.render(held, detail: true))
             let hidden = try #require(art.render(held, detail: true, showGear: false))
             let stripped = try #require(art.render(dressed, detail: true, showGear: false))

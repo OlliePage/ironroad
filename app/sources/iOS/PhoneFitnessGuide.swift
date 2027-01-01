@@ -49,6 +49,12 @@ struct PhoneFitnessGuide: View {
     private var isPad: Bool { shellLayout.style == .pad }
 
     var body: some View {
+        #if DEBUG
+        // The offline journey visits both views of the same traveller.
+        let sample = FriendsSamples.asked?.traveller
+        let traveller = sample ?? self.traveller
+        let worn = sample?.worn ?? self.worn
+        #endif
         VStack(alignment: .leading, spacing: 7) {
             HStack(spacing: 6) {
                 ZStack {
@@ -75,7 +81,7 @@ struct PhoneFitnessGuide: View {
                                 .font(IronroadStyle.gameFont(size: 16)).underline()
                                 .frame(minHeight: 40).contentShape(Rectangle())
                         }
-                        .buttonStyle(.plain).foregroundStyle(IronroadStyle.header)
+                        .buttonStyle(.plain).foregroundStyle(IronroadStyle.cream)
                         .accessibilityIdentifier("phone.fitness.gear")
                     }
                 }

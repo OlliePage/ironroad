@@ -308,10 +308,11 @@ private struct PhoneDrawerOutline: View, Animatable {
     }
 
     var body: some View {
+        // Moving drawers darken to at least 90% opacity. Opaque stone stays opaque.
+        let fillOpacity = opacity + max(0, 0.9 - opacity) * min(1, shut * 2.5)
         ZStack(alignment: .topLeading) {
             outline
-                // Nearer solid while it moves, so it reads as one slab of stone.
-                .fill(Color(red: 0.094, green: 0.125, blue: 0.098).opacity(opacity + (0.9 - opacity) * min(1, shut * 2.5)))
+                .fill(Color(red: 0.094, green: 0.125, blue: 0.098).opacity(fillOpacity))
             outline
                 .stroke(PhoneShellOverlayLayout.outlineColour, lineWidth: 1.5)
         }
@@ -478,7 +479,10 @@ struct PhoneShellOverlay<Content: View, Accessory: View, Trailing: View>: View {
     private var wellFrame: CGRect { layout.well }
     private var panelFrame: CGRect { layout.panel }
     private var surfaceOpacity: Double {
-        layout.style == .pad ? PhoneShellOverlayLayout.padSurfaceOpacity : PhoneShellOverlayLayout.surfaceOpacity
+        // Keep the map traveller and the camp's gold rule out of the portraits,
+        // skill tiles and equipment captions, right to the edge of the drawer.
+        if displayed == .friends || displayed == .skills { return 1 }
+        return layout.style == .pad ? PhoneShellOverlayLayout.padSurfaceOpacity : PhoneShellOverlayLayout.surfaceOpacity
     }
     private var source: CGRect { displayed.flatMap { tabFrames[$0] } ?? .zero }
     private var drawer: PhoneShellDrawer {

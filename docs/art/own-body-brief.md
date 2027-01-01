@@ -25,6 +25,7 @@ and waist, fits the clothes with the wearer and draws the weapon and fingers ove
 Rook keeps his own portrait. For a visual check compare a new player and two with equal totals who
 trained different muscles. Repeat with hidden gear, a one-handed weapon and the Ironbound Barbell.
 The grip should stay on the handle, and the feet should stay put.
+See [fitted armour](2027-01-01-armour-fittings.md) for the 94 outfits, both stances and the Abbey cowl.
 
 With the [wardrobe dependencies](../../tools/art/wardrobe/package.json) installed, run
 `node tools/art/wardrobe/front.cjs` from the root to update the shared WatchArt catalogue and both
