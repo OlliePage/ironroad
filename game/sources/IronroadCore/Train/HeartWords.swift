@@ -27,9 +27,10 @@ public enum HeartWords {
     /// Under the gap: "Win at +0:54".
     public static func win(at seconds: Double) -> String { "Win at +\(RaceWords.time(seconds))" }
 
-    /// "28 December, 30:00".
+    /// "28 Dec, 30:00". The year is said once the same day could be meant of another one.
     public static func ride(_ date: Date, seconds: Double, now: Date, calendar: Calendar) -> String {
-        "\(RaceWords.day(date, now: now, calendar: calendar)), \(RaceWords.time(seconds))"
+        let isOld = now.timeIntervalSince(date) > 330 * 86_400
+        return "\(RaceWords.shortDay(date, calendar: calendar))\(isOld ? " \(calendar.component(.year, from: date))" : ""), \(RaceWords.time(seconds))"
     }
 
     public static let all = [hardest, noHeart, listening, yourAverage, itsAverage, noRides, tooLittle, tooShort, alone, wear, how(plannedSeconds: 1_800), how(plannedSeconds: nil), how(plannedSeconds: 60),

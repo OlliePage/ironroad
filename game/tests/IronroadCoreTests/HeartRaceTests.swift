@@ -235,6 +235,15 @@ struct HealthRideTests {
 
 @Suite("How a race by heart rate is drawn")
 struct HeartRoadDrawingTests {
+    @Test("A ride is named by its day, and by its year only when it is nearly a year old")
+    func rideNames() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        (calendar.timeZone, calendar.locale) = (.gmt, Locale(identifier: "en_GB"))
+        let now = try #require(calendar.date(from: DateComponents(year: 2027, month: 1, day: 1)))
+        #expect(HeartWords.ride(now - 9 * 86_400, seconds: 1_800, now: now, calendar: calendar) == "23 Dec, 30:00")
+        #expect(HeartWords.ride(now - 360 * 86_400, seconds: 600, now: now, calendar: calendar) == "6 Jan 2026, 10:00")
+    }
+
     @Test("The ghost is on an iPhone's road until about where you win, and what is said there is in seconds", arguments: [
         (153.0, true), (155.5, true), (158, false), (147, true), (141, false),
     ])
