@@ -5027,10 +5027,11 @@
         "in-activity-loot",
         "pr-bonus-weekends-on",
         "pr-neglect-bonus-on",
-        "pr-xp-forecast-wait-ends"
+        "pr-xp-forecast-wait-ends",
+        "pr-projection-totals"
       ],
       "evidence": [],
-      "updated": "2026-12-25"
+      "updated": "2027-01-01"
     },
     {
       "id": "go-game-loop",
@@ -12895,6 +12896,20 @@
         "docs/operations/2026-12-22-joint-release.md (the live server, c58f89f, scores by version 7)"
       ],
       "updated": "2026-12-22"
+    },
+    {
+      "id": "pr-projection-totals",
+      "area": "progression",
+      "title": "Share skill totals across projection reports and replay",
+      "status": "active",
+      "size": "S",
+      "summary": "Build skill totals in one place for both the live projection and reports. Preserve each XP balance and the dates levels fall.",
+      "session": "Codex/pr-projection-totals — Reuse the existing skill totals when reporting a projection and check both incremental and full replay.",
+      "depends": [
+        "in-projection"
+      ],
+      "evidence": [],
+      "updated": "2027-01-01"
     },
     {
       "id": "pr-rowing-muscles",
