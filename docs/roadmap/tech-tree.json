@@ -2946,15 +2946,17 @@
       "id": "ch-wardrobe-94",
       "area": "character",
       "title": "Fit mixed lifting armour to the traveller",
-      "status": "active",
+      "status": "branch",
       "size": "L",
       "summary": "Dress the eight builds for both weapon grips, including all 94 combinations of adjoining grades from Leather through Blackiron. Check the actual app views.",
-      "session": "Codex/ch-wardrobe-94 — Build the fitted armour wardrobe and review the results.",
       "depends": [
         "sh-friends-avatar-kit"
       ],
-      "evidence": [],
-      "updated": "2027-01-01"
+      "evidence": [
+        "docs/art/2027-01-01-armour-fittings.md"
+      ],
+      "updated": "2027-01-01",
+      "branch": "Codex/ch-wardrobe-94"
     },
     {
       "id": "ch-wardrobe-cache",
