@@ -6099,17 +6099,19 @@
       "id": "sh-unused-views",
       "area": "shell",
       "title": "Retire unused phone and Watch views",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Remove private display helpers with no callers and check the current phone and Watch still compile in Debug and Release.",
-      "session": "Codex/sh-unused-views — Check and remove the unused private views found in the code audit.",
       "depends": [
         "sh-workout-log",
         "sh-iphone",
         "sh-watch"
       ],
-      "evidence": [],
-      "updated": "2026-12-31"
+      "evidence": [
+        "game/tests/IronroadCoreTests/typography-allowlist.txt"
+      ],
+      "updated": "2027-01-01",
+      "branch": "Codex/sh-unused-views"
     },
     {
       "id": "sh-watch-visual-contract",

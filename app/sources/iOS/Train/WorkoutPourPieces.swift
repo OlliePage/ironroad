@@ -473,7 +473,7 @@ struct FinishPrizes: View {
         Button { showingDetails = true } label: {
             label().frame(maxWidth: .infinity).contentShape(Rectangle())
                 .overlay(alignment: .trailing) {
-                    Image(systemName: "chevron.right").font(.system(size: 9, weight: .bold))
+                    PhoneLinkChevron(compact: true)
                         .foregroundStyle(umber)
                 }
         }

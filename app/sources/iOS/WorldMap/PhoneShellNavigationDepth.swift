@@ -170,8 +170,10 @@ private struct InFrameDetail<Item, Detail: View>: ViewModifier {
 /// The chevron a plain row draws for itself, since the system's is hidden
 /// (`phoneLinkIndicatorHidden`). It takes the row's foreground colour.
 struct PhoneLinkChevron: View {
+    var compact = false
+
     var body: some View {
         Image(systemName: "chevron.right")
-            .font(.system(size: 12, weight: .black))
+            .font(.system(size: compact ? 9 : 12, weight: compact ? .bold : .black))
     }
 }

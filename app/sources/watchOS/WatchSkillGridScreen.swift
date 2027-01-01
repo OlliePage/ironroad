@@ -162,28 +162,6 @@ struct WatchSkillGridScreen: View {
     }
 }
 
-private struct WatchSkillValueRow: View {
-    let label: String
-    let value: String
-    let colour: Color
-
-    var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 4) {
-            Text(label)
-                .font(.system(size: 7, weight: .heavy))
-                .tracking(0.35)
-                .foregroundStyle(IronroadStyle.header)
-
-            Spacer(minLength: 3)
-
-            IronroadStyle.numberText(value, size: 12)
-                .foregroundStyle(colour)
-                .lineLimit(1)
-                .minimumScaleFactor(0.65)
-        }
-    }
-}
-
 struct WatchSkillTile: View {
     let snapshot: SkillSnapshot
     var body: some View {
@@ -230,74 +208,6 @@ struct WatchPixelSnap: ViewModifier {
         return content.visualEffect { effect, proxy in
             let y = proxy.frame(in: .global).minY
             return effect.offset(y: (y * scale).rounded() / scale - y)
-        }
-    }
-}
-
-private struct WatchAdventureLogScreen: View {
-    @ObservedObject var settings: ConnectionSettings
-    @ObservedObject var viewModel: WatchWorkoutListViewModel
-    var refreshOverride: (() async -> Void)? = nil
-
-    var body: some View {
-        WatchDestinationScaffold(
-            title: "ADVENTURE LOG",
-            subtitle: "WORKOUT HISTORY",
-            iconRows: WatchPixelArt.book,
-            seed: 1_800
-        ) {
-            adventureLogContent
-        }
-        .navigationTitle("Adventure Log")
-        .refreshable {
-            if let refreshOverride { await refreshOverride() }
-            else { await viewModel.refresh() }
-        }
-    }
-
-    @ViewBuilder
-    private var adventureLogContent: some View {
-        if (viewModel.isLoading || !viewModel.hasLoadedOnce)
-            && viewModel.workouts.isEmpty
-            && viewModel.errorMessage == nil
-        {
-            WatchLoadingPanel(label: "READING THE LOG...")
-        } else if let errorMessage = viewModel.errorMessage,
-                  viewModel.workouts.isEmpty
-        {
-            WatchLogMessagePanel(
-                title: "LOG UNAVAILABLE",
-                message: errorMessage,
-                iconRows: WatchPixelArt.lock,
-                seed: 1_801
-            )
-        } else if viewModel.workouts.isEmpty {
-            WatchLogMessagePanel(
-                title: "NO ADVENTURES YET",
-                message: "Finish a workout and its XP will appear here.",
-                iconRows: WatchPixelArt.book,
-                seed: 1_802
-            )
-        } else {
-            ForEach(viewModel.workouts) { workout in
-                NavigationLink {
-                    WatchWorkoutDetailScreen(
-                        summary: workout,
-                        settings: settings
-                    )
-                } label: {
-                    WatchWorkoutRow(workout: workout)
-                }
-                .buttonStyle(.plain)
-            }
-
-            if let errorMessage = viewModel.errorMessage {
-                Text(errorMessage.uppercased())
-                    .font(IronroadStyle.gameFont(size: 10))
-                    .lineLimit(4)
-                    .foregroundStyle(IronroadStyle.decayText)
-                    .multilineTextAlignment(.center)
-            }
         }
     }
 }
@@ -1146,40 +1056,6 @@ struct WatchDestinationScaffold<Content: View>: View {
         .padding(7)
         .stoneSurface(WatchOSRSStyle.panel, border: WatchOSRSStyle.darkBronze,
                       cornerRadius: 2, seed: seed, shadow: true)
-    }
-}
-
-private struct WatchLockedCard: View {
-    let title: String
-    let message: String
-    let seed: UInt64
-
-    var body: some View {
-        HStack(spacing: 7) {
-            PixelIcon(rows: WatchPixelArt.lock)
-                .frame(width: 24, height: 24)
-
-            VStack(alignment: .leading, spacing: 0) {
-                IronroadStyle.numberText(title, size: 12)
-                    .fontWeight(.bold)
-                    .tracking(0.45)
-                    .foregroundStyle(IronroadStyle.figure)
-                Text(message)
-                    .font(IronroadStyle.gameFont(size: 11))
-                    .foregroundStyle(IronroadStyle.subdued)
-                    .lineLimit(2)
-            }
-
-            Spacer(minLength: 0)
-        }
-        .padding(7)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .stoneSurface(
-            WatchOSRSStyle.warmStone,
-            border: WatchOSRSStyle.darkBronze,
-            cornerRadius: 2,
-            seed: seed
-        )
     }
 }
 
