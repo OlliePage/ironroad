@@ -129,41 +129,14 @@ struct PadHomeProgressCard: View {
 
     private var badge: some View { PhoneHomeConnectionBadge(state: home.connectionState, textSize: PadPanes.Size.caption) }
 
-    @ViewBuilder
     private var power: some View {
-        let number = HStack(spacing: 10) {
-            Image("EquipmentWeapon").resizable().interpolation(.none).scaledToFit().frame(width: 44, height: 44)
-            Text("\(viewModel.headline.primaryValue)").font(IronroadStyle.gameFont(size: 40)).foregroundStyle(IronroadStyle.figure)
+        HStack(spacing: 8) {
+            Image("EquipmentWeapon").resizable().interpolation(.none).scaledToFit().frame(width: 42, height: 42)
+            Text("\(viewModel.headline.primaryValue)").font(IronroadStyle.gameFont(size: 36)).foregroundStyle(IronroadStyle.figure)
                 .contentTransition(.numericText())
-        }
-        Group {
-            if isAcross {
-                HStack(spacing: 12) {
-                    number
-                    VStack(alignment: .leading, spacing: 3) {
-                        ForEach(HomeHeadline.primaryTitle.split(separator: " "), id: \.self) { word in
-                            SectionLabel(String(word), colour: IronroadStyle.muted, size: PadPanes.Size.caption)
-                        }
-                        best
-                    }
-                }
-            } else {
-                VStack(alignment: .leading, spacing: 4) {
-                    SectionLabel(HomeHeadline.primaryTitle, colour: IronroadStyle.muted, size: PadPanes.Size.caption)
-                    number
-                    best
-                }
-            }
         }
         .fixedSize()
         .accessibilityIdentifier("phone.home.fitness")
-    }
-
-    @ViewBuilder
-    private var best: some View {
-        if let best = viewModel.bestFitnessLevel {
-            Text("best \(best)").font(IronroadStyle.gameFont(size: PadPanes.Size.body)).foregroundStyle(IronroadStyle.fadedLevel)
-        }
     }
 
     @ViewBuilder

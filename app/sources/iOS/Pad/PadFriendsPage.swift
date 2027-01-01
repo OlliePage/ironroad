@@ -6,7 +6,6 @@ import SwiftUI
 struct PadFriendsPage: View {
     let store: FriendsStore
     let place: FriendsPlace
-    let opening: UUID
     /// False while another page covers this one, which stays mounted.
     let isOpen: Bool
     @Environment(\.shellLayout) private var shellLayout
@@ -18,7 +17,7 @@ struct PadFriendsPage: View {
                     panes(friends, width: proxy.size.width)
                 } else {
                     // A narrow window, and a page with one thing on it.
-                    PhoneFriendsPage(store: store, place: place, opening: opening)
+                    PhoneFriendsPage(store: store, place: place)
                         .frame(maxWidth: 480)
                         .frame(maxWidth: .infinity)
                 }
@@ -33,16 +32,15 @@ struct PadFriendsPage: View {
         let chosen = shown(in: friends)
         return HStack(alignment: .top, spacing: PadPanes.gap) {
             VStack(spacing: 0) {
-                PhonePanelBackRow { place.close() }
                 FriendsHeading(FriendsCopy.title, size: PadPanes.Size.cardTitle)
                 FriendsPassedLine(store: store)
                 FriendsProblemLine(problem: store.problem)
                 ScrollView {
-                    VStack(spacing: 8) {
+                    LazyVStack(spacing: 8) {
                         if store.rival?.season == nil { RivalEntry(store: store) { place.choose(FriendsPresentation.rival) } }
                         ForEach(friends.rows) { row in
-                            Button { place.choose(row.id) } label: {
-                                FriendsRow(row: row, height: 60)
+                            Button { place.choose(row.id, in: friends) } label: {
+                                FriendsRow(row: row, height: width >= 800 ? 138 : 104, failed: store.problem != nil)
                                     .padChosen(row.id == chosen.id, cornerRadius: 6)
                             }
                             .buttonStyle(.plain)
@@ -67,7 +65,7 @@ struct PadFriendsPage: View {
 
     /// The pane always has somebody in it: the first of the others, or the player when they are alone.
     private func shown(in friends: FriendsPresentation) -> FriendsPresentation.Row {
-        friends.rows.first { $0.id == place.player(in: opening) } ?? friends.rows.first { !$0.isYou } ?? friends.rows[0]
+        place.player(in: friends) ?? friends.rows.first { !$0.isYou } ?? friends.rows[0]
     }
 
     /// The names are the ones iPadOS lists while Command is held.
@@ -77,12 +75,12 @@ struct PadFriendsPage: View {
             Button("Player above") { move(-1, in: friends) }.keyboardShortcut(.upArrow, modifiers: [])
             Button("Player below") { move(1, in: friends) }.keyboardShortcut(.downArrow, modifiers: [])
         }
-        Button("Back") { place.close() }.keyboardShortcut("[")
+        Button("Back") { place.choose(nil) }.keyboardShortcut("[")
     }
 
     private func move(_ steps: Int, in friends: FriendsPresentation) {
         let rows = friends.rows, chosen = shown(in: friends)
         guard let index = rows.firstIndex(where: { $0.id == chosen.id }), rows.indices.contains(index + steps) else { return }
-        place.choose(rows[index + steps].id)
+        place.choose(rows[index + steps].id, in: friends)
     }
 }

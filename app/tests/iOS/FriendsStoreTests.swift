@@ -169,6 +169,58 @@ struct FriendsStoreTests {
         #expect(device.asked.count == 4)
     }
 
+    @Test("Profiles follow the right wearer, preserve ties and close on an ambiguous refresh")
+    func profileSelection() throws {
+        let levels = FriendLevels(levelsBySkill: [.chest: 80])
+        let hood = FriendPayload(name: "Kit", levels: levels, outfit: .init(worn: ["head": "abbey_cowl"]))
+        let wraps = FriendPayload(name: "Kit", levels: levels, outfit: .init(worn: ["hands": "abbey_handwraps"]))
+        let empty = FriendPayload(name: "Sam", levels: levels, outfit: .init(worn: [:]))
+        let hidden = FriendPayload(name: "Alex", levels: levels)
+        let page = FriendsPresentation(.init(name: "Me", you: levels, friends: [hood, wraps, empty, hidden]))
+        let place = FriendsPlace()
+        #expect(page.rows.allSatisfy { $0.place == 1 })
+        #expect(!place.asksName(page))
+        #expect(page.other(2)?.equipped == [])
+        #expect(page.other(3)?.equipped == nil)
+        place.choose(0, in: page)
+        #expect(place.player(in: page)?.figure.worn[.head] == "abbey_cowl")
+        place.choose(1, in: page)
+        #expect(place.player(in: page)?.figure.worn == [.hands: "abbey_handwraps"])
+        let swapped = FriendsPresentation(.init(name: "Me", you: levels, friends: [wraps, hood, empty, hidden]))
+        #expect(place.player(in: swapped) == nil)
+        place.reconcile(swapped)
+        #expect(place.player(in: page) == nil)
+        place.choose(2, in: page)
+        let changed = FriendsPresentation(.init(name: "Me", you: levels, friends: [hood, wraps, hidden, empty]))
+        #expect(place.player(in: changed) == nil)
+        place.clear()
+        #expect(place.player(in: page) == nil)
+    }
+
+    @Test("The latest privacy setting and a failed refresh both remove previously shared gear")
+    func staleGear() async throws {
+        let device = Device(), store = device.store(), players = Self.payload("Kit")
+        let kit = FriendPayload(name: "Kit", levels: players.you, outfit: .init(worn: ["hands": "abbey_handwraps"]))
+        let shared = FriendsPayload(name: nil, you: players.you, friends: [kit])
+        try device.says(shared)
+        await store.refresh()
+        #expect(store.friends?.other(0)?.equipped == ["abbey_handwraps"])
+        try device.says(shared)
+        try device.says(players)
+        device.meanwhile = { await store.refresh() }
+        await store.refresh()
+        #expect(store.friends?.other(0)?.equipped == nil)
+        try device.says(shared)
+        await store.refresh()
+        try device.says(shared)
+        device.answers.append(nil)
+        device.meanwhile = { await store.refresh() }
+        await store.refresh()
+        #expect(store.problem == .noSignal)
+        #expect(store.friends?.other(0)?.name == "Kit")
+        #expect(store.friends?.other(0)?.equipped == nil)
+    }
+
     @Test("Outfit sharing requires a confirmed write and a later name change preserves it")
     func outfitSharing() async throws {
         let device = Device(), store = device.store(), players = Self.payload("Kit")

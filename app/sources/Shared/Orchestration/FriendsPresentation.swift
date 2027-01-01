@@ -57,6 +57,7 @@ struct FriendsPresentation: Equatable {
                 let id = ItemID(rawValue: piece)
                 if let slot = ItemCatalog.item(id)?.slot { worn[slot] = id }
             }
+            if let weapon = worn[.weapon], ItemCatalog.isTwoHanded(weapon) { worn[.shield] = nil }
             return OwnBody(levels: skills, worn: worn)
         }
     }

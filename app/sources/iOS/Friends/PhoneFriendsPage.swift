@@ -6,23 +6,29 @@ import SwiftUI
 struct PhoneFriendsPage: View {
     let store: FriendsStore
     let place: FriendsPlace
-    let opening: UUID
 
     var body: some View {
         VStack(spacing: 0) {
-            PhonePanelBackRow(action: back)
             if let friends = store.friends {
                 if place.asksName(friends) {
                     name
-                } else if let player = friends.rows.first(where: { $0.id == place.player(in: opening) }) {
-                    FriendProfileView(store: store, player: player)
-                        .id(player.id)
-                        .padding(.bottom, PhoneShellOverlayLayout.resourceOverlap + 6)
                 } else {
-                    list(friends)
+                    let player = place.player(in: friends)
+                    ZStack(alignment: .top) {
+                        list(friends)
+                            .opacity(player == nil ? 1 : 0).allowsHitTesting(player == nil)
+                        if let player {
+                            VStack(spacing: 0) {
+                                heading(player)
+                                FriendProfileView(store: store, player: player)
+                                    .id(player.id)
+                                    .padding(.bottom, PhoneShellOverlayLayout.resourceOverlap + 6)
+                            }
+                        }
+                    }
                 }
             } else {
-                FriendsHeading(FriendsCopy.title)
+                heading(nil)
                 FriendsWaiting(store: store)
             }
         }
@@ -30,8 +36,26 @@ struct PhoneFriendsPage: View {
         .containerIdentifier("phone.friends.screen")
     }
 
-    private func back() {
-        if place.player(in: opening) == nil { place.close() } else { place.choose(nil) }
+    private func heading(_ player: FriendsPresentation.Row?) -> some View {
+        HStack(spacing: 8) {
+            if player == nil {
+                Text("FRIENDS").font(IronroadStyle.gameFont(size: 24))
+            } else {
+                Button { place.choose(nil) } label: {
+                    Text("‹ Friends").font(IronroadStyle.gameFont(size: 22)).frame(minHeight: 44)
+                }
+                .buttonStyle(.plain)
+                .swipesBack { place.choose(nil) }
+                .accessibilityIdentifier("phone.panel.back")
+            }
+            Spacer(minLength: 0)
+            Text(FriendsCopy.title.uppercased()).font(IronroadStyle.gameFont(size: 16))
+                .foregroundStyle(IronroadStyle.muted)
+            if let player { IronroadStyle.numberText("\(player.levels.totalLevel)", size: 24) }
+        }
+        .lineLimit(1)
+        .foregroundStyle(IronroadStyle.figure)
+        .frame(height: 44)
     }
 
     private var name: some View {
@@ -46,14 +70,14 @@ struct PhoneFriendsPage: View {
 
     private func list(_ friends: FriendsPresentation) -> some View {
         VStack(spacing: 0) {
-            FriendsHeading(FriendsCopy.title)
+            heading(nil)
             FriendsPassedLine(store: store)
             FriendsProblemLine(problem: store.problem)
             ScrollView {
-                VStack(spacing: 6) {
+                LazyVStack(spacing: 11) {
                     if store.rival?.season == nil { RivalEntry(store: store) { place.choose(FriendsPresentation.rival) } }
                     ForEach(friends.rows) { row in
-                        Button { place.choose(row.id) } label: { FriendsRow(row: row, opens: true) }
+                        Button { place.choose(row.id, in: friends) } label: { FriendsRow(row: row, opens: true, failed: store.problem != nil) }
                             .buttonStyle(.plain)
                             .accessibilityIdentifier("phone.friends.player.\(row.id)")
                     }

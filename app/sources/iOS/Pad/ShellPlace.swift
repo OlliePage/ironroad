@@ -17,6 +17,7 @@ import SwiftUI
 final class ShellPlace {
     let home = HomePlace()
     let plan = PlanPlace()
+    let friends = FriendsPlace()
     let skills = SkillsPlace()
     let log = LogPlace()
     let challenges = ChallengesPlace()
@@ -43,6 +44,7 @@ final class ShellPlace {
     func clear() {
         home.clear()
         plan.clear()
+        friends.clear()
         skills.clear()
         log.clear()
         challenges.clear()
@@ -56,10 +58,11 @@ final class ShellPlace {
     /// The page named by `--ironroad-open=`, such as `log/lifts`.
     static var openingPage: ShellDestination? {
         let prefix = "--ironroad-open="
+        if FriendsSamples.asked != nil { return .friends }
         return ProcessInfo.processInfo.arguments.first { $0.hasPrefix(prefix) }
             .flatMap { $0.dropFirst(prefix.count).split(separator: "/").first }
             .flatMap { ["home": .home, "plan": .home, "skills": .skills, "log": .adventureLog, "challenges": .quests,
-                        "kit": .inventory, "settings": .settings, "wiki": .wiki, "train": .train][String($0)] }
+                        "kit": .inventory, "settings": .settings, "wiki": .settings, "friends": .friends, "train": .train][String($0)] }
             ?? TrainFixture.openingPage
     }
 
@@ -69,12 +72,16 @@ final class ShellPlace {
         switch page {
         case "home": home.open(rest)
         case "plan": plan.open(rest)
-        case "skills": skills.open(rest)
+        case "skills", "friends":
+            if let sample = FriendsSamples.asked { sample.open(friends) }
+            else { skills.open(rest) }
         case "log": log.open(rest)
         case "challenges": challenges.open(rest)
         case "kit": kit.open(rest)
         case "settings": settings.open(rest)
-        case "wiki": wiki.open(rest)
+        case "wiki":
+            settings.open(["wiki"])
+            wiki.open(rest)
         case "train": train.open(rest)
         default: break
         }

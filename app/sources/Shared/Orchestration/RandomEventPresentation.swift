@@ -32,7 +32,7 @@ public enum RandomEventPresentationPolicy {
     public static func mayArrive(isActive: Bool, hasBlockingPresentation: Bool,
                                  destination: ShellDestination?) -> Bool {
         guard isActive, !hasBlockingPresentation else { return false }
-        return destination == nil || [.home, .skills, .quests, .wiki, .map].contains(destination!)
+        return destination == nil || [.home, .skills, .quests, .map].contains(destination!)
     }
 }
 

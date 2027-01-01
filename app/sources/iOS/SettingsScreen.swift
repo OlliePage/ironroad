@@ -15,6 +15,7 @@ struct SettingsScreen: View {
     let hevyConnection: PhoneHevyConnectionStore?
     let workoutHistory: PhoneAdventureLogViewModel?
     let friends: FriendsStore?
+    let wiki: SettingsWiki?
     let bodyMassStore: PhoneBodyMassStore?
     let bodyMassHealthSyncStore: BodyMassHealthSyncStore?
     let skillModel: SkillGridViewModel?
@@ -52,7 +53,8 @@ struct SettingsScreen: View {
         hevySwitch: PhoneHevySwitchStore? = nil,
         hevyConnection: PhoneHevyConnectionStore? = nil,
         workoutHistory: PhoneAdventureLogViewModel? = nil,
-        friends: FriendsStore? = nil
+        friends: FriendsStore? = nil,
+        wiki: SettingsWiki? = nil
     ) {
         self.settings = settings
         self.energyStore = energyStore
@@ -66,6 +68,7 @@ struct SettingsScreen: View {
         self.hevyConnection = hevyConnection
         self.workoutHistory = workoutHistory
         self.friends = friends
+        self.wiki = wiki
         self.bodyMassStore = bodyMassStore
         self.bodyMassHealthSyncStore = bodyMassHealthSyncStore
         self.skillModel = skillModel
@@ -90,6 +93,7 @@ struct SettingsScreen: View {
     var list: SettingsList {
         var missing: Set<SettingsRow> = []
         if bodyMassStore == nil { missing.insert(.page(.bodyWeight)) }
+        if wiki == nil { missing.insert(.page(.wiki)) }
         if friends == nil { missing.insert(.page(.name)) }
         if decayPauseStore == nil { missing.insert(.pause) }
         if fadingSpeedStore == nil || skillModel == nil { missing.insert(.page(.fadingSpeed)) }
@@ -135,6 +139,7 @@ struct SettingsScreen: View {
             }
         case .notifications: cards(page) { PadSettingsNotifications(notifications: notifications, layout: .phone) }
         case .privacy: cards(page) { PrivacyWords(size: 18).padding(14).settingsSurface() }
+        case .wiki: wiki
         case .whatsNew: cards(page) { PadSettingsWhatsNew(layout: .phone) }
         #if DEBUG
         case .avatarLab: AvatarRuntimeProofScreen()
@@ -422,5 +427,38 @@ extension CardioAwardStore {
         guard enabled else { return HealthSourceNote.beforeTurningOn(device: DeviceWords.kind) }
         guard state == .active || state == .enabledNoData else { return nil }
         return HealthSourceNote.nothingRecent(device: DeviceWords.kind, newest: lastRecordedAward?.occurredAt, now: Date())
+    }
+}
+
+/// The guide uses its own panes. Keep the selected article on the same form
+/// that follows Settings between the wide and the narrow window.
+struct SettingsWiki: View {
+    let form: SettingsForm
+    let skills: SkillGridViewModel
+    let place: WikiPlace
+    let showsWorldTopics: Bool
+    let showsMixing: Bool
+    let showsOutfits: Bool
+    let isPad: Bool
+    let isActive: Bool
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if isPad || form.wikiTopic == nil {
+                PhonePanelBackRow { form.chosen = nil }
+            }
+            if isPad {
+                PadWikiPage(skills: skills, topic: Bindable(form).wikiTopic, showsWorldTopics: showsWorldTopics,
+                            showsMixing: showsMixing, showsOutfits: showsOutfits, isActive: isActive)
+            } else {
+                PhoneWikiScreen(skills: skills, topic: Bindable(form).wikiTopic, showsWorldTopics: showsWorldTopics,
+                                showsMixing: showsMixing, showsOutfits: showsOutfits)
+            }
+        }
+        .background { PhoneDestinationBackground() }
+        .toolbar(.hidden, for: .navigationBar)
+        #if DEBUG
+        .onAppear { if let opening = place.takeOpeningTopic() { form.wikiTopic = opening } }
+        #endif
     }
 }

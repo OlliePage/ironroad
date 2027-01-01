@@ -28,7 +28,9 @@ struct PadSettingsPage: View {
     var body: some View {
         GeometryReader { proxy in
             let list = screen.list
-            if let layout = SettingsPadLayout(size: proxy.size, rows: list.sections.reduce(0) { $0 + $1.rows.count }) {
+            if form.chosen == .wiki, let wiki = screen.wiki {
+                wiki
+            } else if let layout = SettingsPadLayout(size: proxy.size, rows: list.sections.reduce(0) { $0 + $1.rows.count }) {
                 PadSettingsPanes(screen: screen, form: form, list: list, layout: layout,
                                  // The shell fades the last of the page, which would eat the pane's own edge.
                                  height: max(0, proxy.size.height - ShellChrome.fadeHeight),

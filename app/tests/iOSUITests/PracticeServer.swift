@@ -176,10 +176,9 @@ extension XCUIApplication {
         return try XCTUnwrap(Int(words.dropFirst("Total level: ".count).prefix(while: \.isNumber)), words)
     }
 
-    /// That line, or nothing while it gives another level. It opens the friends' ladder, so it is a button,
-    /// and it can go on to what there is to win back: "Total level: 312, 5 to win back".
+    /// Skills shows this as a plain total, with no second number.
     func totalLevelLine(_ level: Int? = nil) -> XCUIElement {
-        let words = "Total level: \(level.map(String.init) ?? "[0-9]+")([^0-9].*)?"
+        let words = "Total level: \(level.map(String.init) ?? "[0-9]+")"
         return descendants(matching: .any).matching(NSPredicate(format: "label MATCHES %@", words)).firstMatch
     }
 

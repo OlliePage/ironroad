@@ -27,12 +27,22 @@ final class FriendsStore {
     private var failure: (scope: String, problem: FriendsProblem)?
     /// The order when the player last opened the list, for as long as it is open now.
     private var before: (scope: String, order: FriendsOrder)?
-    /// The requests made, and the latest one whose answer is here. An answer
-    /// that comes after a later one's is out of date.
+    /// Separate read generations. Even a failed newer read supersedes a
+    /// previous response that may still contain another player's private gear.
     @ObservationIgnored private var asked = 0
-    @ObservationIgnored private var answered = 0
+    @ObservationIgnored private var listRequest = 0
 
     init(_ services: Services) { self.services = services }
+
+    func clear() {
+        listRequest = next()
+        rivalAnswered = next()
+        list = nil
+        privateRival = nil
+        before = nil
+        failure = nil
+        rivalFailure = nil
+    }
 
     /// Nil until they have been read, and for whoever signs in next.
     var friends: FriendsPresentation? {
@@ -56,15 +66,17 @@ final class FriendsStore {
 
     func refreshRival() async {
         let account = scope, number = next()
-        let result = await ask { try await $0.rivalProfile() }
-        guard account == scope, number > rivalAnswered else { return }
         rivalAnswered = number
+        let result = await ask { try await $0.rivalProfile() }
+        guard account == scope, number == rivalAnswered else { return }
         switch result {
         case .success(let profile):
             guard profile.settings.revision >= rival?.settings.revision ?? 0 else { return }
             accept(profile, account: account)
             rivalFailure = nil
-        case .failure(let problem): rivalFailure = (account, problem)
+        case .failure(let problem):
+            privateRival = nil
+            rivalFailure = (account, problem)
         }
     }
 
@@ -110,7 +122,7 @@ final class FriendsStore {
         guard scope == account, sharingOutfit != nil else { return false }
         let result = await ask { try await $0.shareOutfit(shared) }
         guard scope == account, let current, case .success(let kept) = result else { return false }
-        answered = next()
+        listRequest = next()
         list = (account, FriendsPayload(name: current.name, suggestedName: current.suggestedName, you: current.you,
                                        friends: current.friends, yourOutfit: current.yourOutfit, sharingOutfit: kept.shared))
         return kept.shared == shared
@@ -149,27 +161,33 @@ final class FriendsStore {
 
     func refresh() async {
         let scope = services.scope(), number = next()
+        listRequest = number
         let answer = await ask { try await $0.friends() }
-        guard scope == services.scope(), number > answered else { return }
+        guard scope == services.scope(), number == listRequest else { return }
         switch answer {
         case .success(let friends):
-            answered = number
             list = (scope, friends)
             failure = nil
-        case .failure(let problem): failure = (scope, problem)
+        case .failure(let problem):
+            failure = (scope, problem)
+            if let current {
+                let people = current.friends.map { FriendPayload(name: $0.name, levels: $0.levels) }
+                list = (scope, FriendsPayload(name: current.name, suggestedName: current.suggestedName,
+                                              you: current.you, friends: people, sharingOutfit: current.sharingOutfit))
+            }
         }
     }
 
     /// Nil once everybody else sees it.
     func setName(_ typed: String) async -> FriendsProblem? {
         guard let name = FriendName.kept(typed) else { return .badName }
-        let scope = services.scope(), number = next()
+        let scope = services.scope()
         switch await ask({ try await $0.setFriendName(name) }) {
         case .failure(let problem): return problem
         case .success(let kept):
             guard scope == services.scope() else { return nil }
             // A read that was sent before this would bring the old name back.
-            answered = max(answered, number)
+            listRequest = next()
             if let current {
                 list = (scope, FriendsPayload(name: kept.name, you: current.you, friends: current.friends,
                                              yourOutfit: current.yourOutfit, sharingOutfit: current.sharingOutfit))

@@ -66,7 +66,7 @@ struct RandomEventPresentationTests {
         #expect(RandomEventPresentationPolicy.mayArrive(isActive: true, hasBlockingPresentation: false, destination: .skills))
         #expect(!RandomEventPresentationPolicy.mayArrive(isActive: false, hasBlockingPresentation: false, destination: .home))
         #expect(!RandomEventPresentationPolicy.mayArrive(isActive: true, hasBlockingPresentation: true, destination: .skills))
-        for destination in [ShellDestination.settings, .adventureLog, .inventory, .wornEquipment] {
+        for destination in [ShellDestination.settings, .friends, .adventureLog, .inventory, .wornEquipment] {
             #expect(!RandomEventPresentationPolicy.mayArrive(isActive: true, hasBlockingPresentation: false, destination: destination))
         }
     }

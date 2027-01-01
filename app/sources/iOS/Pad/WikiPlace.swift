@@ -1,8 +1,7 @@
 import Observation
 import SwiftUI
 
-/// The open topic itself lives in the root screen, because the Power level
-/// card and Home open one too. Nothing in the guide belongs to an account.
+/// The Settings form holds the open article, including one opened by Power or Home.
 @MainActor @Observable
 final class WikiPlace {
     func clear() {}

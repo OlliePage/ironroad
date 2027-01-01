@@ -19,8 +19,6 @@ final class SkillsPlace {
     var week: Date?
     /// Whether the XP ADJUSTMENTS fold is open.
     var showsAdjustments = false
-    /// Everybody's total levels, which lie over the page.
-    let friends = FriendsPlace()
 
     @ObservationIgnored private var ledgers: [Skill: PhoneSkillLedgerViewModel] = [:]
     @ObservationIgnored private var lifts: [Skill: PhoneSkillLiftsViewModel] = [:]
@@ -36,7 +34,6 @@ final class SkillsPlace {
         lastViewed = nil
         week = nil
         showsAdjustments = false
-        friends.clear()
         ledgers = [:]
         lifts = [:]
         liftHistories = [:]
@@ -217,8 +214,7 @@ final class SkillsPlace {
     /// a screen test that starts with something already open: a skill, then
     /// `history`, `lift`, `sets`, `workout` or `mindful`; `power` for the Power
     /// level card; `loading`, `failed` or `empty` for what the reads answer;
-    /// `live` to read the server; `page-971x573` for another iPad's page;
-    /// `friends` for everybody's total levels (`FriendsSamples`).
+    /// `live` to read the server; `page-971x573` for another iPad's page.
     func open(_ words: [String]) {
         samples = words.contains("live") ? nil
             : SkillsSamples(answer: words.compactMap(SkillsSamples.Answer.init).first ?? .filled)
@@ -237,7 +233,6 @@ final class SkillsPlace {
             }
         }
         lastViewed = path.first?.skill
-        FriendsSamples.asked?.open(friends)
     }
     #endif
 }
