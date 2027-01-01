@@ -3805,6 +3805,21 @@
       "updated": "2026-12-29"
     },
     {
+      "id": "sh-friends-avatar-kit",
+      "area": "shell",
+      "title": "One avatar and equipment view for every Friends profile",
+      "status": "active",
+      "size": "M",
+      "summary": "Keep the tabs still, switch between a full portrait and the Equipment slots, and keep the traveller recognisable with gear hidden.",
+      "session": "Codex/sh-friends-avatar-kit — Fix profile and Combat portrait issues reported on version 78",
+      "depends": [
+        "sh-friends-gear"
+      ],
+      "evidence": [],
+      "updated": "2027-01-01",
+      "releaseExemption": "Follows up on player feedback after Friends shipped in version 78."
+    },
+    {
       "id": "sh-friends-gear",
       "area": "shell",
       "title": "Show everyone’s equipped kit in Friends",
