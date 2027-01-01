@@ -4868,17 +4868,17 @@
       "id": "qa-friends-route-count",
       "area": "quality",
       "title": "Check player and Watch access after retiring the outfit switch",
-      "status": "branch",
+      "status": "done",
       "size": "S",
       "summary": "Exercise the remaining 139 player routes and verify the outfit preferences write route is gone.",
       "depends": [
         "sh-friends-gear"
       ],
       "evidence": [
-        "game/tests/IronroadServerTests/WatchKeyRouteTests.swift"
+        "game/tests/IronroadServerTests/WatchKeyRouteTests.swift",
+        "teardown 2027-01-01: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2027-01-01",
-      "branch": "Codex/qa-friends-route-count"
+      "updated": "2027-01-01"
     },
     {
       "id": "qa-branch-merge",
@@ -17982,7 +17982,7 @@
       "id": "sh-train-heart-race",
       "area": "shell",
       "title": "Race a gym bike by your heart rate",
-      "status": "branch",
+      "status": "merged",
       "size": "M",
       "summary": "On a gym bike that shares no distance, your heart rate moves you along the road, against an earlier ride moved by yours of that day.",
       "depends": [
@@ -17992,28 +17992,30 @@
       ],
       "evidence": [
         "docs/superpowers/plans/2026-12-29-train-race-by-heart-rate.md",
-        "game/tests/IronroadCoreTests/HeartRaceTests.swift"
+        "game/tests/IronroadCoreTests/HeartRaceTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/861",
+        "teardown 2027-01-01: kept resources — The bike release session owns the separate worktree and build. Its owner will check callers and retire them after the bike release."
       ],
-      "updated": "2026-12-31",
-      "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it.",
-      "branch": "claude/sh-train-heart-race-build"
+      "updated": "2027-01-01",
+      "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it."
     },
     {
       "id": "sh-train-heart-race-screens",
       "area": "shell",
       "title": "Race by heart rate on a gym bike: its screens",
       "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it.",
-      "status": "branch",
+      "status": "merged",
       "size": "L",
       "summary": "Pick an earlier ride on the gym bike's page and race its heart rate: the bike's page, the road and the finish.",
       "depends": [
         "sh-train-heart-race"
       ],
       "evidence": [
-        "docs/qa/captures/2027-01-01-heart-race-played"
+        "docs/qa/captures/2027-01-01-heart-race-played",
+        "https://github.com/OlliePage/ironroad/pull/883",
+        "teardown 2027-01-01: kept resources — The bike release session owns the iPhone simulator and build. Its owner will check leases and retire them after the bike release."
       ],
-      "updated": "2027-01-01",
-      "branch": "claude/sh-train-heart-race-screens"
+      "updated": "2027-01-01"
     },
     {
       "id": "sh-train-history-lines",
