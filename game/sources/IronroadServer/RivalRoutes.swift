@@ -72,13 +72,19 @@ extension WebhookRouter {
         }
         players.post("/rival/meet", .appWrite, watch: .ordinary) { request, _, caller -> Response in
             await answer { store in
-                let input: RivalMeetingRequest = try await read(request, keys: ["revision", "weekStart", "workoutID"], optional: ["routineID", "rowGhostID", "rowMetres", "scheduled"])
+                let input: RivalMeetingRequest = try await read(request, keys: ["revision", "weekStart", "workoutID"], optional: ["routineID", "rowGhostID", "rowMetres", "scheduled", "liftPlan"])
                 if input.rowGhostID != nil || input.rowMetres != nil {
                     guard input.routineID == nil, input.rowMetres != nil,
                           let ghost = input.rowGhostID, !ghost.isEmpty else { throw RivalError.invalid }
                 }
                 var start: TrainStartPayload?
-                if let id = input.routineID {
+                if let plan = input.liftPlan {
+                    guard let train, input.scheduled == true, input.routineID != nil, input.rowGhostID == nil,
+                          (1...LoggedWorkoutLimits.planIDBytes).contains(plan.id.utf8.count) else { throw RivalError.invalid }
+                    guard let planned = try? await train.start(planID: plan.id, energy: nil, for: caller.user),
+                          planned.rivalLiftPlan == plan else { throw RivalError.stale }
+                    start = planned
+                } else if let id = input.routineID {
                     guard !id.isEmpty, let train else { throw RivalError.unavailable }
                     start = try await train.start(routineID: id, energy: nil, for: caller.user)
                 }

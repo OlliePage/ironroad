@@ -1015,7 +1015,7 @@ struct PhoneRootScreen: View {
         }
         .task(id: "\(xpForecast.connection?.scope ?? "")-\(scenePhase)-\(friends.rival?.settings.revision ?? -1)-\(liveWorkout.rivalProfile?.meetingsThisWeek ?? 0)-\(liveWorkout.workout?.id.uuidString ?? "")") {
             guard scenePhase == .active, XPForecastFeature.isEnabled() else { return }
-            await xpForecast.followRivalSchedule()
+            await xpForecast.followRivalSchedule(training: liveWorkout)
         }
         // Pause restoration owns its own task: slow energy, Health or bag
         // requests must never delay protection status on launch/foreground.

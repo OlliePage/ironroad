@@ -112,6 +112,12 @@ public struct XPForecastPlanRecord: Codable, Sendable, Equatable {
         pastSession = try container.decodeIfPresent(XPForecastPastSessionSnapshot.self, forKey: .pastSession)
     }
 
+    /// Includes the occurrence, adjustments and edit time, even for a move
+    /// between two otherwise identical sessions.
+    public func rivalRevision() throws -> String {
+        SHA256.hexDigest(Array(try APIJSONCoding.encode(self)))
+    }
+
     /// The player's order: the plan for the earlier time, then the one made
     /// first. The ID is random, so it settles only what those leave open.
     public static func inOrder(_ one: XPForecastPlanRecord, _ other: XPForecastPlanRecord) -> Bool {

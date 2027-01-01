@@ -20,6 +20,9 @@ public struct SQLiteLoggedWorkoutStore: LoggedWorkoutStore {
                 sharing: DateInterval(start: submission.startedAt, end: submission.endedAt),
                 except: LoggedWorkouts.workoutID(for: submission.id), in: db, for: user) { return .alreadyInLog(there) }
             try bindRookWager(submission, receivedAt: receivedAt, in: db, for: user)
+            if submission.rookPlanReceipt != nil {
+                try bindPlannedPractice(submission, receivedAt: receivedAt, in: db, for: user)
+            }
             try db.execute(sql: """
                 INSERT INTO logged_workout (workout_id, user_id, routine_id, body, started_at, ended_at, received_at)
                 VALUES (?, ?, ?, ?, ?, ?, ?)

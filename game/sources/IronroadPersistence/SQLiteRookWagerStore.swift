@@ -155,7 +155,7 @@ private func invited(_ workout: UUID, routine: String, at date: Date, in db: Dat
         """, arguments: [user.rawValue, workout.uuidString, date.timeIntervalSince1970 - 300, date.timeIntervalSince1970])
     else { return nil }
     let match = try JSONDecoder().decode(RivalMatch.self, from: data)
-    return match.routineID == routine && match.isFirstSession != true ? match : nil
+    return match.plannedVisit == nil && match.routineID == routine && match.isFirstSession != true ? match : nil
 }
 
 public struct SQLiteRookWagerStore: RookWagerStore {

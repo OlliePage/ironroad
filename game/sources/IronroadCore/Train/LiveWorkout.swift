@@ -138,6 +138,7 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
     public let routineID: String?
     /// The plan it was started from. Optional, as older drafts have none.
     public let planID: String?
+    public let rivalLiftPlan: RivalLiftPlan?
     public let title: String
     public let startedAt: Date
     /// What this routine paid last time.
@@ -198,6 +199,7 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
         self.id = id
         routineID = start.routineID.isEmpty ? nil : start.routineID
         planID = start.planID
+        rivalLiftPlan = start.rivalLiftPlan.flatMap { $0.matches(start) ? $0 : nil }
         title = start.title
         startedAt = at
         lastXP = start.lastXP
@@ -608,7 +610,8 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
             schemaVersion: LoggedWorkouts.schemaVersion, id: id.uuidString.lowercased(), routineID: routineID, title: title,
             startedAt: startedAt(finishedAt: finishedAt), endedAt: endedAt(finishedAt: finishedAt), keepBoth: keepBoth, exercises: exercises,
             planID: planID, leftOut: leftOut.isEmpty ? nil : Array(leftOut.prefix(LoggedWorkoutLimits.exercises)),
-            rookSlots: submittedRookSlots, rookPracticeSlots: submittedRookPracticeSlots)
+            rookSlots: submittedRookSlots, rookPracticeSlots: submittedRookPracticeSlots,
+            rookPlanReceipt: submittedRookPracticeSlots == nil ? nil : rivalMatch?.plannedVisit?.receipt)
     }
 }
 

@@ -175,7 +175,7 @@ final class WorkoutOutbox {
               let body = try? APIJSONCoding.encode(LoggedWorkoutSubmission(
                 schemaVersion: sent.schemaVersion, id: sent.id, routineID: sent.routineID, title: sent.title, startedAt: sent.startedAt,
                 endedAt: sent.endedAt, keepBoth: true, exercises: sent.exercises, planID: sent.planID, leftOut: sent.leftOut,
-                rookSlots: sent.rookSlots, rookPracticeSlots: sent.rookPracticeSlots)) else { return nil }
+                rookSlots: sent.rookSlots, rookPracticeSlots: sent.rookPracticeSlots, rookPlanReceipt: sent.rookPlanReceipt)) else { return nil }
         unsent.body = body
         unsent.question = nil
         guard (try? add(unsent)) != nil else { return nil }

@@ -84,11 +84,11 @@ struct XPForecastPlanScreen: View {
                 Text(store.calendar.dayTitle(tile.day).uppercased())
                     .font(IronroadStyle.gameFont(size: 22)).foregroundStyle(IronroadStyle.figure)
                     .lineLimit(1)
+                    .rivalStatus(store.rivalDay(tile.day.start))
                 Spacer(minLength: 4)
                 XPForecastDayFigure(tile: tile)
             }
-            .frame(height: 22)
-            PadRivalHeadline(store: store, date: tile.day.start, sessions: tile.sessions)
+            .frame(minHeight: 22)
             VStack(alignment: .leading, spacing: 10) { cards(of: tile) }
         }
     }
@@ -110,7 +110,7 @@ struct XPForecastPlanScreen: View {
                     .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Color(hex: 0x4A3D2A), lineWidth: 2) }
             }
             ForEach(tile.sessions, id: \.planID) { session in
-                if let suggestion = store.rivalDay(tile.day.start)?.suggestion(for: session) {
+                if tile.sessions.count > 1, let suggestion = store.rivalDay(tile.day.start)?.suggestion(for: session) {
                     RivalForecastLabel(suggestion)
                 }
                 sessionCard(session, tile: tile)

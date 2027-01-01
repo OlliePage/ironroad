@@ -1057,7 +1057,7 @@ final class LiveWorkoutStore {
 
     func lockGear(_ terms: RivalWagerRequest) async -> Bool {
         guard canLog, !blocksWagerEdits, !scope.isEmpty, let client = rivalClient,
-              var draft = workout, terms.workoutID == draft.id, draft.rivalMatch != nil,
+              var draft = workout, draft.planID == nil, terms.workoutID == draft.id, draft.rivalMatch != nil,
               draft.rookInvitation(at: draft.current) != nil, now < rookWindowEnd else { return false }
         draft.pendingGearDecision = terms
         write(draft)
@@ -1178,9 +1178,9 @@ final class LiveWorkoutStore {
         var started = initial
         rivalProfile = nil
         rookQuote = nil
-        let useProfile = started.planID == nil && started.routineID != nil
-            && rivalClient != nil
-        if !useProfile { started.offerRookMatch() }
+        let useProfile = started.routineID != nil && rivalClient != nil
+            && (started.planID == nil || started.rivalLiftPlan != nil)
+        if !useProfile && started.planID == nil { started.offerRookMatch() }
         write(started)
         note([(at: started.startedAt, event: .session(.started))], of: started)
         showFigures(started)
@@ -1194,6 +1194,12 @@ final class LiveWorkoutStore {
     private(set) var rivalProfile: RivalProfile?
     var rivalClient: SkillsAPIClient? { services.scope() == scope ? services.client() : nil }
 
+    /// The forecast can follow an accepted match only for the current player.
+    func trainingWithRival(in account: String) -> LiveWorkout? {
+        guard account == scope, services.scope() == scope, workout?.trainingWithRival == true else { return nil }
+        return workout
+    }
+
     private func meetRival(in draft: LiveWorkout) async {
         let asked = scope
         guard let client = rivalClient, let routine = draft.routineID,
@@ -1202,13 +1208,17 @@ final class LiveWorkoutStore {
         // Until the player chooses, keep the occasional local encounter.
         // A paused, deferred or unavailable profile must never roll a second opponent.
         if profile.settings.state == .unintroduced {
-            change(isNews: false) { $0.offerRookMatch() }
+            if draft.planID == nil { change(isNews: false) { $0.offerRookMatch() } }
             return
         }
         guard profile.settings.state == .active, profile.meetingsThisWeek < profile.effectiveLimit,
               let joined = try? await client.meetRival(.init(workoutID: draft.id, revision: profile.settings.revision,
-                                                            weekStart: profile.weekStart, routineID: routine, scheduled: profile.season?.plan == nil ? nil : true)),
+                                                            weekStart: profile.weekStart, routineID: routine,
+                                                            scheduled: draft.planID != nil || profile.season?.plan != nil ? true : nil,
+                                                            liftPlan: draft.rivalLiftPlan)),
               services.scope() == asked, scope == asked, joined.settings == profile.settings,
+              joined.match?.plannedVisit?.plan == draft.rivalLiftPlan,
+              joined.match?.plannedVisit.map({ $0.revision == profile.settings.revision && $0.workoutID == draft.id }) ?? true,
               joined.weekStart == profile.weekStart, joined.meetingsThisWeek > 0,
               joined.meetingsThisWeek <= joined.effectiveLimit else { return }
         acceptRival(joined, for: draft.id)

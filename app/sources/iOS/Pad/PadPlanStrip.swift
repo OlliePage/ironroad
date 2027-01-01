@@ -41,7 +41,7 @@ private struct PadPlanTile: View {
     let isTarget: Bool
     let guest: PadPlanCargo?
     let layout: PlanPageLayout
-    private var iconSize: CGFloat { layout.iconSize - (marks.hasMarks ? 10 : 0) }
+    private var iconSize: CGFloat { layout.iconSize }
 
     var body: some View {
         let isShort = layout.strip.height < 140, isFull = layout.strip.height >= 172
@@ -58,11 +58,11 @@ private struct PadPlanTile: View {
                     .font(IronroadStyle.gameFont(size: isShort ? 16 : PadPanes.Size.body))
                     .foregroundStyle(levels == "?" ? IronroadStyle.muted : IronroadStyle.progress)
             }
-            marks.strip(on: tile.day.start)
         }
         .padding(.horizontal, 4)
         .padding(.vertical, isShort ? 6 : 9)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background { RivalForecastTint(shown: marks.contains(tile.day.start), radius: 6) }
         .background(fill, in: RoundedRectangle(cornerRadius: 6))
         .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(edge.colour, lineWidth: edge.width) }
         .overlay(alignment: .topTrailing) {

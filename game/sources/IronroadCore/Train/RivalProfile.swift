@@ -59,6 +59,42 @@ public struct RivalProfile: Codable, Equatable, Sendable {
     }
 }
 
+/// A saved routine as adjusted for one occurrence. The server reopens the
+/// caller's plan at Start. Neither the device nor a generic routine is a source
+/// of weights for the opponent.
+public struct RivalLiftPlan: Codable, Equatable, Sendable {
+    public let id: String
+    public let version: String
+    public let targets: String
+
+    public init(id: String, version: String, exercises: [TrainStartPayload.Exercise]) throws {
+        self.id = id
+        self.version = version
+        targets = SHA256.hexDigest(Array(try APIJSONCoding.encode(exercises)))
+    }
+
+    public func matches(_ start: TrainStartPayload) -> Bool {
+        id == start.planID && !start.routineID.isEmpty &&
+            (try? RivalLiftPlan(id: id, version: version, exercises: start.exercises)) == self
+    }
+}
+
+/// Stored with this player's draw in rival_meeting. Only a consenting draft
+/// echoes the receipt on save. Two accounts with identical plans cannot share it.
+public struct RivalPlanVisit: Codable, Equatable, Sendable {
+    public let plan: RivalLiftPlan
+    public let workoutID: UUID
+    public let revision: Int
+    public let receipt: UUID
+
+    public init(plan: RivalLiftPlan, workoutID: UUID, revision: Int) {
+        self.plan = plan
+        self.workoutID = workoutID
+        self.revision = revision
+        receipt = UUID()
+    }
+}
+
 /// Reserve a visit. A routine ID asks the server for a practice draw.
 /// Staking equipment requires a separate decision and a new draw.
 /// The current week and revision come from GET /rival. Reuse the workout ID on retry.
@@ -71,9 +107,11 @@ public struct RivalMeetingRequest: Codable, Sendable {
     public let rowGhostID: String?
     public let rowMetres: Double?
     public let scheduled: Bool?
+    public let liftPlan: RivalLiftPlan?
 
     public init(workoutID: UUID, revision: Int, weekStart: Date, routineID: String? = nil,
-                rowGhostID: String? = nil, rowMetres: Double? = nil, scheduled: Bool? = nil) {
+                rowGhostID: String? = nil, rowMetres: Double? = nil, scheduled: Bool? = nil, liftPlan: RivalLiftPlan? = nil) {
+        self.liftPlan = liftPlan
         self.scheduled = scheduled
         self.rowGhostID = rowGhostID
         self.rowMetres = rowMetres
