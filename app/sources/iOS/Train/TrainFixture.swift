@@ -161,6 +161,13 @@ enum TrainFixture {
         /// A row of ten minutes behind last time and one in front of it, by the app's own scorer. FINISH and SAVE WORKOUT go on to its result.
         case rowTimed = "PhotoRowTimed", rowTimedWon = "PhotoRowTimedWon"
 
+        /// A gym bike that says nothing, raced by heart rate: its page, the race and its finish.
+        case heartPick = "PhotoHeartPick", heartPickNone = "PhotoHeartPickNone"
+        case heartRide = "PhotoHeartRide", heartBehind = "PhotoHeartBehind", heartClose = "PhotoHeartClose", heartLost = "PhotoHeartLost"
+        case heartPause = "PhotoHeartPause"
+        case heartWon = "PhotoHeartWon", heartTie = "PhotoHeartTie", heartBeaten = "PhotoHeartBeaten"
+
+        var isOfHearts: Bool { rawValue.hasPrefix("PhotoHeart") }
         var hasPressedStart: Bool { [.startAsks, .startAsksWhich, .padStartAsks].contains(self) }
         var isOnPad: Bool { [.padMachineNear, .padStartAsks].contains(self) }
 
@@ -173,6 +180,8 @@ enum TrainFixture {
             case .padMachineNear, .padStartAsks: .padExercises
             case .stepsDone: .runDoneAsk
             case .rowTimed, .rowTimedWon: .rowBehind
+            case _ where isOfHearts: .rideClock
+            default: .rideClock
             }
         }
     }
@@ -269,7 +278,11 @@ enum TrainFixture {
             }
         }
         if let board, board.isRun {
-            if board.isRowOnItsWay {
+            if let photograph, photograph.isOfHearts {
+                let written = WrittenHearts(photograph, at: instant)
+                place.run.source = written
+                if written.stage == nil { place.run.show(written.aim, isChoosing: false) }
+            } else if board.isRowOnItsWay {
                 place.run.source = WrittenRow(board, at: instant, moment: moment ?? 0)
             } else if board.isRace {
                 place.run.source = WrittenRace(board, at: instant, moment: moment)
@@ -296,6 +309,8 @@ enum TrainFixture {
                 }
                 place.run.show(aim, isChoosing: false)
             }
+        } else if HeartRaceTrial.isOn {
+            place.run.source = LiveRunSource(HeartRaceTrial.begin(), client: { nil }, inbox: PhoneOutcomeInbox(clientProvider: { nil }), refresh: {}, lifts: nil)
         } else if board == nil, let speed = runSpeed {
             place.run.source = RunProof(speed: speed)
         } else if ChooserBoards.isOn {

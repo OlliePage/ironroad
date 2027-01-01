@@ -54,6 +54,10 @@ public struct RaceInstant: Sendable, Equatable {
     public var name: String?
     /// Beside the name: you minus the ghost, by the readings.
     public var gap = 0.0
+    /// In place of the metres, where the race is by something else (`HeartRace`).
+    public var gapWords: String?
+    /// In front, and not by enough to win.
+    public var isTie = false
     /// How dark it has grown since you stopped, from 0 to 1.
     public var dusk = 0.0
     public var stones: [Stone] = []
@@ -115,6 +119,11 @@ public struct RaceState: Codable, Sendable, Equatable {
     /// False with no distance to go by: the road still moves, and nobody is on it with you.
     public private(set) var isMeasured = false
     public private(set) var isPaused = false
+    /// The gap as it is told, where the race is not by how far (`HeartRace`).
+    public var gapSeconds: Double?
+    /// How much of the gap is drawn, and how long a lead wins, in the same race.
+    public var gapScale: Double?
+    public var winsAt: Double?
     private var metres = 0.0
     private var glide = RoadGlide()
     /// Race time at the moment you last went past. Nil once the ghost has been changed.
@@ -323,8 +332,10 @@ public struct RaceState: Codable, Sendable, Equatable {
         }
         if let shown = isCutOff ? race.ghost.map({ _ in lead.gap }) : shownGap(at: seconds, you: you) {
             let isStill = race.isStanding(atRaceSeconds: seconds) || race.ghost?.kind == .justAhead && instant.isStanding
-            instant.ghosts = [JourneyGhost(metres: you - shown, isMain: true, medal: medalWithYou, isStanding: isStill)]
-            instant.name = isCutOff ? MachineCopy.reconnecting : race.ghost?.name
+            instant.ghosts = [JourneyGhost(metres: you - shown * (gapScale ?? 1), isMain: true, medal: medalWithYou, isStanding: isStill)]
+            instant.name = isCutOff ? gapSeconds == nil ? MachineCopy.reconnecting : HeartWords.noHeart : race.ghost?.name
+            instant.gapWords = gapSeconds.map(HeartWords.gap)
+            if let gapSeconds, let winsAt { instant.isTie = gapSeconds >= 0 && gapSeconds < winsAt }
             // While you stand, the ghost still moves away between readings.
             instant.gap = isPaused && !isCutOff ? gap(at: seconds) ?? 0 : lead.gap
         }

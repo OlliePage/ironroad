@@ -48,6 +48,8 @@ public struct HeartRace: Sendable, Equatable {
     /// How much of the race's time a win takes. It is about three beats a minute,
     /// because the same work is a few beats more on one day than on another (Ollie, 29 December 2026).
     public static let margin = 0.03
+    /// How far off a whole bicycle is still on an iPhone's road, in `GhostScale`'s metres.
+    private static let roadHolds = 27.0
 
     public let rider: HeartRider
     /// The road, for the picture.
@@ -63,10 +65,12 @@ public struct HeartRace: Sendable, Equatable {
     private let reference: CardioXP.HeartRateReference
     private let constants: CardioXP.Constants
     private let usual: Double
+    private let plannedSeconds: Double?
 
     /// Nil when nobody can be raced on that ride.
-    public init?(against rival: HeartRival, reference: CardioXP.HeartRateReference, constants: CardioXP.Constants, activity: ActivityType) {
-        let usual = JourneyKit.kit(for: activity).usualSpeed
+    public init?(against rival: HeartRival, reference: CardioXP.HeartRateReference, constants: CardioXP.Constants, activity: ActivityType,
+                 plannedSeconds: Double? = nil) {
+        let kit = JourneyKit.kit(for: activity), usual = kit.usualSpeed
         let road = rival.trace.road(reference: reference, constants: constants, usual: usual)
         guard rival.trace.canBeRaced, let beats = rival.trace.averageBeats, road.metres > 0 else { return nil }
         rider = rival.rider
@@ -74,7 +78,12 @@ public struct HeartRace: Sendable, Equatable {
         (self.reference, self.constants, self.usual) = (reference, constants, usual)
         ghost = Ghost(kind: rider.kind, name: rider.name, track: road.track, stepSeconds: 1, raceSeconds: rival.trace.raceSeconds,
                       distanceMetres: road.metres, headStartMetres: 0)
+        self.plannedSeconds = plannedSeconds
         state = RaceState(activity: activity, plannedMetres: nil, ghost: ghost)
+        // A lead that wins is most of half a kilometre, and the road of an iPhone holds a fifth of one. So it is
+        // drawn closer, and the ghost leaves the road about where you win.
+        let win = Self.needs(for: plannedSeconds ?? rival.trace.raceSeconds) * usual
+        state.gapScale = min(1, Self.roadHolds * kit.metresToOne / win)
     }
 
     // MARK: - As it is ridden
@@ -103,7 +112,18 @@ public struct HeartRace: Sendable, Equatable {
         state.read(metres: metres, raceSeconds: seconds, activeSeconds: clock.activeSeconds(at: now),
                    speed: HeartRoad.speed(beats: last.beats, reference: reference, constants: constants, usual: usual))
         gapSeconds = apart(metres, at: seconds)
+        (state.gapSeconds, state.winsAt) = (gapSeconds, winsAt(seconds))
     }
+
+    /// How far in front wins a race of so long.
+    public static func needs(for raceSeconds: Double) -> Double { raceSeconds * margin }
+    /// As it stands after so long, or at the end of the time that was set.
+    public func winsAt(_ raceSeconds: Double) -> Double { Self.needs(for: plannedSeconds ?? raceSeconds) }
+    /// Of the whole of the earlier ride.
+    public var itsAverage: Double { itsBeats }
+    public var yourAverage: Double? { yours.averageBeats }
+    /// Something has been heard, so there is a race to see.
+    public var isHeard: Bool { !yours.readings.isEmpty }
 
     // MARK: - As it ended
 
@@ -122,7 +142,7 @@ public struct HeartRace: Sendable, Equatable {
         }
         guard stop != nil || yours.canBeRaced else { return nil }
         return RaceResult(ghost: ghost, gapSeconds: apart(metres, at: seconds), gapMetres: metres - ghost.metres(atRaceSeconds: seconds, you: metres),
-                          raceSeconds: seconds, stop: stop, heart: .init(needsSeconds: seconds * Self.margin, yourBeats: beats, itsBeats: itsBeats))
+                          raceSeconds: seconds, stop: stop, heart: .init(needsSeconds: Self.needs(for: seconds), yourBeats: beats, itsBeats: itsBeats))
     }
 
     private func road(_ trace: HeartTrace) -> HeartTrace.Road { trace.road(reference: reference, constants: constants, usual: usual) }

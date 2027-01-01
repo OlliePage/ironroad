@@ -161,6 +161,9 @@ Added 29 December 2026, with Ollie's yes to every reading (`docs/superpowers/pla
 - **Kept:** the newest 100 for each player. One under five minutes, or heard for less than 80 per cent of it, goes at Save.
 - **Erased:** by Discard; by Delete in that iPhone's Log (`WorkoutDeletionStore.swift`); at the next START, if it was never saved; with the account, and
   when another player signs in (`PlayerTraces.swift`). **Not** by a deletion on another device: that is still to be built.
+- **Older rides,** since January 2027: with Workouts on under Apple Health, opening the gym bike in Train reads the heart rate inside up to 20 indoor
+  rides of the past year (`RunRecording.swift`, `HealthKitWorkoutClient.gymBikeRides`). It is held in memory while the page is open or the ride is
+  raced. No file and no request has it; a race keeps only which ride it was against.
 - **Who else:** nobody.
 
 ### 1. Recorded workouts

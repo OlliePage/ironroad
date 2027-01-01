@@ -221,20 +221,8 @@ struct HeartRaceResultTests {
     }
 }
 
-@Suite("Whether a race by heart rate is fair")
-struct HeartFairnessTests {
-    @Test("Each ride is raced against every one before it, the newest first")
-    func everyPair() {
-        let rides = [(1.0, 150.0), (3, 153), (2, 151)].map { day, beats in
-            HeartFairness.Ride(id: UUID(), startedAt: at(day * 86_400), trace: trace(1_800) { _ in beats })
-        }
-        let table = HeartFairness(rides, reference: scale, constants: constants, activity: .cycling)
-        #expect(table.races.map(\.later) == [at(3 * 86_400), at(3 * 86_400), at(2 * 86_400)])
-        #expect(table.races.map(\.earlier) == [at(2 * 86_400), at(86_400), at(86_400)])
-        #expect(table.races.map(\.result.ghostWon) == [true, false, true] && table.ties == 2)
-        #expect(abs(table.races[1].share - 0.0318) < 0.001)
-    }
-
+@Suite("An older ride from Apple Health")
+struct HealthRideTests {
     @Test("A ride from Apple Health keeps its pauses, one with no end too, and nothing from after it")
     func fromHealth() {
         let readings = stride(from: -10.0, through: 700, by: 5).map { reading($0, 150) }
@@ -242,5 +230,37 @@ struct HeartFairnessTests {
                               turns: [(at(550), true), (at(100), true), (at(160), false)])
         #expect(made.readings.first?.raceSeconds == 0 && made.readings.last?.raceSeconds == 600 && made.raceSeconds == 600)
         #expect(made.pauses == [100...160, 550...600] && made.canBeRaced)
+    }
+}
+
+@Suite("How a race by heart rate is drawn")
+struct HeartRoadDrawingTests {
+    @Test("A ride is named by its day, and by its year only when it is nearly a year old")
+    func rideNames() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        (calendar.timeZone, calendar.locale) = (.gmt, Locale(identifier: "en_GB"))
+        let now = try #require(calendar.date(from: DateComponents(year: 2027, month: 1, day: 1)))
+        #expect(HeartWords.ride(now - 9 * 86_400, seconds: 1_800, now: now, calendar: calendar) == "23 Dec, 30:00")
+        #expect(HeartWords.ride(now - 360 * 86_400, seconds: 600, now: now, calendar: calendar) == "6 Jan 2026, 10:00")
+    }
+
+    @Test("The ghost is on an iPhone's road until about where you win, and what is said there is in seconds", arguments: [
+        (153.0, true), (155.5, true), (158, false), (147, true), (141, false),
+    ])
+    func seen(beats: Double, isSeen: Bool) throws {
+        var ride = Ride(race: try #require(HeartRace(
+            against: .init(rider: .init(place: .kept(UUID()), kind: .lastTime, name: RaceWords.lastTime, startedAt: at(-86_400)), trace: trace(1_800) { _ in 150 }),
+            reference: scale, constants: constants, activity: .cycling, plannedSeconds: 1_800)))
+        ride.go(to: 840) { _ in beats }
+        let instant = ride.race.state.instant(atRaceSeconds: 840), frame = JourneyFrame(instant, kit: .cycling, width: 402, height: 352)
+        #expect(frame.ghosts.isEmpty != isSeen, "\(ride.race.gapSeconds) s")
+        #expect(instant.gapWords == HeartWords.gap(ride.race.gapSeconds) && instant.name == RaceWords.lastTime)
+        #expect(instant.isTie == (ride.race.gapSeconds >= 0 && ride.race.gapSeconds < 54))
+    }
+
+    @Test("Every word of it is told in time and beats", arguments: [(41.9, "+0:41"), (-8.2, "−0:08"), (0.4, "0:00"), (-0.9, "0:00"), (72, "+1:12")])
+    func words(gap: Double, said: String) {
+        #expect(HeartWords.gap(gap) == said)
+        #expect(HeartWords.how(plannedSeconds: 1_800) == "Your heart rate moves you. Win by 0:54.")
     }
 }

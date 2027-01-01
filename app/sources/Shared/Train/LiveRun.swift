@@ -23,6 +23,8 @@ final class LiveRun {
         var hearts: HeartTraceFiles?
         /// The heart of an older ride that only Apple Health has. It is asked for again after a closed app, and kept nowhere.
         var olderHeart: (_ healthID: UUID) async -> HeartTrace? = { _ in nil }
+        /// Those of them that can be raced, for the page before START.
+        var olderRides: () async -> [HealthRide] = { [] }
         var recorder: any WorkoutRecorder
         /// What measures this sort of run here. Nil when nothing does, and the distance is typed at the end.
         var distance: (_ kind: WorkoutRecordingKind, _ routeFile: URL) -> (any RaceDistanceSource)? = { _, _ in nil }
@@ -108,6 +110,9 @@ final class LiveRun {
         return racingHeart?.result(body.clock, until: body.end(at: now), plannedSeconds: body.plannedSeconds)
     }
     private var endedHeart: RaceResult?
+    /// The rides on this device whose heart can be raced. Nil where none is kept.
+    var heartRides: HeartTraceFiles? { services.hearts }
+    func olderRides() async -> [HealthRide] { await services.olderRides() }
     /// Strokes a minute, from a machine that says.
     var cadence: Double? { distance?.cadence }
     /// What it pays so far, or the true figure once Finish is pressed.
@@ -238,15 +243,16 @@ final class LiveRun {
         case .health(let id): await services.olderHeart(id)
         }
         guard asked == scope, let now = body, now.runID == taken.runID, now.heartRider == rider, heartRace == nil else { return }
-        guard var race = trace.flatMap({ race(with: HeartRival(rider: rider, trace: $0), now.kind) }) else { return leaveHeartRace() }
+        guard var race = trace.flatMap({ race(with: HeartRival(rider: rider, trace: $0), now.kind, now.plannedSeconds) }) else { return leaveHeartRace() }
         race.take(hearts.readings(of: now.runID, scope: asked))
         race.move(now.clock, at: now.end(at: self.now))
         heartRace = race
     }
 
-    private func race(with rival: HeartRival, _ kind: WorkoutRecordingKind) -> HeartRace? {
+    private func race(with rival: HeartRival, _ kind: WorkoutRecordingKind, _ plannedSeconds: Double?) -> HeartRace? {
         guard kind.racesHeart, services.hearts != nil, let reference = services.heartReference() else { return nil }
-        return HeartRace(against: rival, reference: reference, constants: ScoringVersion.current.cardio, activity: kind.activity)
+        return HeartRace(against: rival, reference: reference, constants: ScoringVersion.current.cardio, activity: kind.activity,
+                         plannedSeconds: plannedSeconds)
     }
 
     /// It is an ordinary ride from here on: how far it goes is known after all, or no heart was heard.
@@ -367,7 +373,7 @@ final class LiveRun {
                                      medals: distance == nil ? [] : medals)
         }
         started.requiresRivalMeeting = true
-        heartRace = heart.flatMap { race(with: $0, kind) }
+        heartRace = heart.flatMap { race(with: $0, kind, started.plannedSeconds) }
         started.heartRider = heartRace?.rider
         body = started
         #if os(iOS)

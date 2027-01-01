@@ -9,6 +9,8 @@ struct ExercisePage: View {
     let runs: RunsToRace?
     /// Whether any of it can be raced: one that is measured, has a road and starts now.
     let hasGhosts: Bool
+    /// Whose heart to race, where nothing will say how far.
+    var hearts: HeartsToRace?
     /// Before anything done on a machine, where the player may join one.
     var machine: MachineSession?
     /// What this device was not allowed, one line each.
@@ -88,6 +90,14 @@ struct ExercisePage: View {
                         .frame(maxWidth: .infinity)
                 }
                 .scrollBounceBehavior(.basedOnSize)
+            } else if let hearts {
+                ScrollView {
+                    HeartPicker(hearts: hearts, plannedSeconds: aim.target.seconds) { showsHistory = true }
+                        .modifier(ExerciseColumn(isPad: isPad))
+                        .padding(.top, isPad ? 24 : 12)
+                        .frame(maxWidth: .infinity)
+                }
+                .scrollBounceBehavior(.basedOnSize)
             } else {
                 picture.modifier(ExerciseColumn(isPad: isPad)).padding(.top, isPad ? 24 : 16)
             }
@@ -119,6 +129,13 @@ struct ExercisePage: View {
         .overlay {
             if let ghosts, showsHistory { TrainRunHistoryPanel(runs: ghosts, order: history ?? .newest) { showsHistory = false } }
         }
+        .overlay {
+            if let hearts {
+                FinishSheet(isOpen: showsHistory, width: isPad ? 620 : nil, putAway: { showsHistory = false }) {
+                    HeartHistory(hearts: hearts) { showsHistory = false }
+                }
+            }
+        }
         .onChange(of: aim) { live?.cancelRowOffer() }
         .onChange(of: runs?.ghost) { live?.cancelRowOffer() }
         .onChange(of: machine?.isJoined) { live?.cancelRowOffer() }
@@ -127,6 +144,7 @@ struct ExercisePage: View {
         .onChange(of: machine != nil, initial: true) { if findsMachine, $1 { isFindingMachine = true } }
         .onChange(of: aim, initial: true) { if let runs { (runs.target, runs.isIndoor) = (aim.target, aim.kind.isIndoor) } }
         .task(id: runs?.activity) { await runs?.refresh() }
+        .task(id: hearts == nil) { await hearts?.refresh() }
         // It looks for as long as the page is in sight. Apple's own question over it does not count as out of sight.
         .onChange(of: scenePhase == .background || machine == nil ? nil : aim.kind.machine, initial: true) { _, kind in
             if let kind { machine?.look(for: kind) } else { machine?.stopLooking() }
@@ -249,13 +267,13 @@ struct ExercisePage: View {
 
     private var lines: some View {
         VStack(spacing: 6) {
-            if ghosts == nil {
+            if ghosts == nil, hearts == nil {
                 if let last = own.first {
                     line(ExercisePageCopy.lastTime(last, kind: aim.kind, now: still ?? .now, calendar: .current), IronroadStyle.muted)
                         .accessibilityIdentifier("train.run.last-time")
                 }
             }
-            if ghosts == nil || countsSteps, let measures {
+            if hearts == nil, ghosts == nil || countsSteps, let measures {
                 line(ExercisePageCopy.measuring(aim.kind, on: DeviceWords.kind, measures: measures), IronroadStyle.cream)
             }
             ForEach(refusals, id: \.self) { line($0, IronroadStyle.muted, size: isPad ? 22 : 17) }
@@ -276,7 +294,7 @@ struct ExercisePage: View {
 extension ExercisePage {
     /// To do now, from what is open on TRAIN.
     init(desk: RunDesk, source: any RunSource, isPad: Bool, isBeside: Bool = false) {
-        self.init(aim: Binding(get: { desk.aim }, set: { desk.aim = $0 }), runs: desk.runs, hasGhosts: desk.hasGhosts, machine: desk.machine,
+        self.init(aim: Binding(get: { desk.aim }, set: { desk.aim = $0 }), runs: desk.runs, hasGhosts: desk.hasGhosts, hearts: desk.hearts, machine: desk.machine,
                   refusals: source.refusals(for: desk.aim.kind), measures: source.canMeasure(desk.aim.kind), isPad: isPad, isBeside: isBeside,
                   history: desk.history, findsMachine: desk.findsMachine, button: WorkoutLogCopy.start, press: desk.press,
                   question: .init(isOpen: desk.asksMachine, start: desk.start, startFromWatch: desk.startFromWatch, putAway: desk.putQuestionAway), back: desk.close)

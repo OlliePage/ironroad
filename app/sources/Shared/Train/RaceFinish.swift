@@ -23,6 +23,23 @@ struct RaceFinish: Equatable {
     }
 }
 
+extension RaceFinish {
+    /// Of a race by heart rate, which has no place among other rides and no medal.
+    init(_ end: RaceEnd, of body: RunBody, at now: Date) {
+        self.init(race: GhostWords.lines(end, body.activity), isLost: end.result.ghostWon, place: [],
+                  page: .init(end: end, words: GhostPage(end, activity: body.activity, ran: nil, now: now, calendar: .current)))
+    }
+
+    /// The ride set off as a race by heart rate, and nobody can say who won. Nil where it was none.
+    init?(unjudged body: RunBody, at now: Date) {
+        guard body.heartRider != nil else { return nil }
+        // One that stopped before its time is the ghost's however short it was, so what it lacked was a heart.
+        let active = body.clock.activeSeconds(at: body.end(at: now)), isWhole = body.plannedSeconds.map { active + 0.5 >= $0 } ?? true
+        let isShort = isWhole && active < HeartTrace.leastSeconds
+        self.init(race: [], isLost: false, place: [isShort ? HeartWords.tooShort : HeartWords.tooLittle], page: nil)
+    }
+}
+
 extension RunsToRace {
     func finish(of body: RunBody, at now: Date) -> RaceFinish {
         let end = end(of: body, at: now), stands = standing(of: body, at: now), kind = MedalKind(body.activity, isIndoor: body.isIndoor)

@@ -13,6 +13,8 @@ final class LiveRunSource: RunSource {
     @ObservationIgnored private let lifts: LiveWorkoutStore?
     private var before: (runID: UUID, item: RunHistoryItem)?
     private var question: ActivityQuestionPayload?
+    /// What stood before the race by heart rate that has ended, so that its files are read once.
+    @ObservationIgnored private var heartScore: (runID: UUID, before: GhostScore)?
     /// The result has had the time it is given.
     private var hasWaited = false
 
@@ -100,6 +102,18 @@ final class LiveRunSource: RunSource {
 
     func start(_ aim: RunAim, against ghost: Ghost?, medals: [MedalGhost], planID: String?) async {
         _ = await run.start(aim.kind, target: aim.target, against: ghost, medals: medals, planID: planID)
+    }
+
+    func heartsToRace() -> HeartsToRace? { HeartsToRace(run) }
+
+    func start(_ aim: RunAim, racing heart: HeartRival, planID: String?) async {
+        _ = await run.start(aim.kind, target: aim.target, heart: heart, planID: planID)
+    }
+
+    var heartEnd: RaceEnd? {
+        guard let result = run.heartResult, let body = run.ending ?? run.body, let files = run.heartRides else { return nil }
+        if heartScore?.runID != body.runID { heartScore = (body.runID, files.score(body.kind, before: body.clock.startedAt, scope: run.player)) }
+        return RaceEnd([result], before: heartScore?.before ?? GhostScore())
     }
 
     func startFromWatch(_ id: UUID, aim: RunAim, against ghost: Ghost?, medals: [MedalGhost], planID: String?) async {
