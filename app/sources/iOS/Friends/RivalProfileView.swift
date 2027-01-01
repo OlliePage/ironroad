@@ -13,11 +13,8 @@ struct FriendProfileView: View {
     var body: some View {
         VStack(spacing: wide ? 12 : 8) {
             if !wide, !player.isRival { FriendsProblemLine(problem: store.problem) }
-            if page == .levels {
-                identity
-            } else {
-                FriendsHeading(player.name, size: wide ? PadPanes.Size.pageTitle : 22)
-            }
+            // Keep the name and tabs in one place as the page beneath them changes.
+            FriendsHeading(player.name, size: wide ? PadPanes.Size.pageTitle : 22)
             HStack(spacing: 6) {
                 tab(.levels)
                 tab(.gear)
@@ -31,17 +28,15 @@ struct FriendProfileView: View {
                                  level: wide ? PadPanes.Size.pageTitle : 22)
                     .refreshable { await store.refreshPage() }
                 if wide { FriendsTotalLine(total: player.levels.totalLevel, size: PadPanes.Size.body, height: 32) }
-            } else {
+            } else if page == .gear {
+                FriendGear(store: store, player: player)
+            } else if player.isRival, let profile = store.rival, let season = profile.season {
                 ScrollView {
                     VStack(spacing: 12) {
-                        if page == .gear {
-                            FriendGear(store: store, player: player, wide: wide)
-                        } else if player.isRival, let profile = store.rival, let season = profile.season {
-                            if page == .season {
-                                RivalDiary(profile: profile, season: season)
-                            } else {
-                                RivalSettingsPanel(store: store)
-                            }
+                        if page == .season {
+                            RivalDiary(profile: profile, season: season)
+                        } else {
+                            RivalSettingsPanel(store: store)
                         }
                     }
                     .padding(2)
@@ -53,46 +48,20 @@ struct FriendProfileView: View {
         }
     }
 
-    private var identity: some View {
-        GeometryReader { proxy in
-            let width = min(proxy.size.width * 0.41, 138)
-            let socket = min(40, max(20, (proxy.size.width - width - 44) / 4))
-            HStack(spacing: 10) {
-                EquippedPortrait(traveller: player.figure, rival: player.isRival)
-                    .frame(width: width, height: proxy.size.height - 10)
-                VStack(alignment: .leading, spacing: 6) {
-                    FriendNameLine(row: player, size: 29)
-                    if let items = player.equipped {
-                        if items.isEmpty {
-                            RivalWords("Nothing equipped", colour: IronroadStyle.muted)
-                        } else {
-                            LazyVGrid(columns: [GridItem(.adaptive(minimum: socket, maximum: socket), spacing: 4)],
-                                      alignment: .leading, spacing: 4) {
-                                ForEach(items, id: \.self) { raw in
-                                    ItemArtwork(itemID: ItemID(rawValue: raw), fit: .slot)
-                                        .padding(3)
-                                        .frame(width: socket, height: socket)
-                                        .background(Color.black.opacity(0.4), in: RoundedRectangle(cornerRadius: 4))
-                                        .overlay { RoundedRectangle(cornerRadius: 4).strokeBorder(IronroadStyle.phoneBronze) }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            .padding(.horizontal, 8)
-            .frame(width: proxy.size.width, height: proxy.size.height)
-        }
-        .frame(height: 210)
-        .modifier(FriendFrame(player: player))
-    }
-
     private func tab(_ target: Page) -> some View {
-        Button(target.rawValue) { page = target }
+        Button(target.rawValue) { switchProfilePage { page = target } }
             .buttonStyle(TrainQuietButtonStyle(height: 44, text: 18, colour: page == target ? IronroadStyle.figure : IronroadStyle.cream))
             .overlay { if page == target { RoundedRectangle(cornerRadius: 8).strokeBorder(IronroadStyle.figure) } }
             .accessibilityIdentifier("friends.profile.\(target.rawValue.lowercased())")
     }
+}
+
+/// Tab labels, selection rims and the new page should change in one frame,
+/// even if the surrounding shell is moving.
+private func switchProfilePage(_ change: () -> Void) {
+    var transaction = Transaction(animation: nil)
+    transaction.disablesAnimations = true
+    withTransaction(transaction, change)
 }
 
 private struct RivalWords: View {
@@ -134,65 +103,85 @@ private struct PlumKnotStatus: View {
 private struct FriendGear: View {
     let store: FriendsStore
     let player: FriendsPresentation.Row
-    let wide: Bool
+    private enum Face: String { case avatar = "Avatar", equipment = "Equipment" }
+    @State private var face = Face.avatar
 
     var body: some View {
-        if player.isRival {
-            if let profile = store.rival, let season = profile.season {
-                let account = store.scope
-                RivalEquipment(profile: profile, season: season, wearer: player.figure, wide: wide)
-                if profile.keepsakes?.plumKnot == .rival {
-                    PlumKnotStatus(state: .rival, rival: profile.settings.name)
-                }
-                GearStakeForm(profile: profile, workoutID: nil) { request in
-                    await store.wagerRival(request, account: account)
-                }
-                .id(account)
-            } else {
-                RivalRetry(store: store)
+        VStack(spacing: 8) {
+            HStack(spacing: 0) {
+                side(.avatar)
+                side(.equipment)
             }
-        } else if let equipped = player.equipped {
-            HStack(spacing: 8) {
-                EquippedPortrait(traveller: player.figure)
-                    .frame(maxWidth: 150, minHeight: 190, maxHeight: 330)
-                VStack(spacing: 6) {
-                    if equipped.isEmpty { RivalWords("No gear equipped") }
-                    ForEach(equipped, id: \.self) { raw in
-                        let item = ItemID(rawValue: raw)
-                        HStack(spacing: 6) {
-                            ItemArtwork(itemID: item, fit: .slot)
-                                .frame(width: 40, height: 40)
-                            IronroadStyle.wordsText(ItemCatalog.name(of: item), size: 17)
-                                .foregroundStyle(IronroadStyle.cream)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        .padding(8)
-                        .modifier(PhonePanelCell())
+            .background(Color.black.opacity(0.42), in: RoundedRectangle(cornerRadius: 7))
+            .overlay { RoundedRectangle(cornerRadius: 7).strokeBorder(IronroadStyle.phoneBronze) }
+            GeometryReader { room in
+                ScrollView {
+                    if face == .avatar {
+                        EquippedPortrait(traveller: player.figure, rival: player.isRival)
+                            .frame(width: room.size.width, height: room.size.height)
+                    } else {
+                        equipment(in: room.size)
                     }
                 }
+                .id(face)
+                .refreshable { await store.refreshPage() }
             }
-        } else {
+        }
+    }
+
+    private func side(_ target: Face) -> some View {
+        let selected = face == target
+        return Button { switchProfilePage { face = target } } label: {
+            Text(target.rawValue)
+                .font(IronroadStyle.gameFont(size: 19))
+                .foregroundStyle(selected ? IronroadStyle.figure : IronroadStyle.cream)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .background {
+                    if selected {
+                        RoundedRectangle(cornerRadius: 7).fill(TrainPalette.quiet)
+                            .overlay { RoundedRectangle(cornerRadius: 7).strokeBorder(IronroadStyle.figure) }
+                    }
+                }
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("friends.gear.\(target.rawValue.lowercased())")
+    }
+
+    @ViewBuilder private func equipment(in size: CGSize) -> some View {
+        if player.equipped == nil {
             RivalWords("Gear unavailable. Pull down to try again.", colour: IronroadStyle.muted)
+        } else {
+            // A human profile never receives the private rival's bag or wager.
+            let rival = player.isRival ? store.rival : nil
+            VStack(spacing: 12) {
+                FriendEquipment(kit: FriendKit(player: player, reserve: rival?.reserveGear ?? []),
+                                profile: rival, layout: FriendKit.board(in: size))
+                if let rival, rival.season != nil {
+                    let account = store.scope
+                    if rival.keepsakes?.plumKnot == .rival {
+                        PlumKnotStatus(state: .rival, rival: rival.settings.name)
+                    }
+                    GearStakeForm(profile: rival, workoutID: nil) { request in
+                        await store.wagerRival(request, account: account)
+                    }
+                    .id(account)
+                } else if player.isRival {
+                    RivalRetry(store: store)
+                }
+            }
         }
     }
 }
 
-/// Read the private rival's equipment only. Never look up the player's bag or
-/// its active weapon to fill an empty socket.
-struct RivalKit {
+/// The portrait and the board read exactly the same slots, including a blocked shield.
+struct FriendKit {
     let worn: WornLoadout
     let reserve: [ItemID]
 
-    init(equipped: [String], reserve: [String]) {
-        var slots = [WornSlot: ItemID]()
-        for raw in equipped {
-            let id = ItemID(rawValue: raw)
-            if let slot = ItemCatalog.item(id)?.slot { slots[slot] = id }
-        }
-        if let weapon = slots[.weapon], ItemCatalog.isTwoHanded(weapon) { slots[.shield] = nil }
-        worn = WornLoadout(equipment: nil, bagWorn: slots)
-        self.reserve = reserve.map { ItemID(rawValue: $0) }
+    init(player: FriendsPresentation.Row, reserve: [String]) {
+        worn = WornLoadout(equipment: nil, bagWorn: player.figure.worn)
+        self.reserve = player.isRival ? reserve.map { ItemID(rawValue: $0) } : []
     }
 
     /// A barbell won from the player carries a returnable source. The
@@ -201,39 +190,29 @@ struct RivalKit {
         equipped.filter { sources?[$0] == nil || EquipmentItemID(rawValue: $0) == nil }
     }
 
-    static let compact = KitPageLayout.Lattice(socket: 46, size: CGSize(width: 236, height: 262))
+    /// Keep the Equipment page's proportions and leave room for the item name.
+    /// A short pane scrolls before a socket shrinks below a tap target.
+    static func board(in room: CGSize) -> KitPageLayout.Lattice {
+        let width = min(room.width, 384)
+        let height = max(254, min(width * 1.105, room.height - 64))
+        let socket = max(44, min(width * 0.198, height * 0.18).rounded(.down))
+        return .init(socket: socket, size: CGSize(width: width, height: height))
+    }
 }
 
-private struct RivalEquipment: View {
-    let profile: RivalProfile
-    let season: RivalSeason
-    let wearer: OwnBody
-    let wide: Bool
+private struct FriendEquipment: View {
+    let kit: FriendKit
+    let profile: RivalProfile?
+    let layout: KitPageLayout.Lattice
     @State private var selected: PhoneWornSlot?
 
     var body: some View {
-        let kit = RivalKit(equipped: season.equipped, reserve: profile.reserveGear ?? [])
         let choice = selected ?? PhoneWornSlot.allCases.first { slot in
             slot.core.flatMap { kit.worn.bySlot[$0] } != nil
         }
         VStack(spacing: 8) {
-            ViewThatFits(in: .horizontal) {
-                if wide {
-                    HStack(spacing: 12) {
-                        portrait(width: 162, height: 350)
-                        board(kit.worn, choice, KitPageLayout.lattice(in: CGSize(width: 320, height: 368)))
-                    }
-                }
-                HStack(spacing: 6) {
-                    portrait(width: 98, height: 262)
-                    board(kit.worn, choice, RivalKit.compact)
-                }
-                VStack(spacing: 6) {
-                    portrait(width: 105, height: 202)
-                    board(kit.worn, choice, RivalKit.compact)
-                }
-            }
-            .frame(maxWidth: .infinity)
+            board(kit.worn, choice, layout)
+                .frame(maxWidth: .infinity)
             VStack(spacing: 4) {
                 if let slot = choice, let core = slot.core {
                     if let item = kit.worn.bySlot[core]?.itemID {
@@ -246,9 +225,6 @@ private struct RivalEquipment: View {
                             RivalWords("Nothing equipped", colour: IronroadStyle.muted)
                         }
                     }
-                } else if kit.reserve.isEmpty && profile.wager?.locked == nil {
-                    FriendsHeading("No gear yet", size: 19)
-                    RivalWords("\(profile.settings.name) earns kit through training.")
                 } else {
                     FriendsHeading("Nothing equipped", size: 19)
                 }
@@ -271,11 +247,6 @@ private struct RivalEquipment: View {
         }
     }
 
-    private func portrait(width: CGFloat, height: CGFloat) -> some View {
-        EquippedPortrait(traveller: wearer, rival: true)
-            .frame(width: width, height: height)
-    }
-
     private func board(_ worn: WornLoadout, _ choice: PhoneWornSlot?, _ layout: KitPageLayout.Lattice) -> some View {
         ZStack {
             EquipmentRailLayer(segments: PhoneWornSlot.railSegments)
@@ -294,7 +265,7 @@ private struct RivalEquipment: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityIdentifier("friends.rival.gear.\(slot.rawValue)")
+                .accessibilityIdentifier(profile == nil ? "friends.gear.\(slot.rawValue)" : "friends.rival.gear.\(slot.rawValue)")
                 .position(x: layout.size.width * slot.position.x, y: layout.size.height * slot.position.y)
             }
         }
@@ -304,11 +275,11 @@ private struct RivalEquipment: View {
 
     @ViewBuilder private func itemDetails(_ item: ItemID) -> some View {
         FriendsHeading(ItemCatalog.name(of: item), size: 19)
-        if let source = profile.gearSources?[item.rawValue],
-           let session = season.sessions?.first(where: { $0.id == source && $0.found.contains(item.rawValue) }) {
+        if let source = profile?.gearSources?[item.rawValue],
+           let session = profile?.season?.sessions?.first(where: { $0.id == source && $0.found.contains(item.rawValue) }) {
             RivalTrainingEntry(session: session, title: "Found after \(session.title)")
                 .id(source)
-        } else if let last = profile.wager?.last, last.status == "lost", last.yourItem == item.rawValue {
+        } else if let last = profile?.wager?.last, last.status == "lost", last.yourItem == item.rawValue {
             RivalWords("Won in a wager", colour: IronroadStyle.muted)
         }
     }
@@ -651,7 +622,7 @@ struct GearStakeForm: View {
 
     var body: some View {
         if let wager = profile.wager, let season = profile.season {
-            let available = RivalKit.availableStakes(season.equipped, sources: profile.gearSources)
+            let available = FriendKit.availableStakes(season.equipped, sources: profile.gearSources)
             VStack(spacing: 10) {
                 if let locked = wager.locked {
                     receipt(locked)
@@ -660,7 +631,7 @@ struct GearStakeForm: View {
                 } else if workoutID == nil && season.week > 1 {
                     RivalWords("Season wagers open in the first week.")
                 } else if wager.available.isEmpty || available.isEmpty {
-                    RivalWords("You both need gear you can wager.")
+                    if workoutID != nil { RivalWords("You both need gear you can wager.") }
                 } else {
                     choose(wager, season, available)
                 }

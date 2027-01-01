@@ -7,11 +7,13 @@ import SwiftUI
 /// Draw only this traveller's current kit. An explicit empty loadout clears all slots.
 struct EquippedPortrait: View {
     let subject: PortraitSubject
+    let showGear: Bool
     @Environment(\.displayScale) private var scale
     @State private var painting: (subject: PortraitSubject, image: CGImage)?
 
-    init(traveller: OwnBody, rival: Bool = false, worn: [WornSlot: ItemID]? = nil) {
+    init(traveller: OwnBody, rival: Bool = false, worn: [WornSlot: ItemID]? = nil, showGear: Bool = true) {
         subject = PortraitSubject(traveller: traveller, rival: rival, worn: worn)
+        self.showGear = showGear
     }
 
     var body: some View {
@@ -34,8 +36,8 @@ struct EquippedPortrait: View {
                 }
             }
             .frame(width: room.size.width, height: room.size.height)
-            .task(id: Request(subject: subject, detail: detail)) {
-                let picture = await PortraitPainter.shared.draw(subject, detail: detail)
+            .task(id: Request(subject: subject, detail: detail, showGear: showGear)) {
+                let picture = await PortraitPainter.shared.draw(subject, detail: detail, showGear: showGear)
                 guard !Task.isCancelled else { return }
                 painting = picture.map { (subject, $0) }
             }
@@ -45,6 +47,7 @@ struct EquippedPortrait: View {
     private struct Request: Equatable {
         let subject: PortraitSubject
         let detail: Bool
+        let showGear: Bool
     }
 }
 
@@ -69,9 +72,9 @@ private actor PortraitPainter {
     static let shared = PortraitPainter()
     private lazy var art = EquippedPortraitArt.bundled
 
-    func draw(_ subject: PortraitSubject, detail: Bool) -> CGImage? {
+    func draw(_ subject: PortraitSubject, detail: Bool, showGear: Bool) -> CGImage? {
         guard !Task.isCancelled else { return nil }
-        return autoreleasepool { art?.render(subject, detail: detail) }
+        return autoreleasepool { art?.render(subject, detail: detail, showGear: showGear) }
     }
 }
 
@@ -112,17 +115,19 @@ struct EquippedPortraitArt {
         return Self(directory: url, book: book)
     }
 
-    func render(_ subject: PortraitSubject, detail: Bool) -> CGImage? {
+    func render(_ subject: PortraitSubject, detail: Bool, showGear: Bool = true) -> CGImage? {
         guard let pose = book.poses[subject.figure] else { return nil }
-        let worn = subject.worn
+        // Hide only the fitted layers and their masks. The grip and the
+        // weapon's canvas still determine where this traveller stands.
+        let worn = showGear ? subject.worn : [:]
         var fits = [WornSlot: Fit]()
         var weapon: Layer?
-        for (slot, id) in worn {
+        for (slot, id) in subject.worn {
             guard let item = book.items[id.rawValue], item.slot == slot else { return nil }
             if slot == .weapon {
                 guard item.twoHanded == ItemCatalog.isTwoHanded(id), let layer = item.weapon else { return nil }
                 weapon = layer
-            } else {
+            } else if showGear {
                 guard let fit = item.fits[subject.figure] else { return nil }
                 fits[slot] = fit
             }
@@ -241,7 +246,7 @@ struct EquippedPortraitArt {
                                           height: CGFloat(canvas.height) / scale))
             canvas.restoreGState()
         }
-        guard draw(fits[.hands]?.layer), draw(weapon),
+        guard draw(fits[.hands]?.layer), draw(showGear ? weapon : nil),
               draw(fits[.hands]?.over ?? pose.fingers), draw(fits[.ring]?.layer),
               draw(fits[.shield]?.layer) else { return nil }
         return canvas.makeImage()
