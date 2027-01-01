@@ -14545,7 +14545,7 @@
       "id": "qa-journey-ownership",
       "area": "quality",
       "title": "Give each practice run its own Simulator",
-      "status": "branch",
+      "status": "active",
       "size": "M",
       "summary": "Select journeys when their test changes, including those outside the UI test folder. Verify the run owns its Simulator before resetting anything and retire that Simulator when the journey ends.",
       "depends": [
@@ -14554,8 +14554,9 @@
       "evidence": [
         "docs/operations/qa-rig.md"
       ],
-      "updated": "2026-12-31",
-      "branch": "Codex/qa-journey-ownership"
+      "updated": "2027-01-01",
+      "branch": "Codex/qa-journey-ownership",
+      "session": "Codex/qa-journey-ownership — Recognise the leased iPhone’s own bootstrap process and verify reset and removal on iOS"
     },
     {
       "id": "qa-journeys-after-69",
