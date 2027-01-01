@@ -8020,6 +8020,19 @@
       "updated": "2026-12-29"
     },
     {
+      "id": "sh-planned-rival",
+      "area": "shell",
+      "title": "Train alongside a rival on a planned lift",
+      "status": "active",
+      "size": "L",
+      "summary": "Show training days in the forecast. Offer eligible free matches on planned lifts and preserve the plan and sets through settlement.",
+      "session": "Codex/sh-planned-rival — Train alongside a rival on a planned lift",
+      "depends": [],
+      "evidence": [],
+      "updated": "2027-01-01",
+      "releaseExemption": "Approved TestFlight follow-up on 1 January 2027. This improves an existing feature after the production readiness milestone."
+    },
+    {
       "id": "sh-policy-link",
       "area": "shell",
       "title": "The way to the whole privacy policy",
