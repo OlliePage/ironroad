@@ -224,6 +224,8 @@ struct LiveWorkoutStoreTests {
         live.acceptRookMatch()
         #expect(day(live)?.suggestion(for: session("first")) == "Training with Ash")
         #expect(day(live)?.suggestion(for: session("second")) == nil)
+        #expect(day(live)?.joinedSession(in: [session("second"), session("first")]) == "first")
+        #expect(day(live)?.joinedSession(in: [session("second")]) == nil)
         live.trainSolo()
         #expect(day(live)?.suggestion(for: session("first")) == nil)
     }

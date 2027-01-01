@@ -121,7 +121,7 @@ struct FriendLevelsGrid: View {
             let tiles = FriendsPresentation.tiles(levels, across: count)
             let rows = CGFloat((tiles.count + count - 1) / count)
             let available = ((proxy.size.height - 2 - (rows - 1) * 6) / rows).rounded(.down)
-            let height = max(name + level + 10, min(tallest, available))
+            let height = max(Self.minimumHeight(name: name, level: level), min(tallest, available))
             ScrollView {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: count), spacing: 6) {
                     ForEach(tiles, id: \.skill) { tile($0, height: height) }
@@ -146,25 +146,35 @@ struct FriendLevelsGrid: View {
         return max(1, min(maximum, Int((width - 2 + 6) / (minimum + 6))))
     }
 
+    static func minimumHeight(name: CGFloat, level: CGFloat) -> CGFloat {
+        func line(_ size: CGFloat) -> CGFloat {
+            guard let face = IronroadStyle.runeScapeFontName, let font = UIFont(name: face, size: size) else {
+                return (size * 1.35).rounded(.up)
+            }
+            return font.lineHeight.rounded(.up)
+        }
+        // The icon sets the second row's minimum height even on a small phone.
+        return line(name) + 2 + max(30, line(level)) + 8
+    }
+
     private func tile(_ tile: FriendsPresentation.Tile, height: CGFloat) -> some View {
-        HStack(alignment: .bottom, spacing: 4) {
-            SkillIcon(skill: tile.skill)
-                .frame(width: 30, height: 30)
-                .clipped()
-            VStack(alignment: .trailing, spacing: 0) {
-                Text(tile.skill.displayName)
-                    .font(IronroadStyle.gameFont(size: name))
-                    .foregroundStyle(IronroadStyle.cream)
-                    .lineLimit(1).minimumScaleFactor(0.72)
+        VStack(spacing: 2) {
+            Text(tile.skill.displayName)
+                .font(IronroadStyle.gameFont(size: name))
+                .foregroundStyle(IronroadStyle.cream)
+                .lineLimit(1).minimumScaleFactor(0.72)
+            HStack(spacing: 6) {
+                SkillIcon(skill: tile.skill)
+                    .frame(width: 30, height: 30)
+                    .clipped()
                 IronroadStyle.numberText("\(tile.level)", size: level)
                     .foregroundStyle(IronroadStyle.figure)
                     .lineLimit(1)
                     .shadow(color: .black, radius: 0, x: 1, y: 1)
             }
-            .frame(maxWidth: .infinity, alignment: .trailing)
         }
         .padding(.horizontal, 5)
-        .frame(height: height)
+        .frame(maxWidth: .infinity, minHeight: height, maxHeight: height)
         .modifier(PhonePanelCell())
     }
 }

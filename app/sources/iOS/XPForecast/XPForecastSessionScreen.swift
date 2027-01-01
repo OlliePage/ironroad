@@ -720,6 +720,13 @@ struct XPForecastMonthScreen: View {
     @ViewBuilder
     private func detail(_ cell: XPForecastMonthModel.Cell) -> some View {
         let title = store.calendar.dayTitle(cell.day)
+        let rival = store.rivalDay(cell.day.start)
+        let joined = rival?.joinedSession(in: cell.sessions)
+        let dayHeading = rival != nil && joined == nil && !cell.sessions.isEmpty
+        if dayHeading {
+            Text(title).font(IronroadStyle.font(.body, size: 16)).foregroundStyle(IronroadStyle.muted)
+                .rivalStatus(rival)
+        }
         if let actual = cell.actual {
             VStack(alignment: .leading, spacing: 6) {
                 if cell.state == .done {
@@ -731,8 +738,10 @@ struct XPForecastMonthScreen: View {
                     Spacer(minLength: 4)
                     XPForecastEarnedBadge(xp: actual.xp)
                 }
-                Text(title).font(IronroadStyle.font(.body, size: 16)).foregroundStyle(IronroadStyle.muted)
-                    .rivalStatus(store.rivalDay(cell.day.start))
+                if !dayHeading {
+                    Text(title).font(IronroadStyle.font(.body, size: 16)).foregroundStyle(IronroadStyle.muted)
+                        .rivalStatus(joined == nil ? rival : nil)
+                }
             }
             .padding(10)
             .background(IronroadStyle.darkLabel, in: RoundedRectangle(cornerRadius: 8))
@@ -740,9 +749,9 @@ struct XPForecastMonthScreen: View {
         if !cell.missed.isEmpty {
             VStack(alignment: .leading, spacing: 6) {
                 XPForecastMissedRows(titles: cell.missed)
-                if cell.actual == nil {
+                if cell.actual == nil && !dayHeading {
                     Text(title).font(IronroadStyle.font(.body, size: 16)).foregroundStyle(IronroadStyle.muted)
-                        .rivalStatus(store.rivalDay(cell.day.start))
+                        .rivalStatus(joined == nil ? rival : nil)
                 }
             }
             .padding(10)
@@ -752,7 +761,7 @@ struct XPForecastMonthScreen: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text("NOTHING PLANNED").font(IronroadStyle.font(.label, size: 13)).tracking(1.6).foregroundStyle(IronroadStyle.muted)
                 Text("Rest day · \(title)").font(IronroadStyle.gameFont(size: 18)).foregroundStyle(IronroadStyle.cream)
-                    .rivalStatus(store.rivalDay(cell.day.start))
+                    .rivalStatus(rival)
                 HomeLink(.plan(day: cell.day.start)) {
                     XPForecastPlanScreen(store: store, initialDay: cell.day.start)
                         .phoneShellNavigationDepth(PhoneShellNavigationDepth.secondPush)
@@ -767,9 +776,6 @@ struct XPForecastMonthScreen: View {
             .background(IronroadStyle.darkLabel, in: RoundedRectangle(cornerRadius: 8))
         } else {
             ForEach(cell.sessions, id: \.planID) { session in
-                if cell.sessions.count > 1, let suggestion = store.rivalDay(cell.day.start)?.suggestion(for: session) {
-                    RivalForecastLabel(suggestion)
-                }
                 HomeLink(.session(planID: session.planID)) {
                     XPForecastSessionScreen(store: store, session: session, isHomes: true)
                         .phoneShellNavigationDepth(PhoneShellNavigationDepth.secondPush)
@@ -781,8 +787,10 @@ struct XPForecastMonthScreen: View {
                             Spacer(minLength: 4)
                             XPForecastSessionEstimate(session: session)
                         }
-                        Text(title).font(IronroadStyle.font(.body, size: 16)).foregroundStyle(IronroadStyle.muted)
-                            .rivalStatus(cell.actual == nil && cell.sessions.first?.planID == session.planID ? store.rivalDay(cell.day.start) : nil)
+                        if !dayHeading {
+                            Text(title).font(IronroadStyle.font(.body, size: 16)).foregroundStyle(IronroadStyle.muted)
+                                .rivalStatus(joined == session.planID ? rival : nil)
+                        }
                         if session.raisesPower {
                             Text("This session takes Power to \(session.powerAfter)")
                                 .font(IronroadStyle.gameFont(size: 14)).foregroundStyle(IronroadStyle.figure)

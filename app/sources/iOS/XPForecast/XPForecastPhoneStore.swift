@@ -1137,4 +1137,10 @@ struct RivalForecastDay {
         guard let joinedPlanID, joinedPlanID == session.planID, let routineID, routineID == session.routineID else { return nil }
         return headline
     }
+
+    /// Month cards each have their own date. If the accepted lift isn't among
+    /// them, keep the status on the day instead of attaching it to a card.
+    func joinedSession(in sessions: [XPForecastSessionPayload]) -> String? {
+        sessions.first { suggestion(for: $0) != nil }?.planID
+    }
 }

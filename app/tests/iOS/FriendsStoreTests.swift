@@ -63,19 +63,23 @@ struct FriendsStoreTests {
         }
     }
 
-    @Test("A friend's longest skill and level 99 fit their own rows on a phone and in a narrow pane")
+    @Test("A friend's skill fits above the icon and level on a phone and in a narrow pane")
     func levelRows() throws {
         let face = try #require(IronroadStyle.runeScapeFontName)
         let widths: [(CGFloat, Bool)] = [(320, false), (375, false), (402, false), (430, false), (265, true), (480, true)]
         for (screen, pad) in widths {
             let width = screen - 48
-            let name = try #require(UIFont(name: face, size: pad ? PadPanes.Size.body : 16))
-            let level = try #require(UIFont(name: face, size: pad ? PadPanes.Size.pageTitle : 28))
+            let name = try #require(UIFont(name: face, size: pad ? PadPanes.Size.body : 14))
+            let level = try #require(UIFont(name: face, size: pad ? PadPanes.Size.pageTitle : 22))
             let count = FriendLevelsGrid.columnsThatFit(width: width, name: name.pointSize, level: level.pointSize, maximum: 3)
             if screen >= 402 { #expect(count == 3) }
             let inner = floor((width - 2 - CGFloat(count - 1) * 6) / CGFloat(count)) - 10
-            let number = ("99" as NSString).size(withAttributes: [.font: level]).width
-            #expect(30 + 6 + number <= inner)
+            let height = FriendLevelsGrid.minimumHeight(name: name.pointSize, level: level.pointSize)
+            #expect(name.lineHeight + 2 + max(30, level.lineHeight) <= height - 8)
+            for value in ["1", "99"] {
+                let number = (value as NSString).size(withAttributes: [.font: level]).width
+                #expect(30 + 6 + number <= inner)
+            }
             for skill in Skill.allCases {
                 let label = (skill.displayName as NSString).size(withAttributes: [.font: name]).width
                 #expect(label <= inner)
