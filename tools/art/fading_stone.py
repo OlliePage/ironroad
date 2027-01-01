@@ -8,7 +8,7 @@ import json
 import random
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageDraw
 
 CATALOGUE = Path(__file__).resolve().parents[2] / 'app/sources/Shared/SkillIcons.xcassets'
 
@@ -25,27 +25,31 @@ def save(image, name):
 def noise(R,w,h,step):
     g=Image.new('L',(w//step+3,h//step+3)); g.putdata([R.randrange(256) for _ in range(g.width*g.height)])
     return g.resize((g.width*step,g.height*step),Image.BICUBIC).crop((0,0,w,h)).load()
-def tile(name,w,h,seed,cracks,base=(94,50,40)):
-    R=random.Random(seed); im=Image.new('RGB',(w,h)); p=im.load(); a=noise(R,w,h,11); b=noise(R,w,h,4)
+def tile(name, w, h, seed, cracks, base=(94, 50, 40)):
+    """Draw the bevel and fracture edges at the largest plate size."""
+    scale = 8
+    w, h = w * scale, h * scale
+    rng = random.Random(seed)
+    im = Image.new('RGB', (w, h))
+    pixels = im.load()
+    broad, grain = noise(rng, w, h, 65), noise(rng, w, h, 18)
     for y in range(h):
         for x in range(w):
-            d=round(((a[x,y]-128)*.16+(b[x,y]-128)*.09)/5)*5+R.choice([-3,0,0,0,3])
-            p[x,y]=tuple(max(0,min(255,int(c+d*k))) for c,k in zip(base,(1.15,.8,.65)))
-    for x in range(w): p[x,0]=(142,82,62);p[x,h-1]=(44,22,18)
-    for y in range(h): p[0,y]=(128,72,55);p[w-1,y]=(50,26,21)
-    D=(26,11,9); dark=set()
-    def line(pts,thick):
-        for (x0,y0),(x1,y1) in zip(pts,pts[1:]):
-            n=max(abs(x1-x0),abs(y1-y0),1)
-            for i in range(n+1):
-                x=round(x0+(x1-x0)*i/n);y=round(y0+(y1-y0)*i/n); dark.add((x,y))
-                if thick: dark.add((x+1,y) if abs(y1-y0)>abs(x1-x0) else (x,y+1))
-    for t,pts in cracks: line(pts,t)
-    for x,y in dark:
-        if (x+1,y+1) not in dark and 0<=x+1<w and 0<=y+1<h: p[x+1,y+1]=(156,92,69)
-    for x,y in dark:
-        if 0<=x<w and 0<=y<h: p[x,y]=D
+            depth = (broad[x, y] - 128) * .12 + (grain[x, y] - 128) * .07
+            depth += rng.randint(-5, 5) + 8 - 16 * y / h
+            pixels[x, y] = tuple(int(c + depth * k) for c, k in zip(base, (1.15, .8, .65)))
+    draw = ImageDraw.Draw(im)
+    draw.rectangle((0, 0, w - 1, h - 1), outline=(49, 23, 17), width=5)
+    draw.line([(0, h - 1), (0, 0), (w - 1, 0)], (154, 91, 68), width=9)
+    for heavy, points in cracks:
+        width = 10 if heavy else 6
+        for start, end in zip(points, points[1:]):
+            line = [tuple(v * scale for v in q) for q in (start, end)]
+            draw.line([(x + 3, y + 5) for x, y in line], (171, 98, 73), width=width)
+            draw.line(line, (28, 13, 9), width=width)
+            width = max(2, width - 1)
     save(im, name)
+
 
 # Each crack: whether it is thick, then its corners.
 ONE=[[(1,[(0,33),(5,31),(8,33),(12,29)]),(0,[(12,29),(16,30),(19,27)]),(0,[(8,33),(10,37)])],
