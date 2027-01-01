@@ -16,8 +16,8 @@
       "report": "docs/roadmap/2026-09-09-active-work-audit.md"
     },
     "release": {
-      "label": "Version 76, TestFlight build 3692",
-      "commit": "cd3b14666",
+      "label": "Version 76.1, TestFlight build 3693",
+      "commit": "e3fffba3d / cd3b14666",
       "date": "2027-01-01"
     }
   },
