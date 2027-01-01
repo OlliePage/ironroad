@@ -13,6 +13,54 @@ const expected = Object.keys(catalogue)
   .sort()
 const supplied = [...Object.keys(config.one.weapons), ...Object.keys(config.two.weapons)].sort()
 assert.deepEqual(supplied, expected)
+// Measure the exported alpha silhouette in grip coordinates. Check both edges of the
+// handle and the exposed end independently, including any offset through the plates.
+function checkAxis(id, pose, ctx) {
+  const rig = pose.weapons[id]
+  if (!rig.plateCentres) return
+  const [[x, y], [bx, by]] = pose.grips
+  const [left, top, width, height] = pose.weaponFrame
+  const dx = bx - x
+  const dy = by - y
+  const length = Math.hypot(dx, dy)
+  const pixels = ctx.getImageData(0, 0, width, height).data
+  const opaque = (station, offset) => {
+    const col = Math.floor(x - left + (station * dx - offset * dy) / length)
+    const row = Math.floor(y - top + (station * dy + offset * dx) / length)
+    return pixels[4 * (row * width + col) + 3] >= 128
+  }
+  function section(a, b) {
+    const centres = []
+    for (let t = a; t <= b; t++) {
+      let low = 0,
+        high = 0
+      while (low > -160 && opaque(t, low)) low--
+      while (high < 160 && opaque(t, high)) high++
+      assert(high > 10 && low < -10 && high < 48 && low > -48, id + ' missing shaft at ' + t)
+      centres.push((low + high) / 2)
+    }
+    const mid = (centres.length - 1) / 2
+    const offset = centres.reduce((s, x) => s + x, 0) / centres.length
+    const slope =
+      centres.reduce((s, x, i) => s + x * (i - mid), 0) / centres.reduce((s, x, i) => s + (i - mid) ** 2, 0)
+    console.log(
+      id,
+      a,
+      'to',
+      b,
+      'mean offset (px)',
+      offset.toFixed(3),
+      'angle (deg)',
+      ((Math.atan(slope) * 180) / Math.PI).toFixed(3),
+    )
+    assert(Math.abs(offset) < 0.5 && Math.abs(slope) < 0.01, id + ' shaft deviates from hand axis')
+    return slope
+  }
+  const before = section(474, 555)
+  const after = section(rig.shaft[1] - 44, rig.shaft[1] - 8)
+  assert(Math.abs(before - after) < 0.01, id + ' bends through the plates')
+}
+
 async function main() {
   if (!check) fs.mkdirSync(dir, { recursive: true })
   for (const id of expected) {
@@ -24,6 +72,7 @@ async function main() {
     const surface = createCanvas(width, height)
     const ctx = surface.getContext('2d')
     ctx.drawImage(image, 0, 0)
+    if (two) checkAxis(id, pose, ctx)
     for (const [x, y] of pose.grips.slice(0, two ? 2 : 1)) {
       const alpha = ctx.getImageData(x - left - 5, y - top - 5, 11, 11).data
       for (let i = 3; i < alpha.length; i += 4) assert(alpha[i] > 200, id + ' misses a hand')
