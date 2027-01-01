@@ -7,7 +7,7 @@ import IronroadCore
 // these two are added to that same suite type rather than redeclaring it.
 extension ShellDestinationTests {
 
-    @Test("Watch keeps its established destinations while Wiki is phone-only")
+    @Test("Watch keeps its established destinations while Friends stays on the phone and iPad")
     func watchParity() {
         // Written out, so a new tab on the iPhone cannot reach the Watch by itself.
         #expect(ShellDestination.watchDestinations
@@ -31,7 +31,7 @@ extension ShellDestinationTests {
     @Test("Train is the third of five at the foot, and is not there until it is switched on")
     func rows() {
         let today: [ShellDestination] = [.map, .home, .adventureLog, .settings]
-        let top: [ShellDestination] = [.skills, .quests, .inventory, .wornEquipment, .wiki]
+        let top: [ShellDestination] = [.skills, .quests, .inventory, .wornEquipment, .friends]
         #expect(ShellDestination.tabs(inFight: false, showsTrain: false).bottom == today)
         #expect(ShellDestination.tabs(inFight: false, showsTrain: false).top == top)
         #expect(ShellDestination.tabs(inFight: false, showsTrain: true).bottom
@@ -48,7 +48,7 @@ extension ShellDestinationTests {
 
     @Test("Train is added last, so no other tab's stone changes")
     func trainIdentity() {
-        #expect(ShellDestination.wiki.seed == 2_009)
+        #expect(ShellDestination.friends.seed == 2_009)
         #expect(ShellDestination.train.seed == 2_010)
         #expect(ShellDestination.train.title == "Train")
         #expect(ShellDestination.train.compactTitle == "TRAIN")

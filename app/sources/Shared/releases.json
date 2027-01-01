@@ -3,8 +3,14 @@
   "releases": [
     {
       "date": "2027-01-01",
-      "label": "Version 76",
+      "label": "Version 77",
       "notes": [
+        "Skills shows Combat above the tiles. Tap it to see how to reach the next level in your kit.",
+        "A skill about to drop today crumbles at the edges. Cracks show earlier losses.",
+        "Find Friends on the top bar, see their kit and open the Wiki from Settings.",
+        "A blue dot on Challenges clears when you visit. Open challenges alone never light it.",
+        "Only imported workouts show a source badge, and XP stays beside the number.",
+        "Purple marks your rival’s training days. Start a matching lift to see if you can train together.",
         "Saved lifts retry automatically, and Rook remembers your shared workout across midnight.",
         "Your workout highlights appear on parchment above a chest that opens in a burst of gold.",
         "The iPhone view fills the screen, with wider pages and stone bars that reach the edges.",

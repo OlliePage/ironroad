@@ -43,6 +43,57 @@ final class PhoneRandomEventStore: ObservableObject {
     /// A brand-new device shows a reward this fresh even if nothing has shown it yet.
     private static let freshRewardWindow: TimeInterval = 3 * 86_400
 
+    /// A receipt names the actual content, including the account. A new reward
+    /// on an old visit is a separate update.
+    struct Update: Equatable, Sendable {
+        enum Kind: Equatable, Sendable {
+            case arrival(Int64), reward(Int64), offer(String)
+        }
+        let scope: String
+        let kind: Kind
+    }
+
+    @Published private(set) var visitorReadReady = false
+
+    var visitUpdate: Update? {
+        guard let event = currentEvent, !isDepartureFarewell, event.seenAt == nil else { return nil }
+        let shown = document.presentations[String(event.id)]
+        if Self.hasGrantedReward(event) {
+            guard presentationStage == "stamp", shown?.sawReward != true else { return nil }
+            return Update(scope: currentScope, kind: .reward(event.id))
+        }
+        guard presentationStage == "arrival", shown?.sawArrival != true, event.rook?.repliedAt == nil else { return nil }
+        return Update(scope: currentScope, kind: .arrival(event.id))
+    }
+
+    var offerUpdate: Update? {
+        guard let wager = smithWager, wager.state == .offered,
+              wager.id != document.seenSmithOfferID, wager.id != document.dismissedSmithID else { return nil }
+        return Update(scope: currentScope, kind: .offer(wager.id))
+    }
+
+    var visitorUpdate: Update? { visitUpdate ?? offerUpdate }
+
+    /// Wait behind any in-flight fetch and match again. The update may have
+    /// been replaced, earned a reward or disappeared during that read.
+    func saw(_ update: Update) async {
+        await acquireOperation()
+        defer { releaseOperation() }
+        guard visitorReadReady, permits(update.scope), update == visitUpdate || update == offerUpdate else { return }
+        var candidate = document
+        switch update.kind {
+        case .arrival(let id): candidate.presentations[String(id), default: .init()].sawArrival = true
+        case .reward(let id): candidate.presentations[String(id), default: .init()].sawReward = true
+        case .offer(let id): candidate.seenSmithOfferID = id
+        }
+        do {
+            try await commit(candidate, scope: update.scope)
+            objectWillChange.send()
+        } catch {
+            // No receipt was committed. Keep the dot for the next opening.
+        }
+    }
+
     @Published private(set) var payload: RandomEventsPayload?
     @Published private(set) var bestMetres = 0
     @Published private(set) var checking = false
@@ -334,6 +385,7 @@ final class PhoneRandomEventStore: ObservableObject {
         }
         do {
             if activeScope != scope {
+                visitorReadReady = false
                 payload = nil
                 bestMetres = 0
                 checking = false
@@ -373,6 +425,7 @@ final class PhoneRandomEventStore: ObservableObject {
                 guard permits(scope) else { return }
             }
             try await reconcile(fetched, scope: scope)
+            visitorReadReady = true
             // Expiry removes a visit from GET active, but cannot erase a
             // qualifying pre-expiry outing already saved while offline.
             for eventID in document.proofs.values.filter({ fetched.shows($0.visitorID ?? .roadwarden) })
@@ -387,6 +440,7 @@ final class PhoneRandomEventStore: ObservableObject {
             errorMessage = proofRetryPending ? "An outing is waiting for the server. Other visits can continue." : nil
         } catch {
             guard permits(scope) else { return }
+            visitorReadReady = false
             errorMessage = "The visitor couldn’t refresh. Check the connection and try again."
             publish()
         }

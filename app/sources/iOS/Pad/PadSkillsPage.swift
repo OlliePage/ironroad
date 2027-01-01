@@ -15,7 +15,6 @@ struct PadSkillsPage: View {
     let isOpen: Bool
     let isPowerCardOpen: Bool
     let showPowerCard: () -> Void
-    let showFriends: () -> Void
     let refreshSkills: @MainActor () async -> Void
 
     @Environment(\.scenePhase) private var scenePhase
@@ -96,7 +95,7 @@ struct PadSkillsPage: View {
     private func gridColumn(_ layout: SkillsPageLayout) -> some View {
         PadSkillsGrid(grid: grid, layout: layout, chosen: isConnected ? open.skill : nil,
                       isPowerCardOpen: isPowerCardOpen, choose: { choose($0, byKey: false) },
-                      showPowerCard: showPowerCard, showFriends: showFriends, refresh: refreshEverything)
+                      showPowerCard: showPowerCard, refresh: refreshEverything)
     }
 
     @ViewBuilder
@@ -276,7 +275,6 @@ struct PadSkillsGrid: View {
     let isPowerCardOpen: Bool
     let choose: (Skill) -> Void
     let showPowerCard: () -> Void
-    let showFriends: () -> Void
     let refresh: @MainActor () async -> Void
 
     static func height(in layout: SkillsPageLayout) -> CGFloat {
@@ -294,7 +292,9 @@ struct PadSkillsGrid: View {
                                          count: layout.tilesPerRow), spacing: SkillsPageLayout.tileGap) {
                     ForEach(grid.gridSnapshots(across: layout.tilesPerRow)) { snapshot in
                         Button { choose(snapshot.skill) } label: {
-                            PadSkillTile(snapshot: snapshot, layout: layout, isChosen: snapshot.skill == chosen)
+                            PadSkillTile(snapshot: snapshot,
+                                showsDeadline: grid.lastSuccessfulReadStartedAt != nil && grid.errorMessage == nil,
+                                layout: layout, isChosen: snapshot.skill == chosen)
                         }
                         .buttonStyle(.plain)
                         .padHover(cornerRadius: 6)
@@ -302,8 +302,7 @@ struct PadSkillsGrid: View {
                     }
                 }
                 .padding(.bottom, SkillsPageLayout.tileGap)
-                TotalLevelLine(grid: grid, size: layout.room == .roomy ? 18 : 16, height: layout.totalHeight, open: showFriends)
-                    .padHover()
+                TotalLevelLine(grid: grid, size: layout.room == .roomy ? 18 : 16, height: layout.totalHeight)
                     .accessibilityIdentifier("pad.skills.total-level")
             }
         }
@@ -313,28 +312,19 @@ struct PadSkillsGrid: View {
     }
 
     private var powerRow: some View {
-        HStack(spacing: 6) {
-            if let pet = grid.activePet { PhoneActivePetBadge(skill: pet) }
+        ZStack(alignment: .trailing) {
             Button(action: showPowerCard) {
-                FadingHeadline(now: "Power level \(grid.fitnessLevel)", lost: grid.bestFitnessLevel.map { "best \($0)" },
-                               size: layout.room == .roomy ? 24 : 22)
-                    .minimumScaleFactor(0.8)
-                    .padding(.horizontal, isPowerCardOpen ? 12 : 0)
-                    .frame(height: SkillsPageLayout.powerRowHeight)
-                    // A finger's height, over the gaps above and below the words.
-                    .contentShape(Rectangle().inset(by: -6))
+                CombatHeadline(level: grid.fitnessLevel)
             }
             .buttonStyle(.plain)
             .padHover()
             .padChosen(isPowerCardOpen, joins: .bottom, gap: 8)
-            // The card is centred under what it is anchored to, and must not
-            // hang over the rail when the words stand at the page's own edge.
-            .frame(minWidth: min(PhoneFitnessGuide.padWidth, layout.gridWidth - (grid.activePet == nil ? 0 : 68)))
+            .frame(maxWidth: .infinity)
             .fitnessAnchor("skills")
             .accessibilityIdentifier("pad.skills.power-level")
+            .padding(.horizontal, grid.activePet == nil ? 0 : 32)
+            if let pet = grid.activePet { PhoneActivePetBadge(skill: pet) }
         }
-        .padding(.trailing, grid.activePet == nil ? 0 : 34)
-        .frame(maxWidth: .infinity)
         .frame(height: SkillsPageLayout.powerRowHeight)
         // The neck runs down over the tiles.
         .zIndex(1)
@@ -344,12 +334,11 @@ struct PadSkillsGrid: View {
 /// One skill: its name, its picture and its level over its progress.
 private struct PadSkillTile: View {
     let snapshot: SkillSnapshot
+    var showsDeadline = false
     let layout: SkillsPageLayout
     let isChosen: Bool
 
     var body: some View {
-        let day = snapshot.dropDay(at: Date())
-        let strip: CGFloat = day == nil ? 0 : 16
         Text(snapshot.skill.displayName)
             .font(IronroadStyle.gameFont(size: layout.tileName))
             .foregroundStyle(IronroadStyle.figure)
@@ -358,28 +347,24 @@ private struct PadSkillTile: View {
             .padding(.horizontal, 9).padding(.top, 7)
             .overlay(alignment: .bottom) {
                 HStack(alignment: .bottom, spacing: 0) {
-                    SkillIcon(skill: snapshot.skill).frame(width: layout.tileIcon - strip / 2, height: layout.tileIcon - strip / 2)
+                    SkillIcon(skill: snapshot.skill).frame(width: layout.tileIcon, height: layout.tileIcon)
                     Spacer(minLength: 0)
                     StackedLevel(current: snapshot.displayedCurrentLevel, base: snapshot.displayedBaseLevel, size: layout.tileLevel,
                                  currentColourOverride: snapshot.fadedLevelColour)
                         .frame(width: layout.tileLevel * 2.15, height: layout.tileLevel * 1.95)
                 }
-                .padding(.leading, 9).padding(.trailing, 5).padding(.bottom, (layout.tile.height > 110 ? 16 : 8) + strip * (layout.tile.height > 110 ? 0.6 : 0.9))
+                .padding(.leading, 9).padding(.trailing, 5).padding(.bottom, (layout.tile.height > 110 ? 16 : 8))
             }
             .frame(height: layout.tile.height)
-            .skillGround(snapshot, resting: PhonePanelCell())
+            .skillGround(snapshot, showsDeadline: showsDeadline, resting: PhonePanelCell())
             .overlay(alignment: .bottom) {
-                if let day {
-                    FadingDayStrip(day: day, size: 16).padding(1)
-                } else {
-                    SkillProgressBar(progress: snapshot.progress, isDecaying: snapshot.isDecaying,
-                                     height: snapshot.isDecaying ? 4 : 3, track: SkillProgressBar.tileTrack)
-                        .padding(.horizontal, snapshot.isDecaying ? 6 : 2).padding(.bottom, snapshot.isDecaying ? 4 : 1)
-                }
+                SkillProgressBar(progress: snapshot.progress, isDecaying: snapshot.isDecaying,
+                                 height: snapshot.isDecaying ? 4 : 3, track: SkillProgressBar.tileTrack)
+                    .padding(.horizontal, snapshot.isDecaying ? 6 : 2).padding(.bottom, snapshot.isDecaying ? 4 : 1)
             }
             .overlay(alignment: .bottomTrailing) {
                 if snapshot.hasPet {
-                    PixelIcon(rows: InterfacePixelArt.pet).frame(width: 12, height: 12).padding(6).padding(.bottom, strip)
+                    PixelIcon(rows: InterfacePixelArt.pet).frame(width: 12, height: 12).padding(6)
                 }
             }
             .contentShape(Rectangle())

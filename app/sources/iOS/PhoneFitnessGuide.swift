@@ -1,9 +1,23 @@
 import IronroadCore
 import SwiftUI
 
-struct PhoneFitnessGuideSize: PreferenceKey {
-    static let defaultValue: CGSize = .zero
-    static func reduce(value: inout CGSize, nextValue: () -> CGSize) { value = nextValue() }
+/// Ask for the card's actual height before deciding which side of the anchor fits.
+struct PhoneGuidePlacement: Layout {
+    let anchor: CGRect?
+    let panel: CGRect
+    let width: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        proposal.replacingUnspecifiedDimensions()
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard let card = subviews.first else { return }
+        let size = card.sizeThatFits(.init(width: min(panel.width, width), height: nil))
+        let frame = FloatingResourcePosition.guideFrame(anchor: anchor, size: size, in: panel)
+        card.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY),
+                   anchor: .topLeading, proposal: .init(frame.size))
+    }
 }
 
 struct PhoneFitnessAnchors: PreferenceKey {
@@ -28,54 +42,67 @@ struct PhoneFitnessGuide: View {
     @Environment(\.ownBody) private var traveller
     static let padWidth: CGFloat = 300
     let guide: FitnessLevelGuide
-    let openWiki: () -> Void
+    var worn: [WornSlot: ItemID]?
+    let dismiss: () -> Void
+    @State private var showGear = true
     @Environment(\.shellLayout) private var shellLayout
     private var isPad: Bool { shellLayout.style == .pad }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 7) {
-            HStack(spacing: 10) {
-                if let traveller {
-                    TravellerPortrait(traveller: traveller)
-                        .frame(width: isPad ? 100 : 80, height: isPad ? 156 : 125)
+            HStack(spacing: 6) {
+                ZStack {
+                    if let traveller, let worn {
+                        EquippedPortrait(traveller: traveller, worn: showGear ? worn : [:])
+                    }
                 }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(guide.nextLevel == nil ? "POWER LEVEL" : "NEXT POWER LEVEL")
-                        .font(IronroadStyle.gameFont(size: isPad ? 15 : 12)).foregroundStyle(IronroadStyle.header)
-                    HStack(spacing: 10) {
-                        Text("\(guide.currentLevel)").foregroundStyle(IronroadStyle.muted)
+                .frame(width: isPad ? 108 : 92, height: isPad ? 140 : 116)
+                VStack(spacing: 4) {
+                    HStack(spacing: 6) {
+                        Image("EquipmentWeapon").resizable().interpolation(.none).scaledToFit()
+                            .frame(width: 24, height: 24)
+                        Text("\(guide.currentLevel)")
                         if let next = guide.nextLevel {
                             Text("→").font(IronroadStyle.gameFont(size: 17))
                             Text("\(next)")
                         }
                     }
+                    .lineLimit(1).minimumScaleFactor(0.7)
                     .font(IronroadStyle.gameFont(size: 28)).foregroundStyle(IronroadStyle.figure)
+                    if traveller != nil, worn?.isEmpty == false {
+                        Button { showGear.toggle() } label: {
+                            Text(showGear ? "Hide gear" : "Show gear")
+                                .font(IronroadStyle.gameFont(size: 16)).underline()
+                                .frame(minHeight: 40).contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain).foregroundStyle(IronroadStyle.header)
+                        .accessibilityIdentifier("phone.fitness.gear")
+                    }
                 }
+                .padding(.top, 16)
+                .frame(maxWidth: .infinity)
             }
             Divider().overlay(IronroadStyle.phoneBronze.opacity(0.5))
             if guide.nextLevel == nil {
-                Text("You have reached the highest Power level.")
-                    .font(IronroadStyle.gameFont(size: isPad ? 17 : 15))
+                Text("Max level").font(IronroadStyle.gameFont(size: 17))
             } else if guide.routes.isEmpty {
-                Text("Train several skills together to reach your next Power level.")
-                    .font(IronroadStyle.gameFont(size: isPad ? 17 : 15))
+                Text("Train several skills").font(IronroadStyle.gameFont(size: 17))
             } else {
-                Text("Suggested routes · choose any one")
-                    .font(IronroadStyle.gameFont(size: isPad ? 15 : 13)).foregroundStyle(IronroadStyle.muted)
+                Text("Pick one")
+                    .font(IronroadStyle.gameFont(size: isPad ? 16 : 14)).foregroundStyle(IronroadStyle.header)
                 ViewThatFits(in: .horizontal) { routes(size: 18); routes(size: 16); routes(size: 14) }
             }
-            if isPad { Rectangle().fill(IronroadStyle.phoneBronze.opacity(0.4)).frame(height: 1) }
-            Button(action: openWiki) {
-                HStack(spacing: 7) {
-                    PhoneWikiIcon().frame(width: 22, height: 20)
-                    Text("All routes & how it works").font(IronroadStyle.gameFont(size: isPad ? 16 : 14))
-                }.frame(maxWidth: .infinity, minHeight: isPad ? 44 : 34).contentShape(Rectangle())
-            }
-            .buttonStyle(.plain).foregroundStyle(IronroadStyle.header)
-            .accessibilityIdentifier("phone.fitness.read-guide")
         }
-        .padding(.horizontal, 16).padding(.top, 13).padding(.bottom, 6)
-        .frame(width: isPad ? Self.padWidth : 264)
+        .padding(.horizontal, 16).padding(.vertical, 13)
+        .frame(maxWidth: isPad ? Self.padWidth : 264)
+        .overlay(alignment: .topTrailing) {
+            Button(action: dismiss) {
+                Text("×").font(IronroadStyle.gameFont(size: 22)).foregroundStyle(IronroadStyle.header)
+                    .frame(width: 38, height: 38).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("phone.fitness.close")
+        }
         .background {
             Rectangle().fill(LinearGradient(colors: [Color(red: 0.235, green: 0.25, blue: 0.19),
                 Color(red: 0.145, green: 0.17, blue: 0.13)], startPoint: .topLeading, endPoint: .bottomTrailing))

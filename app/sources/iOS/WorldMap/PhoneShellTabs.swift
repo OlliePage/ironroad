@@ -26,7 +26,7 @@ private struct PhoneShellTabButton: View {
                         if unseenOutcomeCount > 0, item == .home || item == .adventureLog {
                             PhoneOutcomeCountBadge(count: unseenOutcomeCount).offset(x: 7, y: -2)
                         } else if item == .quests && showsVisitor {
-                            Circle().fill(IronroadStyle.header)
+                            Circle().fill(Color(hex: 0x429DFF))
                                 .frame(width: 9, height: 9)
                                 .overlay(Circle().stroke(IronroadStyle.background, lineWidth: 2))
                                 .offset(x: 4, y: -2)
@@ -208,14 +208,50 @@ struct PhoneShellRail: View {
     }
 }
 
+/// The stepped brass smile shared by the top row, the rail and the pause curtain.
+struct PhoneFriendsIcon: View {
+    var body: some View {
+        Canvas { context, size in
+            let scale = min(size.width, size.height) / 40
+            context.translateBy(x: (size.width - 40 * scale) / 2, y: (size.height - 40 * scale) / 2)
+            context.scaleBy(x: scale, y: scale)
+            func shape(_ corners: [(CGFloat, CGFloat)]) -> Path {
+                Path { path in
+                    path.addLines(corners.map { CGPoint(x: $0.0, y: $0.1) })
+                    path.closeSubpath()
+                }
+            }
+            let face = shape([(14,3),(26,3),(26,5),(31,5),(31,9),(35,9),(35,14),(37,14),
+                              (37,26),(35,26),(35,31),(31,31),(31,35),(26,35),(26,37),(14,37),
+                              (14,35),(9,35),(9,31),(5,31),(5,26),(3,26),(3,14),(5,14),(5,9),(9,9),(9,5),(14,5)])
+            let gold = Gradient(stops: [.init(color: Color(hex: 0xFFF4BA), location: 0),
+                                        .init(color: Color(hex: 0xECBF62), location: 0.43),
+                                        .init(color: Color(hex: 0x9C5727), location: 1)])
+            context.fill(face, with: .linearGradient(gold, startPoint: CGPoint(x: 3, y: 3), endPoint: CGPoint(x: 15, y: 37)))
+            context.stroke(face, with: .color(Color(hex: 0x1B130D)), lineWidth: 2)
+            let shine = Path { path in
+                path.addLines([CGPoint(x: 10, y: 11), CGPoint(x: 10, y: 8), CGPoint(x: 15, y: 8),
+                               CGPoint(x: 15, y: 6), CGPoint(x: 23, y: 6)])
+                path.addLines([CGPoint(x: 7, y: 17), CGPoint(x: 7, y: 13)])
+            }
+            context.stroke(shine, with: .color(Color(hex: 0xFFF5C8)), lineWidth: 2)
+            var smile = shape([(10,23),(14,23),(14,26),(17,26),(17,27),(23,27),(23,26),(26,26),
+                               (26,23),(30,23),(30,27),(27,27),(27,30),(23,30),(23,31),(17,31),
+                               (17,30),(13,30),(13,27),(10,27)])
+            for x: CGFloat in [12, 24] { smile.addRect(CGRect(x: x, y: 14, width: 4, height: 6)) }
+            context.fill(smile, with: .color(Color(hex: 0x392213)))
+        }
+    }
+}
+
 private struct PhoneNavigationIcon: View {
     let assetName: String
     let size: CGFloat
 
     var body: some View {
         Group {
-        if assetName == "NavWiki" {
-            PhoneWikiIcon()
+        if assetName == "NavFriends" {
+            PhoneFriendsIcon()
         } else {
             Image(assetName)
             .resizable()

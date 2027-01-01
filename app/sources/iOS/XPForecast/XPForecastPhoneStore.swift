@@ -137,13 +137,16 @@ final class XPForecastPhoneStore {
     private var rivalReads = 0
     private var rivalSchedule: RivalProfile?
     private var rivalExpiry = Date.distantPast
+    @ObservationIgnored private weak var training: LiveWorkoutStore?
 
     func rivalDay(_ date: Date) -> RivalForecastDay? {
-        guard let profile = rivalSchedule, today < rivalExpiry else { return nil }
-        return RivalForecastDay(profile, date: date, today: today, calendar: calendar)
+        guard let profile = rivalSchedule, let connection, today < rivalExpiry else { return nil }
+        return RivalForecastDay(profile, date: date, today: today, calendar: calendar,
+                                live: training?.trainingWithRival(in: connection.scope))
     }
 
-    func followRivalSchedule() async {
+    func followRivalSchedule(training: LiveWorkoutStore? = nil) async {
+        self.training = training
         guard let connection else { return }
         rivalReads += 1
         let stamp = (generation, rivalReads)
@@ -1099,44 +1102,45 @@ final class XPForecastPhoneStore {
 /// A view of the schedule, kept separate from the player's forecast and totals.
 struct RivalForecastDay {
     let headline: String
-    let legend: String
-    private let name: String
-    private let available: Bool
-    private let plan: RivalPlan?
+    private let joinedPlanID: String?
+    private let routineID: String?
 
-    init?(_ profile: RivalProfile, date: Date, today: Date, calendar: XPForecastCalendar) {
+    init?(_ profile: RivalProfile, date: Date, today: Date, calendar: XPForecastCalendar, live: LiveWorkout? = nil) {
         guard profile.settings.state == .active, let season = profile.season else { return nil }
         let start = calendar.day(containing: date).start
         let current = calendar.day(containing: today).start
-        let london = SkillWeeklyXP.calendar
         func matches(_ instant: Date) -> Bool { calendar.day(containing: instant).start == start }
         let rival = profile.settings.name
-        name = rival
-        legend = "\(rival) trains"
-        if let confirmed = profile.confirmedTrainingDay, matches(confirmed) {
+        // A visit being drawn or a scheduled training day says nothing about
+        // consent. A live draft knows which invitation the player accepted.
+        if let live, live.trainingWithRival, live.rookName == rival, start == current,
+           live.rivalMatch?.plannedVisit.map({ $0.revision == profile.settings.revision }) ?? true {
             headline = "Training with \(rival)"
+            joinedPlanID = live.rivalMatch?.plannedVisit?.plan.id
+            routineID = live.routineID
+            return
+        }
+        joinedPlanID = nil
+        routineID = nil
+        if let completed = profile.confirmedTrainingDay, matches(completed) {
+            headline = "Trained with \(rival)"
         } else if let entry = season.sessions?.first(where: { matches($0.date) }) {
             headline = entry.title == "Training together" ? "Trained with \(rival)" : "\(rival) trained · \(entry.title)"
         } else if start >= current, let next = season.plan?.first(where: { matches($0.date) }) {
-            headline = "\(legend)\(start == current ? " today" : "") · \(next.title)"
-            plan = next
-            let end = london.date(byAdding: .day, value: 7, to: profile.weekStart)
-            available = profile.meetingsThisWeek < profile.effectiveLimit || next.date >= (end ?? .distantFuture)
-            return
+            headline = "\(rival) trains\(start == current ? " today" : "") · \(next.title)"
         } else { return nil }
-        plan = nil
-        available = false
     }
 
+    /// A measured race, a direct routine and a finished day do not identify a
+    /// particular planned session. Never infer one from its exercise or name.
     func suggestion(for session: XPForecastSessionPayload) -> String? {
-        guard available, let plan, SkillWeeklyXP.calendar.isDate(session.plannedAt, inSameDayAs: plan.date) else { return nil }
-        if let activity = plan.activity {
-            guard session.activities.contains(where: { $0.activity == activity }) else { return nil }
-        } else {
-            guard session.routineID != nil, session.exercises.contains(where: { exercise in
-                !exercise.usesBodyMass && exercise.sets.contains { $0.kind == "normal" }
-            }) else { return nil }
-        }
-        return "\(name) may join"
+        guard let joinedPlanID, joinedPlanID == session.planID, let routineID, routineID == session.routineID else { return nil }
+        return headline
+    }
+
+    /// Month cards each have their own date. If the accepted lift isn't among
+    /// them, keep the status on the day instead of attaching it to a card.
+    func joinedSession(in sessions: [XPForecastSessionPayload]) -> String? {
+        sessions.first { suggestion(for: $0) != nil }?.planID
     }
 }

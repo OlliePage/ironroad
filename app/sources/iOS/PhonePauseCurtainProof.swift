@@ -99,7 +99,7 @@ struct PhonePauseCurtainProof: View {
                 } label: {
                     VStack(spacing: 2) {
                         Group {
-                            if destination == .wiki { PhoneWikiIcon() }
+                            if destination == .friends { PhoneFriendsIcon() }
                             else { Image(destination.navigationAssetName).resizable().interpolation(.none).scaledToFit() }
                         }
                         .frame(width: iconSize, height: iconSize)

@@ -129,41 +129,14 @@ struct PadHomeProgressCard: View {
 
     private var badge: some View { PhoneHomeConnectionBadge(state: home.connectionState, textSize: PadPanes.Size.caption) }
 
-    @ViewBuilder
     private var power: some View {
-        let number = HStack(spacing: 10) {
-            Image("EquipmentWeapon").resizable().interpolation(.none).scaledToFit().frame(width: 44, height: 44)
-            Text("\(viewModel.headline.primaryValue)").font(IronroadStyle.gameFont(size: 40)).foregroundStyle(IronroadStyle.figure)
+        HStack(spacing: 8) {
+            Image("EquipmentWeapon").resizable().interpolation(.none).scaledToFit().frame(width: 42, height: 42)
+            Text("\(viewModel.headline.primaryValue)").font(IronroadStyle.gameFont(size: 36)).foregroundStyle(IronroadStyle.figure)
                 .contentTransition(.numericText())
-        }
-        Group {
-            if isAcross {
-                HStack(spacing: 12) {
-                    number
-                    VStack(alignment: .leading, spacing: 3) {
-                        ForEach(HomeHeadline.primaryTitle.split(separator: " "), id: \.self) { word in
-                            SectionLabel(String(word), colour: IronroadStyle.muted, size: PadPanes.Size.caption)
-                        }
-                        best
-                    }
-                }
-            } else {
-                VStack(alignment: .leading, spacing: 4) {
-                    SectionLabel(HomeHeadline.primaryTitle, colour: IronroadStyle.muted, size: PadPanes.Size.caption)
-                    number
-                    best
-                }
-            }
         }
         .fixedSize()
         .accessibilityIdentifier("phone.home.fitness")
-    }
-
-    @ViewBuilder
-    private var best: some View {
-        if let best = viewModel.bestFitnessLevel {
-            Text("best \(best)").font(IronroadStyle.gameFont(size: PadPanes.Size.body)).foregroundStyle(IronroadStyle.fadedLevel)
-        }
     }
 
     @ViewBuilder
@@ -513,14 +486,15 @@ struct PadHomeWorkoutCard: View {
                 VStack(alignment: .trailing, spacing: 3) {
                     if workout.recoveryEnergyXP?.status == .pending {
                         Text("PENDING").font(IronroadStyle.gameFont(size: 22))
+                        SectionLabel("XP RECORDED", colour: IronroadStyle.muted, size: PadPanes.Size.caption)
                     } else {
-                        IronroadStyle.numberText("+" + XPFormat.whole(workout.totalXPIncludingMuscleMemory), size: 22)
+                        XPAmount(value: workout.totalXPIncludingMuscleMemory, size: .medium,
+                                 colour: workout.recoveryEnergyXP?.colour ?? IronroadStyle.progress)
                     }
-                    SectionLabel(card.xpCaption, colour: IronroadStyle.muted, size: PadPanes.Size.caption)
                 }
                 .foregroundStyle(workout.recoveryEnergyXP?.colour ?? IronroadStyle.progress)
                 .fixedSize()
-                if let badge = workout.logBadge { LogBadgeMark(badge: badge) }
+                if let badge = workout.importMark() { LogBadgeMark(badge: badge) }
             }
             WorkoutBestSetLine(workout: workout, showsRosette: true)
             if columns == 1 { cost(workout, isAcross: false) }

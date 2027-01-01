@@ -80,4 +80,20 @@ struct FloatingResourcePlacementTests {
         #expect(well.contains(upper))
         #expect(well.contains(lower))
     }
+
+    @Test("The measured card clears both rails, a shrunk workout and the parked pill",
+          arguments: [320, 375, 402, 430, 768])
+    func measuredGuide(width: Int) {
+        let panel = CGRect(x: width == 768 ? 82 : 8, y: 82, width: CGFloat(width - (width == 768 ? 84 : 16)), height: 438)
+        let bar = CGRect(x: panel.minX, y: panel.maxY - 58, width: panel.width, height: 58)
+        let pill = CGRect(x: panel.minX, y: panel.minY, width: panel.width, height: 44)
+        let area = FloatingResourcePosition.guidePanel(in: panel, liveBar: bar, pill: pill)
+        for height in [156, 235, 287, 391] {
+            let frame = FloatingResourcePosition.guideFrame(anchor: nil, size: CGSize(width: 264, height: CGFloat(height)), in: area)
+            #expect(panel.contains(frame))
+            #expect(!frame.intersects(bar) && !frame.intersects(pill))
+            #expect(frame.height == min(CGFloat(height), area.height))
+            #expect(frame.midY == area.midY && frame.midX == area.midX)
+        }
+    }
 }

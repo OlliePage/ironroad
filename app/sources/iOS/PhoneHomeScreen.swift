@@ -150,16 +150,11 @@ struct PhoneHomeScreen: View {
             .padding(.horizontal, 12)
 
             HStack(spacing: 14) {
-                VStack(spacing: 5) {
-                    Text(HomeHeadline.primaryTitle.uppercased()).font(IronroadStyle.gameFont(size: 15)).lineLimit(1)
-                    HStack(spacing: 6) {
-                        Image("EquipmentWeapon").resizable().interpolation(.none).scaledToFit()
-                            .frame(width: 26, height: 34)
-                        Text("\(viewModel.headline.primaryValue)").font(IronroadStyle.gameFont(size: 40))
-                    }
-                    if let best = viewModel.bestFitnessLevel {
-                        Text("best \(best)").font(IronroadStyle.gameFont(size: 16)).foregroundStyle(IronroadStyle.fadedLevel)
-                    }
+                HStack(spacing: 6) {
+                    Image("EquipmentWeapon").resizable().interpolation(.none).scaledToFit()
+                        .frame(width: 42, height: 42)
+                    Text("\(viewModel.headline.primaryValue)").font(IronroadStyle.gameFont(size: 36))
+                        .lineLimit(1).minimumScaleFactor(0.72)
                 }
                 .foregroundStyle(IronroadStyle.figure)
                 .frame(width: 92)
@@ -648,9 +643,11 @@ struct PhoneHomeLatestWorkoutCard: View {
                 VStack(alignment: .trailing, spacing: 0) {
                     xpAmountView
                         .shadow(color: .black, radius: 0, x: 1, y: 1)
-                    SectionLabel(xpCaption, size: 12)
+                    if workout.recoveryEnergyXP?.status == .pending {
+                        SectionLabel("XP RECORDED", size: 12)
+                    }
                     // Under the figure, where it takes no width from the title.
-                    if let badge = workout.logBadge { LogBadgeMark(badge: badge).padding(.top, 4) }
+                    if let badge = workout.importMark() { LogBadgeMark(badge: badge).padding(.top, 4) }
                 }
                 .fixedSize()
                 .layoutPriority(1)
@@ -736,14 +733,10 @@ struct PhoneHomeLatestWorkoutCard: View {
                 .foregroundStyle(workout.recoveryEnergyXP?.colour ?? IronroadStyle.progress)
         } else {
             XPAmount(
-                value: workout.totalXPIncludingMuscleMemory, size: .large, showsUnit: false,
+                value: workout.totalXPIncludingMuscleMemory, size: .small,
                 colour: workout.recoveryEnergyXP?.colour ?? IronroadStyle.progress
             )
         }
-    }
-
-    var xpCaption: String {
-        workout.recoveryEnergyXP?.status == .pending ? "XP RECORDED" : "XP"
     }
 
     var metadata: String {

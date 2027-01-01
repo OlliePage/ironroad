@@ -10,10 +10,10 @@ struct SettingsPagesTests {
     @Test("The list holds every row, in order, with Connectors above them all")
     func order() {
         let list = SettingsList(showsVibration: true, showsLockScreenPanel: true)
-        #expect(list.sections.map(\.title) == ["", "YOU", "ATROPHY", "ALERTS, SOUND AND FEEL", "IRONROAD"])
+        #expect(list.sections.map(\.title) == ["", "YOU", "ATROPHY", "ALERTS, SOUND AND FEEL", ""])
         #expect(list.sections.map(\.rows) == [
             [.page(.connectors)], [.page(.name), .page(.bodyWeight)], [.page(.fadingSpeed), .pause],
-            [.page(.notifications), .sound, .vibration, .lockScreenPanel], [.page(.whatsNew), .page(.privacy)]
+            [.page(.notifications), .sound, .vibration, .lockScreenPanel], [.page(.wiki), .page(.whatsNew), .page(.privacy)]
         ])
         #expect(SettingsList().sections[3].rows == [.page(.notifications), .sound], "an iPad cannot vibrate")
     }
@@ -21,7 +21,7 @@ struct SettingsPagesTests {
     @Test("A row whose part of the app is not running is left out, and so is a heading with no rows")
     func missing() {
         let list = SettingsList(missing: [.page(.fadingSpeed), .pause, .page(.name)])
-        #expect(list.pages == [.connectors, .bodyWeight, .notifications, .whatsNew, .privacy])
+        #expect(list.pages == [.connectors, .bodyWeight, .notifications, .wiki, .whatsNew, .privacy])
         #expect(!list.sections.contains { $0.title == "ATROPHY" })
     }
 
@@ -34,6 +34,8 @@ struct SettingsPagesTests {
     @Test("The arrow keys step through the pages, over the switches, and stop at each end")
     func arrows() {
         let list = SettingsList()
+        #expect(list.page(1, from: .notifications) == .wiki)
+        #expect(list.page(1, from: .wiki) == .whatsNew)
         #expect(list.page(1, from: .fadingSpeed) == .notifications)
         #expect(list.page(-1, from: .connectors) == nil)
         #expect(list.page(1, from: .privacy) == nil)
@@ -44,6 +46,7 @@ struct SettingsPagesTests {
     @Test("Narrowed to an iPhone, the chosen page is on top of those it was opened from, so that Back leads through them")
     func crossing() {
         #expect(SettingsList.phonePath(to: nil).isEmpty)
+        #expect(SettingsList.phonePath(to: .wiki) == [.wiki])
         #expect(SettingsList.phonePath(to: .privacy) == [.privacy])
         #expect(SettingsList.phonePath(to: .connection) == [.connectors, .connection])
         #expect(SettingsList.phonePath(to: .heartRates) == [.connectors, .health, .heartRates])

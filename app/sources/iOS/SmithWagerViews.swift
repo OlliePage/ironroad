@@ -111,6 +111,7 @@ struct SmithVisitorCard: View {
     @Environment(\.smithRoute) private var route
     @GestureState private var drag: CGFloat = 0
     let home: Bool
+    var isPad = false
 
     var body: some View {
         if let route, !home || route.onHome {
@@ -118,6 +119,7 @@ struct SmithVisitorCard: View {
                 .stoneSurface(IronroadStyle.darkLabel, border: IronroadStyle.phoneBronze, cornerRadius: home ? 8 : 0, seed: 4_760)
             if home {
                 card.offset(x: drag)
+                    .modifier(VisitorReceipt(entry: .offer(route.wager.id), scrolls: true))
                     .simultaneousGesture(DragGesture(minimumDistance: 18)
                         .updating($drag) { value, offset, _ in
                             if abs(value.translation.width) > abs(value.translation.height) {
@@ -129,7 +131,9 @@ struct SmithVisitorCard: View {
                                 Task { await route.hide() }
                             }
                         })
-            } else { card }
+            } else {
+                card.modifier(VisitorReceipt(entry: .offer(route.wager.id), scrolls: !isPad))
+            }
         }
     }
 

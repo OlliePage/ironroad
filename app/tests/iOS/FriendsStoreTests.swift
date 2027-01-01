@@ -63,19 +63,23 @@ struct FriendsStoreTests {
         }
     }
 
-    @Test("A friend's longest skill and level 99 fit their own rows on a phone and in a narrow pane")
+    @Test("A friend's skill fits above the icon and level on a phone and in a narrow pane")
     func levelRows() throws {
         let face = try #require(IronroadStyle.runeScapeFontName)
         let widths: [(CGFloat, Bool)] = [(320, false), (375, false), (402, false), (430, false), (265, true), (480, true)]
         for (screen, pad) in widths {
             let width = screen - 48
-            let name = try #require(UIFont(name: face, size: pad ? PadPanes.Size.body : 16))
-            let level = try #require(UIFont(name: face, size: pad ? PadPanes.Size.pageTitle : 28))
+            let name = try #require(UIFont(name: face, size: pad ? PadPanes.Size.body : 14))
+            let level = try #require(UIFont(name: face, size: pad ? PadPanes.Size.pageTitle : 22))
             let count = FriendLevelsGrid.columnsThatFit(width: width, name: name.pointSize, level: level.pointSize, maximum: 3)
             if screen >= 402 { #expect(count == 3) }
             let inner = floor((width - 2 - CGFloat(count - 1) * 6) / CGFloat(count)) - 10
-            let number = ("99" as NSString).size(withAttributes: [.font: level]).width
-            #expect(30 + 6 + number <= inner)
+            let height = FriendLevelsGrid.minimumHeight(name: name.pointSize, level: level.pointSize)
+            #expect(name.lineHeight + 2 + max(30, level.lineHeight) <= height - 8)
+            for value in ["1", "99"] {
+                let number = (value as NSString).size(withAttributes: [.font: level]).width
+                #expect(30 + 6 + number <= inner)
+            }
             for skill in Skill.allCases {
                 let label = (skill.displayName as NSString).size(withAttributes: [.font: name]).width
                 #expect(label <= inner)
@@ -167,6 +171,58 @@ struct FriendsStoreTests {
         #expect(store.rival == nil)
         #expect(await store.saveRival(request, account: "one") == false)
         #expect(device.asked.count == 4)
+    }
+
+    @Test("Profiles follow the right wearer, preserve ties and close on an ambiguous refresh")
+    func profileSelection() throws {
+        let levels = FriendLevels(levelsBySkill: [.chest: 80])
+        let hood = FriendPayload(name: "Kit", levels: levels, outfit: .init(worn: ["head": "abbey_cowl"]))
+        let wraps = FriendPayload(name: "Kit", levels: levels, outfit: .init(worn: ["hands": "abbey_handwraps"]))
+        let empty = FriendPayload(name: "Sam", levels: levels, outfit: .init(worn: [:]))
+        let hidden = FriendPayload(name: "Alex", levels: levels)
+        let page = FriendsPresentation(.init(name: "Me", you: levels, friends: [hood, wraps, empty, hidden]))
+        let place = FriendsPlace()
+        #expect(page.rows.allSatisfy { $0.place == 1 })
+        #expect(!place.asksName(page))
+        #expect(page.other(2)?.equipped == [])
+        #expect(page.other(3)?.equipped == nil)
+        place.choose(0, in: page)
+        #expect(place.player(in: page)?.figure.worn[.head] == "abbey_cowl")
+        place.choose(1, in: page)
+        #expect(place.player(in: page)?.figure.worn == [.hands: "abbey_handwraps"])
+        let swapped = FriendsPresentation(.init(name: "Me", you: levels, friends: [wraps, hood, empty, hidden]))
+        #expect(place.player(in: swapped) == nil)
+        place.reconcile(swapped)
+        #expect(place.player(in: page) == nil)
+        place.choose(2, in: page)
+        let changed = FriendsPresentation(.init(name: "Me", you: levels, friends: [hood, wraps, hidden, empty]))
+        #expect(place.player(in: changed) == nil)
+        place.clear()
+        #expect(place.player(in: page) == nil)
+    }
+
+    @Test("The latest privacy setting and a failed refresh both remove previously shared gear")
+    func staleGear() async throws {
+        let device = Device(), store = device.store(), players = Self.payload("Kit")
+        let kit = FriendPayload(name: "Kit", levels: players.you, outfit: .init(worn: ["hands": "abbey_handwraps"]))
+        let shared = FriendsPayload(name: nil, you: players.you, friends: [kit])
+        try device.says(shared)
+        await store.refresh()
+        #expect(store.friends?.other(0)?.equipped == ["abbey_handwraps"])
+        try device.says(shared)
+        try device.says(players)
+        device.meanwhile = { await store.refresh() }
+        await store.refresh()
+        #expect(store.friends?.other(0)?.equipped == nil)
+        try device.says(shared)
+        await store.refresh()
+        try device.says(shared)
+        device.answers.append(nil)
+        device.meanwhile = { await store.refresh() }
+        await store.refresh()
+        #expect(store.problem == .noSignal)
+        #expect(store.friends?.other(0)?.name == "Kit")
+        #expect(store.friends?.other(0)?.equipped == nil)
     }
 
     @Test("Outfit sharing requires a confirmed write and a later name change preserves it")

@@ -26,10 +26,11 @@ struct PadVisitorsBoard: View {
             let room = CGSize(width: max(0, board.size.width - 2 * Self.padding),
                               height: max(0, board.size.height - 2 * Self.padding))
             VStack(spacing: 0) {
-                SmithVisitorCard(home: false)
+                SmithVisitorCard(home: false, isPad: true)
                 if notice != nil || smithRoute == nil {
                     GeometryReader { remaining in
                         arrangement(in: remaining.size)
+                            .modifier(VisitorReceipt(entry: .visit(notice?.eventID)))
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
                 } else if !record.isEmpty {

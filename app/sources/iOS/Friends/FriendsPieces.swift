@@ -33,57 +33,75 @@ private struct FriendsLine: View {
     }
 }
 
-/// One player: their place, name and total level. The player's own row is lit.
-struct FriendsRow: View {
+/// A common frame for a place in the ranking and the wearer's full portrait.
+struct FriendFrame: ViewModifier {
+    let player: FriendsPresentation.Row
+
+    func body(content: Content) -> some View {
+        let stroke = Color(hex: player.isRival ? 0x906380 : player.isYou ? 0x93724B : 0x6A7854)
+        let glow = Color(hex: player.isRival ? 0x84526A : player.isYou ? 0x855E2E : 0x55634A)
+        let dark = Color(hex: player.isRival ? 0x211A21 : player.isYou ? 0x19160F : 0x171E18)
+        let shape = RoundedRectangle(cornerRadius: 7)
+        content
+            .background {
+                shape.fill(dark)
+                shape.fill(RadialGradient(colors: [glow.opacity(0.74), .clear],
+                                          center: UnitPoint(x: 0.27, y: 0.56), startRadius: 2, endRadius: 154))
+            }
+            .overlay { shape.strokeBorder(stroke) }
+            .overlay { shape.inset(by: 3).strokeBorder(IronroadStyle.cream.opacity(0.12)) }
+    }
+}
+
+struct FriendNameLine: View {
     let row: FriendsPresentation.Row
-    /// Draws the chevron of a row that covers the list with another page.
-    var opens = false
-    var height: CGFloat = 54
+    let failed: Bool
+    var size: CGFloat = 26
 
     var body: some View {
-        HStack(spacing: 0) {
-            IronroadStyle.numberText("\(row.place)", size: 20)
-                .foregroundStyle(row.isYou ? IronroadStyle.figure : IronroadStyle.muted)
-                .frame(width: 44)
-            HStack(spacing: 7) {
-                FriendsLine(text: row.name, sizes: [22, 18, 15, 13])
-                    .foregroundStyle(row.isYou ? IronroadStyle.figure : IronroadStyle.cream)
-                if row.isRival {
-                    Text("Rival")
-                        .font(IronroadStyle.gameFont(size: 16))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 8).padding(.vertical, 3)
-                        .background(Color(hex: 0x6B477D), in: Capsule())
-                        .overlay { Capsule().strokeBorder(Color(hex: 0xC8A2D4)) }
-                        .fixedSize()
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            IronroadStyle.numberText("\(row.levels.totalLevel)", size: 26)
-                .foregroundStyle(IronroadStyle.figure)
-                .shadow(color: .black, radius: 0, x: 1, y: 1)
-                .padding(.leading, 8)
-            PhoneLinkChevron()
-                .foregroundStyle(IronroadStyle.muted)
-                .opacity(opens ? 1 : 0)
-                .frame(width: 20, alignment: .trailing)
-        }
-        .padding(.trailing, 12)
-        .frame(height: height)
-        .modifier(PhonePanelCell())
-        .overlay {
+        VStack(alignment: .leading, spacing: 3) {
+            FriendsLine(text: row.name, sizes: [size, 22, 18, 15, 13])
+                .foregroundStyle(Color(hex: row.isRival ? 0xE7B5FC : row.isYou ? 0xDCBC7D : 0xBAD4BD))
             if row.isRival {
-                let shape = RoundedRectangle(cornerRadius: 6)
-                shape.fill(Color(hex: 0x631497).opacity(0.32)).blendMode(.plusLighter)
-                    .overlay { shape.stroke(Color(hex: 0xA675BF), lineWidth: 1) }
-                    .allowsHitTesting(false)
-            } else if row.isYou {
-                let shape = RoundedRectangle(cornerRadius: 6)
-                shape.fill(IronroadStyle.phoneBronze.opacity(0.28)).blendMode(.plusLighter)
-                    .overlay { shape.stroke(PhoneShellOverlayLayout.outlineColour, lineWidth: 1) }
-                    .allowsHitTesting(false)
+                Text("Your rival").foregroundStyle(Color(hex: 0xE3C6F5))
+            } else if failed {
+                Text("Gear unavailable").foregroundStyle(IronroadStyle.muted)
+            } else if row.equipped == nil && !row.isYou {
+                Text("Gear private").foregroundStyle(IronroadStyle.muted)
             }
         }
+        .font(IronroadStyle.gameFont(size: 17))
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+struct FriendsRow: View {
+    let row: FriendsPresentation.Row
+    var opens = false
+    var height: CGFloat = 145
+    var failed = false
+
+    var body: some View {
+        GeometryReader { proxy in
+            HStack(spacing: 4) {
+                IronroadStyle.numberText("\(row.place)", size: 22)
+                    .foregroundStyle(IronroadStyle.cream)
+                    .frame(width: 30, height: 34)
+                    .background(Color.black.opacity(0.42), in: RoundedRectangle(cornerRadius: 3))
+                EquippedPortrait(traveller: row.figure, rival: row.isRival)
+                    .frame(width: min(proxy.size.width * 0.28, height * 0.69), height: height - 10)
+                FriendNameLine(row: row, failed: failed)
+                IronroadStyle.numberText("\(row.levels.totalLevel)", size: 26)
+                    .foregroundStyle(IronroadStyle.figure)
+                    .shadow(color: .black, radius: 0, x: 1, y: 1)
+                    .fixedSize()
+                if opens { PhoneLinkChevron().foregroundStyle(IronroadStyle.muted) }
+            }
+            .padding(.horizontal, 10)
+            .frame(width: proxy.size.width, height: height)
+        }
+        .frame(height: height)
+        .modifier(FriendFrame(player: row))
         .contentShape(Rectangle())
     }
 }
@@ -103,13 +121,14 @@ struct FriendLevelsGrid: View {
             let tiles = FriendsPresentation.tiles(levels, across: count)
             let rows = CGFloat((tiles.count + count - 1) / count)
             let available = ((proxy.size.height - 2 - (rows - 1) * 6) / rows).rounded(.down)
-            let height = max(name + 2 + max(30, level) + 15, min(tallest, available))
+            let height = max(Self.minimumHeight(name: name, level: level), min(tallest, available))
             ScrollView {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: count), spacing: 6) {
                     ForEach(tiles, id: \.skill) { tile($0, height: height) }
                 }
                 .padding(1)
             }
+            .contentMargins(.bottom, 0, for: .scrollContent)
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize)
         }
@@ -127,26 +146,35 @@ struct FriendLevelsGrid: View {
         return max(1, min(maximum, Int((width - 2 + 6) / (minimum + 6))))
     }
 
+    static func minimumHeight(name: CGFloat, level: CGFloat) -> CGFloat {
+        func line(_ size: CGFloat) -> CGFloat {
+            guard let face = IronroadStyle.runeScapeFontName, let font = UIFont(name: face, size: size) else {
+                return (size * 1.35).rounded(.up)
+            }
+            return font.lineHeight.rounded(.up)
+        }
+        // The icon sets the second row's minimum height even on a small phone.
+        return line(name) + 2 + max(30, line(level)) + 8
+    }
+
     private func tile(_ tile: FriendsPresentation.Tile, height: CGFloat) -> some View {
-        VStack(spacing: 3) {
+        VStack(spacing: 2) {
             Text(tile.skill.displayName)
                 .font(IronroadStyle.gameFont(size: name))
-                .lineLimit(1)
-                .frame(height: name + 2)
+                .foregroundStyle(IronroadStyle.cream)
+                .lineLimit(1).minimumScaleFactor(0.72)
             HStack(spacing: 6) {
                 SkillIcon(skill: tile.skill)
                     .frame(width: 30, height: 30)
                     .clipped()
                 IronroadStyle.numberText("\(tile.level)", size: level)
+                    .foregroundStyle(IronroadStyle.figure)
                     .lineLimit(1)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
                     .shadow(color: .black, radius: 0, x: 1, y: 1)
             }
-            .frame(height: max(30, level))
         }
-        .foregroundStyle(IronroadStyle.figure)
-        .padding(5)
-        .frame(height: height)
+        .padding(.horizontal, 5)
+        .frame(maxWidth: .infinity, minHeight: height, maxHeight: height)
         .modifier(PhonePanelCell())
     }
 }

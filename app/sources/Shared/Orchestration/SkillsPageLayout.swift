@@ -26,7 +26,7 @@ struct SkillsPageLayout: Equatable, Sendable {
 
     static let skillCount = 15
     static let tileGap: CGFloat = 6
-    static let powerRowHeight: CGFloat = 32
+    static let powerRowHeight: CGFloat = 44
     /// Below this a tile's name and level would touch, so the grid scrolls.
     static let shortestTile: CGFloat = 72
 

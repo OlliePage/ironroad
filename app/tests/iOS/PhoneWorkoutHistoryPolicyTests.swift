@@ -57,7 +57,7 @@ final class PhoneWorkoutHistoryPolicyTests: XCTestCase {
             .conditioning: 49, .flexibility: 33, .prayer: 45])
         let route = try XCTUnwrap(guide.routes.prefix(3).first { $0.skill == .conditioning })
         XCTAssertTrue((10_000...99_999).contains(route.xpNeeded), "\(route.xpNeeded)")
-        let host = try WorkoutViewHost(PhoneFitnessGuide(guide: guide, openWiki: {}))
+        let host = try WorkoutViewHost(PhoneFitnessGuide(guide: guide, dismiss: {}))
         defer { host.close() }
         let text = try await host.renderedText(test: self, name: "power-guide", until: { $0.contains("conditioning") })
         XCTAssertTrue(text.contains("conditioning"), text)

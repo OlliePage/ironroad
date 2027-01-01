@@ -181,8 +181,8 @@ struct IronroadWatchApp: App {
                         WatchWhatsNewScreen()
                     case .forecastToday:
                         WatchForecastTodayScreen(settings: settings)
-                    case .tab(.wiki):
-                        Text("The Wiki is available in Ironroad on iPhone.")
+                    case .tab(.friends):
+                        Text("Friends is available in Ironroad on iPhone.")
                             .navigationTitle("Ironroad")
                     case .tab(.train):
                         WatchTrainHost(train: train, leave: leaveTrain)

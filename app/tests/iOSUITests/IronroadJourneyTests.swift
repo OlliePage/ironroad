@@ -889,6 +889,34 @@ final class IronroadJourneyTests: XCTestCase {
         photograph("the-road-too-hot")
     }
 
+    func testFriendsAndTheGuide() {
+        open("--ironroad-ui-smoke", "--ironroad-demo-world", "--ironroad-open=friends/name")
+        tap("friends.name.not-now")
+        let row = "phone.friends.player.0"
+        see(row)
+        let before = element(row).frame.midY
+        tap(row)
+        tap("friends.profile.gear")
+        tap("phone.panel.back")
+        see(row)
+        check(abs(element(row).frame.midY - before) < 2, "Back moved the ranking")
+        tap("phone.navigation.skills")
+        tap("phone.skills.fitness")
+        see("phone.fitness.guide")
+        tap("phone.fitness.close")
+        gone("phone.fitness.guide")
+        tap("phone.navigation.settings")
+        bring("phone.settings.wiki", on: Self.settings)
+        tap("phone.settings.wiki")
+        see("phone.wiki.index")
+        bring("phone.wiki.topic.fitness", on: "phone.wiki.index")
+        tap("phone.wiki.topic.fitness")
+        see("phone.wiki.article.fitness")
+        tap("phone.wiki.back")
+        tap("phone.panel.back")
+        see(Self.settings)
+    }
+
     /// Every tab, a den, Settings and a turn of a fight.
     /// A release runs this one: nothing in it needs a server.
     func testTheMapAFightAndSettings() {
@@ -901,7 +929,7 @@ final class IronroadJourneyTests: XCTestCase {
         gone("phone.fight.failed")
         for (tab, page) in [("home", "phone.home.screen"), ("inventory", "phone.inventory.screen"),
                             ("worn-equipment", "phone.equipment.screen"), ("adventure-log", "phone.adventure-log.screen"),
-                            ("quests", "notice-board.achievements"), ("wiki", "phone.wiki.index"), ("skills", "phone.skills.screen")] {
+                            ("quests", "notice-board.achievements"), ("friends", "phone.friends.screen"), ("skills", "phone.skills.screen")] {
             tap("phone.navigation.\(tab)")
             see(page)
         }
@@ -913,7 +941,7 @@ final class IronroadJourneyTests: XCTestCase {
         tap("phone.navigation.settings")
         see(Self.settings)
         for (row, page) in [("body-mass", "phone.body-mass.screen"), ("notifications", "phone.settings.notifications.screen"),
-                            ("privacy", "phone.settings.privacy.screen"),
+                            ("wiki", "phone.wiki.index"), ("privacy", "phone.settings.privacy.screen"),
                             ("whats-new", "phone.settings.whats-new.screen")] {
             bring("phone.settings.\(row)", on: Self.settings)
             tap("phone.settings.\(row)")

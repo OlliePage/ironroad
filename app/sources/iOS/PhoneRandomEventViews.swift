@@ -2,6 +2,52 @@ import IronroadCore
 import SwiftUI
 import UIKit
 
+/// Only the page actually in front can acknowledge an update. A board or
+/// home card may be mounted off screen, including below the scroll position.
+struct VisitorVisibility: Sendable {
+    let visit: PhoneRandomEventStore.Update?
+    let offer: PhoneRandomEventStore.Update?
+    let saw: @MainActor @Sendable (PhoneRandomEventStore.Update) async -> Void
+}
+
+extension EnvironmentValues {
+    @Entry var visibleVisitor: VisitorVisibility?
+}
+
+struct VisitorReceipt: ViewModifier {
+    enum Entry { case visit(Int64?), offer(String) }
+
+    let entry: Entry
+    var scrolls = false
+    @Environment(\.visibleVisitor) private var visible
+    @State private var onScreen = false
+
+    private var update: PhoneRandomEventStore.Update? {
+        guard !scrolls || onScreen, let visible else { return nil }
+        switch entry {
+        case .visit(let id):
+            switch visible.visit?.kind {
+            case .arrival(let current), .reward(let current): return current == id ? visible.visit : nil
+            default: return nil
+            }
+        case .offer(let id): return visible.offer?.kind == .offer(id) ? visible.offer : nil
+        }
+    }
+
+    func body(content: Content) -> some View {
+        Group {
+            if scrolls {
+                content.onScrollVisibilityChange(threshold: 0.25) { onScreen = $0 }
+            } else {
+                content
+            }
+        }
+        .task(id: update) { [update, visible] in
+            if let update, let visible { await visible.saw(update) }
+        }
+    }
+}
+
 /// The components accept display facts; none can create evidence or grant an item.
 struct RandomEventNotice {
     var title: String = RandomEventPresentationCopy.visitor
@@ -225,6 +271,7 @@ struct PhoneRandomEventBoard: View {
                         EventParchment(artwork: artwork) {
                             RookVisitPaper(notice: notice, rival: rival, stage: .board, now: referenceDate ?? Date())
                                 .id(notice.eventID)
+                                .modifier(VisitorReceipt(entry: .visit(notice.eventID), scrolls: true))
                         }
                     } else if notice.isDeparture {
                         EventParchment(artwork: artwork) {
@@ -235,6 +282,7 @@ struct PhoneRandomEventBoard: View {
                         }
                     } else {
                         noticePaper(notice)
+                            .modifier(VisitorReceipt(entry: .visit(notice.eventID), scrolls: true))
                     }
                 } else if smithRoute == nil {
                     EventParchment(artwork: artwork) {

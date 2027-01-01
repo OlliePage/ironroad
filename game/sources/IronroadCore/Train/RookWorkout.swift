@@ -11,6 +11,9 @@ public struct RivalMatch: Codable, Sendable, Equatable {
     }
     /// A missing value identifies an older saved match.
     public let isFirstSession: Bool?
+    public let plannedVisit: RivalPlanVisit?
+    /// Frozen by the recording transaction, before any delayed Energy settlement.
+    public var savedPlannedPractice: Bool?
     public let name: String
     public let routineID: String
     public let figures: TrainFiguresPayload
@@ -41,7 +44,11 @@ public struct RivalMatch: Codable, Sendable, Equatable {
                     xp: faces[index].xp, lift: faces[index].lift)
     }
 
-    public init?(_ start: TrainStartPayload, settings: RivalSettings, sessions: [RivalSession]? = nil, levels: FriendLevels? = nil) {
+    public init?(_ start: TrainStartPayload, settings: RivalSettings, sessions: [RivalSession]? = nil,
+                 levels: FriendLevels? = nil, plannedVisit: RivalPlanVisit? = nil) {
+        guard start.planID == plannedVisit?.plan.id, plannedVisit?.plan == start.rivalLiftPlan,
+              plannedVisit?.plan.matches(start) != false else { return nil }
+        self.plannedVisit = plannedVisit
         guard let scorer = LiveWorkoutScorer(start.figures) else { return nil }
         var drawn: [Turn] = []
         var practice: [Turn] = []
@@ -155,7 +162,7 @@ extension LiveWorkout {
     /// Called only when starting a saved routine. Independent random bytes of the
     /// session and row UUIDs choose the visit, the day's form and individual sets.
     public mutating func inviteRook() {
-        guard routineID != nil, declinedRook != true, rivalMatch == nil, rookLifts == nil, id.uuid.15 < 64 else { return }
+        guard planID == nil, routineID != nil, declinedRook != true, rivalMatch == nil, rookLifts == nil, id.uuid.15 < 64 else { return }
         let form = Int(id.uuid.14) / 4 - 32
         var lifts: [String: RookLift] = [:]
         for block in blocks {
@@ -280,11 +287,14 @@ extension LiveWorkout {
     /// A paid match needs consent before even a warm-up. Preview the first
     /// working set without advancing the routine or accepting the free match.
     public var rookWagerInvitation: RookInvitation? {
-        guard rivalMatch != nil, rivalMatch?.isFirstSession != true, pendingGearDecision == nil, !hasLoggedSets, finishedAt == nil, current != nil, correcting == nil,
+        guard planID == nil, rivalMatch != nil, rivalMatch?.isFirstSession != true, pendingGearDecision == nil, !hasLoggedSets, finishedAt == nil, current != nil, correcting == nil,
               declinedRook != true, !rookGearLocked, let match = rookMatch, !match.accepted,
               let first = match.scheduled?.first, let last = match.previous[first.row.uuidString] else { return nil }
         return RookInvitation(last: last, count: match.previous.count)
     }
+
+    /// A drawn invitation is only a possibility until the player accepts.
+    public var trainingWithRival: Bool { rivalMatch != nil && rookMatch?.accepted == true && finishedAt == nil }
 
     public var rookName: String { rookAgreement?.rivalName ?? rivalMatch?.name ?? "Rook" }
     public var rookGearLocked: Bool { rookMatch?.gearLocked == true }
@@ -292,7 +302,9 @@ extension LiveWorkout {
     /// The server chooses one opponent. Freeze the same turns against row UUIDs
     /// for every comparison, even when a set is removed or the draft resumes.
     public mutating func join(_ match: RivalMatch, gearLocked: Bool = false) {
-        guard routineID == match.routineID, planID == nil, finishedAt == nil,
+        guard routineID == match.routineID, finishedAt == nil, planID == match.plannedVisit?.plan.id,
+              rivalLiftPlan == match.plannedVisit?.plan,
+              match.plannedVisit.map({ $0.workoutID == id && !gearLocked }) ?? true,
               pendingRookDecision == nil, rookWagerID == nil, !rookGearLocked,
               declinedRook != true, !match.turns.isEmpty,
               gearLocked || (rivalMatch == nil && rookMatch?.accepted != true),
@@ -416,7 +428,12 @@ extension LiveWorkout {
         guard rookWagerID == nil, !rookGearLocked, pendingGearDecision == nil, pendingRookDecision == nil,
               let rivalMatch, let match = rookMatch, match.accepted, let schedule = match.scheduled,
               schedule.count == rivalMatch.turns.count else { return nil }
-        return rookSlotOffsets(schedule)
+        let slots = rookSlotOffsets(schedule)
+        if let visit = rivalMatch.plannedVisit {
+            guard visit.workoutID == id, visit.plan.id == planID, visit.plan == rivalLiftPlan,
+                  slots.contains(where: { $0 >= 0 }) else { return nil }
+        } else if planID != nil { return nil }
+        return slots
     }
 
     private func rookSlotOffsets(_ schedule: [RookMatch.Slot]) -> [Int] {

@@ -233,19 +233,23 @@ struct PhoneSkillsWidgetTests {
         publisher.synchronize()
         let unknown = try #require(f.store.load())
         #expect(unknown.equippedSlots(at: Date()) == nil)
+        #expect(publisher.portraitWorn == nil)
         await bag.refresh()
         publisher.synchronize()
         let boots = ["feet": "wayfarer_boots", "weapon": "ironbound_barbell"]
         #expect(f.store.load()?.equippedSlots(at: Date()) == boots)
+        #expect(publisher.portraitWorn == [.feet: "wayfarer_boots", .weapon: "ironbound_barbell"])
 
         await skills.refresh()
         publisher.synchronize()
         #expect(skills.ownBody(bag: bag.wardrobeOutfit)?.worn == [.weapon: "wood_axe"])
+        #expect(publisher.portraitWorn == [.weapon: "wood_axe"])
         #expect(f.store.load()?.equippedSlots(at: Date()) == ["weapon": "wood_axe"])
         await skills.refresh()
         publisher.synchronize()
         // Taking the axe off does not equip the Barbell again.
         #expect(f.store.load()?.equippedSlots(at: Date()) == [:])
+        #expect(publisher.portraitWorn == [:])
         let removedAt = try #require(skills.acceptedRead?.outfitObservedAt)
         // A successful skills response can omit kit if the server could
         // not read the bag. The older boots must stay off, even offline.
@@ -286,6 +290,7 @@ struct PhoneSkillsWidgetTests {
         #expect(again.generation != live.generation)
         #expect(again.equipment?.updatedAt == live.equipment?.updatedAt)
         #expect(again.equippedSlots(at: Date()) == ["feet": "wayfarer_boots", "weapon": "ironbound_barbell"])
+        #expect(offline.portraitWorn?[.weapon] == "ironbound_barbell")
         await restored.refresh()
         offline.synchronize()
         #expect(f.store.load()?.equipment == nil)

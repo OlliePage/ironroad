@@ -1060,7 +1060,7 @@ private struct RookMatchStrip: View {
                 }
             }
             // A warm-up is not a turn. The server still checks the exact invitation deadline.
-            if !first, workout.rivalMatch != nil, !workout.rookGearLocked, workout.rookWagerID == nil,
+            if !first, workout.planID == nil, workout.rivalMatch != nil, !workout.rookGearLocked, workout.rookWagerID == nil,
                store.now.timeIntervalSince(workout.startedAt) < 300,
                let wager = store.rivalProfile?.wager, wager.locked == nil, store.rivalClient != nil {
                 Button("View gear wager", action: showGear)
@@ -1076,7 +1076,7 @@ private struct RookMatchStrip: View {
                     .buttonStyle(TrainQuietButtonStyle(height: 44, text: text + 6))
                     .frame(maxWidth: text * 7)
                     .accessibilityIdentifier("train.rook.solo")
-                Button(first ? "Train together" : "Take the challenge") { store.change(isNews: false) { $0.acceptRookMatch() } }
+                Button(first || workout.planID != nil ? "Train together" : "Take the challenge") { store.change(isNews: false) { $0.acceptRookMatch() } }
                     .buttonStyle(TrainStartButtonStyle(height: 44, text: text + 8))
                     .accessibilityIdentifier("train.rook.accept")
             }

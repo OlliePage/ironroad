@@ -200,6 +200,8 @@ public struct TrainStartPayload: Codable, Sendable, Equatable {
     /// /train/plans/:planID`). Its changes for the day are in `exercises` and
     /// never in `document`, or saving the routine's page would keep them for good.
     public let planID: String?
+    /// Absent for older servers, a removed routine, or a repeated past workout.
+    public var rivalLiftPlan: RivalLiftPlan?
 
     public init(schemaVersion: Int, routineID: String, title: String, exercises: [Exercise], figures: TrainFiguresPayload,
                 lastXP: Double?, document: RoutineDocument? = nil, recentSeconds: [Double]? = nil, planID: String? = nil) {

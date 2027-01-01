@@ -12,9 +12,10 @@ struct FriendProfileView: View {
 
     var body: some View {
         VStack(spacing: wide ? 12 : 8) {
-            FriendsHeading(player.name, size: wide ? PadPanes.Size.pageTitle : 22)
-            if player.isRival {
-                RivalWords("Your computer rival", colour: Color(hex: 0xE3C6F5))
+            if page == .levels {
+                identity
+            } else {
+                FriendsHeading(player.name, size: wide ? PadPanes.Size.pageTitle : 22)
             }
             HStack(spacing: 6) {
                 tab(.levels)
@@ -25,9 +26,10 @@ struct FriendProfileView: View {
                 }
             }
             if page == .levels {
-                FriendLevelsGrid(levels: player.levels, columns: 3, name: wide ? PadPanes.Size.body : 16,
-                                 level: wide ? PadPanes.Size.pageTitle : 28)
-                FriendsTotalLine(total: player.levels.totalLevel, size: wide ? PadPanes.Size.body : 16, height: wide ? 32 : 24)
+                FriendLevelsGrid(levels: player.levels, columns: 3, name: wide ? PadPanes.Size.body : 14,
+                                 level: wide ? PadPanes.Size.pageTitle : 22)
+                    .refreshable { await store.refreshPage() }
+                if wide { FriendsTotalLine(total: player.levels.totalLevel, size: PadPanes.Size.body, height: 32) }
             } else {
                 ScrollView {
                     VStack(spacing: 12) {
@@ -48,6 +50,40 @@ struct FriendProfileView: View {
                 .refreshable { await store.refreshPage() }
             }
         }
+    }
+
+    private var identity: some View {
+        GeometryReader { proxy in
+            let width = min(proxy.size.width * 0.41, 138)
+            let socket = min(40, max(20, (proxy.size.width - width - 44) / 4))
+            HStack(spacing: 10) {
+                EquippedPortrait(traveller: player.figure, rival: player.isRival)
+                    .frame(width: width, height: proxy.size.height - 10)
+                VStack(alignment: .leading, spacing: 6) {
+                    FriendNameLine(row: player, failed: store.problem != nil, size: 29)
+                    if let items = player.equipped {
+                        if items.isEmpty {
+                            RivalWords("Nothing equipped", colour: IronroadStyle.muted)
+                        } else {
+                            LazyVGrid(columns: [GridItem(.adaptive(minimum: socket, maximum: socket), spacing: 4)],
+                                      alignment: .leading, spacing: 4) {
+                                ForEach(items, id: \.self) { raw in
+                                    ItemArtwork(itemID: ItemID(rawValue: raw), fit: .slot)
+                                        .padding(3)
+                                        .frame(width: socket, height: socket)
+                                        .background(Color.black.opacity(0.4), in: RoundedRectangle(cornerRadius: 4))
+                                        .overlay { RoundedRectangle(cornerRadius: 4).strokeBorder(IronroadStyle.phoneBronze) }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal, 8)
+            .frame(width: proxy.size.width, height: proxy.size.height)
+        }
+        .frame(height: 210)
+        .modifier(FriendFrame(player: player))
     }
 
     private func tab(_ target: Page) -> some View {
@@ -103,7 +139,7 @@ private struct FriendGear: View {
         if player.isRival {
             if let profile = store.rival, let season = profile.season {
                 let account = store.scope
-                RivalEquipment(profile: profile, season: season, wide: wide)
+                RivalEquipment(profile: profile, season: season, wearer: player.figure, wide: wide)
                 if profile.keepsakes?.plumKnot == .rival {
                     PlumKnotStatus(state: .rival, rival: profile.settings.name)
                 }
@@ -114,9 +150,12 @@ private struct FriendGear: View {
             } else {
                 RivalRetry(store: store)
             }
+        } else if store.problem != nil {
+            RivalWords("Gear unavailable. Pull down to try again.")
+            if player.isYou { OutfitChoice(store: store) }
         } else if let equipped = player.equipped {
             HStack(spacing: 8) {
-                FriendFigure(wearer: player.figure)
+                EquippedPortrait(traveller: player.figure)
                     .frame(maxWidth: 150, minHeight: 190, maxHeight: 330)
                 VStack(spacing: 6) {
                     if equipped.isEmpty { RivalWords("No gear equipped") }
@@ -136,6 +175,9 @@ private struct FriendGear: View {
                 }
             }
             if player.isYou { OutfitChoice(store: store) }
+        } else if player.isYou {
+            RivalWords("Gear unavailable", colour: IronroadStyle.muted)
+            OutfitChoice(store: store)
         } else {
             RivalWords("This player keeps their gear private.")
         }
@@ -171,6 +213,7 @@ struct RivalKit {
 private struct RivalEquipment: View {
     let profile: RivalProfile
     let season: RivalSeason
+    let wearer: OwnBody
     let wide: Bool
     @State private var selected: PhoneWornSlot?
 
@@ -235,7 +278,7 @@ private struct RivalEquipment: View {
     }
 
     private func portrait(width: CGFloat, height: CGFloat) -> some View {
-        Image("RookFront").resizable().scaledToFit()
+        EquippedPortrait(traveller: wearer, rival: true)
             .frame(width: width, height: height)
     }
 
@@ -345,48 +388,6 @@ private struct RivalTrainingEntry: View {
         return HStack {
             ItemArtwork(itemID: item, fit: .slot).frame(width: 34, height: 34)
             RivalWords(count > 1 ? "Found \(count) × \(name)" : "Found \(name)", colour: IronroadStyle.figure)
-        }
-    }
-}
-
-/// Draw the actual wearer. Never substitute the signed-in player's wardrobe for a friend's.
-private struct FriendFigure: View {
-    let wearer: OwnBody
-    @Environment(\.wardrobeReady) private var ready
-    @State private var preview: (body: OwnBody, image: UIImage)?
-
-    var body: some View {
-        Group {
-            if let preview, preview.body == wearer {
-                Image(uiImage: preview.image).resizable().interpolation(.high).scaledToFit()
-            } else {
-                TravellerPortrait(traveller: wearer)
-            }
-        }
-        .task(id: Subject(wearer: wearer, wardrobe: ready?.id)) {
-            if preview?.body != wearer { await load() }
-        }
-    }
-
-    private struct Subject: Equatable {
-        let wearer: OwnBody
-        let wardrobe: UUID?
-    }
-
-    private func load() async {
-        let pose = "TrainRunPaused"
-        if let resources = WardrobeSession.bundledResources {
-            guard let cache = ready?.cache else { return }
-            do {
-                let address = try String(contentsOf: resources.origin, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)
-                guard let base = URL(string: address) else { return }
-                let transport = try WardrobeCache.Transport(base: base, protocolClass: resources.protocolClass)
-                let layers = try await cache.preview(pose, of: wearer, fetch: transport.fetch)
-                guard !Task.isCancelled, let image = OwnBodyArt.shipped.figure(pose, of: wearer, layers: layers)?.drawings.first else { return }
-                preview = (wearer, image)
-            } catch { return }
-        } else if let image = OwnBodyArt.shipped.figure(pose, of: wearer).drawings.first {
-            preview = (wearer, image)
         }
     }
 }

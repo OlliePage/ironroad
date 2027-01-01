@@ -26,7 +26,7 @@ struct PadHomeMonth: View {
         let cell = chosen(in: model)
         let weeks = CGFloat((model.cells.count + 6) / 7)
         let marks = PadRivalMarks(store: store, dates: store.month == nil ? [] : model.cells.filter(\.inMonth).map(\.day.start))
-        let dayHeight = dayHeight(weeks: weeks, hasMarks: marks.hasMarks)
+        let dayHeight = dayHeight(weeks: weeks)
         // Six weeks and a long day may be more than the shallowest page holds
         // at a size a finger can use.
         ScrollView {
@@ -40,7 +40,7 @@ struct PadHomeMonth: View {
                         Task { await store.showMonth(offset: 0) }
                     },
                     show: { _ in place.close() },
-                    plan: { plan.open(on: cell.map(\.day.start) ?? store.today) }, rivalLegend: marks.legend)
+                    plan: { plan.open(on: cell.map(\.day.start) ?? store.today) })
                 grid(model, chosen: cell, dayHeight: dayHeight, marks: marks)
                     .overlay {
                         if store.month == nil {
@@ -73,9 +73,9 @@ struct PadHomeMonth: View {
     private var showsLevels: Bool { size.height >= 780 }
     private var lowerHeight: CGFloat { showsLevels ? 208 : 146 }
 
-    private func dayHeight(weeks: CGFloat, hasMarks: Bool) -> CGFloat {
+    private func dayHeight(weeks: CGFloat) -> CGFloat {
         guard weeks > 0 else { return 0 }
-        return min(150, max(hasMarks ? 54 : 44, ((size.height - otherHeight) / weeks).rounded(.down)))
+        return min(150, max(44, ((size.height - otherHeight) / weeks).rounded(.down)))
     }
 
     private var endWidth: CGFloat { size.width >= 700 ? 190 : 170 }
@@ -107,8 +107,14 @@ struct PadHomeMonth: View {
 
     private func detail(_ cell: XPForecastMonthModel.Cell) -> some View {
         let title = store.calendar.dayTitle(cell.day)
+        let rival = store.rivalDay(cell.day.start)
+        let joined = rival?.joinedSession(in: cell.sessions)
+        let dayHeading = rival != nil && joined == nil && !cell.sessions.isEmpty
         return VStack(alignment: .leading, spacing: 10) {
-            PadRivalHeadline(store: store, date: cell.day.start, sessions: cell.sessions)
+            if dayHeading {
+                Text(title).font(IronroadStyle.font(.body, size: 17)).foregroundStyle(IronroadStyle.muted)
+                    .rivalStatus(rival)
+            }
             if let actual = cell.actual {
                 SectionLabel(cell.state == .done ? "Done" : title, colour: IronroadStyle.progress, size: PadPanes.Size.caption)
                 HStack(spacing: 10) {
@@ -117,16 +123,23 @@ struct PadHomeMonth: View {
                     Spacer(minLength: 4)
                     XPForecastEarnedBadge(xp: actual.xp, size: 18)
                 }
-                Text(title).font(IronroadStyle.font(.body, size: 17)).foregroundStyle(IronroadStyle.muted)
+                if !dayHeading {
+                    Text(title).font(IronroadStyle.font(.body, size: 17)).foregroundStyle(IronroadStyle.muted)
+                        .rivalStatus(joined == nil ? rival : nil)
+                }
             }
             if !cell.missed.isEmpty {
-                if cell.actual == nil { SectionLabel(title, colour: IronroadStyle.lagging, size: PadPanes.Size.caption) }
+                if cell.actual == nil && !dayHeading {
+                    SectionLabel(title, colour: IronroadStyle.lagging, size: PadPanes.Size.caption)
+                        .rivalStatus(joined == nil ? rival : nil)
+                }
                 XPForecastMissedRows(titles: cell.missed, size: 21)
             }
             if cell.actual == nil && cell.sessions.isEmpty && cell.missed.isEmpty {
                 SectionLabel("Nothing planned", colour: IronroadStyle.muted, size: PadPanes.Size.caption)
                 HStack {
                     Text("Rest day · \(title)").font(IronroadStyle.gameFont(size: 21)).foregroundStyle(IronroadStyle.cream)
+                        .rivalStatus(rival)
                     Spacer(minLength: 4)
                     Button { plan.open(on: cell.day.start) } label: {
                         Text("+ Add to day").font(IronroadStyle.gameFont(size: 18)).padHomeBronzeButton().frame(width: 160)
@@ -145,7 +158,8 @@ struct PadHomeMonth: View {
                     ForEach(Array(cell.sessions.enumerated()), id: \.element.planID) { index, session in
                         if index > 0 { Rectangle().fill(PadHomeStone.divider).frame(width: 1) }
                         Button { place.push(.session(planID: session.planID)) } label: {
-                            planned(session, title: title, isFirst: index == 0, width: width)
+                            planned(session, title: dayHeading ? nil : title, isFirst: index == 0, width: width,
+                                    day: joined == session.planID ? rival : nil)
                         }
                         .frame(width: index > 0 && others == 1 ? 140 : nil)
                         .buttonStyle(.plain)
@@ -163,7 +177,7 @@ struct PadHomeMonth: View {
 
     /// The day's first session has the width; any others stand beside it with
     /// their own figures and no more.
-    private func planned(_ session: XPForecastSessionPayload, title: String, isFirst: Bool, width: CGFloat) -> some View {
+    private func planned(_ session: XPForecastSessionPayload, title: String?, isFirst: Bool, width: CGFloat, day: RivalForecastDay?) -> some View {
         VStack(alignment: .leading, spacing: 9) {
             SectionLabel("Planned", colour: IronroadStyle.figure, size: PadPanes.Size.caption)
             pair(isWide: isFirst) {
@@ -172,13 +186,15 @@ struct PadHomeMonth: View {
             } trailing: {
                 XPForecastSessionEstimate(session: session, size: 18)
             }
-            if let suggestion = store.rivalDay(session.plannedAt)?.suggestion(for: session) {
-                RivalForecastLabel(suggestion)
-            }
-            pair(isWide: isFirst) {
-                Text(title).font(IronroadStyle.font(.body, size: 17)).foregroundStyle(IronroadStyle.muted)
-            } trailing: {
-                if session.kineticsForged > 0 { XPForecastKinetics(text: "+\(session.kineticsForged)", size: 18) }
+            if title != nil || session.kineticsForged > 0 {
+                pair(isWide: isFirst) {
+                    if let title {
+                        Text(title).font(IronroadStyle.font(.body, size: 17)).foregroundStyle(IronroadStyle.muted)
+                            .rivalStatus(day)
+                    }
+                } trailing: {
+                    if session.kineticsForged > 0 { XPForecastKinetics(text: "+\(session.kineticsForged)", size: 18) }
+                }
             }
             if session.raisesPower {
                 Text("This session takes Power to \(session.powerAfter)")
@@ -276,6 +292,7 @@ private struct PadHomeMonthCell: View {
             content(icon: 20, lines: 0)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background { RivalForecastTint(shown: marks.contains(cell.day.start), radius: 5) }
         .background(fill, in: RoundedRectangle(cornerRadius: 5))
         .overlay {
             RoundedRectangle(cornerRadius: 5).strokeBorder(
@@ -319,7 +336,6 @@ private struct PadHomeMonthCell: View {
                 .font(IronroadStyle.font(.body, size: PadPanes.Size.caption)).foregroundStyle(IronroadStyle.cream)
                 .frame(maxWidth: .infinity, minHeight: 19)
             }
-            marks.strip(on: cell.day.start)
         }
         .padding(.horizontal, 7)
         .padding(.vertical, 5)

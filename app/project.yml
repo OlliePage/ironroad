@@ -33,6 +33,9 @@ targets:
       - path: sources/NotificationSupport
       - path: sources/SkillsWidgetSupport
       - path: sources/watchOS/WatchArt.xcassets
+      # Fitted standing portraits use indexed subdirectories for each layer.
+      - path: ../design/assets/PortraitGear
+        type: folder
       - path: sources/iOS
         # Resources/Bakes is added again below as its own folder reference so
         # BundledBakeStore's Bakes/<bake_id>/... subdirectory structure

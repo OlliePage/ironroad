@@ -116,13 +116,17 @@ extension TrainStartPayload {
     /// The same routine once it has been changed on this device.
     public func carrying(_ document: RoutineDocument) -> TrainStartPayload {
         let filled = filled(document)
-        return TrainStartPayload(
+        var result = TrainStartPayload(
             schemaVersion: schemaVersion, routineID: document.id, title: document.title,
             exercises: filled.exercises.map {
                 .init(templateID: $0.templateID, title: $0.title, notes: $0.notes, supersetID: $0.supersetID, restSeconds: $0.restSeconds,
                       targets: $0.sets.map(\.set))
             },
             figures: figures, lastXP: lastXP, document: document, recentSeconds: recentSeconds, planID: planID)
+        if let rivalLiftPlan, routineID == result.routineID, rivalLiftPlan.matches(result) {
+            result.rivalLiftPlan = rivalLiftPlan
+        }
+        return result
     }
 }
 

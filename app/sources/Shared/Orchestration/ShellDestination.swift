@@ -15,7 +15,7 @@ public enum ShellDestination: String, CaseIterable, Identifiable, Sendable {
     case wornEquipment
     case bag
     case settings
-    case wiki
+    case friends
     /// Last, so that every other tab keeps its stone (`seed`).
     case train
 
@@ -40,7 +40,7 @@ public enum ShellDestination: String, CaseIterable, Identifiable, Sendable {
         // Player-facing word is "inventory", never "bag" (Ollie, 28 Sep 2026).
         case .bag: "Inventory"
         case .settings: "Settings"
-        case .wiki: "Wiki"
+        case .friends: "Friends"
         case .train: "Train"
         }
     }
@@ -67,7 +67,7 @@ public enum ShellDestination: String, CaseIterable, Identifiable, Sendable {
         // shows, so the icon never appears twice.
         case .bag: "NavInventory"
         case .settings: "NavSettings"
-        case .wiki: "NavWiki"
+        case .friends: "NavFriends"
         case .train: "NavTrain"
         }
     }
@@ -83,7 +83,7 @@ public enum ShellDestination: String, CaseIterable, Identifiable, Sendable {
         case .wornEquipment: "worn-equipment"
         case .bag: "bag"
         case .settings: "settings"
-        case .wiki: "wiki"
+        case .friends: "friends"
         case .train: "train"
         }
     }
@@ -96,7 +96,7 @@ public enum ShellDestination: String, CaseIterable, Identifiable, Sendable {
     public var opensFromTop: Bool { Self.topRow.contains(self) }
 
     public static let topRow: [ShellDestination] = [
-        .skills, .quests, .inventory, .wornEquipment, .wiki
+        .skills, .quests, .inventory, .wornEquipment, .friends
     ]
 
     /// Every tab there can be at the foot. Which of them show now is `tabs`.
@@ -112,11 +112,11 @@ public enum ShellDestination: String, CaseIterable, Identifiable, Sendable {
         return (topRow, bottomRow.filter { $0 != .train || showsTrain })
     }
 
-    /// Wiki and Train are phone-only for now. Keep the Watch's established
+    /// Friends and Train are phone-only for now. Keep the Watch's established
     /// destinations unchanged; map movement and the fight-only bag also belong
     /// to iPhone.
     public static var watchDestinations: [ShellDestination] {
-        allCases.filter { $0 != .map && $0 != .bag && $0 != .wiki && $0 != .train }
+        allCases.filter { $0 != .map && $0 != .bag && $0 != .friends && $0 != .train }
     }
 
     /// Registers every tab and hint's title under `shellDestinations`, the

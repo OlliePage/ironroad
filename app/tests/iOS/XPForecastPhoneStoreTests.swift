@@ -2366,7 +2366,7 @@ final class XPForecastOtherPeriodTests: XCTestCase {
 
 @Suite("Rival training in the forecast")
 struct RivalForecastTests {
-    @Test("Only the matching activity is suggested, with no prediction for past or paused days")
+    @Test("A preview never promises a race, a completed day uses past tense and a pause hides both")
     func schedule() throws {
         let calendar = XPForecastCalendar(timeZone: london)
         let career = RivalCareer(seed: 12, daysPerWeek: 7, weeklyXP: 0, levels: [], difficulty: .normal)
@@ -2390,13 +2390,13 @@ struct RivalForecastTests {
                                                 notEstimated: []), assumptions: [], exercises: [],
                   activities: [.init(title: "Run", xp: 100, skills: [], activity: kind)], scoringContext: nil)
         }
-        #expect(day(0)?.suggestion(for: outing(activity)) == "Flint may join")
+        #expect(day(0)?.suggestion(for: outing(activity)) == nil)
         #expect(day(0)?.suggestion(for: outing(.yoga)) == nil)
         #expect(day(0)?.suggestion(for: outing(nil)) == nil)
-        #expect(day(1)?.legend == "Flint trains")
+        #expect(day(1)?.headline.hasPrefix("Flint trains") == true)
         #expect(day(1)?.suggestion(for: outing(activity)) == nil)
         #expect(day(0, state: .paused) == nil)
         #expect(day(0, now: entry.date.addingTimeInterval(90000)) == nil)
-        #expect(day(1, confirmed: entry.date)?.headline == "Training with Flint")
+        #expect(day(1, confirmed: entry.date)?.headline == "Trained with Flint")
     }
 }

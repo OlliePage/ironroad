@@ -241,6 +241,104 @@ struct TrainServiceTests {
         exercise("BENCH", Array(repeating: set(kilograms, 8), count: count), rest: 90)
     }
 
+    @Test("The adjusted lift belongs to one account, workout and day, with one visit across devices")
+    func plannedRivalBinding() async throws {
+        let routine = Self.routine("push", [Self.benches(3)])
+        let world = try await World([routine])
+        let plans = world.forecasts.store
+        for id in ["a", "b"] {
+            try await plans.insertPlan(Self.planned(id, routine, [.init(exerciseIndex: 0, setIndex: 0, weightKilograms: 85)]),
+                                       for: .owner)
+        }
+        let start = try await world.start(plan: "a"), second = try await world.start(plan: "b")
+        let plan = try #require(start.rivalLiftPlan)
+        #expect(start.exercises[0].targets[0].weightKilograms == 85)
+        let rival = SQLiteRivalProfileStore(database: world.database)
+        let other = try UserID("second")
+        let settings = RivalSettings(state: .active, name: "Ash", weeklyLimit: 1)
+        let profile = try await rival.save(settings, at: Self.now, for: .owner)
+        _ = try await rival.save(settings, at: Self.now, for: other)
+        let id = UUID()
+        func request(_ workout: UUID, _ lift: RivalLiftPlan?) -> RivalMeetingRequest {
+            .init(workoutID: workout, revision: profile.settings.revision, weekStart: profile.weekStart,
+                  routineID: start.routineID, scheduled: true, liftPlan: lift)
+        }
+        let expected = request(id, plan)
+        await #expect(throws: RivalError.stale) {
+            try await rival.meet(expected, start: start, at: Self.now, for: other)
+        }
+        let original = try await world.start("push")
+        let unadjusted = try RivalLiftPlan(id: plan.id, version: plan.version, exercises: original.exercises)
+        await #expect(throws: RivalError.stale) {
+            try await rival.meet(request(id, unadjusted), start: start, at: Self.now, for: .owner)
+        }
+        let meeting = try await rival.meet(expected, start: start, at: Self.now, for: .owner)
+        let match = try #require(meeting.match)
+        #expect(match.plannedVisit?.workoutID == id)
+        #expect(try await rival.meet(expected, start: start, at: Self.now, for: .owner).match == match)
+        await #expect(throws: RivalError.unavailable) {
+            try await rival.meet(request(UUID(), plan), start: start, at: Self.now, for: .owner)
+        }
+        await #expect(throws: RivalError.unavailable) {
+            try await rival.meet(request(UUID(), second.rivalLiftPlan), start: second, at: Self.now, for: .owner)
+        }
+        await #expect(throws: RivalError.stale) {
+            try await rival.meet(expected, start: start, at: Self.days(1), for: .owner)
+        }
+        #expect(try await rival.preview(at: Self.now, for: .owner).confirmedTrainingDay == nil)
+    }
+
+    @Test("Only consenting practice on the unchanged plan settles, even if the workout is retried or Energy is late",
+          arguments: ["accepted", "declined", "edited", "removed", "paused", "oldServer"])
+    func plannedRivalSettlement(_ scenario: String) async throws {
+        let routine = Self.routine("push", [Self.benches(3)])
+        let world = try await World([routine])
+        try await SQLiteAccountStore(database: world.database).prepareOwner(readKey: "planned-rival-test", at: Self.now)
+        let plans = world.forecasts.store
+        try await plans.insertPlan(Self.planned("a", routine), for: .owner)
+        let start = try await world.start(plan: "a"), id = UUID()
+        let rival = SQLiteRivalProfileStore(database: world.database)
+        let profile = try await rival.save(.init(state: .active), at: Self.now, for: .owner)
+        let request = RivalMeetingRequest(workoutID: id, revision: profile.settings.revision, weekStart: profile.weekStart,
+            routineID: start.routineID, scheduled: true, liftPlan: start.rivalLiftPlan)
+        let meeting = try await rival.meet(request, start: start, at: Self.now, for: .owner)
+        let match = try #require(meeting.match)
+        var workout = LiveWorkout(start, id: id, at: Self.now)
+        workout.join(match)
+        if scenario == "declined" { workout.trainSolo() } else { workout.acceptRookMatch() }
+        try workout.log(.repetitions(8), at: Self.now.addingTimeInterval(30))
+        let draft = try #require(workout.submission(finishedAt: Self.now.addingTimeInterval(120), keepBoth: false))
+        #expect((draft.rookPlanReceipt != nil) == (scenario != "declined"))
+        let finished = try APIJSONCoding.encode(draft)
+        let body = scenario == "oldServer" ? try #require(LoggedWorkoutSubmission.withoutRookPractice(finished)) : finished
+        let sent = try APIJSONCoding.decode(LoggedWorkoutSubmission.self, from: body)
+        #expect(sent.planID == "a")
+        if scenario == "edited" {
+            #expect(try await plans.replacePlan(Self.planned("a", routine, hours: 4), for: .owner))
+        } else if scenario == "removed" {
+            #expect(try await plans.deletePlan(id: "a", for: .owner))
+        } else if scenario == "paused" {
+            _ = try await rival.save(.init(revision: profile.settings.revision, state: .paused), at: Self.now, for: .owner)
+        }
+        if ["edited", "removed", "paused"].contains(scenario) {
+            await #expect(throws: RivalError.stale) {
+                try await rival.meet(request, start: start, at: Self.now, for: .owner)
+            }
+        }
+        let logs = SQLiteLoggedWorkoutStore(database: world.database)
+        #expect(try await logs.record(sent, body: body, receivedAt: sent.endedAt, for: .owner) == .recorded)
+        if scenario == "accepted" { #expect(try await plans.deletePlan(id: "a", for: .owner)) }
+        #expect(try await logs.record(sent, body: body, receivedAt: sent.endedAt, for: .owner) == .duplicate)
+        let key = LoggedWorkouts.workoutID(for: sent.id)
+        try await world.database.writer.write { db in
+            try recordRookPractice(workoutID: key, at: sent.endedAt, in: db, for: .owner)
+            try recordRookPractice(workoutID: key, at: sent.endedAt, in: db, for: .owner)
+            #expect(try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM rook_result") == 0)
+        }
+        let after = try await rival.preview(at: sent.endedAt, for: .owner)
+        #expect(after.confirmedTrainingDay == (scenario == "accepted" ? sent.endedAt : nil))
+    }
+
     @Test("START does the plan with the changes made for its day, and what is sent names the plan")
     func theDaysChangesAreStarted() async throws {
         let world = try await World([Self.routine("push", [Self.benches(3), Self.exercise("EC2510CD", [Self.set(seconds: 40)])])])

@@ -4,36 +4,40 @@ import SwiftUI
 struct PhoneSkillGridScreen: View {
     @ObservedObject var viewModel: SkillGridViewModel
     @ObservedObject var settings: ConnectionSettings
+    @Environment(\.shellLayout) private var shell
     var xpFinalizationRevision = 0
     var showFitnessGuide: () -> Void = {}
-    /// Opens everybody's total levels, or nil where there are none to open.
-    var showFriends: (() -> Void)? = nil
     var refreshAction: (@MainActor () async -> Void)? = nil
 
     var body: some View {
         GeometryReader { proxy in
             let columnCount = 3
             let rowCount = max(1, (viewModel.snapshots.count + columnCount - 1) / columnCount)
-            // The total level is pressed, so it stands clear of the figures' bar.
-            let clear = PhoneShellOverlayLayout.resourceOverlap + 6
+            // The headline, the two gaps and the total take 44 + 16 + 24 points.
+            let overhang = max(0, (shell.liveBar?.height ?? 0) - ShellLayout.phoneLiveBarHeight)
+            let clear = PhoneShellOverlayLayout.resourceOverlap + 22 + overhang
             let rowHeight = max(64,
-                (proxy.size.height - 72 - clear - CGFloat(rowCount - 1) * 6) / CGFloat(rowCount))
+                ((proxy.size.height - 84 - clear - CGFloat(rowCount - 1) * 6) / CGFloat(rowCount)).rounded(.down))
             ScrollView {
                 VStack(spacing: 8) {
                     if SkillsAPIError.isNotConfiguredMessage(viewModel.errorMessage) {
                         PhoneConnectPrompt()
                     }
-                    HStack(spacing: 6) {
-                        if let pet = viewModel.activePet { PhoneActivePetBadge(skill: pet) }
+                    ZStack {
+                        HStack {
+                            Text("SKILLS").font(IronroadStyle.gameFont(size: 24))
+                                .foregroundStyle(IronroadStyle.header)
+                                .lineLimit(1).minimumScaleFactor(0.68).frame(maxWidth: 66, alignment: .leading)
+                            Spacer()
+                            if let pet = viewModel.activePet { PhoneActivePetBadge(skill: pet) }
+                        }
                         Button(action: showFitnessGuide) {
-                            FadingHeadline(now: "Power level \(viewModel.fitnessLevel)",
-                                           lost: viewModel.bestFitnessLevel.map { "best \($0)" }, size: 22)
-                                .minimumScaleFactor(0.8)
-                                .frame(maxWidth: .infinity, minHeight: 32).contentShape(Rectangle())
-                        }.buttonStyle(.plain).fitnessAnchor("skills")
-                            .accessibilityIdentifier("phone.skills.fitness")
+                            CombatHeadline(level: viewModel.fitnessLevel)
+                        }
+                        .buttonStyle(.plain).fitnessAnchor("skills")
+                        .accessibilityIdentifier("phone.skills.fitness")
+                        .padding(.horizontal, 70)
                     }
-                    .padding(.trailing, viewModel.activePet == nil ? 0 : 34)
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: columnCount), spacing: 6) {
                         ForEach(viewModel.gridSnapshots()) { snapshot in
                             SkillsLink(route: .skill(snapshot.skill)) {
@@ -44,7 +48,9 @@ struct PhoneSkillGridScreen: View {
                                 )
                                 .phoneShellNavigationDepth(PhoneShellNavigationDepth.firstPush)
                             } label: {
-                                PhoneSkillTile(snapshot: snapshot, height: rowHeight)
+                                PhoneSkillTile(snapshot: snapshot,
+                                showsDeadline: viewModel.lastSuccessfulReadStartedAt != nil && viewModel.errorMessage == nil,
+                                height: rowHeight)
                             }
                             .buttonStyle(.plain)
                             .accessibilityIdentifier("phone.skills.\(snapshot.skill.rawValue)")
@@ -59,11 +65,12 @@ struct PhoneSkillGridScreen: View {
                     }
                     .accessibilityIdentifier("phone.skills.grid")
 
-                    TotalLevelLine(grid: viewModel, size: 16, height: 24, open: showFriends)
+                    TotalLevelLine(grid: viewModel, size: 19, height: 24)
                         .accessibilityIdentifier("phone.skills.total-level")
                 }
                 .padding(.bottom, clear)
             }
+            .contentMargins(.bottom, 0, for: .scrollContent)
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize)
             .refreshable {
@@ -80,6 +87,7 @@ struct PhoneSkillGridScreen: View {
 
 struct PhoneSkillTile: View {
     let snapshot: SkillSnapshot
+    var showsDeadline = false
     let height: CGFloat
     private let labelSize = 16.0
 
@@ -114,11 +122,7 @@ struct PhoneSkillTile: View {
     }
 
     var body: some View {
-        let day = snapshot.dropDay(at: Date())
-        // The strip takes its height from the foot of the tile, and the rest is
-        // laid out as a shorter tile above it.
-        let strip: CGFloat = day == nil ? 0 : 16
-        let layout = Layout(height: height - strip)
+        let layout = Layout(height: height)
         VStack(alignment: .trailing, spacing: layout.spacing) {
             Text(snapshot.skill.displayName)
                 .font(IronroadStyle.gameFont(size: labelSize))
@@ -136,73 +140,65 @@ struct PhoneSkillTile: View {
         }
         .padding(.horizontal, 5)
         .padding(.top, 6)
-        .padding(.bottom, layout.bottomPadding + strip)
+        .padding(.bottom, layout.bottomPadding)
         .frame(maxWidth: .infinity)
         .frame(height: height)
-        .skillGround(snapshot, resting: PhonePanelCell())
+        .skillGround(snapshot, showsDeadline: showsDeadline, resting: PhonePanelCell())
         .overlay(alignment: .bottomLeading) {
             // Measured from the tile's bottom edge, not the row, so the gap
             // above the bar holds whatever the name and row heights are.
             SkillIcon(skill: snapshot.skill)
                 .frame(width: layout.icon.width, height: layout.icon.height)
                 .padding(.leading, 5)
-                .padding(.bottom, layout.iconBottomInset + strip)
+                .padding(.bottom, layout.iconBottomInset)
         }
         .overlay(alignment: .bottom) {
-            if let day {
-                FadingDayStrip(day: day, size: 16).padding(1)
-            } else {
-                SkillProgressBar(progress: snapshot.progress, isDecaying: snapshot.isDecaying,
-                                 height: Layout.barHeight + (snapshot.isDecaying ? 1 : 0), track: SkillProgressBar.tileTrack)
-                    .padding(.horizontal, 5).padding(.bottom, Layout.barBottomInset)
-            }
+            SkillProgressBar(progress: snapshot.progress, isDecaying: snapshot.isDecaying,
+                             height: Layout.barHeight + (snapshot.isDecaying ? 1 : 0), track: SkillProgressBar.tileTrack)
+                .padding(.horizontal, 5).padding(.bottom, Layout.barBottomInset)
         }
         .overlay(alignment: .bottomTrailing) {
             if snapshot.hasPet {
-                PixelIcon(rows: InterfacePixelArt.pet).frame(width: 12, height: 12).padding(5).padding(.bottom, strip)
+                PixelIcon(rows: InterfacePixelArt.pet).frame(width: 12, height: 12).padding(5)
             }
         }
     }
 }
 
-/// The total under the fifteen skills, which opens everybody's.
+/// The sword and figure are twice the size of the ones in the resources bar.
+struct CombatHeadline: View {
+    let level: Int
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            label(scale: 1)
+            label(scale: 0.82)
+            label(scale: 0.68)
+        }
+        .frame(height: 44).contentShape(Rectangle())
+        .foregroundStyle(IronroadStyle.figure)
+    }
+
+    private func label(scale: CGFloat) -> some View {
+        HStack(spacing: 8 * scale) {
+            Image("EquipmentWeapon").resizable().interpolation(.none).scaledToFit()
+                .frame(width: 42 * scale, height: 42 * scale)
+            Text("Combat").font(IronroadStyle.gameFont(size: 30 * scale))
+            IronroadStyle.numberText("\(level)", size: 36 * scale)
+        }
+        .lineLimit(1)
+    }
+}
+
 struct TotalLevelLine: View {
     @ObservedObject var grid: SkillGridViewModel
     let size: CGFloat
     let height: CGFloat
-    let open: (() -> Void)?
 
     var body: some View {
-        Button { open?() } label: {
-            HStack(spacing: 7) {
-                FadingHeadline(now: FriendsCopy.totalLevel(grid.totalLevel),
-                               lost: grid.levelsToWinBack > 0 ? "\(grid.levelsToWinBack) to win back" : nil, size: size)
-                if open != nil { PhoneLinkChevron().foregroundStyle(IronroadStyle.muted) }
-            }
+        IronroadStyle.numberText(FriendsCopy.totalLevel(grid.totalLevel), size: size)
+            .foregroundStyle(IronroadStyle.figure)
             .frame(maxWidth: .infinity).frame(height: height)
-            .background(Color.black.opacity(0.24))
-            .overlay(alignment: .top) { Rectangle().fill(IronroadStyle.muted.opacity(0.45)).frame(height: 1) }
-            // A finger's height, over the gaps above and below the words.
-            .contentShape(Rectangle().inset(by: -10))
-        }
-        .buttonStyle(.plain)
-        .allowsHitTesting(open != nil)
-    }
-}
-
-/// A headline figure as it stands, with what has been lost from it beside it.
-struct FadingHeadline: View {
-    let now: String
-    let lost: String?
-    let size: CGFloat
-
-    var body: some View {
-        HStack(spacing: size * 0.5) {
-            Text(now).foregroundStyle(IronroadStyle.figure)
-            if let lost { Text(lost).foregroundStyle(IronroadStyle.fadedLevel) }
-        }
-        .font(IronroadStyle.gameFont(size: size))
-        .lineLimit(1)
     }
 }
 

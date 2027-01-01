@@ -10,6 +10,22 @@ struct SkillFadingTests {
         SkillFading(level: level, best: best, decayStartsAt: started.map(days), dropsAt: drops.map(days), now: now)
     }
 
+    @Test("The crumbling edge only appears before a confirmed drop on the local day")
+    func deadline() {
+        var local = Calendar(identifier: .gregorian)
+        local.timeZone = TimeZone(secondsFromGMT: 3600)!
+        let midnight = local.date(byAdding: .day, value: 1, to: local.startOfDay(for: now))!
+        let morning = midnight.addingTimeInterval(4 * 3600)
+        let due = SkillFading(level: 36, best: 41, decayStartsAt: now, dropsAt: morning, now: now)!
+        #expect(!due.isDueToday(at: midnight.addingTimeInterval(-1), calendar: local))
+        #expect(due.isDueToday(at: midnight, calendar: local))
+        #expect(due.isDueToday(at: morning.addingTimeInterval(-60), calendar: local))
+        #expect(!due.isDueToday(at: morning, calendar: local))
+        #expect(!due.isDueToday(at: morning.addingTimeInterval(90), calendar: local))
+        #expect(fading(level: 51, drops: nil)?.isDueToday(at: now) == false)
+        #expect(fading(drops: 2)?.isDueToday(at: now) == false)
+    }
+
     @Test("A skill inside its wait is not fading, even below its best")
     func waiting() {
         #expect(fading(started: 1) == nil)

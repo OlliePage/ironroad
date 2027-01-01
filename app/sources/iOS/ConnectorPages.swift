@@ -278,7 +278,7 @@ private struct WorkoutSourceLine: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             IronroadStyle.numberText(XPFormat.whole(row.workout.totalXPIncludingMuscleMemory), size: 22)
                 .foregroundStyle(IronroadStyle.figure).fixedSize()
-            if let badge = row.workout.logBadge { LogBadgeMark(badge: badge, size: 30) }
+            if let badge = row.workout.importMark() { LogBadgeMark(badge: badge, size: 30) }
         }
         .padding(.leading, 5).padding(.trailing, 12).padding(.vertical, 4)
         .frame(minHeight: 54)
