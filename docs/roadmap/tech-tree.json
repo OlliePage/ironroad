@@ -8523,16 +8523,17 @@
       "id": "sh-fitted-portrait-edges",
       "area": "shell",
       "title": "Fit the hood, jerkin and wraps to the traveller",
-      "status": "active",
+      "status": "paused",
       "size": "M",
       "summary": "Follow the face opening and shoulders in both stances. Fit the handwraps over the grip and check the artwork at full size.",
-      "session": "Codex/sh-fitted-portrait-edges — Correct the visible clothing defects in the Friends portrait.",
       "depends": [
         "sh-friends-avatar-kit"
       ],
       "evidence": [],
       "updated": "2027-01-01",
-      "releaseExemption": "Corrects a portrait fitting defect discovered after version 78.1 reached TestFlight."
+      "releaseExemption": "Corrects a portrait fitting defect discovered after version 78.1 reached TestFlight.",
+      "branch": "Codex/sh-fitted-portrait-edges",
+      "pauseReason": "The owner rejected the fitted portraits. Keep this study out of releases while we agree how to draw a dressed figure across body shapes and grips."
     },
     {
       "id": "sh-forge-again-in-log",
