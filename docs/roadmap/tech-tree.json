@@ -16,8 +16,8 @@
       "report": "docs/roadmap/2026-09-09-active-work-audit.md"
     },
     "release": {
-      "label": "Version 78.1, TestFlight build 3701",
-      "commit": "6b6240b16 / 1049facef",
+      "label": "Version 78.2, TestFlight build 3702",
+      "commit": "e63b0557d / 1049facef",
       "date": "2027-01-01"
     }
   },
@@ -2946,7 +2946,7 @@
       "id": "ch-wardrobe-94",
       "area": "character",
       "title": "Fit mixed lifting armour to the traveller",
-      "status": "merged",
+      "status": "live",
       "size": "L",
       "summary": "Dress the eight builds for both weapon grips, including all 94 combinations of adjoining grades from Leather through Blackiron. Check the actual app views.",
       "depends": [
