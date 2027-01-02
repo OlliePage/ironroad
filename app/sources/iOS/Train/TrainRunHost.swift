@@ -159,6 +159,20 @@ final class RunDesk {
         runs.pick(run)
     }
 
+    /// The page of one exercise with the run done at `date` chosen to race. A machine may still have to be joined, and then
+    /// that one is raced from START on, so it is chosen whether it can be raced yet or not.
+    func setUpRace(_ kind: WorkoutRecordingKind, from date: Date) {
+        setUp(kind)
+        guard let runs, let run = runs.runs.first(where: { abs($0.startedAt.timeIntervalSince(date)) < 1 }) else { return }
+        // The newest has a row of its own, and would stand there twice as one from History.
+        if runs.offers.contains(where: { $0.row == .lastTime && $0.item?.id == run.id }) { runs.choose(.lastTime) } else { runs.pick(run) }
+    }
+
+    /// Whether one of these can be raced here, once its machine is joined where it needs one.
+    func canRace(_ kind: WorkoutRecordingKind) -> Bool {
+        kind.hasRoad && (source?.canMeasure(kind) == true || offersMachines && kind.machine != nil)
+    }
+
     /// The next one is against the same ghost and as far.
     func raceAgain(_ body: RunBody, against result: RaceResult) {
         let next = Rematch(body, against: result)

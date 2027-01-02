@@ -9,8 +9,15 @@ final class IronroadSceneDelegate: NSObject, UIWindowSceneDelegate {
 
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
         (scene as? UIWindowScene)?.sizeRestrictions?.minimumSize = Self.smallestWindow
+        if let item = options.shortcutItem { PhoneIconShortcutRouter.shared.open(item) }
         // Apple opens the app again after a crash in the middle of a run, perhaps unseen.
         if #available(iOS 26.0, *), options.shouldHandleActiveWorkoutRecovery { Task { await RunRecording.current?.load() } }
+    }
+
+    /// A line of the icon's menu, pressed while the app is open. With it closed the line comes with the window, above.
+    func windowScene(_ windowScene: UIWindowScene, performActionFor shortcutItem: UIApplicationShortcutItem,
+                     completionHandler: @escaping (Bool) -> Void) {
+        completionHandler(PhoneIconShortcutRouter.shared.open(shortcutItem))
     }
 
     @available(iOS 26.0, *)

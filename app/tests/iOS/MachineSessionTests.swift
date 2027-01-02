@@ -471,6 +471,28 @@ struct MachineSessionTests {
         func reading(at now: Date) -> RunReading? { nil }
         func start(_ aim: RunAim, against ghost: Ghost?, medals: [MedalGhost], planID: String?) async { starts += 1 }
         func answer(_ answer: ActivityAnswer) {}
+        var past: RunsToRace?
+        func runsToRace(_ activity: ActivityType) -> RunsToRace? { past }
+    }
+
+    @Test("From the icon the last run is chosen as Last time, an older one by its day, and a machine may be joined after")
+    func raceFromTheIcon() {
+        let gym = Gym(.running)
+        _ = gym.open()
+        let page = Page(gym.session), desk = RunDesk(), now = Date(timeIntervalSince1970: 1_798_891_200)
+        let runs = [1, 5].map { days in
+            RunHistoryItem(id: "run-\(days)", recordID: nil, title: "Run", startedAt: now.addingTimeInterval(-86_400 * Double(days)), activeSeconds: 2_000,
+                           raceSeconds: 2_000, distanceMetres: 6_000, hasTrack: false, source: "ironroad", isIndoor: true)
+        }
+        page.past = RunsToRace(activity: .running, target: .none, written: runs, now: now)
+        desk.source = page
+        #expect(desk.canRace(Self.treadmill) == page.canMeasure(Self.treadmill))
+        desk.offersMachines = true
+        #expect(desk.canRace(Self.treadmill))
+        desk.setUpRace(Self.treadmill, from: runs[0].startedAt)
+        #expect(desk.isSettingUp && page.past?.chosen == .lastTime && page.past?.pickedID == nil)
+        desk.setUpRace(Self.treadmill, from: runs[1].startedAt)
+        #expect(page.past?.chosen == .history && page.past?.pickedID == "run-5" && page.starts == 0)
     }
 
     @Test("START asks with a machine near, and starts at once with none near, with one joined, and without it")
