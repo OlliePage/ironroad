@@ -43,7 +43,7 @@ missing. Record the view and reason even when the player cannot see the item.
    changed contact. Keep the art for each joint with its master. A scaled inventory icon
    or an automatically warped view cannot complete a fitting.
 4. **Put it into every relevant renderer.** Check the [large widget](own-body-brief.md),
-   the individual portrait pieces, [fitted suits](2027-01-01-armour-fittings.md), Rook,
+   the individual portrait pieces, [standing fittings](portrait-fittings.md), Rook,
    training, rest and finishes. Check the Watch layouts separately. List camp, map and
    fight presentation in the record and follow the [approved views](visual-standard.md).
    The Skills Combat panel and an encounter are different views. Record any view that
@@ -85,15 +85,15 @@ and 20/80. Stress one relevant muscle at a time, including the transition betwee
 sizes. Keep the item available for visual checks even if a given character cannot earn
 it yet. A high single lift can unlock gear before the whole physique catches up.
 
-Check the individual garment route with the item alone and a partial kit. Check it
-again on the fully fitted route with its valid neighbours. For a new core garment,
-verify which route is selected. An unrecognised grade combination can switch the
-entire portrait back to individual pieces. Review the other four pieces after the swap.
-In Friends compare the small portrait, expanded avatar and equipment board. In Skills
-toggle equipment without changing the pose. Check both identities at all eight builds
-in each applicable grip. The 16 poses share garment, forearm and finger fits. Each pose
-includes a separate painting of Rook. If a hood or helmet shows his face, check its own
-lining against his jaw. A neutral headpiece may use the shared layer.
+Check the garment by itself, with one neighbour missing and in a complete outfit.
+All three use the same registered layers. Change one slot and review the other four
+pieces for movement or a surprise change of material. An unfamiliar combination
+must still fit. In Friends compare the small portrait, expanded avatar and equipment
+board. In Skills toggle equipment without changing the pose. Check both identities
+at all eight builds in each applicable grip. The sixteen pose keys share two sets of
+registered sources. Each stance includes its own painting of Rook. If a hood or
+helmet shows his face, check its lining against his jaw. A closed helmet can share
+one drawing between both characters.
 
 Start with Rook's empty kit at the same build. Try a lone ring, one-handed weapon,
 two-handed weapon, complete suit and back to empty. Check his face, shoulders, waist,
@@ -138,7 +138,7 @@ frames on both sides and the loop seam.
 
 - Refresh the [registers and gallery](inventory-review.md#repeat-the-audit). For portrait
   changes check the affected generators in `tools/art/wardrobe` with `--check` in order,
-  `widget.cjs`, `held-weapons.cjs`, `portrait.cjs`, then `armour.cjs`. Use the focused
+  `widget.cjs`, `held-weapons.cjs`, `armour.cjs`, then `portrait.cjs`. Use the focused
   portrait and widget tests. Verify the exports in the signed app.
 - For [motion](wardrobe.md), plan the fit, paint the guides, build, review and correct.
   Extend the rig and layer order first if the cut or slot has no matching support.

@@ -263,7 +263,10 @@ function makeRig(config) {
           metalType = gold ? 'bronze' : 'edge'
         const w = { pin: 11, dirk: 30, quarry: 51, abbot: 28, ember: 36, crown: 44 }[p],
           g = 83
-        art = wrap(a + 6, g + 3, rad) + (fin ? ring(a - 11, 0, 21, 21, metalType) : pommel(metalType))
+        // Clear even the thickest gauntlet and keep the guard off the wrist.
+        const clearance = 20
+        art = wrap(a + 6, g + clearance + 3, rad) + (fin ? ring(a - 11, 0, 21, 21, metalType) : pommel(metalType))
+        art += '<g transform="translate(' + clearance + ' 0)">'
         if (p === 'pin') {
           art += rod(g, z - 42, w, 'shaft') + tip(z - 46, w) + line(g, -5, z - 35, -5, '#fff4d9', 2)
         } else {
@@ -321,6 +324,7 @@ function makeRig(config) {
           oval(87, 0, 10, 13, p === 'ember' ? '#fb7228' : p === 'abbot' ? '#438775' : 'face', '#160e0e', 2) +
           stud(84, -3, metalType)
         if (p === 'abbot' || p === 'crown') for (const t of [-56, -36, 36, 56]) art += stud(88, t)
+        art += '</g>'
       } else if (['spear', 'antler', 'pennant'].includes(p)) {
         const m = p === 'antler' ? 'bronze' : 'edge',
           t = z - 189
@@ -368,13 +372,13 @@ function makeRig(config) {
         if (p === 'pennant')
           art += fitted(
             t - 22,
-            path('M0 0 Q-68 28 -110 8T-202 34L-152 46 -181 92 Q-131 60 -84 63T0 0Z', 'silk', '#271624', 3) +
+            path('M0 0 Q-68 28 -110 8T-184 34L-142 46 -169 92 Q-131 60 -84 63T0 0Z', 'silk', '#271624', 3) +
               path('M-9 16Q-50 58 -115 40L-165 62 M-25 16Q-65 32 -93 23', null, '#daae81', 2) +
               path('M-76 27l9 11 -12 9 -9 -12Z', 'bronze', '#512b36', 1),
           )
         art += band(t - 16, 23, rad + 7, m) + stud(t - 7, 0)
-      } else if (['maul', 'reeve', 'ball', 'axe', 'hatchet'].includes(p)) {
-        const axe = p === 'hatchet' || p === 'axe',
+      } else if (['maul', 'reeve', 'ball', 'hatchet'].includes(p)) {
+        const axe = p === 'hatchet',
           t = z - (p === 'ball' ? 9 : axe ? 58 : 104),
           head = p === 'hatchet' ? 0.89 : 1
         art = wood(a, z, p === 'ball' ? 14 : rad - 2) + wrap(a + 5, 114, rad + 1) + band(a - 2, 13, rad + 3)
@@ -698,7 +702,8 @@ function makeRig(config) {
     const tag = 'kit_',
       two = config.two.weapons[id],
       body = two ? config.two : config.one
-    const [[ax, ay], [bx, by]] = body.grips
+    const [ax, ay] = two ? body.grips[0] : body.handles[180 + body.weapons[id].heading]
+    const [bx, by] = body.grips[1]
     const angle = two ? (Math.atan2(by - ay, bx - ax) * 180) / Math.PI : body.weapons[id].heading
     const [x, y, width, height] = body.weaponFrame
     return (

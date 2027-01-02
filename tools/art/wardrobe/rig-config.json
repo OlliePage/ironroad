@@ -27,30 +27,37 @@
     "weapons": {
       "moor_cudgel": {
         "style": "thorn",
-        "heading": -118,
+        "heading": -138,
         "shaft": [
           -93,
           412
         ],
-        "radius": 21
+        "radius": 14
       },
       "rusted_dirk": {
         "style": "dirk",
-        "heading": -115,
+        "heading": -138,
         "shaft": [
           -90,
           259
         ],
-        "radius": 20
+        "radius": 14
       },
       "wood_axe": {
         "style": "axe",
-        "heading": -121,
+        "heading": -138,
+        "painting": {
+          "anchor": [201, 540],
+          "axis": -53,
+          "lengthScale": 0.79,
+          "handleScale": 0.49,
+          "bladeScale": 0.73
+        },
         "shaft": [
           -104,
           435
         ],
-        "radius": 21
+        "radius": 14
       },
       "pitch_torch": {
         "style": "torch",
@@ -59,142 +66,142 @@
           -95,
           333
         ],
-        "radius": 21
+        "radius": 14
       },
       "iron_maul": {
         "style": "maul",
-        "heading": -119,
+        "heading": -125,
         "shaft": [
           -97,
           472
         ],
-        "radius": 22
+        "radius": 14
       },
       "ash_spear": {
         "style": "spear",
-        "heading": -100,
+        "heading": -109,
         "shaft": [
           -244,
           768
         ],
-        "radius": 16
+        "radius": 12
       },
       "quarry_blade": {
         "style": "quarry",
-        "heading": -114,
+        "heading": -125,
         "shaft": [
           -92,
           572
         ],
-        "radius": 21
+        "radius": 14
       },
       "ember_brand": {
         "style": "ember",
-        "heading": -115,
+        "heading": -125,
         "shaft": [
           -96,
           548
         ],
-        "radius": 21
+        "radius": 14
       },
       "reeve_hammer": {
         "style": "reeve",
-        "heading": -120,
+        "heading": -125,
         "shaft": [
           -104,
           477
         ],
-        "radius": 21
+        "radius": 14
       },
       "hart_spear": {
         "style": "antler",
-        "heading": -100,
+        "heading": -109,
         "shaft": [
           -239,
           753
         ],
-        "radius": 16
+        "radius": 12
       },
       "abbot_blade": {
         "style": "abbot",
-        "heading": -113,
+        "heading": -125,
         "shaft": [
           -89,
           576
         ],
-        "radius": 20
+        "radius": 14
       },
       "ash_king_brand": {
         "style": "crown",
-        "heading": -115,
+        "heading": -125,
         "shaft": [
           -95,
           541
         ],
-        "radius": 22
+        "radius": 14
       },
       "stack_pin_dirk": {
         "style": "pin",
-        "heading": -117,
+        "heading": -138,
         "shaft": [
           -84,
           269
         ],
-        "radius": 18
+        "radius": 14
       },
       "plate_flail": {
         "style": "chain",
-        "heading": -134,
+        "heading": -138,
         "shaft": [
           -81,
           241
         ],
-        "radius": 21
+        "radius": 14
       },
       "braemar_hammer": {
         "style": "ball",
-        "heading": -113,
+        "heading": -125,
         "shaft": [
           -98,
           533
         ],
-        "radius": 20
+        "radius": 14
       },
       "fellrunners_spear": {
         "style": "pennant",
-        "heading": -100,
+        "heading": -109,
         "shaft": [
           -218,
           744
         ],
-        "radius": 15
+        "radius": 12
       },
       "sandbag_cosh": {
         "style": "sack",
-        "heading": -127,
+        "heading": -125,
         "shaft": [
           -97,
           276
         ],
-        "radius": 21
+        "radius": 14
       },
       "chalked_hatchet": {
         "style": "hatchet",
-        "heading": -122,
+        "heading": -125,
         "shaft": [
           -90,
           378
         ],
-        "radius": 22
+        "radius": 14
       },
       "skipping_rope_lash": {
         "style": "cord",
-        "heading": -142,
+        "heading": -138,
         "shaft": [
           -82,
           172
         ],
-        "radius": 19
+        "radius": 14
       }
     },
     "units": "Master pixels in the standing portrait. Zero is the centre of the weapon hand. Each rigid section has a local longitudinal centreline. Suspended parts use gravity in portrait space.",
@@ -203,7 +210,21 @@
       -40,
       1440,
       1610
-    ]
+    ],
+    "handles": {
+      "42": [
+        184,
+        820
+      ],
+      "55": [
+        171,
+        821
+      ],
+      "71": [
+        160,
+        828
+      ]
+    }
   },
   "two": {
     "body": "grip-base.png",
@@ -221,7 +242,7 @@
     ],
     "frontHands": [
       "M162 680 Q165 649 202 641 L224 638 Q245 627 259 651 Q281 667 280 687 Q280 698 266 701 L248 716 228 730 Q218 746 198 732 L173 712Z",
-      "M462 474 L468 469 Q465 452 477 451 Q474 439 491 434 Q494 417 503 418 Q514 407 530 415 L550 423 Q569 439 568 466 L568 490 Q561 524 531 525 L503 518 480 504 Q453 486 462 474Z"
+      "M461 481Q459 476 468 470Q465 459 479 454Q476 439 492 439Q490 423 503 421Q519 411 538 422L557 438L567 462L565 495Q558 532 524 526L498 520L473 502Q455 493 461 481Z"
     ],
     "weapons": {
       "ironbound_barbell": {

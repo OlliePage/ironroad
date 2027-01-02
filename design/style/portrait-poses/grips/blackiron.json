@@ -1,0 +1,18 @@
+{
+  "origin": "generated",
+  "tool": "OpenAI image_gen.imagegen",
+  "transparent_background": true,
+  "sourceSHA256": {
+    "design/style/portrait-poses/grips/leather.png": "760ebf3e258446f7d746a5601e45df05b81606db92d989288e654e7d776c7150",
+    "app/sources/Shared/SkillAssets.xcassets/Items/Item_blackiron_gauntlets.imageset/Item_blackiron_gauntlets@3x.png": "9113d9fb6d43c49c6823922fc3497cd82f9b85a7c3dc9110dd15488617976673",
+    "design/style/portrait-poses/grips/plate.png": "ba0868142c478b0592eb75b3c751935907a3d88dfa2cd604b60ddc24a482898c"
+  },
+  "output": "blackiron.png",
+  "sha256": "01d38ff04a8529fe2f0af6bb541da5c327c03a5d7546052e6e7b1ffc43baa583",
+  "prompt": "blackiron.prompt.txt",
+  "promptSHA256": "edd954c83badc6692dc8b33105d0412795d89b947654fc6be55c215a123e7670",
+  "size": [
+    1254,
+    1254
+  ]
+}

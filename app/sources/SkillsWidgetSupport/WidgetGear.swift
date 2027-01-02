@@ -23,7 +23,6 @@ struct WidgetGear {
             guard let slot = WornSlot(rawValue: key), ItemCatalog.item(id)?.slot == slot else { return nil }
             kit[slot] = id
         }
-        if kit.isEmpty { return SkillPortrait.image(for: traveller) }
         return art.render(PortraitSubject(traveller: traveller, worn: kit), detail: false)
     }
 }

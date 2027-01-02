@@ -1,0 +1,22 @@
+{
+  "origin": "generated",
+  "tool": "OpenAI image_gen.imagegen",
+  "transparent_background": true,
+  "sourceSHA256": {
+    "design/style/portrait-poses/grips/leather.png": "760ebf3e258446f7d746a5601e45df05b81606db92d989288e654e7d776c7150",
+    "app/sources/Shared/SkillAssets.xcassets/Items/Item_tidewalker_gloves.imageset/Item_tidewalker_gloves@3x.png": "6cc52ca7e68eefe1fac82e6a4c1e59ce87639c2e6d181a8d682d115f01851fe8"
+  },
+  "output": "tidewalker_gloves.png",
+  "sha256": "1cbf675f0b123c5f7154338ff4b1c88508cdd2a71727f3515d11e9158a0c11f6",
+  "prompt": "tidewalker_gloves.prompt.txt",
+  "promptSHA256": "21c7cdd397256ce2091831cdfa512eae5e888027fbea6d9e3bf21388302e4110",
+  "size": [
+    1254,
+    1254
+  ],
+  "originalPromptSHA256": "3cdfd5d2430a17b43a04b39989da4e2b998406b4509b3a888e228db5fde1b048",
+  "originalTrailingWhitespaceByLine": {
+    "2": " ",
+    "4": " "
+  }
+}

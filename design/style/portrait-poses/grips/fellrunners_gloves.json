@@ -1,0 +1,22 @@
+{
+  "origin": "generated",
+  "tool": "OpenAI image_gen.imagegen",
+  "transparent_background": true,
+  "sourceSHA256": {
+    "design/style/portrait-poses/grips/leather.png": "760ebf3e258446f7d746a5601e45df05b81606db92d989288e654e7d776c7150",
+    "app/sources/Shared/SkillAssets.xcassets/Items/Item_fellrunners_gloves.imageset/Item_fellrunners_gloves@3x.png": "938e18a4c19b92183b03b8e808bcbe567aab70649cfdc80e0fcf43401fd51e36"
+  },
+  "output": "fellrunners_gloves.png",
+  "sha256": "9f1de6d3b0f3d67302a17447feee77da4d79f98e98600c65122a9928ea624a15",
+  "prompt": "fellrunners_gloves.prompt.txt",
+  "promptSHA256": "9bbbb9533ff70e116f71f68b374d8d4e16b97a2c034fff1e70270c83effc2cb6",
+  "size": [
+    1254,
+    1254
+  ],
+  "originalPromptSHA256": "a5d7628f347ae910b3857fde2f9c995accabbb3407375049e6e6f7b231313b76",
+  "originalTrailingWhitespaceByLine": {
+    "2": " ",
+    "4": " "
+  }
+}

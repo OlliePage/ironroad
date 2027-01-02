@@ -63,7 +63,7 @@ struct RookStoryScene: View {
             if showsVisitor {
                 if let rival {
                     let portrait = EquippedPortrait(traveller: rival, rival: true)
-                    let standing = min(height * 0.94, width * 0.96 / portrait.subject.standingAspect)
+                    let standing = min(height * 0.94, width * 0.96 / StandingPortrait.aspect)
                     portrait.grounded()
                         .frame(width: width, height: standing)
                         .position(x: width / 2, y: height * 0.97 - standing / 2)
@@ -116,15 +116,6 @@ extension EquippedPortrait {
     }
 }
 
-private extension PortraitSubject {
-    /// Front painting, then the three canvas widths in PortraitGear.
-    var standingAspect: CGFloat {
-        guard !worn.isEmpty else { return 312 / 488 }
-        guard let weapon = worn[.weapon] else { return 1104 / 1610 }
-        return (ItemCatalog.isTwoHanded(weapon) ? 1280 : 1440) / 1610
-    }
-}
-
 /// The light and the soles travel with the painting when a narrow window fits
 /// it by width. A two-handed grip puts the traveller left of the weapon.
 private struct PortraitLight: View {
@@ -132,13 +123,12 @@ private struct PortraitLight: View {
 
     var body: some View {
         GeometryReader { room in
-            let plain = subject.worn.isEmpty
             let weapon = subject.worn[.weapon]
             let two = weapon.map(ItemCatalog.isTwoHanded) == true
-            let height = min(room.size.height, room.size.width / subject.standingAspect)
+            let height = StandingPortrait.height(in: room.size)
             let centre = room.size.width / 2 - (two ? height * 0.065 : 0)
-            let ground = room.size.height / 2 + height * (plain ? 0.474 : 0.464)
-            let stance = height * (two ? 0.182 : plain ? 0.116 : 0.14)
+            let ground = room.size.height / 2 + height * 0.464
+            let stance = height * (two ? 0.182 : 0.14)
             let light = centre - height * 0.035
 
             EllipticalGradient(colors: [IronroadStyle.cream.opacity(0.2), .clear])

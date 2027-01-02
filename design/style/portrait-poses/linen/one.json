@@ -1,0 +1,49 @@
+{
+  "origin": "generated",
+  "tool": "image_gen.imagegen",
+  "transparent_background": true,
+  "sourceSHA256": {
+    "design/style/portrait-poses/rest-base.png": "825f59f51b54bfd9e525d4758ac57ff8b2b344875f2e1040a625b8633306a63e",
+    "docs/images/brochure/growth.jpg": "979ad5b974159218c6daace0f9dac1e8fed2646f87a6b8fdf6877bf7fb9fba7a"
+  },
+  "output": "one.png",
+  "sha256": "6f2a1bd652e00687fd3618330d095df422dea7a0a455ab50001b7ee9aae27cdd",
+  "prompt": "one.prompt.txt",
+  "promptSHA256": "294085bd3211bd83f26382ea99f342c6ccbdf3cb86c77279a739a0fe0532dbc1",
+  "size": [
+    1024,
+    1536
+  ],
+  "eyes": [
+    511,
+    145
+  ],
+  "grips": [
+    [
+      221,
+      819
+    ],
+    [
+      775,
+      818
+    ]
+  ],
+  "knot": [
+    620,
+    672
+  ],
+  "navel": [
+    497,
+    585
+  ],
+  "soles": [
+    [
+      263,
+      1521
+    ],
+    [
+      721,
+      1521
+    ]
+  ]
+}

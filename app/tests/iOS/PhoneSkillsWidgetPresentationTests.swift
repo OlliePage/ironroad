@@ -25,14 +25,16 @@ struct PhoneSkillsWidgetPresentationTests {
     }
 
     @Test func individualSkillsChangeTheFrontPainting() throws {
-        let start = try #require(SkillPortrait.image(for: OwnBody(levels: [:])))
+        let art = try #require(EquippedPortraitArt.bundled)
+        let start = try #require(art.render(PortraitSubject(traveller: OwnBody(levels: [:])), detail: true))
+        try #require(start.width == 552 && start.height == 805)
         var seen = Set<Data>()
         for skill in Skill.lifting {
             let body = OwnBody(levels: [skill: 99])
-            let image = try #require(SkillPortrait.image(for: body))
+            let image = try #require(art.render(PortraitSubject(traveller: body), detail: true))
             let legs = [Skill.quads, .glutes, .hamstrings, .calves].contains(skill)
-            let changed = legs ? 215..<440 : 75..<235
-            let steady = legs ? 0..<190 : 285..<488
+            let changed = legs ? 325..<720 : 130..<385
+            let steady = legs ? 0..<320 : 390..<805
             let muscle = try pixels(image, changed)
             let original = try pixels(start, changed)
             let grew = muscle != original
@@ -69,30 +71,62 @@ struct PhoneSkillsWidgetPresentationTests {
     }
 
     @Test func trainedLimbsGainWidthBetweenTheJoints() throws {
-        func span(_ image: CGImage, at row: Int) throws -> Int {
-            // First opaque run from the left, up to the gap beside the torso
-            // or between the legs. A shifted arm has the same width.
+        let art = try #require(EquippedPortraitArt.bundled)
+        func plain(_ levels: [Skill: Int]) throws -> CGImage {
+            let subject = PortraitSubject(traveller: OwnBody(levels: levels))
+            return try #require(art.render(subject, detail: true))
+        }
+        func spans(_ image: CGImage, at row: Int) throws -> [Range<Int>] {
             let bytes = try pixels(image, row..<(row + 1))
-            let alpha = stride(from: 3, to: bytes.count, by: 4).map { bytes[$0] }
-            return alpha.drop(while: { $0 < 128 }).prefix(while: { $0 >= 128 }).count
+            var spans = [Range<Int>]()
+            var start: Int?
+            for x in 0...image.width {
+                if x < image.width && bytes[x * 4 + 3] >= 128 {
+                    if start == nil { start = x }
+                } else if let left = start {
+                    spans.append(left..<x)
+                    start = nil
+                }
+            }
+            return spans
         }
         // Crossing from the second intermediate painting to the next used
         // to narrow the arm, even though the player had trained it.
         var levels = Dictionary(uniqueKeysWithValues: Skill.lifting.map { ($0, 50) })
         for skill in [Skill.chest, .back, .shoulders] { levels[skill] = 51 }
-        let beforeGain = try #require(SkillPortrait.image(for: OwnBody(levels: levels)))
+        let beforeGain = try spans(plain(levels), at: 265)
         levels[.biceps] = 51
-        let afterGain = try #require(SkillPortrait.image(for: OwnBody(levels: levels)))
-        let previousWidth = try span(beforeGain, at: 165), newWidth = try span(afterGain, at: 165)
-        #expect(newWidth >= previousWidth)
-        let base = try #require(SkillPortrait.image(for: OwnBody(levels: [:])))
-        for (skill, row) in [(Skill.biceps, 160), (.triceps, 165), (.forearms, 195),
-                             (.quads, 310), (.hamstrings, 310), (.calves, 375)] {
-            let body = OwnBody(levels: [skill: 99])
-            let trained = try #require(SkillPortrait.image(for: body))
-            let before = try span(base, at: row), after = try span(trained, at: row)
-            #expect(after >= before + 5, "\(skill) grew too little")
-            #expect(after < 2 * before, "\(skill) closed the gap")
+        let afterGain = try spans(plain(levels), at: 265)
+        try #require(beforeGain.count == 3 && afterGain.count == 3)
+        for i in [0, 2] { #expect(afterGain[i].count >= beforeGain[i].count) }
+        #expect(afterGain[0].count + afterGain[2].count > beforeGain[0].count + beforeGain[2].count)
+
+        // 5 px on the old 488 px canvas is at least 9 px at 805. Use
+        // separated spans on both sides so shifting a limb cannot pass.
+        let base = try plain([:])
+        for (skill, row) in [(Skill.biceps, 270), (.triceps, 270), (.forearms, 315), (.calves, 615)] {
+            let before = try spans(base, at: row)
+            let after = try spans(plain([skill: 99]), at: row)
+            let count = skill == .calves ? 2 : 3
+            try #require(before.count == count && after.count == count)
+            for i in [0, count - 1] {
+                #expect(after[i].count >= before[i].count + 9, "\(skill) grew too little")
+                #expect(after[i].count < 2 * before[i].count, "\(skill) closed the gap")
+            }
+        }
+        // A continuous linen wrap covers both thighs on the new painting.
+        // Each edge must move out independently. Keep both knees separate.
+        let hem = try spans(base, at: 510)
+        try #require(hem.count == 1)
+        for skill in [Skill.quads, .hamstrings] {
+            let trained = try plain([skill: 99])
+            let after = try spans(trained, at: 510)
+            try #require(after.count == 1)
+            #expect(after[0].lowerBound <= hem[0].lowerBound - 9)
+            #expect(after[0].upperBound >= hem[0].upperBound + 9)
+            #expect(after[0].count < 2 * hem[0].count)
+            let knees = try spans(trained, at: 565)
+            #expect(knees.count == 3, "Linen must fall between separate knees")
         }
     }
 
@@ -115,10 +149,14 @@ struct PhoneSkillsWidgetPresentationTests {
     }
 
     @Test func productionLayoutsAndPortraitAssets() throws {
-        for suffix in ["1", "20", "40", "60", "80", "99", "Upper", "Lower"] {
-            #expect(UIImage(named: "TravellerFront" + suffix) != nil)
+        let gear = try #require(self.gear)
+        for (upper, lower) in [(1, 1), (20, 20), (40, 40), (60, 60), (80, 80), (99, 99), (80, 20), (20, 80)] {
+            let levels = Dictionary(uniqueKeysWithValues: Skill.lifting.map {
+                ($0, [Skill.quads, .glutes, .hamstrings, .calves].contains($0) ? lower : upper)
+            })
+            let image = try #require(gear.render(OwnBody(levels: levels), worn: [:]))
+            #expect(image.width == 165 && image.height == 241)
         }
-        #expect(gear != nil)
         for skill in Skill.allCases { #expect(UIImage(named: skill.assetName) != nil) }
         let now = Date()
         let generation = UUID()

@@ -1,4 +1,4 @@
-// Rook's fallback stances. Fit on the full master before exporting a layer.
+// Lined helmets and accessories for both travellers. Fit on the full master before exporting a layer.
 // Each hood is traced around its own lining on a 280-unit inventory canvas.
 // Its front seam and ties stay in front of the face, the lining behind it.
 const {loadImage, Path2D} = require('@napi-rs/canvas');
@@ -27,13 +27,14 @@ const armour = {
     'M63 0H296V227L257 221L224 265L154 241L132 222H65Z'],
 };
 
-module.exports = async function ({id, pose, rook, inventory, paint, key, drawing}) {
+module.exports = async function ({id, pose, rook, inventory, paint, key, drawing, player = false}) {
   const layer = drawing();
   const two = pose === 'two';
   const x = two ? 175 : 300;
   const eyes = x + 195;
   if (armour[id]) {
-    const [name, onePath, twoPath] = armour[id];
+    const [plate, onePath, twoPath] = armour[id];
+    const name = player ? plate.replace(/^rook-/, '') : plate;
     const source = await loadImage('design/style/portrait-poses/armour/' + pose + '/' + name + '.png');
     layer.translate(x, 0);
     layer.clip(new Path2D(two ? twoPath : onePath));
@@ -84,7 +85,8 @@ module.exports = async function ({id, pose, rook, inventory, paint, key, drawing
       layer.translate(eyes, two ? 164 : 160);
       layer.rotate(two ? -.23 : -.15);
       if (id === 'night_divers_goggles') {
-        layer.rotate(-.18);
+        layer.rotate(two ? .05 : -.03);
+        layer.translate(two ? 7 : 11,two ? -9 : -5);
         layer.scale(.79, .67);
         layer.translate(-112, -159);
         layer.clip(new Path2D('M27 128L62 110L99 137L172 117L196 119Q207 133 219 149L206 162V225H27Z'));
@@ -97,5 +99,5 @@ module.exports = async function ({id, pose, rook, inventory, paint, key, drawing
       } else throw Error('Missing Rook head fit for ' + id);
     }
   }
-  return {layer: paint(key + '-Rook', layer, .78)};
+  return {layer: paint(player ? key : key + '-Rook', layer, .78)};
 };

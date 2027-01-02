@@ -1,0 +1,53 @@
+{
+  "origin": "generated",
+  "tool": "image_gen.imagegen",
+  "transparent_background": true,
+  "sourceSHA256": {
+    "design/style/portrait-poses/grip-base.png": "d5b76d5b5270a26a7396077aeff50ce9991aff03764aa0566df1537acac446e8",
+    "docs/images/brochure/growth.jpg": "979ad5b974159218c6daace0f9dac1e8fed2646f87a6b8fdf6877bf7fb9fba7a"
+  },
+  "output": "two.png",
+  "sha256": "e9dccc42542989b59239c612eb3348c4040d70d2df60b3a4f449f10cda62896c",
+  "prompt": "two.prompt.txt",
+  "promptSHA256": "35e6b4c49db13ceed2a0b4c97e37457a5e4e76ee84dab6585995e9a8ee6109b5",
+  "size": [
+    1024,
+    1536
+  ],
+  "eyes": [
+    383,
+    146
+  ],
+  "grips": [
+    [
+      216,
+      685
+    ],
+    [
+      512,
+      464
+    ]
+  ],
+  "knot": [
+    530,
+    666
+  ],
+  "navel": [
+    391,
+    583
+  ],
+  "soles": [
+    [
+      107,
+      1478
+    ],
+    [
+      700,
+      1521
+    ]
+  ],
+  "originalPromptSHA256": "c70be5a4bee7fddc5c5cb93f39a6d736b2d978ece1b637e4819e7f2e2d7eb65a",
+  "originalTrailingWhitespaceByLine": {
+    "5": " "
+  }
+}

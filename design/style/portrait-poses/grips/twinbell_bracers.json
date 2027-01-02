@@ -1,0 +1,22 @@
+{
+  "origin": "generated",
+  "tool": "OpenAI image_gen.imagegen",
+  "transparent_background": true,
+  "sourceSHA256": {
+    "design/style/portrait-poses/grips/leather.png": "760ebf3e258446f7d746a5601e45df05b81606db92d989288e654e7d776c7150",
+    "app/sources/Shared/SkillAssets.xcassets/Items/Item_twinbell_bracers.imageset/Item_twinbell_bracers@3x.png": "7be1524e501d8b99bd51430b2e797b8e4779ea9766f5e26c408ff48871c3bb15"
+  },
+  "output": "twinbell_bracers.png",
+  "sha256": "c2adc7376df6d04b5b67ae312c883232269b2a1d3ce48972ad803a5e9834c238",
+  "prompt": "twinbell_bracers.prompt.txt",
+  "promptSHA256": "e06378e3a05bbf48f6ced7514d7f75ec51189731624362acfecf73afbc30d40f",
+  "size": [
+    1254,
+    1254
+  ],
+  "originalPromptSHA256": "a80f32dad350d2e768bb8a0b4a143e9432e4bc50ff7fddb95adfbcdc9708b214",
+  "originalTrailingWhitespaceByLine": {
+    "2": " ",
+    "4": " "
+  }
+}
