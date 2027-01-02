@@ -142,7 +142,8 @@ struct MigrationLedgerTests {
         "v124-rook-wagers",
         "v128-rook-positive-ev",
         "v129-rook-keepsakes",
-        "v130-logged-workout-retry"
+        "v130-logged-workout-retry",
+        "v131-rook-larger-stakes"
     ]
 
     @Test("Retry index upgrades a populated workout store without changing its records")
@@ -211,6 +212,33 @@ struct MigrationLedgerTests {
                 #expect(try Int.fetchOne(db, sql: "SELECT transfer FROM rook_wager WHERE id = 'paid'") == 6)
                 #expect(try Int.fetchOne(db, sql: "SELECT stake FROM rook_wager WHERE state = 'accepted'") == 5)
             }
+        }
+    }
+
+    @Test("Larger stakes keep every wager so far, and one open at a time")
+    func largerStakesUpgrade() throws {
+        let queue = try DatabaseQueue()
+        let migrations = IronroadDatabase.migrator
+        try migrations.migrate(queue, upTo: "v130-logged-workout-retry")
+        try queue.write { db in
+            try db.execute(sql: """
+                INSERT INTO rook_wager (user_id,id,workout_id,state,expires_at,stake,base_win,transfer,submitted,detail)
+                VALUES ('owner','first','a','won',1,4,NULL,6,1,X'01'), ('owner','won','b','won',2,4,7,9,1,X'02'),
+                       ('owner','lost','c','lost',3,3,8,-3,1,NULL), ('owner','open','d','accepted',4,2,9,0,0,X'04')
+                """)
+        }
+        let before = try queue.read { try Row.fetchAll($0, sql: "SELECT id,state,stake,base_win,transfer,submitted,detail FROM rook_wager ORDER BY id") }
+        try migrations.migrate(queue)
+        try queue.write { db in
+            #expect(try Row.fetchAll(db, sql: "SELECT id,state,stake,base_win,transfer,submitted,detail FROM rook_wager ORDER BY id") == before)
+            #expect(try Int.fetchAll(db, sql: "SELECT DISTINCT size FROM rook_wager") == [1])
+            func add(_ id: String, _ rest: String) throws {
+                try db.execute(sql: "INSERT INTO rook_wager (user_id,id,workout_id,state,expires_at,stake,base_win,size,transfer) VALUES ('owner','\(id)','\(id)',\(rest))")
+            }
+            #expect(throws: DatabaseError.self) { try add("second", "'offered',5,4,7,1,0") }
+            #expect(throws: DatabaseError.self) { try add("small", "'won',5,8,14,1,14") }
+            #expect(throws: DatabaseError.self) { try add("over", "'won',5,40,70,10,91") }
+            try add("large", "'won',5,40,70,10,90")
         }
     }
 

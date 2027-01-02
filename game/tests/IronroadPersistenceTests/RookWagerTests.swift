@@ -463,6 +463,73 @@ struct RookWagerTests {
         #expect(offer.transfer(you: 110, rook: 111) == -4)
     }
 
+    /// Ollie, 2 January 2027: the odds are meant to favour taking the wager at every size. Only the stakes grow.
+    @Test func largerStakesKeepTheOdds() throws {
+        for chance in 20...70 {
+            let one = try #require(RookWager.Terms(baseline: 100, chance: chance))
+            for size in 1...RookWager.Terms.largest {
+                let terms = try #require(RookWager.Terms(baseline: 100, chance: chance, size: size))
+                #expect(terms.risk == one.risk * size && terms.size == size)
+                #expect(chance * terms.baseWin - (100 - chance) * terms.risk >= 10 * terms.risk)
+                // What the ledger takes.
+                #expect((2 * size...4 * size).contains(terms.risk) && (terms.risk + 1...9 * size).contains(terms.baseWin))
+                #expect(terms.transfer(you: 110, rook: 1) == terms.reserve && terms.transfer(you: 105, rook: 1) == terms.baseWin + size)
+            }
+        }
+        #expect(RookWager.Terms(baseline: 100, chance: 40, size: 0) == nil && RookWager.Terms(baseline: 100, chance: 40, size: 11) == nil)
+    }
+
+    @Test(arguments: [
+        // Yours, Rook's, the stake. A quarter of your purse, and no more than Rook can pay.
+        (4, 9, 4), (31, 1_000, 4), (32, 1_000, 8), (100, 1_000, 24), (160, 1_000, 40), (10_000, 10_000, 40),
+        (10_000, 17, 4), (10_000, 18, 8), (10_000, 0, 4)
+    ])
+    func stakesFollowBothPurses(yours: Int64, rooks: Int64, stake: Int) throws {
+        let terms = try #require(RookWager.Terms(baseline: 100, chance: 40)).raised(yours: yours * 1_000, rooks: rooks * 1_000)
+        #expect(terms.risk == stake)
+    }
+
+    /// An app from before version 80 reads the smallest wager as it always has, and a saved one is still good.
+    @Test func theSmallestWagerIsWrittenAsBefore() throws {
+        let terms = try #require(RookWager.Terms(baseline: 101, chance: 40))
+        let text = try #require(String(data: APIJSONCoding.encode(terms), encoding: .utf8))
+        #expect(!text.contains("scale"))
+        let old = Data(#"{"baseline":101,"baseWin":7,"risk":4,"chance":40}"#.utf8)
+        #expect(try APIJSONCoding.decode(RookWager.Terms.self, from: old) == terms)
+        let larger = try #require(RookWager.Terms(baseline: 101, chance: 40, size: 3))
+        #expect(try APIJSONCoding.decode(RookWager.Terms.self, from: APIJSONCoding.encode(larger)) == larger)
+    }
+
+    /// The whole way with a fuller purse: offered, held, won or lost, and paid once.
+    @Test(arguments: [-1, 1])
+    func aLargerWagerIsPaidInFull(adjustment: Int) async throws {
+        let db = try await funded()
+        try await db.writer.write { conn in
+            _ = try forgeKinetics(workoutID: "savings", xp: 360_000, occurredAt: now, in: conn, for: .owner)
+            try trainRook("savings", xp: 400_000, in: conn, for: .owner)
+        }
+        let store = SQLiteRookWagerStore(database: db)
+        let quote = try await store.offer(invite(db, at: now), start: start, at: now, for: .owner)
+        let terms = try #require(quote.validTerms)
+        #expect(terms.size > 1 && quote.yourStake == terms.risk && quote.rookStake == terms.reserve)
+        #expect(Int64(terms.risk) * 4 <= 100)
+        let match = try await store.decide(.init(id: quote.id, accept: true), at: now, for: .owner)
+        #expect(match.state == .accepted && match.validTerms == terms)
+        #expect(try await db.writer.read { try spendableKinetics(at: now, in: $0, for: .owner) } == Int64(100 - terms.risk) * 1_000)
+        try await db.writer.write { conn in
+            let data = try #require(try Data.fetchOne(conn, sql: "SELECT snapshot FROM rook_wager"))
+            var frozen = try APIJSONCoding.decode(RookContest.self, from: data)
+            frozen.rolledXP = terms.baseline
+            try conn.execute(sql: "UPDATE rook_wager SET snapshot = ?", arguments: [try APIJSONCoding.encode(frozen)])
+        }
+        let sent = submission(match, adjustment: adjustment), id = LoggedWorkouts.workoutID(for: sent.id)
+        _ = try await SQLiteLoggedWorkoutStore(database: db).record(sent, body: APIJSONCoding.encode(sent), receivedAt: sent.endedAt, for: .owner)
+        try await SQLiteImmediateWorkoutOutcomeTests().score(database: db, id: id, xpBySkill: [.chest: 14_275])
+        let settled = try #require(try await store.wager(sent.id, at: sent.endedAt, for: .owner))
+        #expect(settled.receipt?.transfer == (adjustment > 0 ? terms.reserve : -terms.risk))
+        #expect(settled.rookResult()?.transfer == settled.receipt?.transfer)
+    }
+
     @Test func frozenDiceAgainstSeededTrials() throws {
         struct Seeded: RandomNumberGenerator {
             var seed: UInt64 = 19
