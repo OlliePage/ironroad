@@ -381,4 +381,5 @@ async function main() {
   console.log(Object.keys(book).length, 'outfits,', saved.size, 'unique sections');
 }
 
-main().catch(e => { console.error(e); process.exitCode = 1; });
+module.exports = {painting};
+if (require.main === module) main().catch(e => { console.error(e); process.exitCode = 1; });

@@ -93,55 +93,6 @@ function body(source, two, upper, lower) {
   return g;
 }
 
-// The rival keeps his own face, shirt, belt and clothes. The bent arms
-// use the same grip registration as the traveller's two weapon poses.
-function rival(g, rook, two) {
-  const mid = two ? 391 : 498;
-  const collar = two ? 371 : 488;
-  g.clearRect(0, 0, 1024, 243);
-  g.save();
-  g.beginPath();
-  g.moveTo(collar - 139, 0);
-  g.lineTo(collar + 140, 0);
-  g.lineTo(collar + 140, 250);
-  g.lineTo(mid + 164, 306);
-  g.lineTo(mid + 103, 469);
-  g.lineTo(mid + 125, 630);
-  g.lineTo(mid - 125, 630);
-  g.lineTo(mid - 112, 470);
-  g.lineTo(mid - 164, 294);
-  g.lineTo(collar - 139, 240);
-  g.closePath();
-  g.clip();
-  g.drawImage(rook, 212, 0, 440, 730, mid - 189, 9, 378, 638);
-  g.restore();
-  g.clearRect(mid + 129, 555, 60, 54);
-  const sleeve = two
-    ? 'M111 405L161 267L272 242L309 336L250 438L126 416Z M452 324L501 219L659 251L654 384L560 418Z'
-    : 'M245 432L234 251L355 263L376 362L333 456Z M618 370L635 260L731 270L753 432L658 460Z';
-  const sleeves = clipped(g.canvas, sleeve);
-  sleeves.globalCompositeOperation = 'source-atop';
-  sleeves.fillStyle = 'rgba(45,28,27,.82)';
-  sleeves.fillRect(0, 0, 1024, 1536);
-  g.drawImage(sleeves.canvas, 0, 0);
-  g.clearRect(0, 607, 1024, 929);
-  g.drawImage(rook, 256, 694, 350, 71, mid - 148, 590, 296, 72);
-  for (let y = 648; y < 1519; y++) {
-    const v = (y - 648) / 871;
-    const sy = 755 + Math.floor(1010 * v);
-
-    const gap = mix(0, two ? 121 : 56, (v - .23) / .62);
-    for (const side of [-1, 1]) {
-      const start = side < 0 ? 431 : 434;
-      const sw = mix(152, 201, v / .17) + mix(0, 86, (v - .58) / .42);
-      const dx = mid + side * gap;
-      const dw = sw * .9;
-      g.drawImage(rook, start - (side < 0 ? sw : 0), sy, sw, 1,
-        dx - (side < 0 ? dw : 0), y, dw, 1);
-    }
-  }
-}
-
 // Redraw skin in front of the clothing but behind the weapon. The finger
 // layer is the only skin painted over the weapon.
 const forearms = {
@@ -159,11 +110,11 @@ const dye = {
   tidewalker: [42, 92, 122], linen: [209, 186, 144],
 };
 
-function glove(id, source, pose) {
+function glove(id, source, pose, path = gloves[pose].join(' ')) {
   const two = pose === 'two';
   const rgb = dye[id.split('_')[0]];
   assert(rgb, 'No glove material: ' + id);
-  const g = clipped(source, gloves[pose].join(' '));
+  const g = clipped(source, path);
   const pixels = g.getImageData(0, 0, 1024, 1536);
   for (let i = 0; i < pixels.data.length; i += 4) {
     const d = pixels.data;
@@ -274,26 +225,47 @@ function scaleBox([x, y, w, h], scale) {
   return [x - w * (scale - 1) / 2, y, w * scale, h];
 }
 
+const rookFits = {
+  feet: require('./rook-boots.cjs'),
+  body: require('./rook-shirt.cjs'),
+  head: require('./rook-head.cjs'),
+  legs: require('./rook-legs.cjs'),
+};
+
 async function main() {
   if (!check) for (const path of ['pose', 'kit']) fs.mkdirSync(output + '/' + path, {recursive: true});
-  const rook = await loadImage('app/sources/Shared/SkillAssets.xcassets/RookFront.imageset/RookFront.png');
   const book = {poses: {}, items: {}};
   const catalogue = fs.readFileSync('docs/art/item-audit.csv', 'utf8').trim().split('\n').slice(1)
     .map(line => line.split(',')).filter(row => row[3]);
   assert.deepEqual(catalogue.map(row => row[0]).sort(), Object.keys(front).sort());
+  const inventory = new Map(catalogue.map(row => [row[0], row[5]]));
   for (const pose of ['one', 'two']) {
     const spec = rig[pose];
     const two = pose === 'two';
     const source = await loadImage('design/style/portrait-poses/' + spec.body);
     assert(source.width === 1024 && source.height === 1536);
+    const rook = await loadImage('design/style/portrait-poses/rook/' + pose + '.png');
+    assert(rook.width === spec.width && rook.height === spec.height);
     const fingerPath = spec.frontHands.join(' ');
     const fingers = paint('pose/' + pose + '-fingers', clipped(source, fingerPath), .75);
     const forearm = paint('pose/' + pose + '-forearms', clipped(source, forearms[pose]));
     for (const [build, [upper, lower]] of Object.entries(builds)) {
       const name = pose + '-' + build;
-      const base = body(source, two, upper, lower);
-      if (build === 'Rook') rival(base, rook, two);
-      book.poses[name] = { base: paint('pose/' + name, base), forearm, fingers };
+      // A single find can reveal the whole shirt. Keep the cuffs and
+      // foreground hand on the same painting as the rest of the wearer.
+      if (build === 'Rook') {
+        const sleeve = two
+          ? 'M24 522L126 478L175 545L212 597L230 628Q264 627 280 673L280 698L220 743H90Z ' +
+            'M459 473Q475 412 527 410L565 431L612 472Q681 439 721 478L743 482L738 570L574 560L556 535L480 510Z'
+          : forearms.one;
+        book.poses[name] = {
+          base: paint('pose/' + name, body(rook, two, 0, 0)),
+          forearm: paint('pose/' + name + '-forearms', clipped(rook, sleeve)),
+          fingers: paint('pose/' + name + '-fingers', clipped(rook, fingerPath), .75),
+        };
+      } else {
+        book.poses[name] = { base: paint('pose/' + name, body(source, two, upper, lower)), forearm, fingers };
+      }
     }
     for (const [id, strip] of Object.entries(front)) {
       const slot = strip.slot;
@@ -317,6 +289,9 @@ async function main() {
         held.drawImage(hand.canvas, 0, 0);
         const over = paint(key + '-fingers', held, .75);
         for (const name of Object.keys(builds)) item.fits[pose + '-' + name] = {layer, over};
+        item.fits[pose + '-Rook'] = require('./rook-hands.cjs')({
+          pose, rook, id, key, paint, clipped, glove, fingerPath,
+        });
         continue;
       }
       const art = await loadImage('design/assets/WidgetGear/' + id + '.png');
@@ -334,6 +309,13 @@ async function main() {
         const growth = slot === 'body' ? upper : slot === 'legs' ? lower * .6 :
           slot === 'cape' ? upper * .55 : 0;
         item.fits[pose + '-' + name] = {layer: frame(file, ...scaleBox(box, 1 + growth))};
+      }
+      const tailor = rookFits[slot];
+      if (tailor) {
+        const fitting = item.fits[pose + '-Rook'];
+        const fitted = await tailor({id, pose, rook, source, g, box, paint, key, clipped, drawing,
+          fit: fitting.layer, inventory: inventory.get(id)});
+        if (fitted) item.fits[pose + '-Rook'] = fitted;
       }
     }
   }

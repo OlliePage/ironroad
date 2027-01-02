@@ -53,8 +53,11 @@ struct FriendsSamples {
             let body: Data
             if request.url?.lastPathComponent == "rival" {
                 let active = words.contains("rival")
-                let season = active ? RivalCareer(seed: 3, daysPerWeek: 1, weeklyXP: 0,
+                var season = active ? RivalCareer(seed: 3, daysPerWeek: 1, weeklyXP: 0,
                     levels: Self.payload(words).you.skills, difficulty: .normal).season : nil
+                // A first find leaves Rook's own shirt and belt visible.
+                if words.contains("first-find") { season?.equipped = ["lotus_band"] }
+                if words.contains("barbell") { season?.equipped = ["ironbound_barbell"] }
                 let profile = RivalProfile(settings: RivalSettings(state: active ? .active : .unintroduced),
                     weekStart: .now, trainingDays: [1, 1, 1, 1], meetingsThisWeek: 0, season: season,
                     wager: active ? RivalWager(available: [], locked: nil, last: nil) : nil)
