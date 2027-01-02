@@ -13469,16 +13469,18 @@
       "id": "sh-icon-live",
       "area": "shell",
       "title": "What is at stake, on the app's icon",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "releaseExemption": "An addition Ollie asked for on 2 January 2027; the iPhone game does not wait for it.",
       "summary": "The icon's menu also says which skill is about to drop, when a bonus weekend ends, who is visiting and whether the Blacksmith's wager is open.",
-      "session": "claude/sh-icon-live — building the stakes and live events for the icon's menu",
       "depends": [
         "sh-icon-shortcuts"
       ],
-      "evidence": [],
-      "updated": "2027-01-02"
+      "evidence": [
+        "game/tests/IronroadAppOrchestrationTests/IconShortcutsTests.swift"
+      ],
+      "updated": "2027-01-02",
+      "branch": "claude/sh-icon-live"
     },
     {
       "id": "sh-icon-shortcuts",
