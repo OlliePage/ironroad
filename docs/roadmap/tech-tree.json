@@ -2292,10 +2292,11 @@
       "summary": "Ruins, stalls, carts, gates and the six boss assets: the complex, one-off, non-repeating world art a script is bad at. Generated mesh in, script decimates to the §11.3 budget and exports. Shape depends on whether props are drawn or modelled.",
       "depends": [
         "wd-props-2d",
-        "ch-mesh-inputs"
+        "ch-mesh-inputs",
+        "ch-hero-artist-brief"
       ],
       "evidence": [],
-      "updated": "2026-09-07"
+      "updated": "2027-01-02"
     },
     {
       "id": "wd-stage-props",
@@ -15476,6 +15477,21 @@
         "teardown 2026-10-15: kept resources — Root retains technical-review Scratch and clean merged worktree for pending12 owner artwork selections and failed correction lineage; source preserved in PR414, reports90days, unresolved candidate review29October, no age-based deletion."
       ],
       "updated": "2026-12-27"
+    },
+    {
+      "id": "ch-hero-artist-brief",
+      "area": "character",
+      "title": "A brief for a hired character artist, and AD-029 amended",
+      "status": "active",
+      "size": "S",
+      "summary": "A brief that can be sent to a hired 3D character artist for the traveller's body and base clothes. Decision AD-029 is amended so that the artist's model may be the source, and Ollie's rulings of 2 January 2027 are recorded.",
+      "session": "claude/ch-hero-artist-brief — writing the hired artist's brief and today's rulings",
+      "depends": [
+        "ch-mesh-inputs",
+        "ch-visual-standard"
+      ],
+      "evidence": [],
+      "updated": "2027-01-02"
     },
     {
       "id": "ch-approved-lift-art-12",
