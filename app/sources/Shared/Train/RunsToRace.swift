@@ -15,8 +15,7 @@ final class RunsToRace {
         var scope: () -> String
         /// The distances Apple Health has for a run that Ironroad did not record. Nil where there are none.
         var health: (RunHistoryItem) async -> ActivityTrackPayload? = { _ in nil }
-        var directory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Ironroad/RunsToRace", isDirectory: true)
+        var directory = RunsToRace.folder
         var defaults = UserDefaults.standard
         var now: () -> Date = Date.init
         /// The medals were switched here, which the iPhone's Watch goes by as well.
@@ -27,6 +26,17 @@ final class RunsToRace {
 
     /// Enough for the medals to be right: the quickest may be years old.
     private static let mostRuns = 1_000
+
+    nonisolated static let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        .appendingPathComponent("Ironroad/RunsToRace", isDirectory: true)
+
+    /// Those kept here for a player, without their tracks or anybody to race.
+    nonisolated static func keptRuns(_ activity: ActivityType, scope: String, in directory: URL = folder) -> [RunHistoryItem] {
+        struct Runs: Decodable { let version: Int, runs: [RunHistoryItem] }
+        guard let data = try? Data(contentsOf: file(activity, scope, in: directory)), let kept = try? JSONDecoder().decode(Runs.self, from: data),
+              kept.version == 1 else { return [] }
+        return kept.runs
+    }
 
     private struct Kept: Codable {
         var version = 1
@@ -289,9 +299,13 @@ final class RunsToRace {
 
     private static func medalsRevisionKey(_ scope: String) -> String { "ironroad.train.medal-ghosts.\(name(scope)).revision" }
 
-    private static func name(_ scope: String) -> String { SHA256.hash(data: Data(scope.utf8)).map { String(format: "%02x", $0) }.joined() }
+    private nonisolated static func name(_ scope: String) -> String { SHA256.hash(data: Data(scope.utf8)).map { String(format: "%02x", $0) }.joined() }
 
-    private var file: URL { services.directory.appendingPathComponent("\(Self.name(services.scope()))-\(activity.rawValue).json") }
+    private nonisolated static func file(_ activity: ActivityType, _ scope: String, in directory: URL) -> URL {
+        directory.appendingPathComponent("\(name(scope))-\(activity.rawValue).json")
+    }
+
+    private var file: URL { Self.file(activity, services.scope(), in: services.directory) }
 
     /// Only a copy of what the server has, and who won the runs it has not heard of yet.
     private func keep() {

@@ -98,6 +98,6 @@ Shortcuts app are separate work.
 
 - One plain function picks the lines from what the app already knows, so the fast tests cover every row above without a screen.
 - Use the pages and links there are: starting from Home, the page of a saving workout, the page before START and the visitors'
-  board. The app asks the server nothing new.
+  board. The app asks the server nothing new, but reads the list of past runs, rows and rides again when the Log has a newer entry.
 - Check by hand once on an iPhone 17 Pro simulator: each line with the app closed, and with it open.
 - Apple's own symbols, one colour. One line in What's new.

@@ -168,6 +168,30 @@ struct TrainShellTests {
         }
     }
 
+    @Test("A line of the icon's menu starts its workout, and the line of another then leaves that one open")
+    func iconTap() async throws {
+        let shell = try await Self.shell(width: 402, page: .home)
+        defer { shell.host.close() }
+        shell.store.discard()
+        try await Self.settle()
+        func tap(_ target: IconShortcut.Target) async throws {
+            let line = IconShortcut(title: "", subtitle: nil, symbol: .lift, target: target)
+            #expect(PhoneIconShortcutRouter.shared.open(try #require(PhoneIconShortcutRouter.item(line))))
+            try await Self.settle()
+            #expect(PhoneIconShortcutRouter.shared.pending == nil)
+        }
+        #expect(UIApplication.shared.shortcutItems?.map(\.localizedTitle) == ["Start Push A"])
+        try await tap(.plan("yesterday's"))
+        #expect(shell.store.workout == nil && !shell.place.train.isWorkoutOpen)
+        try await tap(.routine("push-a"))
+        let started = try #require(shell.store.workout)
+        #expect(shell.place.train.isWorkoutOpen)
+        #expect(UIApplication.shared.shortcutItems?.map(\.localizedTitle) == ["Back to Push A"])
+        shell.place.train.isWorkoutOpen = false
+        try await tap(.routine("legs"))
+        #expect(shell.store.workout?.id == started.id && shell.place.train.isWorkoutOpen)
+    }
+
     @Test("With the workout gone, the same tap opens TRAIN")
     func panelLinkWithNoWorkout() async throws {
         let shell = try await Self.shell(width: 402, page: .home)

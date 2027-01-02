@@ -648,14 +648,6 @@ struct PhoneRootScreen: View {
         .task { widgetPublisher.synchronize() }
         .onChange(of: xpForecast.holding, initial: true) { _, workouts in widgetPublisher.share(holding: workouts) }
         .onOpenURL { url in
-            @MainActor func closeWhatIsOver() {
-                fitnessGuideSource = nil
-                outcomeInbox.presentedDetail = nil
-                outcomeInbox.isShowingInbox = false
-                presentsRandomEvent = false
-                announcesRandomEvent = false
-                randomEventReservation = nil
-            }
             if PhoneWorkoutRouter.shared.open(url) || WorldRunDoor.shared.open(url) { return closeWhatIsOver() }
             PhoneSkillsWidgetRoute.open(url, shell: &shell) {
                 shrinkWorkout()
@@ -988,6 +980,7 @@ struct PhoneRootScreen: View {
         .environment(\.openBodyWeight, { openBodyWeight() })
         .environment(\.signInHasEnded, settings.signInHasEnded)
         .modifier(workoutLifecycle)
+        .modifier(iconShortcuts)
         .modifier(PhoneFirstRunHost(settings: settings, services: firstRunServices(joining:), hidesGame: $firstRunHidesGame,
                                     openConnection: openConnection(to:saying:ending:), mayAskForAlerts: hasShownSession,
                                     asksAboutHealth: cardioStore.asksAboutHealth && settings.writeConfiguration != nil,
@@ -1189,6 +1182,22 @@ struct PhoneRootScreen: View {
         }
         .preferredColorScheme(.dark)
         .containerIdentifier("phone.root")
+    }
+
+    /// For something opened from outside the app.
+    private func closeWhatIsOver() {
+        fitnessGuideSource = nil
+        outcomeInbox.presentedDetail = nil
+        outcomeInbox.isShowingInbox = false
+        presentsRandomEvent = false
+        announcesRandomEvent = false
+        randomEventReservation = nil
+    }
+
+    private var iconShortcuts: IconShortcutsHost {
+        IconShortcutsHost(store: liveWorkout, place: place.train, player: settings.configuration == nil ? nil : .current(settings),
+                          isFree: !firstRunHidesGame && !fight.isInFight, newestEntry: newestWorkoutEndDate,
+                          clear: closeWhatIsOver, openTrain: { if showsTrain { openTrain() } })
     }
 
     private var workoutLifecycle: TrainLifecycle {

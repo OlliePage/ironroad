@@ -13471,7 +13471,7 @@
       "size": "M",
       "releaseExemption": "An addition Ollie asked for on 2 January 2027; the iPhone game does not wait for it.",
       "summary": "Hold down Ironroad's icon to start today's workout, race the last outing, save a skill about to drop or answer a visitor. The lines change with the day.",
-      "session": "claude/sh-icon-shortcuts — designing the icon's shortcuts",
+      "session": "claude/sh-icon-shortcuts — building the training lines",
       "depends": [
         "sh-train-host",
         "sh-fading-home"
