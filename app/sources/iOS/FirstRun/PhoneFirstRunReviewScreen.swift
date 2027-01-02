@@ -83,7 +83,7 @@ struct PhoneFirstRunReviewScreen: View {
     private final class Model {
         /// Starting on a later screen means signing in is behind us.
         private var isConnected = !(FirstRunStep.tour + [.signIn, .waiting]).contains(PhoneFirstRunReviewScreen.start)
-        private var hasHevy = false
+        private var hasHevy = PhoneFirstRunReviewScreen.asked.last == "done"
 
         var services: FirstRunServices {
             FirstRunServices(
@@ -106,7 +106,7 @@ struct PhoneFirstRunReviewScreen: View {
                 copiedKey: { "review-key" },
                 turnOnHealth: { _ in },
                 turnOnAlerts: {},
-                session: { Self.session })
+                session: { [self] in hasHevy ? Self.session : nil })
         }
 
         /// The server's own answer for a real first session, from the test

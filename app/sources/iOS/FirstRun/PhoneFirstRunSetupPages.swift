@@ -700,12 +700,16 @@ struct FirstRunSessionPage: View {
             if let session {
                 FirstRunHeading(session.headline(now: Date()), size: 43)
                 total(session, size: 27)
+                    .shadow(color: .black, radius: 4)
                 Spacer(minLength: 0)
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 2), spacing: 10) {
                     ForEach(session.gains) { FirstRunSkillTile(gain: $0) }
                 }
             }
             Spacer(minLength: 0)
+            // Eight tiles and a long workout's name leave no room for the headline.
+            if session == nil { FirstRunEvenLines { FirstRunHeading(FirstRunCopy.gateShutTitle) } }
+            FirstRunEvenLines { FirstRunLine(FirstRunCopy.gateShutLine, size: session == nil ? 25 : 22) }
             FirstRunPrimaryButton(FirstRunCopy.sessionAction, action: next)
         }
     }

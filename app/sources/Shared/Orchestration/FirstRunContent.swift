@@ -141,6 +141,9 @@ public enum FirstRunCopy {
     public static let gateTitle = "IRONROAD"
     public static let gateLine = "Your gym is the controller."
     public static let gateAction = "BEGIN"
+    /// Why the gate is shut, in Ollie's words of 2 January 2027. Both go the day it opens.
+    public static let gateShutTitle = "THE ROAD BEYOND IS BEING BUILT."
+    public static let gateShutLine = "Every level you earn now comes with you."
 
     public static let liftTitle = "Lift. Level up."
     public static let liftFirst = "Tap the bar"

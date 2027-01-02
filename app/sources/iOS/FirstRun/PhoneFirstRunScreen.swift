@@ -63,7 +63,7 @@ struct PhoneFirstRunScreen: View {
     @ViewBuilder private var backdrop: some View {
         switch flow.step {
         case .gate: FirstRunGate(dim: 0, shade: 0.47)
-        case .signIn: FirstRunGate(dim: 0.5, shade: 0.51)
+        case .signIn, .firstSession: FirstRunGate(dim: 0.5, shade: 0.51)
         case .waiting: FirstRunGate(dim: 0.35, shade: 0)
         case .loot:
             RadialGradient(colors: [Color(hex: 0x4A3310), IronroadStyle.background],

@@ -254,14 +254,19 @@ extension FirstRunAlertsPage {
 
 extension FirstRunSessionPage {
     func pad(_ arrangement: FirstRunArrangement) -> some View {
-        FirstRunPadPage(step: .firstSession) { canvas in
+        FirstRunPadPage(step: .firstSession, hanging: .init(picture: .gate(dim: 0.5, shade: 0.51))) { canvas in
             if let session { tiles(session.gains, canvas) }
         } words: {
             if let session {
                 FirstRunPadHeading(session.headline(now: Date()))
                     .padding(.bottom, arrangement.size(28, atLeast: 16))
                 total(session, size: arrangement.size(38, atLeast: 27))
+                    .padding(.bottom, arrangement.size(28, atLeast: 16))
+            } else {
+                FirstRunPadHeading(FirstRunCopy.gateShutTitle, size: 72)
+                    .padding(.bottom, arrangement.size(28, atLeast: 16))
             }
+            FirstRunPadLine(FirstRunCopy.gateShutLine, size: arrangement.size(33, atLeast: 22))
         } foot: {
             FirstRunPadFoot { FirstRunPrimaryButton(FirstRunCopy.sessionAction, action: next) }
         }
