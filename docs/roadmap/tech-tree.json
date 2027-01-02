@@ -12676,16 +12676,18 @@
       "id": "sh-rook-bigger-stakes",
       "area": "shell",
       "title": "Rook's stakes grow with both purses",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "A Kinetics wager is worth up to a quarter of your purse, as far as Rook's purse covers it, at the same odds in the player's favour.",
-      "session": "claude/sh-rook-bigger-stakes — Stakes that grow with both purses, at the same odds",
       "depends": [
         "sh-rook-positive-ev"
       ],
-      "evidence": [],
+      "evidence": [
+        "docs/operations/2026-12-31-rook-positive-ev.md"
+      ],
       "updated": "2027-01-02",
-      "releaseExemption": "An addition Ollie asked for on 2 January 2027; the iPhone game does not wait for it."
+      "releaseExemption": "An addition Ollie asked for on 2 January 2027; the iPhone game does not wait for it.",
+      "branch": "claude/sh-rook-bigger-stakes"
     },
     {
       "id": "sh-rook-work-in",
