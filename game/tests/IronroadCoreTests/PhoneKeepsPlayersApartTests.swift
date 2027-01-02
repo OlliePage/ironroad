@@ -42,7 +42,8 @@ struct PhoneKeepsPlayersApartTests {
             "ironroad.settings.developer.shown": "whether this device shows Developer settings, which never show a player's own keys",
             "ironroad.train.run-view": device, "ironroad.train.run-shows-road": device,
             "ironroad.watch.run.\\(what).\\(activity.rawValue)": "how the last run was set up on this Watch, and no result of it",
-            "ironroad.xpForecastEnabled": "switches the part off on one phone"
+            "ironroad.xpForecastEnabled": "switches the part off on one phone",
+            "ironroad.shortcut": "the kind of a line in the icon's menu, and nothing that is saved"
         ]
     }()
 

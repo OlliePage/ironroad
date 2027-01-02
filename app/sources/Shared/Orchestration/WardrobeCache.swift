@@ -334,7 +334,7 @@ extension WardrobeCache {
         private let base: URL
         private let session: URLSession
 
-        init(base: URL, protocolClass: URLProtocol.Type? = nil) throws {
+        init(base: URL, protocolClass: URLProtocol.Type? = nil, patience: TimeInterval = 15) throws {
             guard base.scheme == "https", let host = base.host, !host.isEmpty, base.baseURL == nil,
                   base.user == nil, base.password == nil, base.query == nil, base.fragment == nil
             else { throw URLError(.badURL) }
@@ -344,8 +344,8 @@ extension WardrobeCache {
             config.urlCredentialStorage = nil
             config.httpCookieStorage = nil
             config.httpShouldSetCookies = false
-            config.timeoutIntervalForRequest = 15
-            config.timeoutIntervalForResource = 30
+            config.timeoutIntervalForRequest = patience
+            config.timeoutIntervalForResource = patience * 2
             if let protocolClass { config.protocolClasses = [protocolClass] }
             session = URLSession(configuration: config, delegate: Anonymous(), delegateQueue: nil)
         }

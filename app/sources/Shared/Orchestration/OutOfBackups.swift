@@ -36,10 +36,10 @@ public enum OutOfBackups {
     }
 }
 
-/// Three things of the body that a device keeps beside its settings: the last Energy
-/// changes, which say when the player slept, the heart rates the zones go by, and how
-/// far each gym machine had counted. Older builds had them among the settings, and a
-/// backup has all of those.
+/// Four things of the body that a device keeps beside its settings: the last Energy
+/// changes, which say when the player slept, the heart rates the zones go by, how far
+/// each gym machine had counted, and when the last workout ended. Older builds had the
+/// first three among the settings, and a backup has all of those.
 public final class BodyFigures {
     /// Goes with one generation of the connection, and is read with no other.
     public static let energy = "energy"
@@ -47,6 +47,8 @@ public final class BodyFigures {
     public static let machines = "machines"
     /// Named after the player, so that `PlayerTraces` finds it when they leave.
     public static func heart(of scope: String) -> String { "heart-" + PlayerTraces.token(scope) }
+    /// The end of the newest workout after which the icon's runs to race were read, named as `heart` is.
+    public static func racedAfter(of scope: String) -> String { "raced-after-" + PlayerTraces.token(scope) }
 
     private let folder: URL
     /// The zones ask with every heartbeat.

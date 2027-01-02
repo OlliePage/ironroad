@@ -488,7 +488,7 @@ unless the branch's pull request says they passed. They take about a minute, and
 after eight minutes each:
 
 ```sh
-./tools/scripts/test.sh --filter 'Scan|Register'
+./tools/scripts/test.sh --filter 'Scan|Register|BackupList|PlayersApart'
 ```
 
 First see that the newest label in `app/sources/Shared/releases.json` on `master` is this release's number, `Version N`:

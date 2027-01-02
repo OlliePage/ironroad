@@ -95,6 +95,7 @@ struct BackupListTests {
         "ids, and nothing else of what they name": [
             "ironroad.personal-best.sheen-history.v1", "ironroad.train.recordedRuns", "ironroad.train.device",
         ],
+        "the kind of a line in the icon's menu, and nothing that is saved": ["ironroad.shortcut"],
         "an older build's, which a launch moves to a file that no backup has": [
             "ironroad.heartReference.", "ironroad.recoveryEnergySnapshot", "ironroad.train.machines",
         ],
