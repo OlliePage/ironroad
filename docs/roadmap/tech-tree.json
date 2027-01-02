@@ -11761,17 +11761,18 @@
       "id": "ch-item-intake",
       "area": "character",
       "title": "Review new items on the traveller and in motion",
-      "status": "branch",
+      "status": "done",
       "size": "S",
       "summary": "Give each item a repeatable art brief and a review checklist for the inventory, wardrobe, workout and delivery.",
       "depends": [
         "ch-wardrobe-94"
       ],
       "evidence": [
-        "docs/art/item-intake.md"
+        "docs/art/item-intake.md",
+        "https://github.com/OlliePage/ironroad/pull/890",
+        "teardown 2027-01-02: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2027-01-01",
-      "branch": "Codex/ch-item-intake"
+      "updated": "2027-01-02"
     },
     {
       "id": "ch-item-style",
