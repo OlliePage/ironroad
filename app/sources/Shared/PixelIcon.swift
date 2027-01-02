@@ -230,7 +230,7 @@ struct IconAsset: View {
     }
 
     private func catalogue(_ asset: String) -> some View {
-        Image(asset).resizable().interpolation(.none).scaledToFit()
+        Image(ironroad: asset).resizable().interpolation(.none).scaledToFit()
     }
 }
 

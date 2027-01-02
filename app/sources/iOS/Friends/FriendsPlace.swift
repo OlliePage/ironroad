@@ -63,7 +63,17 @@ struct FriendsPage: View {
         .background { PhoneDestinationBackground() }
         .id(store.scope)
         .task(id: isInFront ? store.scope : nil) { if isInFront { await store.refreshPage() } }
-        .onChange(of: store.friends) { _, friends in place.reconcile(friends) }
+        .onChange(of: store.friends) { previous, friends in
+            place.reconcile(friends)
+            #if DEBUG
+            // The rival arrives after the list. Open the sample once he is present.
+            if FriendsSamples.asked?.words.contains("portrait") == true,
+               previous?.rows.contains(where: \.isRival) != true,
+               let rival = friends?.rows.first(where: \.isRival) {
+                place.choose(rival.id, in: friends)
+            }
+            #endif
+        }
         .onChange(of: order, initial: true) { _, order in store.shows(order) }
         .onDisappear { store.shows(nil) }
     }

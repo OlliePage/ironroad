@@ -554,7 +554,7 @@ struct WatchWornPieces: View {
         let worn = loadout.bySlot
         HStack(spacing: 0) {
             rail(Self.leftRail, worn: worn)
-            WatchCharacterPortrait(artwork: portrait)
+            WatchCharacterPortrait(artwork: portrait, worn: worn.mapValues(\.itemID))
             rail(Self.rightRail, worn: worn)
         }
         .navigationDestination(item: $opened) { piece in
@@ -717,7 +717,7 @@ struct WatchEquipmentItemFacts: View {
         let left = gear?.left(for: .barbell(copyID: item.id))
         VStack(spacing: 7) {
             WatchWorkoutPanel(title: (left.map { GearWearCopy.named(item.item.name, left: $0) } ?? item.item.name).uppercased(), seed: 3_818) {
-                Image(item.item.assetName)
+                Image(ironroad: item.item.assetName)
                     .resizable().renderingMode(.original).interpolation(.none).antialiased(false)
                     .scaledToFit().gearLeft(left, size: 0).frame(maxWidth: .infinity).frame(height: 76)
                 Text(item.isEquipped ? "Equipped · Weapon" : "Owned · Not equipped")

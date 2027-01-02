@@ -7,7 +7,7 @@ struct WatchRunCoin: View {
     static let side: CGFloat = 17
     let medal: Medal
 
-    var body: some View { Image(medal.coin).resizable().interpolation(.none).frame(width: Self.side, height: Self.side) }
+    var body: some View { Image(ironroad: medal.coin).resizable().interpolation(.none).frame(width: Self.side, height: Self.side) }
 }
 
 /// Where the name and the gap are written on the road.
@@ -29,7 +29,7 @@ struct WatchRunCoins: View {
         var taken = badge.map { [$0] } ?? [], coins: [Coin] = []
         for runner in frame.ghosts where !runner.ghost.isMain {
             guard let medal = runner.ghost.medal else { continue }
-            let side = Double(WatchRunCoin.side), top = frame.size.height - runner.top * frame.scale - 14
+            let side = Double(WatchRunCoin.side), top = frame.size.height - runner.top * frame.scale - side - 3
             let place = MedalCoinPlace.clear(CGRect(x: runner.middle - side / 2, y: top, width: side, height: side), of: taken)
             taken.append(place)
             coins.append(Coin(medal: medal, place: place, turned: runner.ghost.passedFor.map(MedalTurn.width) ?? 1))
@@ -50,32 +50,4 @@ struct WatchRunCoins: View {
     }
 
     private func whole(_ points: CGFloat) -> CGFloat { (points * displayScale).rounded() / displayScale }
-}
-
-/// The medals on the line at the foot, each at its true distance: up when it is
-/// in front of you and down when it is behind, never along.
-struct WatchRunStripMedals: View {
-    let strip: RunStrip
-    let scale: WatchBoardScale
-    @Environment(\.displayScale) private var displayScale
-
-    var body: some View {
-        ZStack(alignment: .topLeading) {
-            Color.clear
-            ForEach(strip.places(width: scale(164), by: .init(touching: 17, first: scale(10), each: scale(5))).reversed(), id: \.id) { place in
-                if let medal = place.id {
-                    WatchRunCoin(medal: medal)
-                        .offset(x: whole(scale.x(22) + CGFloat(place.x)), y: whole(scale(220.5) + CGFloat(place.lift)))
-                }
-            }
-            // Among medals, whoever you run with and holds none has a mark as well.
-            if !strip.medals.isEmpty, let ghost = strip.ghost {
-                RoundedRectangle(cornerRadius: scale(2)).fill(Color(hex: 0x9FB4C9))
-                    .placed(scale, 22 + 164 * CGFloat(ghost) - 1.5, 213, 3, 15)
-            }
-        }
-    }
-
-    /// Where a coin starts whose middle is here.
-    private func whole(_ middle: CGFloat) -> CGFloat { ((middle - WatchRunCoin.side / 2) * displayScale).rounded() / displayScale }
 }

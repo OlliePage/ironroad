@@ -60,7 +60,7 @@ struct WatchMedalScreen: View {
     private func picture(_ scale: WatchBoardScale) -> some View {
         let width = WholePixelImage.side(within: scale(69), grid: 23, displayScale: displayScale), height = width * 29 / 23
         func whole(_ points: CGFloat) -> CGFloat { (points * displayScale).rounded() / displayScale }
-        return Image(win.medal.picture).resizable().interpolation(.none)
+        return Image(ironroad: win.medal.picture).resizable().interpolation(.none)
             .frame(width: width, height: height)
             .offset(x: whole(scale.x(104) - width / 2), y: whole(scale(67.5) - height / 2))
     }

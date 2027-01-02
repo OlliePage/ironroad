@@ -57,12 +57,10 @@ struct PhoneFitnessGuide: View {
         #endif
         VStack(alignment: .leading, spacing: 7) {
             HStack(spacing: 6) {
-                ZStack {
-                    if let traveller, let worn {
-                        EquippedPortrait(traveller: traveller, worn: worn, showGear: showGear)
-                    }
+                if let traveller, let worn {
+                    EquippedPortrait(traveller: traveller, worn: worn, showGear: showGear)
+                        .frame(width: isPad ? 108 : 92, height: isPad ? 140 : 116)
                 }
-                .frame(width: isPad ? 108 : 92, height: isPad ? 140 : 116)
                 VStack(spacing: 4) {
                     HStack(spacing: 6) {
                         Image("EquipmentWeapon").resizable().interpolation(.none).scaledToFit()

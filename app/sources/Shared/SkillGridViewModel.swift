@@ -157,7 +157,9 @@ final class SkillGridViewModel: ObservableObject {
                                  grantedXP: 0, totalXP: total, xpToNextLevel: row.xpLeft, decayDaysRemaining: nil, hasPet: held.hasPet,
                                  isLagging: false, best: row.level, peakLevel: row.level, decayedXP: 0)
         }
-        let model = SkillGridViewModel(previewing: skills, totalLevel: skills.reduce(0) { $0 + $1.level }, fitnessLevel: 55)
+        let levelsBySkill = Dictionary(uniqueKeysWithValues: skills.map { ($0.skill, $0.level) })
+        let model = SkillGridViewModel(previewing: skills, totalLevel: HeadlineNumbers.totalLevel(levelsBySkill: levelsBySkill),
+                                       fitnessLevel: HeadlineNumbers.powerLevel(levelsBySkill: levelsBySkill))
         model.kinetics = .init(balance: coins, remainderUnits: 0)
         return model
     }

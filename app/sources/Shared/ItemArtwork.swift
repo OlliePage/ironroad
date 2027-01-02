@@ -69,7 +69,7 @@ struct ItemArtwork: View {
         Group {
             if let name = ItemArtworkAsset.name(for: itemID, imageExists: { UIImage(named: $0) != nil }) {
                 switch fit {
-                case .contained: Image(name).resizable().renderingMode(.original).scaledToFit()
+                case .contained: Image(ironroad: name).resizable().renderingMode(.original).scaledToFit()
                 case .slot: ItemSlotArtwork(assetName: name)
                 }
             } else {

@@ -101,12 +101,15 @@ struct WatchBesideRiver: View {
 
     @ViewBuilder
     private func usual(_ moment: Moment) -> some View {
+        // The rider sits higher than the rower. Lift the bars with the
+        // comparison so the ghost has room below them on the smallest wrist.
+        let lift: CGFloat = activity == .cycling ? 11 : 5
         if let pulse {
             if !showsBack { WatchRunHeart(size: scale(42)).placed(scale, 28, 43, 42, 42) }
             WatchBesideFigure(words: String(pulse), size: 66, colour: WatchTrainColour.cream, scale: scale)
                 .accessibilityIdentifier("watch.beside.heart")
                 .placed(scale, 78, 37, 112, 56, alignment: .leading)
-            if let zone { WatchZoneBars(zone: zone, scale: scale).placed(scale, 28, 97, 151, 16) }
+            if let zone { WatchZoneBars(zone: zone, scale: scale).placed(scale, 28, 97 - lift, 151, 16) }
         } else if let state = helper.state {
             // The time has the heart's place.
             WatchBesideFigure(words: WorkoutLogCopy.clock(state.activeSeconds(at: now)), size: 56, colour: WatchTrainColour.cream, scale: scale)
@@ -117,9 +120,9 @@ struct WatchBesideRiver: View {
         if activity == .cycling, case .rival(let rival) = moment,
            let line = RoadRook.forFigure(.bicycle)?.speech(rival, onWrist: true) {
             WatchRoadSpeech(line: line, ahead: rival.gap <= 0, scale: scale, rivalName: rivalName)
-                .placed(scale, 25, 114, 158, 22)
+                .placed(scale, 25, 114 - lift, 158, 22)
         } else {
-            plate(moment).placed(scale, 14, 116, 180, 24)
+            plate(moment).placed(scale, 14, 116 - lift, 180, 24)
         }
     }
 

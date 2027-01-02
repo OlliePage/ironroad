@@ -3,7 +3,7 @@ import SwiftUI
 
 struct KineticCoin: View {
     var body: some View {
-        Image("KineticCoin").resizable().interpolation(.none).scaledToFit()
+        Image(ironroad: "KineticCoin").resizable().interpolation(.none).scaledToFit()
     }
 }
 

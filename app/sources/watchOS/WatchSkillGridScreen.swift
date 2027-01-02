@@ -1012,7 +1012,7 @@ struct WatchDestinationScaffold<Content: View>: View {
     private var workoutHeader: some View {
         HStack(alignment: .center, spacing: 9) {
             if let headerAssetName {
-                Image(headerAssetName)
+                Image(ironroad: headerAssetName)
                     .resizable()
                     .renderingMode(.original)
                     .interpolation(.none)

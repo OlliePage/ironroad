@@ -243,8 +243,10 @@ struct TrainRunFinish: View {
                 swimHeader(swim)
             } else {
                 picture(sizes)
-                    // The question of how far needs the room.
-                    .frame(height: sizes.picture - (page.asksWatts ? 86 : page.asksHowFar ? 68 : 0) - (page.leftGoing == nil ? 0 : 108))
+                    // Only the facts panel asks for missing measurements.
+                    // The race verdict has no fields, so keep the sky above both riders.
+                    .frame(height: raced == nil ? sizes.picture - (page.asksWatts ? 86 : page.asksHowFar ? 68 : 0)
+                           - (page.leftGoing == nil ? 0 : 108) : sizes.picture)
                     // A medal and its words take its place.
                     .overlay(alignment: .bottomLeading) { if win == nil, raced == nil, rival == nil { name(sizes).padding(.leading, sizes.side).padding(.bottom, 8) } }
                     .padding(.bottom, 8)

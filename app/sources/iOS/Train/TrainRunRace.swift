@@ -449,7 +449,7 @@ struct RiverRaceView: View {
                         }
                         chip(rivalName + "  " + gap(opponent.gap), wide ? 28 : 21,
                              opponent.gap < 0 ? IronroadStyle.lagging : IronroadStyle.progress)
-                            .frame(width: width * 0.47).position(x: width * (wide ? 0.64 : 0.72), y: top + 7)
+                            .frame(width: width * 0.47).position(x: width * (wide ? 0.64 : 0.72), y: top + (wide ? 7 : 14))
                             .accessibilityIdentifier("train.row.rival-gap")
                         if wide {
                             HStack(spacing: 10) {

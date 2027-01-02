@@ -132,22 +132,27 @@ struct FinishWorkoutScreen: View {
                     .padding(.top, isPad ? 0 : 100)
                     .frame(maxHeight: .infinity, alignment: isPad ? .center : .top)
             } else {
-                ScrollView {
-                    VStack(spacing: 0) {
-                        if let aside, aside.workout == finish.workout.id, aside.scope == store.services.scope(),
-                           asideReview != nil, let line = aside.remark.line(at: store.now) {
-                            RookSpeechBox(name: finish.workout.rookName, line: line, mood: .amused)
-                                .padding(.vertical, 12)
-                                .allowsHitTesting(false)
+                // A wrapped title can leave less than three tall rows on a short phone.
+                GeometryReader { room in
+                    let compact = isSmall || room.size.height < sizes.row * CGFloat(page.skills.count)
+                    ScrollView {
+                        VStack(spacing: 0) {
+                            if let aside, aside.workout == finish.workout.id, aside.scope == store.services.scope(),
+                               asideReview != nil, let line = aside.remark.line(at: store.now) {
+                                RookSpeechBox(name: finish.workout.rookName, line: line, mood: .amused)
+                                    .padding(.vertical, 12)
+                                    .allowsHitTesting(false)
+                            }
+                            ForEach(page.skills) { row in
+                                FinishSkillRow(skill: row.skill, level: row.level, progress: row.progress, gain: row.toPay, sizes: sizes, isSmall: compact)
+                            }
                         }
-                        ForEach(page.skills) { row in
-                            FinishSkillRow(skill: row.skill, level: row.level, progress: row.progress, gain: row.toPay, sizes: sizes, isSmall: isSmall)
-                        }
+                        .padding(.horizontal, isPad ? 0 : 6)
                     }
-                    .padding(.horizontal, isPad ? 0 : 6)
+                    .scrollIndicators(.hidden)
+                    .scrollBounceBehavior(.basedOnSize)
                 }
-                .scrollIndicators(.hidden)
-                .scrollBounceBehavior(.basedOnSize)
+                .padding(.bottom, 8)
             }
             DraftProblemNotice(store: store).padding(.vertical, 10)
             // FINISH can stand where SAVE WORKOUT comes up, and a second touch

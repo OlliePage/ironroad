@@ -28,7 +28,7 @@ enum WikiArticle {
 
     static let totalLevel = "Total level"
     static let powerLevel = "Power level"
-    static let powerIsMadeOf = "Power combines your primary and ancillary skills. Primary skills contribute 70%; ancillary skills contribute 30%. Every skill counts, including skills still at level 1. Total level adds all fifteen levels together."
+    static let powerIsMadeOf = "Skills shows your Power level as Combat. Primary skills contribute 70% and ancillary skills contribute 30%. Every skill counts, including skills still at level 1. Total level adds all fifteen levels together."
     static let howPowerIsCalculated = "How your Power is calculated"
     static let howGroupsCombine = "Average the levels within each group. Multiply the primary average by 70% and the ancillary average by 30%, add them, then round once to the nearest whole number. Each primary skill has about 2.67 times the influence of an ancillary skill. If every skill is level 40, Power is 40."
     static let whatPowerIsFor = "Power ranges from 1 to 99. It describes your skill progression; it does not change the XP you earn or your combat stats."

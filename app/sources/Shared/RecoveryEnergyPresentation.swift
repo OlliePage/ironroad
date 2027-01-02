@@ -36,7 +36,7 @@ extension SleepRecoveryConnectionState {
 /// same authored sprites instead of approximating them in code.
 struct RecoveryEnergyBootIcon: View {
     var body: some View {
-        Image("RecoveryEnergyBoot")
+        Image(ironroad: "RecoveryEnergyBoot")
             .resizable()
             .renderingMode(.original)
             .interpolation(.none)
@@ -47,7 +47,7 @@ struct RecoveryEnergyBootIcon: View {
 
 struct RecoverySleepMoonIcon: View {
     var body: some View {
-        Image("RecoverySleepMoon")
+        Image(ironroad: "RecoverySleepMoon")
             .resizable()
             .renderingMode(.original)
             .interpolation(.none)

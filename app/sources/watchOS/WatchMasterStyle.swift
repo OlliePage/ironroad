@@ -16,7 +16,7 @@ struct WatchMasterIcon: View {
     let name: String
     var size: CGFloat = 26
     var body: some View {
-        Image(name).resizable().renderingMode(.original)
+        Image(ironroad: name).resizable().renderingMode(.original)
             .interpolation(.none).scaledToFit()
             .frame(width: size, height: size)
             .blendMode(name == "WatchHitPoints" ? .screen : .normal)
@@ -111,10 +111,20 @@ struct WatchMasterProgress: View {
 }
 
 /// Resolve both images and slot facts from the same validated equipment value.
-/// Bundle images load synchronously, so an old asynchronous render cannot win.
+/// A pending equipment read cannot be mistaken for an empty slot.
 enum WatchCharacterArtwork: String, Equatable {
     case unarmed = "WatchCharacterUnarmed"
     case ironbound = "WatchCharacterIronbound"
+
+    /// The bag can supersede a stale Barbell read. Home uses the accepted
+    /// outfit and Equipment supplies the same slots shown on its rails.
+    func outfit(_ bag: [WornSlot: ItemID]) -> [WornSlot: ItemID] {
+        var outfit = bag
+        if self == .ironbound, outfit[.weapon] == nil, outfit[.shield] == nil {
+            outfit[.weapon] = ItemID(rawValue: EquipmentItemID.ironboundBarbell.rawValue)
+        }
+        return outfit
+    }
 
     static func resolve(_ state: EquipmentStatePayload?) -> Self? {
         guard let state else { return nil }
@@ -127,11 +137,12 @@ enum WatchCharacterArtwork: String, Equatable {
 struct WatchCharacterPortrait: View {
     @Environment(\.ownBody) private var traveller
     let artwork: WatchCharacterArtwork?
+    var worn: [WornSlot: ItemID]?
     var height: CGFloat = 170
     var body: some View {
         Group {
             if let artwork, let traveller {
-                TravellerPortrait(traveller: traveller, ironbound: artwork == .ironbound)
+                EquippedPortrait(traveller: traveller, worn: artwork.outfit(worn ?? traveller.worn))
             } else {
                 VStack(spacing: 5) {
                     WatchMasterIcon(name: "NavEquipment", size: 30)

@@ -132,7 +132,7 @@ struct WatchWorkoutDashboard: View {
     private func home(geometry: WatchLauncherGeometry) -> some View {
         NavigationLink(value: WatchOutcomeDestination.tab(.home)) {
             VStack(spacing: -1) {
-                Image("NavHome").resizable().interpolation(.none).scaledToFit()
+                Image(ironroad: "NavHome").resizable().interpolation(.none).scaledToFit()
                     .frame(width: geometry.avatarWidth, height: geometry.avatarHeight)
                 Text(HomeHeadline.primaryTitle.uppercased())
                     .font(IronroadStyle.gameFont(size: geometry.destinationLabelSize))
@@ -152,7 +152,7 @@ struct WatchWorkoutDashboard: View {
     private func train(geometry: WatchLauncherGeometry) -> some View {
         NavigationLink(value: WatchOutcomeDestination.tab(.train)) {
             VStack(spacing: 3) {
-                Image(ShellDestination.train.navigationAssetName).resizable().interpolation(.none).scaledToFit()
+                Image(ironroad: ShellDestination.train.navigationAssetName).resizable().interpolation(.none).scaledToFit()
                     .frame(width: geometry.destinationIconSide * 1.2, height: geometry.destinationIconSide * 1.2)
                 Text(ShellDestination.train.compactTitle)
                     .font(IronroadStyle.gameFont(size: geometry.destinationLabelSize * 1.3))
@@ -168,7 +168,7 @@ struct WatchWorkoutDashboard: View {
                       geometry: WatchLauncherGeometry) -> some View {
         NavigationLink(value: item.route) {
             VStack(alignment: .center, spacing: 3) {
-                Image(item.assetName)
+                Image(ironroad: item.assetName)
                     .resizable().renderingMode(.original)
                     .interpolation(.none).antialiased(false).scaledToFit()
                     .frame(width: geometry.destinationIconSide,

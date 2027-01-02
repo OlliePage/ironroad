@@ -8,10 +8,12 @@ fail() {
 }
 
 device="${1:-}"
-[[ "$device" == phone || "$device" == watch ]] || fail "Unknown wardrobe build device"
+[[ "$device" == phone || "$device" == watch || "$device" == widget ]] || fail "Unknown wardrobe build device"
 root="$(cd -P -- "$(dirname -- "$0")/../.." && pwd)"
 product="${FULL_PRODUCT_NAME:?}"
-[[ "$product" == *.app && "$product" != */* && "${UNLOCALIZED_RESOURCES_FOLDER_PATH:?}" == "$product" ]] ||
+suffix=app
+if [[ "$device" == widget ]]; then suffix=appex; fi
+[[ "$product" == *."$suffix" && "$product" != */* && "${UNLOCALIZED_RESOURCES_FOLDER_PATH:?}" == "$product" ]] ||
     fail "Unexpected app resource path"
 build_dir="$(cd -P -- "${TARGET_BUILD_DIR:?}" && pwd)"
 app="$build_dir/$product"
@@ -30,6 +32,11 @@ compile_watch() {
     xcrun --no-cache --sdk macosx swift -module-cache-path "$TARGET_TEMP_DIR/WatchArtModules" \
         "$root/tools/art/watch-training.swift" "$root" "$app" "$@"
 }
+
+if [[ "$device" == widget ]]; then
+    compile_watch --portraits-only
+    exit 0
+fi
 
 sync_body() {
     # A mode change must also remove layers left by the previous build.

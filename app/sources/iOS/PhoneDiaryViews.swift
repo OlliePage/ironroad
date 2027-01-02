@@ -41,7 +41,7 @@ struct PhoneNoticeBoardScreen<Board: View>: View {
         VStack(spacing: 0) {
             StoneTwoWaySwitch(
                 tabs: [ChallengesPresentation.Section.achievements, .visitor], selection: selection,
-                font: IronroadStyle.gameFont(size: 11),
+                font: IronroadStyle.gameFont(size: 15),
                 label: { $0 == .visitor ? RandomEventPresentationCopy.visitorsTab : DiaryCopy.achievementsTab },
                 identifier: { $0 == .visitor ? "notice-board.tab-switch.visitor" : "notice-board.tab-switch.achievements" },
                 seedBase: 3_400,
@@ -212,7 +212,8 @@ struct PhoneAchievementsScreen: View {
         VStack(alignment: .leading, spacing: 4) {
             ForEach(Array(DiariesPresentation.latestNotices(notices).enumerated()), id: \.offset) { _, line in
                 Text(line.text)
-                    .font(.system(size: 13))
+                    .font(IronroadStyle.gameFont(size: 15))
+                    .fixedSize(horizontal: false, vertical: true)
                     .foregroundStyle(line.finishesTier ? IronroadStyle.progress : IronroadStyle.cream)
             }
         }

@@ -10,10 +10,10 @@ import UniformTypeIdentifiers
 enum Problem: Error { case badDrawing(String), badBook, tooLarge(Int), usage }
 let arguments = CommandLine.arguments
 guard arguments.count == 3
-        || (arguments.count == 4 && arguments[3] == "--body-only")
+        || (arguments.count == 4 && ["--body-only", "--portraits-only"].contains(arguments[3]))
         || (arguments.count == 5 && arguments[3] == "--stage-wardrobe")
 else { throw Problem.usage }
-let bodyOnly = arguments.count == 4
+let bodyOnly = arguments.last == "--body-only"
 let wardrobe = arguments.count == 5 ? URL(fileURLWithPath: arguments[4], isDirectory: true) : nil
 let files = FileManager.default
 let root = URL(fileURLWithPath: arguments[1], isDirectory: true)
@@ -53,6 +53,57 @@ func compile(_ input: URL, to output: URL, divisor: Int = 1, maximum: Int? = nil
         guard CGImageDestinationFinalize(file) else { throw Problem.badDrawing(input.path) }
         try emit(data as Data, to: output)
     }
+}
+
+func compilePortraits() throws {
+    // The 170 pt Equipment view needs at most 340 px of a 1,610-unit pose.
+    // Each source has its own crop and scale. Size it by the painted rectangle
+    // while keeping the phone's registration, finger order and suit selections.
+    let portraits = root.appendingPathComponent("design/assets/PortraitGear")
+    let output = destination.appendingPathComponent("PortraitGear")
+    var lengths: [String: Int] = [:]
+    func measure(_ node: Any) throws {
+        if let entries = node as? [String: Any] {
+            if let name = entries["file"] as? String {
+                guard !name.hasPrefix("/"), !name.split(separator: "/").contains(".."),
+                      let width = entries["width"] as? Int, let height = entries["height"] as? Int,
+                      width > 0, height > 0 else { throw Problem.badBook }
+                lengths[name] = max(lengths[name, default: 0], width, height)
+            } else {
+                for value in entries.values { try measure(value) }
+            }
+        } else if let array = node as? [Any] {
+            for value in array { try measure(value) }
+        }
+    }
+    // Neither of these two small portrait surfaces can display a friend.
+    // Remove the unused poses and heads from the indexes before walking them.
+    func wearerOnly(_ node: Any) -> Any {
+        if let entries = node as? [String: Any] {
+            return entries.filter { !["one-Rook", "two-Rook", "rival"].contains($0.key) }.mapValues(wearerOnly)
+        }
+        if let array = node as? [Any] { return array.map(wearerOnly) }
+        return node
+    }
+    for path in ["index.json", "armour/index.json", "armour/extras.json"] {
+        let data = try Data(contentsOf: portraits.appendingPathComponent(path))
+        let book = wearerOnly(try JSONSerialization.jsonObject(with: data))
+        try measure(book)
+        try emit(JSONSerialization.data(withJSONObject: book, options: [.sortedKeys]),
+                 to: output.appendingPathComponent(path))
+    }
+    guard !lengths.isEmpty else { throw Problem.badBook }
+    for (name, length) in lengths {
+        let path = name + ".png"
+        try compile(portraits.appendingPathComponent(path), to: output.appendingPathComponent(path),
+                    maximum: (length * 340 + 1609) / 1610)
+    }
+}
+
+if arguments.last == "--portraits-only" {
+    try compilePortraits()
+    guard bytes < 12 * 1024 * 1024 else { throw Problem.tooLarge(bytes) }
+    exit(EXIT_SUCCESS)
 }
 
 // The phone also draws a standing traveller and a landscape valley at rest.
@@ -118,5 +169,6 @@ for catalogue in ["TrainRoad", "TrainRunAssets", "KineticsAssets", "SkillAssets"
         try compile(file, to: destination.appendingPathComponent(name + ".png"), maximum: bounds[name] ?? (isIcon ? 184 : nil))
     }
 }
+try compilePortraits()
 print("Watch: \(seen.count) drawings plus \(poses.count) poses, \(bytes) bytes in total")
 guard bytes < 24 * 1024 * 1024 else { throw Problem.tooLarge(bytes) }

@@ -2,11 +2,44 @@ import Foundation
 import IronroadCore
 import Testing
 import SwiftUI
+import UIKit
 @testable import Ironroad
 
 @MainActor
 @Suite("Watch master contract", .serialized)
 struct WatchMasterContractTests {
+    @Test("Watch icons draw visible detail from the resized PNGs in the app")
+    func bundledIconPixels() throws {
+        for name in ["NavInventory", "EquipmentIronboundBarbell", "KineticCoin", "RecoveryEnergyBoot"] {
+            let renderer = ImageRenderer(content: WatchMasterIcon(name: name))
+            renderer.scale = 2
+            let image = try #require(renderer.cgImage)
+            let data = try #require(image.dataProvider?.data)
+            let bytes = Data(bytes: try #require(CFDataGetBytePtr(data)), count: CFDataGetLength(data))
+            #expect(Set(bytes).count > 20, "Missing Watch artwork for \(name)")
+        }
+    }
+
+    @Test("Boots change only the feet and arm growth reaches the seated Watch portrait")
+    func seatedPortrait() throws {
+        func draw(_ actor: OwnBody) throws -> CGImage {
+            let view = try #require(RestPortrait(actor, wide: false, standing: false, light: 1))
+            let renderer = ImageRenderer(content: view.frame(width: 150, height: 200))
+            return try #require(renderer.cgImage)
+        }
+        func rows(_ image: CGImage, _ y: Int) throws -> Data {
+            let crop = try #require(image.cropping(to: CGRect(x: 0, y: y, width: 150, height: 28)))
+            return try #require(UIImage(cgImage: crop).pngData())
+        }
+        let plain = try draw(OwnBody(levels: [:]))
+        let boots = try draw(OwnBody(levels: [:], worn: [.feet: "wooden_heeled_boots"]))
+        let arms = try draw(OwnBody(levels: [.biceps: 99]))
+        #expect(try rows(plain, 62) == rows(boots, 62))
+        #expect(try rows(plain, 62) != rows(arms, 62))
+        #expect(try rows(plain, 168) != rows(boots, 168))
+        #expect(try rows(plain, 168) == rows(arms, 168))
+    }
+
     @Test("Equipment artwork follows worn state and never guesses an unavailable read")
     func artworkFollowsEquipment() {
         let item = OwnedEquipmentItemPayload(item: EquipmentCatalog.ironboundBarbell,
@@ -17,6 +50,23 @@ struct WatchMasterContractTests {
         let removed = OwnedEquipmentItemPayload(item: item.item, sourceWorkoutID: item.sourceWorkoutID,
             acquiredAt: item.acquiredAt, isEquipped: false)
         #expect(WatchCharacterArtwork.resolve(.init(items: [removed])) == .unarmed)
+    }
+
+    @Test("The wrist draws the two-handed pose and respects the bag when a shield replaces it")
+    func equippedPortrait() throws {
+        let art = try #require(EquippedPortraitArt.bundled)
+        let body = OwnBody(levels: [.chest: 80, .quads: 20])
+        let equipped = WatchCharacterArtwork.ironbound
+        let raised = PortraitSubject(traveller: body, worn: equipped.outfit([:]))
+        #expect(raised.worn[.weapon] == "ironbound_barbell")
+        #expect(raised.figure.hasPrefix("two-"))
+        let shield = PortraitSubject(traveller: body, worn: equipped.outfit([.shield: "wayfarer_shield"]))
+        #expect(shield.worn[.weapon] == nil)
+        #expect(shield.figure.hasPrefix("one-"))
+        for subject in [raised, shield] {
+            let image = try #require(art.render(subject, detail: false))
+            #expect(image.width > 100 && image.height > 200)
+        }
     }
 
     @Test("A tapped notice opens its own page once: Challenges for an arrival, the Today card for a nudge")

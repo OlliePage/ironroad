@@ -2,24 +2,6 @@ import CoreText
 import IronroadCore
 import SwiftUI
 
-/// Skills and Watch share this front view. Only the Watch uses the item
-/// badge. The large widget fits its equipment to the same base paintings.
-struct TravellerPortrait: View {
-    let traveller: OwnBody
-    var ironbound = false
-
-    var body: some View {
-        SkillPortrait(traveller: traveller).equatable()
-            .overlay(alignment: .bottomTrailing) {
-                if ironbound {
-                    Image("FrontBarbell").resizable().scaledToFit()
-                        .frame(width: 23, height: 23)
-                        .background(.black.opacity(0.8), in: Circle())
-                }
-            }
-    }
-}
-
 /// The plain traveller on the Watch, in Equipment and under the kit in Power.
 struct SkillPortrait: View, Equatable {
     let traveller: OwnBody
@@ -801,5 +783,19 @@ struct TileLabel<Value: View>: View {
                 .layoutPriority(1)
             value()
         }
+    }
+}
+
+extension Image {
+    /// The Watch build exports its resized artwork as loose PNGs. SwiftUI's
+    /// name lookup skips those files, even when UIKit can load them.
+    init(ironroad name: String) {
+        #if os(watchOS)
+        if let artwork = UIImage(named: name) {
+            self.init(uiImage: artwork)
+            return
+        }
+        #endif
+        self.init(name)
     }
 }

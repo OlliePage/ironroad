@@ -174,8 +174,7 @@ targets:
     platform: iOS
     sources:
       - path: sources/SkillsWidgets
-      - path: ../design/assets/WidgetGear
-        type: folder
+      - path: sources/iOS/EquippedPortrait.swift
       - path: sources/SkillsWidgetSupport
       # The Lock Screen panel's words and pictures.
       - path: sources/Shared/Orchestration/WorkoutLogCopy.swift
@@ -191,6 +190,10 @@ targets:
       - path: sources/Shared/PhysiqueRaster.swift
       - path: sources/Shared/Fonts
       - path: sources/watchOS/WatchArt.xcassets
+    postBuildScripts:
+      - name: Fit widget portraits
+        basedOnDependencyAnalysis: false
+        script: '/bin/bash "$SRCROOT/../tools/art/wardrobe-bundle.sh" widget'
     dependencies:
       - package: IronroadPackage
         product: IronroadCore
@@ -287,8 +290,6 @@ targets:
     sources:
       - path: tests/Shared
       - path: tests/iOS
-      - path: ../design/assets/WidgetGear
-        type: folder
       # The items that have no picture yet. The package's own test reads the
       # same list.
       - path: ../game/tests/Allowlists/catalogue-art-gaps.txt
@@ -332,6 +333,7 @@ targets:
           - TrainRoad.xcassets
           - TrainRunAssets.xcassets
       - path: sources/watchOS
+      - path: sources/iOS/EquippedPortrait.swift
       - path: sources/WatchComplicationSupport
       # The Today card's DEBUG demo week (`WatchForecastDemo`): the iPhone
       # demo's Monday 5 October forecast, so a simulator capture needs no
