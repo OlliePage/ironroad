@@ -415,7 +415,8 @@ struct WardrobeTransportTests {
     private static let object = WardrobeCache.Request(path: "objects/" + String(repeating: "a", count: 64) + ".png", bytes: 4)
 
     private func transport(_ scenario: String) throws -> WardrobeCache.Transport {
-        try WardrobeCache.Transport(base: URL(string: "https://art.invalid/\(scenario)")!, protocolClass: WardrobeFixture.self)
+        // Beside a release's archive each of these waited 44 seconds for its turn (2 January 2027).
+        try WardrobeCache.Transport(base: URL(string: "https://art.invalid/\(scenario)")!, protocolClass: WardrobeFixture.self, patience: 300)
     }
 
     @Test func anonymousRequestsOnlyAtTheConfiguredRoot() async throws {

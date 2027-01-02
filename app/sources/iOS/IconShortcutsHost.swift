@@ -123,13 +123,14 @@ struct IconShortcutsHost: ViewModifier {
 
     private func readDone() async {
         guard let player, scenePhase == .active, let source = desk.source else { return }
-        let scope = player.scope, defaults = UserDefaults.standard
+        let scope = player.scope
         // The list is otherwise read only as the page before START opens, and would be one behind.
-        let key = "ironroad.icon.raced-read-after", mark = newestEntry.map { "\(scope) \($0.timeIntervalSince1970)" }
-        if let mark, defaults.string(forKey: key) != mark {
+        // When a workout ended is in no backup, so it is not a setting.
+        let figures = BodyFigures(folder: PlayerTraces.folder), name = BodyFigures.racedAfter(of: scope)
+        if let mark = newestEntry.map({ Data("\($0.timeIntervalSince1970)".utf8) }), figures.data(name) != mark {
             for activity in IconShortcuts.raced { await source.runsToRace(activity)?.refresh() }
             guard !Task.isCancelled else { return }
-            defaults.set(mark, forKey: key)
+            figures.set(mark, name)
         }
         let outings = await Task.detached {
             IconShortcuts.raced.flatMap { activity in RunsToRace.keptRuns(activity, scope: scope).map { IconShortcuts.Outing($0, activity: activity) } }

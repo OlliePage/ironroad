@@ -147,6 +147,11 @@ tests ten minutes, which fits a healthy Mac. On one that is running slowly,
 `IRONROAD_SLOW_MAC=6 make -C tools update` gives every local step six times as long (1 to 20). It
 skips no check and leaves the wait for Apple alone.
 
+The Watch artwork is fitted by a Python with Pillow. On a Mac whose own Python lacks it, name one that has
+it before the release: `export IRONROAD_WARDROBE_PYTHON=<its python3>`. On the M4 Mac mini that is
+`/Volumes/1TB_SSD_Storage/MacOffload/Development/Tools/pipx/venvs/aider-chat/bin/python3`. Without it the archive
+stops with "requires an existing Python with Pillow".
+
 Once the build is available, the Mac sends the iPhone mapped in the updater's
 `push-config.json` an ordinary Ironroad push: “Ironroad update ready — Version …
 (…) is ready to install from TestFlight.” The Watch shows it through the phone, so

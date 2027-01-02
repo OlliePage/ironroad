@@ -391,6 +391,13 @@ class RunTests(unittest.TestCase):
         os.environ.update({name: '2' for name in app_check.SETTINGS})
         self.assertEqual(set(self.seen_by()) & set(app_check.SETTINGS), set())
 
+    def test_every_build_is_told_where_pillow_is(self):
+        # Version 79.2 stopped here: the archive could not fit the Watch's artwork on the M4 Mac mini.
+        os.environ.update(IRONROAD_WARDROBE_PYTHON='/a/python3', HEVY_API_KEY='secret')
+        seen = self.seen_by()
+        self.assertEqual(seen.get('IRONROAD_WARDROBE_PYTHON'), '/a/python3')
+        self.assertNotIn('HEVY_API_KEY', seen)
+
 
 if __name__ == '__main__':
     unittest.main()
