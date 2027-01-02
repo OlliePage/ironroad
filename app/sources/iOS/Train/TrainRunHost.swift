@@ -164,7 +164,8 @@ final class RunDesk {
     func setUpRace(_ kind: WorkoutRecordingKind, from date: Date) {
         setUp(kind)
         guard let runs, let run = runs.runs.first(where: { abs($0.startedAt.timeIntervalSince(date)) < 1 }) else { return }
-        runs.pick(run)
+        // The newest has a row of its own, and would stand there twice as one from History.
+        if runs.offers.contains(where: { $0.row == .lastTime && $0.item?.id == run.id }) { runs.choose(.lastTime) } else { runs.pick(run) }
     }
 
     /// Whether one of these can be raced here, once its machine is joined where it needs one.

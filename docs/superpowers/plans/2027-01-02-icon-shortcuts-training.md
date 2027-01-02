@@ -26,13 +26,13 @@ root screen gives the lines to iPhone and answers taps. The scene delegate hands
 
 ## Tasks
 
-- [ ] **1. The lines.** Create `app/sources/Shared/Orchestration/IconShortcuts.swift`, test
+- [x] **1. The lines.** Create `app/sources/Shared/Orchestration/IconShortcuts.swift`, test
   `game/tests/IronroadAppOrchestrationTests/IconShortcutsTests.swift`. Produces `IconShortcut` (title, subtitle, symbol, target),
   `IconShortcuts.lines(home:going:last:now:calendar:)`, `IconShortcuts.opens(_:home:going:now:calendar:)` and
   `IconShortcuts.publish(_:isFirst:)`. Run `swift test --package-path game --filter IconShortcuts`.
-- [ ] **2. The last one that can be raced.** `RunsToRace.keptRuns(_:scope:)` reads the kept list away from the main thread;
+- [x] **2. The last one that can be raced.** `RunsToRace.keptRuns(_:scope:)` reads the kept list away from the main thread;
   `RunDesk.canRace(_:)` and `RunDesk.setUpRace(_:from:)` in `TrainRunHost.swift`.
-- [ ] **3. The icon and the tap.** Create `app/sources/iOS/IconShortcutsHost.swift` (router and modifier). Join it in
+- [x] **3. The icon and the tap.** Create `app/sources/iOS/IconShortcutsHost.swift` (router and modifier). Join it in
   `PadWindow.swift` (cold and warm) and `PhoneRootScreen.swift`. Test in `TrainShellTests`.
-- [ ] **4. Hand over.** Regenerate the project, one line in What's new, one check by hand on an iPhone 17 Pro simulator,
+- [x] **4. Hand over.** Regenerate the project, one line in What's new, one check by hand on an iPhone 17 Pro simulator,
   and release the roadmap card to `branch`.
