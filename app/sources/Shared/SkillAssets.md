@@ -5,6 +5,10 @@ skill illustrations supplied in `design/SKILL LOGOS` on 1 September 2026.
 They are the user's artwork, not generated or redrawn replacements, with one
 exception: Flexibility (see below).
 
+Two other screenshots sat in that folder until 2 January 2027: captures of another
+game, kept as a reference for the look. They were never inputs to the extractor and
+are no longer in the repository.
+
 Run the deterministic extractor from the repository root whenever a source
 screenshot or crop changes:
 
