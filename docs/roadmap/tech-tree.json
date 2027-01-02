@@ -5247,6 +5247,7 @@
         "ch-wardrobe-94",
         "ch-item-intake",
         "ch-rook-fittings",
+        "ch-rook-parity",
         "qa-joining-day"
       ],
       "evidence": [],
@@ -14153,6 +14154,21 @@
         "https://github.com/OlliePage/ironroad/pull/891",
         "teardown 2027-01-02: freed 0.0 GB; worktree removed"
       ],
+      "updated": "2027-01-02"
+    },
+    {
+      "id": "ch-rook-parity",
+      "area": "character",
+      "title": "Give Rook the same start and growth as a player",
+      "status": "active",
+      "size": "L",
+      "summary": "Start barefoot in linen and show Rook’s own training and equipped gear wherever his body appears.",
+      "session": "Codex/ch-rook-parity — Share the player’s physique and clothing rules with Rook and verify the rendered game.",
+      "depends": [
+        "ch-rook-fittings",
+        "ch-wardrobe-94"
+      ],
+      "evidence": [],
       "updated": "2027-01-02"
     },
     {
