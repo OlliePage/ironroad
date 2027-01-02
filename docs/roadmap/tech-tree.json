@@ -14908,15 +14908,17 @@
       "id": "qa-joining-day",
       "area": "quality",
       "title": "Keep both sample runs on the joining day",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Avoid a false two-player failure just after UTC midnight without changing scoring or import rules.",
-      "session": "Codex/qa-joining-day — Keep the friend’s sample run on their joining day",
       "depends": [
         "qa-swift-suite"
       ],
-      "evidence": [],
-      "updated": "2027-01-02"
+      "evidence": [
+        "game/tests/IronroadQATests/TwoPlayersTests.swift"
+      ],
+      "updated": "2027-01-02",
+      "branch": "Codex/qa-joining-day"
     },
     {
       "id": "qa-journey-ownership",
