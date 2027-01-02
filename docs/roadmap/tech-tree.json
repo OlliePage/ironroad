@@ -14161,23 +14161,23 @@
       "id": "ch-rook-growth-edge",
       "area": "character",
       "title": "Keep the shape of a trained arm as its painting changes",
-      "status": "branch",
+      "status": "merged",
       "size": "S",
       "summary": "Keep the shared silhouette steady while making the interior of both travellers opaque.",
       "depends": [
         "ch-rook-parity"
       ],
       "evidence": [
-        "app/tests/iOS/PhoneSkillsWidgetPresentationTests.swift"
+        "app/tests/iOS/PhoneSkillsWidgetPresentationTests.swift",
+        "teardown 2027-01-02: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2027-01-02",
-      "branch": "Codex/ch-rook-growth-edge"
+      "updated": "2027-01-02"
     },
     {
       "id": "ch-rook-parity",
       "area": "character",
       "title": "Give Rook the same start and growth as a player",
-      "status": "branch",
+      "status": "merged",
       "size": "L",
       "summary": "Start barefoot in linen and show Rook’s own training and equipped gear wherever his body appears.",
       "depends": [
@@ -14186,10 +14186,10 @@
       ],
       "evidence": [
         "app/sources/Shared/Train/JourneyScene.swift",
-        "docs/art/2027-01-02-rook-parity.md"
+        "docs/art/2027-01-02-rook-parity.md",
+        "teardown 2027-01-02: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2027-01-02",
-      "branch": "Codex/ch-rook-parity"
+      "updated": "2027-01-02"
     },
     {
       "id": "ch-rounded-v4-source-preservation",
