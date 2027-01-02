@@ -14168,6 +14168,7 @@
         "ch-wardrobe-94"
       ],
       "evidence": [
+        "app/sources/Shared/Train/JourneyScene.swift",
         "docs/art/2027-01-02-rook-parity.md"
       ],
       "updated": "2027-01-02",
