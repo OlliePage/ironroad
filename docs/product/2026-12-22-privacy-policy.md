@@ -1,6 +1,6 @@
 # Ironroad privacy policy
 
-**Last changed:** 31 December 2026 · **Draft awaiting publication**
+**Last changed:** 2 January 2027
 
 Ironroad is a game that turns your training into experience points (XP). I run it as a hobby, for myself and
 friends I invite. I decide how your information is used and I am responsible for it. The law calls that the
@@ -133,7 +133,7 @@ the name you go by, your total level, your fifteen skill levels and the gear you
 Friends shows this automatically for everyone, including players who joined before 1 January 2027.
 The rest of your bag, workouts, weight, location, email address and Apple Health data stay private.
 
-If you choose a computer rival, Ironroad keeps your settings, the rival’s simulated training and your meetings.
+If you choose a computer rival, Ironroad keeps your settings, the rival’s simulated training, your meetings and your wagers.
 For a rowing challenge it links the two rows, the rival’s pace, the result and any kit you win back.
 Only you see that rival in your list.
 
@@ -171,7 +171,7 @@ I can see your record on my server. These companies handle some of it too:
   feedback you send. Apple keeps most of what it holds in the United States.
 - **Hevy**, in Spain, is where your workouts come from. Ironroad asks it for them and tells it nothing else.
 
-I use AI assistants, made by Anthropic and OpenAI, to write Ironroad's code. Claude, Anthropic's, also tests each new
+I use AI assistants, made by Anthropic and OpenAI, to write Ironroad's code. They also test each new
 version of the server on a copy of the database before it goes live, and that copy holds players' records.
 
 Any company that holds your information for me must protect it at least as well as this policy says.
@@ -179,7 +179,7 @@ Any company that holds your information for me must protect it at least as well 
 UK law allows information to go to the United States if it stays protected. Fly.io has signed up to the UK-US
 data bridge, a scheme the UK government has approved. Apple says it uses contract terms approved for this. Ask me if you want a copy of those terms.
 
-Other players see [the three things above](#what-other-players-see). Nobody else gets your information, unless the law makes me hand it over.
+Other players see [what is listed above](#what-other-players-see) and no more. Nobody else gets your information, unless the law makes me hand it over.
 
 ## How long I keep it
 
@@ -248,7 +248,11 @@ I will ask you again before using your health information in any new way.
 
 ---
 
-## Not part of the policy: take this section out before publishing
+## Not part of the policy
+
+Published since 2 January 2027 at <https://olliepage.github.io/p-b34bad6f3a43/privacy.html>, on Ollie's word that day: "yes, you can publish
+the privacy policy as well". `tools/roadmap/build_privacy_page.py` makes the page from this file, without this section, at every push to
+master. So a change above is public as soon as it is merged: put the new date at the top, and message every player first.
 
 **Do first** ([details](2026-12-22-privacy-audit.md#what-only-the-owner-can-do)): sign Fly.io's agreement. Confirm or change the year for which each written yes is kept, and that you will run exports
 and erases yourself (D9). Since 29 December 2026 the page says that Claude tests releases on a copy that holds players'
@@ -266,7 +270,7 @@ phone than does.
 3. **The welcome for new players** starts with all four Health switches off (D32). It is built, and a test holds it
    to that (`FirstRunHealthChoice.swift`).
 
-**Before publication.** Check these against the version going to players.
+**Before a friend joins.** Check these against the version going to players.
 
 1. **A player's own account.** Check the joining mode against the account paragraph above.
    The TestFlight invitation and the two words a server can ask for are separate steps.
@@ -277,6 +281,5 @@ phone than does.
    delete it. A backup may hold the sealed key for up to 30 days more, so you can also remove the key in Hevy.*
 3. **A link to this page in the app.** The app has a page of its own that says the same in short lines
    (`PrivacyCopy.swift`), in Settings and before Sign in with Apple. Whoever changes one changes the other. The link
-   is built, at the foot of that page, and shows once this page's address is in `project.yml`
-   (`IronroadPrivacyPolicy`). The Delete my account button is built, and shows for a player who signs in with Apple.
+   at the foot of that page takes its address from `project.yml` (`IronroadPrivacyPolicy`). The Delete my account button is built, and shows for a player who signs in with Apple.
    The owner never sees it.

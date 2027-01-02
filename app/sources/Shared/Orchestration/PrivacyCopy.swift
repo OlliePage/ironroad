@@ -59,7 +59,7 @@ public enum PrivacyCopy {
             case .hevyOff: "While Hevy is switched off: the day you switched it, and the number and end time of each workout, so that it stays out."
 
             case .server: "On one server in London, run by Fly.io. Its logs and daily copies are kept in the United States, and so are samples of the traffic, with your internet address, for up to 60 days."
-            case .companies: "Apple delivers your notifications, which can name a workout or a level. Nobody else gets anything, unless the law demands it."
+            case .companies: "Apple delivers your notifications, which can name a workout or a level. AI assistants from Anthropic and OpenAI test new versions on a copy of players’ records. Nobody else gets anything, unless the law demands it."
 
             case .deleteOne: "One workout: in the Log. One kind, in Settings: weigh-ins under \(SettingsPage.bodyWeight.title). In \(SettingsPage.connectors.title): workouts from Apple Health, mindful minutes and Energy readings under \(SettingsPage.health.title), and workouts from Hevy under \(SettingsPage.hevy.title)."
             case .asksFirst: "You are shown what would go, and nothing goes until you say yes. It cannot be undone."

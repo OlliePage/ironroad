@@ -10,8 +10,8 @@ Do them in this order. The rest of this page does not work without them.
 
 | | What | Where |
 |---|---|---|
-| 1 | Put the [privacy policy](../product/2026-12-22-privacy-policy.md) on a public page. **Only you.** | [Privacy audit](../product/2026-12-22-privacy-audit.md#what-only-the-owner-can-do), item 3. The same list has Fly's agreement, the ICO's question and each friend's written yes. |
-| 2 | Put the page's address in `app/project.yml`, at `IronroadPrivacyPolicy`, run `tools/scripts/regenerate-project.sh` and merge. | Apple wants it for a build outside your team, and until it is there none can be made. The app's own Privacy page, in Settings and in the welcome, then ends with a link to it; until then it has no link. |
+| 1 | *Done, 2 January 2027:* the [privacy policy](https://olliepage.github.io/p-b34bad6f3a43/privacy.html) is public, and every push to master keeps it so. | Still **only you**, in the [privacy audit](../product/2026-12-22-privacy-audit.md#what-only-the-owner-can-do): Fly's agreement (5), the ICO's question (4) and each friend's written yes (6). |
+| 2 | *Done in version 80:* its address is in `app/project.yml`, at `IronroadPrivacyPolicy`. | The app's own Privacy page, in Settings and in the welcome, ends with a link to it. |
 | 3 | Keep live sign-up open. The TestFlight group controls who gets the app. | [Version 60](2026-12-29-version-60-release.md) retired the shared keys and opened Apple sign-in. Check `IRONROAD_SIGN_IN = "open"` in `game/deploy/fly.toml`. |
 | 4 | Make the code that Apple's reviewer gets in with. | "Apple's review", below |
 | 5 | Fill in TestFlight's Test Information. | "Apple's review", below |
