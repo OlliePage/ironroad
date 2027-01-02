@@ -4015,6 +4015,22 @@
       "updated": "2026-12-29"
     },
     {
+      "id": "pl-skill-icon-sources-out",
+      "area": "platform",
+      "title": "Two reference captures of another game leave the repository",
+      "status": "branch",
+      "size": "S",
+      "summary": "The folder of skill icon sources held two captures of another game, kept as a reference for the look. They leave master and stay in Git history. The sixteen pictures of Ironroad's own icons stay, because the icon extractor reads them.",
+      "depends": [
+        "pl-share-source"
+      ],
+      "evidence": [
+        "app/sources/Shared/SkillAssets.md"
+      ],
+      "updated": "2027-01-02",
+      "branch": "claude/pl-skill-icon-sources-out"
+    },
+    {
       "id": "pl-runbook",
       "area": "platform",
       "title": "Production runbook",
@@ -6878,14 +6894,15 @@
         "it-pets",
         "wd-audio",
         "fi-compendium",
-        "it-conditioning-flexibility-gear"
+        "it-conditioning-flexibility-gear",
+        "pl-skill-icon-sources-out"
       ],
       "evidence": [
         "docs/operations/content-inventory.md",
         "docs/roadmap/2026-09-08-full-game-audit.md",
         "tools/content/inventory.py"
       ],
-      "updated": "2026-12-29",
+      "updated": "2027-01-02",
       "releaseRequired": true,
       "branch": "claude/qa-content-complete",
       "pauseReason": "The check stands, and every gap that it lists has a card (batch 5). Next: those cards, then this one is done."
