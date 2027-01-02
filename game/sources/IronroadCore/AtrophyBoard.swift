@@ -18,8 +18,17 @@ public struct AtrophyBoard: Equatable, Sendable {
         public var worth: AtrophyWorth { .init(levelUps: workout.levelUps ?? [], held: skills) }
     }
 
+    /// A skill whose level goes before anything planned would save it.
+    public struct Falling: Equatable, Sendable {
+        public let skill: Skill
+        /// The start of the day it goes. One that is overdue goes today.
+        public let day: Date
+    }
+
     /// The soonest to drop first.
     public let uncovered: [Skill]
+    /// The soonest first, whether or not they are planned for too late.
+    public let dropping: [Falling]
     public let planned: [Card]
     public let suggestions: [Suggestion]
     /// "2 drop today", "Chest drops Friday", or that everything is planned for.
@@ -43,10 +52,10 @@ public struct AtrophyBoard: Equatable, Sendable {
 
         // A skill whose level goes before its workout's day still drops, planned for or not.
         let plans = planned
-        let dropping = inOrder.compactMap { skill -> (skill: Skill, day: Date)? in
+        dropping = inOrder.compactMap { skill in
             guard let day = fading[skill]?.dropsAt.map({ calendar.startOfDay(for: max($0, now)) }) else { return nil }
             let inTime = plans.contains { $0.skills.contains(skill) && calendar.startOfDay(for: $0.plan.plannedAt) <= day }
-            return inTime ? nil : (skill, day)
+            return inTime ? nil : Falling(skill: skill, day: day)
         }
         isAllInTime = dropping.isEmpty
         if let first = dropping.first {

@@ -1196,8 +1196,48 @@ struct PhoneRootScreen: View {
 
     private var iconShortcuts: IconShortcutsHost {
         IconShortcutsHost(store: liveWorkout, place: place.train, player: settings.configuration == nil ? nil : .current(settings),
-                          isFree: !firstRunHidesGame && !fight.isInFight, newestEntry: newestWorkoutEndDate,
-                          clear: closeWhatIsOver, openTrain: { if showsTrain { openTrain() } })
+                          isFree: !firstRunHidesGame && !fight.isInFight, newestEntry: newestWorkoutEndDate, stakes: iconStakes,
+                          clear: closeWhatIsOver, openTrain: { if showsTrain { openTrain() } }, openPage: openFromIcon)
+    }
+
+    private var iconStakes: IconShortcuts.Stakes {
+        var stakes = IconShortcuts.Stakes()
+        stakes.fading = viewModel.fading
+        stakes.levels = Dictionary(viewModel.snapshots.map { ($0.skill, $0.level) }) { first, _ in first }
+        stakes.holding = xpForecast.holdingAnswer
+        stakes.weekend = viewModel.bonusWeekend
+        stakes.visit = randomEvents.isDepartureFarewell ? nil : randomEvents.currentEvent
+        stakes.wager = randomEvents.smithOnHome ? randomEvents.smithWager : nil
+        stakes.hasResult = !outcomeInbox.outcomes.isEmpty || lastChestWaits
+        return stakes
+    }
+
+    private var lastChestWaits: Bool {
+        workoutHistory.workouts.max { $0.endedAt < $1.endedAt }.map { workoutHistory.drops.unopened(for: $0.id) != nil } ?? false
+    }
+
+    /// The page opens at once, and what it is about is looked for again.
+    private func openFromIcon(_ page: IconShortcut.Page) async {
+        switch page {
+        case .weekend: openHomeItself()
+        case .visitor: await openVisitorsBoard()
+        case .smith(let id):
+            await openVisitorsBoard()
+            if shell.openDestination == .quests, randomEvents.hasSmithVisit, randomEvents.smithWager?.id == id { smithPage = SmithPage(id: id, origin: .visitors) }
+        case .result:
+            if let last = outcomeInbox.outcomes.last { outcomeInbox.open(last) } else { openDestination(.adventureLog) }
+        case .save(let workoutID):
+            openHomeItself()
+            let scope = settings.accountScope
+            if runsLiveRefreshes {
+                await viewModel.refresh()
+                await xpForecast.readHolding()
+            }
+            guard scope == settings.accountScope, shell.openDestination == .home, place.home.path.isEmpty,
+                  IconShortcuts.saving(iconStakes, now: Date(), calendar: .current) != nil,
+                  let workoutID, xpForecast.holdingWorkout(id: workoutID) != nil else { return }
+            place.home.open(.holding(id: workoutID))
+        }
     }
 
     private var workoutLifecycle: TrainLifecycle {

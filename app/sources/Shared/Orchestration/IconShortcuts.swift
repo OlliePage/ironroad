@@ -8,11 +8,23 @@ public struct IconShortcut: Equatable, Sendable {
         case back, train
         case plan(String), routine(String)
         case race(WorkoutRecordingKind, startedAt: Date)
+        case stretch, empty
+        case page(Page)
+    }
+
+    /// A page to look at. Opening one starts, spends and answers nothing.
+    public enum Page: Codable, Equatable, Sendable {
+        /// The workout that saves the most of what is about to drop, by its `HoldingWorkout` id.
+        case save(workoutID: String?)
+        case weekend, visitor, result
+        case smith(String)
     }
 
     /// Apple's own symbols, which the menu draws in one colour.
     public enum Symbol: String, Sendable {
         case back = "arrow.uturn.backward", lift = "dumbbell", outing = "figure.run", race = "flag.checkered"
+        case save = "chart.line.downtrend.xyaxis", weekend = "flag.fill", visitor = "person.wave.2", smith = "hammer"
+        case result = "doc.text", stretch = "figure.flexibility", empty = "plus"
     }
 
     public let title: String
@@ -40,13 +52,34 @@ public enum IconShortcuts {
         }
     }
 
+    /// What can be lost, and what is live, as the app last heard.
+    public struct Stakes: Equatable, Sendable {
+        public var fading: [Skill: SkillFading] = [:]
+        public var levels: [Skill: Int] = [:]
+        public var holding: HoldingWorkoutsPayload?
+        public var weekend: BonusWeekend?
+        public var visit: RandomEventPayload?
+        public var wager: SmithWager?
+        /// The last result has not been seen, or its chest has not been opened.
+        public var hasResult = false
+
+        public init() {}
+    }
+
+    /// As many of our own as iPhone shows.
+    public static let most = 4
+
     /// Those that the menu offers to race.
     public static let raced: [ActivityType] = [.running, .rowing, .cycling]
 
     /// Nil while the app cannot say yet: what stands on the icon is then left alone.
-    public static func lines(home: TrainHomePayload?, going: Going?, last: Outing?, now: Date, calendar: Calendar) -> [IconShortcut]? {
+    public static func lines(home: TrainHomePayload?, going: Going?, last: Outing?, stakes: Stakes = .init(), now: Date, calendar: Calendar) -> [IconShortcut]? {
+        let save = saving(stakes, now: now, calendar: calendar).map { line($0, stakes, now, calendar) }
+        // A second live event has the place of a skill to save.
+        let atStake = ([save].compactMap(\.self) + live(stakes, now: now, calendar: calendar)).prefix(2)
         switch going {
-        case .lift(let title): return [back(to: title)]
+        case .lift(let title): return [back(to: title)] + atStake
+        // It stands over every page, so there is nowhere else to go.
         case .outing(let activity): return [back(to: "your \(RunCopy.outing(activity))")]
         case nil: break
         }
@@ -57,7 +90,72 @@ public enum IconShortcuts {
             lines.append(.init(title: "Race your last \(RunCopy.outing(last.kind.activity))", subtitle: "\(far) in \(WorkoutLogCopy.clock(last.item.raceSeconds))",
                                symbol: .race, target: .race(last.kind, startedAt: last.item.startedAt)))
         }
+        return Array((lines + atStake + fillers(home, stakes)).prefix(most))
+    }
+
+    // MARK: What is at stake
+
+    /// What drops within two days with nothing planned to save it in time.
+    public struct Saving: Equatable, Sendable {
+        public let falling: [AtrophyBoard.Falling]
+        /// The player's workout that saves the most of them.
+        public let workoutID: String?
+    }
+
+    public static func saving(_ stakes: Stakes, now: Date, calendar: Calendar) -> Saving? {
+        let answer = stakes.holding ?? .init(workouts: [])
+        let board = AtrophyBoard(fading: stakes.fading, answer: answer, now: now, calendar: calendar)
+        guard let last = calendar.date(byAdding: .day, value: 2, to: calendar.startOfDay(for: now)) else { return nil }
+        let falling = board.dropping.filter { $0.day <= last }
+        guard !falling.isEmpty else { return nil }
+        let skills = Set(falling.map(\.skill))
+        return .init(falling: falling, workoutID: HoldingWorkout.ranked(answer.workouts, fading: stakes.fading.filter { skills.contains($0.key) }).first?.id)
+    }
+
+    private static func line(_ saving: Saving, _ stakes: Stakes, _ now: Date, _ calendar: Calendar) -> IconShortcut {
+        let first = saving.falling[0], name = first.skill.displayName, isOnly = saving.falling.count == 1
+        let to = stakes.levels[first.skill].map { " to \($0 - 1)" } ?? ""
+        return .init(title: isOnly ? "Save \(Skill.lifting.contains(first.skill) ? "your " : "")\(name)" : "Save \(saving.falling.count) skills",
+                     subtitle: "\(isOnly ? "Drops" : "\(name) drops")\(to) on \(day(first.day, now, calendar))",
+                     symbol: .save, target: .page(.save(workoutID: saving.workoutID)))
+    }
+
+    /// What is on now, the soonest to end first.
+    private static func live(_ stakes: Stakes, now: Date, calendar: Calendar) -> [IconShortcut] {
+        var events: [(ends: Date, line: IconShortcut)] = []
+        if let weekend = stakes.weekend, weekend.contains(now) {
+            events.append((weekend.endsAt, .init(title: "Bonus weekend", subtitle: "1.5× XP until \(weekend.endDescription(in: calendar.timeZone))",
+                                                 symbol: .weekend, target: .page(.weekend))))
+        }
+        if let visit = stakes.visit, visit.completedAt == nil, visit.arrivedAt <= now, !visit.hasDeparted(at: now) {
+            let name = visit.rook?.name ?? RandomEventVisitors.visitor(for: visit.visitorID).name
+            let said = name.hasPrefix("The ") ? "the " + name.dropFirst(4) : name
+            events.append((visit.departsAt ?? .distantFuture,
+                           .init(title: "\(visit.rook?.needsReply == true ? "Answer" : "See") \(said)",
+                                 subtitle: visit.departsAt.map { "Leaves on \(day($0, now, calendar))" }, symbol: .visitor, target: .page(.visitor))))
+        }
+        if let wager = stakes.wager, wager.state == .offered || wager.state == .accepted, now < wager.expiresAt {
+            let until = day(wager.expiresAt, now, calendar), isTaken = wager.state == .accepted
+            events.append((wager.expiresAt, .init(title: isTaken ? "Beat the Blacksmith" : "The Blacksmith's wager",
+                                                  subtitle: isTaken ? "\(wager.routineTitle) by \(until)" : "Open until \(until)",
+                                                  symbol: .smith, target: .page(.smith(wager.id)))))
+        }
+        return events.sorted { $0.ends < $1.ends }.map(\.line)
+    }
+
+    private static func fillers(_ home: TrainHomePayload, _ stakes: Stakes) -> [IconShortcut] {
+        var lines: [IconShortcut] = []
+        if stakes.hasResult { lines.append(.init(title: "See your last result", subtitle: nil, symbol: .result, target: .page(.result))) }
+        if home.parts[.stretch] { lines.append(.init(title: "Stretch", subtitle: nil, symbol: .stretch, target: .stretch)) }
+        if home.parts[.lift] { lines.append(.init(title: "Empty workout", subtitle: nil, symbol: .empty, target: .empty)) }
         return lines
+    }
+
+    /// "Monday" within the week, and "9 January" after it. Never "today": the line may be read tomorrow.
+    private static func day(_ date: Date, _ now: Date, _ calendar: Calendar) -> String {
+        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: date)).day ?? 0
+        guard days >= 7 else { return weekday(date, calendar) }
+        return date.formatted(Date.FormatStyle(locale: Locale(identifier: "en_GB"), calendar: calendar, timeZone: calendar.timeZone).day().month(.wide))
     }
 
     private static func back(to title: String) -> IconShortcut {
@@ -97,10 +195,17 @@ public enum IconShortcuts {
         /// The page before START. Nothing is recorded until the player presses it.
         case setUp(TrainPlannedToday)
         case race(WorkoutRecordingKind, startedAt: Date)
+        case stretch, empty
+        case page(IconShortcut.Page)
     }
 
     /// A line that is no longer true starts nothing, and nothing takes the place of what is open.
+    /// A lift goes on in its bar while the player looks at a page.
     public static func opens(_ target: IconShortcut.Target, home: TrainHomePayload?, going: Going?, now: Date, calendar: Calendar) -> Opens {
+        if case .page(let page) = target {
+            if case .outing = going { return .back }
+            return .page(page)
+        }
         if going != nil { return .back }
         guard let home else { return .train }
         switch target {
@@ -111,6 +216,9 @@ public enum IconShortcuts {
         case .routine(let id):
             return home.parts[.lift] && home.routines.contains { $0.routineID == id } ? .startRoutine(id) : .train
         case .race(let kind, let startedAt): return home.parts[.run] ? .race(kind, startedAt: startedAt) : .train
+        case .stretch: return home.parts[.stretch] ? .stretch : .train
+        case .empty: return home.parts[.lift] ? .empty : .train
+        case .page(let page): return .page(page)
         }
     }
 
