@@ -14141,15 +14141,17 @@
       "id": "ch-rook-fittings",
       "area": "character",
       "title": "Draw Rook in his own clothes for both grips",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "Replace cut-out arms and spliced belts for partial outfits with complete dressed poses. Check the rival after a find.",
-      "session": "Codex/ch-rook-fittings — Repair Rook in Friends.",
       "depends": [
         "ch-wardrobe-94"
       ],
-      "evidence": [],
-      "updated": "2027-01-01"
+      "evidence": [
+        "docs/art/2027-01-02-rook-fittings.md"
+      ],
+      "updated": "2027-01-02",
+      "branch": "Codex/ch-rook-fittings"
     },
     {
       "id": "ch-rounded-v4-source-preservation",
