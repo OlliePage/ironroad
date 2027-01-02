@@ -69,9 +69,13 @@ async function main() {
     for (let p = 0; p < pixels.length / 4; p++) {
       // Remove the study's translucent backing, keeping a soft silhouette.
       const alpha = p * 4 + 3;
-      // The sheet also fades the forearms. Make the skin opaque before
-      // placing a traveller over a sunlit wall or the light shows through.
-      pixels[alpha] = (pixels[alpha] - 223) * 255 / 18;
+      // Keep the original soft outline through coverage 17. Scaling
+      // that edge as well as the skin adds a pixel to the level 40 arm
+      // that disappears at 60. The wrist interiors start at coverage 20.
+      const coverage = pixels[alpha] - 223;
+      const edge = 17 * 255 / 31;
+      pixels[alpha] = coverage <= 17 ? coverage * 255 / 31
+        : edge + (coverage - 17) * (255 - edge) / (20 - 17);
       if (pixels[alpha] < 64) continue;
       assert(p % 312 > 0 && p % 312 < 311 && p >= 312 && p < 487 * 312, 'Cropped ' + build);
       area++;
