@@ -200,6 +200,31 @@ struct TrainShellTests {
         #expect(empty.id != started.id && empty.title == WorkoutLogCopy.workout && shell.place.train.isWorkoutOpen)
     }
 
+    @Test("With no window, a notice of an event puts it among the lines on the icon, and an answer that fails changes nothing")
+    func iconWake() async throws {
+        func line(_ title: String, _ target: IconShortcut.Target) -> UIApplicationShortcutItem? {
+            PhoneIconShortcutRouter.item(.init(title: title, subtitle: nil, symbol: .lift, target: target))
+        }
+        let before = [line("Start Push A", .plan("p1")), line("Stretch", .stretch), line("Empty workout", .empty)].compactMap(\.self)
+        func titles() -> [String]? { UIApplication.shared.shortcutItems?.map(\.localizedTitle) }
+        defer { UIApplication.shared.shortcutItems = [] }
+        UIApplication.shared.shortcutItems = before
+        let settings = Self.settings(), wake = IconShortcutWake()
+        var answer: IconShortcuts.Live?
+        var player: ReadRequestIdentity? = .current(settings)
+        wake.services = .init(player: { player }, live: { if let answer { answer } else { throw URLError(.notConnectedToInternet) } }, hasLift: { false })
+        #expect(await wake.eventBegan(isInFront: false) == .failed)
+        #expect(titles() == before.map(\.localizedTitle))
+        answer = .init(weekend: .init(startsAt: .now.addingTimeInterval(-3_600)), events: .init(enabled: true, active: nil, completed: []), hiddenWagerID: nil)
+        #expect(await wake.eventBegan(isInFront: false) == .newData)
+        #expect(titles() == ["Start Push A", "Bonus weekend", "Stretch", "Empty workout"])
+        // With the app in front its own pages read it, and the icon waits until the app is left.
+        answer = .init(weekend: nil, events: .init(enabled: true, active: nil, completed: []), hiddenWagerID: nil)
+        #expect(await wake.eventBegan(isInFront: true) == .newData && wake.seenInFront == 1 && titles()?.count == 4)
+        player = nil
+        #expect(await wake.eventBegan(isInFront: false) == .noData && titles()?.count == 4)
+    }
+
     @Test("With the workout gone, the same tap opens TRAIN")
     func panelLinkWithNoWorkout() async throws {
         let shell = try await Self.shell(width: 402, page: .home)

@@ -128,6 +128,53 @@ struct IconShortcutsTests {
         #expect(said(stakes, going: .lift(title: "Push A")).count == 2 && said(stakes, going: .outing(.running)) == [])
     }
 
+    private static func live(weekend: Bool = false, visit: RandomEventPayload? = nil, wager: SmithWager? = nil, hidden: String? = nil,
+                             enabled: Bool = true) -> IconShortcuts.Live {
+        var events = RandomEventsPayload(enabled: enabled, active: visit, completed: [])
+        events.smithWager = wager
+        return .init(weekend: weekend ? .init(startsAt: now.addingTimeInterval(-43_200)) : nil, events: events, hiddenWagerID: hidden)
+    }
+
+    /// The menu after a notice, each line kept by its number and each new one by its title.
+    private func woken(_ kept: [IconShortcut.Target], _ live: IconShortcuts.Live, hasLift: Bool = false) -> [String]? {
+        IconShortcuts.woken(kept, live: live, hasLift: hasLift, at: Self.now, calendar: Self.calendar)?.map {
+            switch $0 {
+            case .kept(let index): "\(index)"
+            case .new(let line): line.title
+            }
+        }
+    }
+
+    @Test("A notice that wakes the app puts the event after the training lines, which stay as they were")
+    func wokenByAnEvent() {
+        let race = IconShortcut.Target.race(.init(activity: .running, isIndoor: false), startedAt: Self.now)
+        let warden = Self.visit(.roadwarden, leaves: 3)
+        #expect(woken([.plan("p1"), race, .stretch, .empty], Self.live(visit: warden)) == ["0", "1", "See the Roadwarden", "2"])
+        #expect(woken([.routine("pull"), .page(.save(workoutID: nil)), .stretch, .empty], Self.live(weekend: true, visit: warden))
+            == ["0", "1", "Bonus weekend", "2"])
+        // What is over goes, and the line of one still on is not there twice.
+        #expect(woken([.train, .page(.weekend), .page(.visitor), .empty], Self.live(weekend: true)) == ["0", "Bonus weekend", "3"])
+        #expect(woken([.train, .page(.visitor), .empty], Self.live(visit: Self.visit(.roadwarden, leaves: 3, done: true))) == ["0", "2"])
+        // By a slow phone's clock he has not come yet.
+        let early = IconShortcuts.Live(weekend: nil, events: .init(enabled: true, active: warden, completed: [], serverNow: Self.now), hiddenWagerID: nil)
+        #expect(IconShortcuts.woken([.train], live: early, hasLift: false, at: Self.day(-1.0001), calendar: Self.calendar)?.count == 2)
+    }
+
+    @Test("With a lift open the event joins the way back to it. Under a run, or signed out, the icon is left alone")
+    func wokenWithSomethingOpen() {
+        let weekend = Self.live(weekend: true)
+        #expect(woken([.back], weekend, hasLift: true) == ["0", "Bonus weekend"])
+        #expect(woken([.back], weekend) == nil && woken([], weekend) == nil)
+    }
+
+    @Test("A wager that the player has hidden, and a visitor who is switched off, do not come back with a notice")
+    func wokenByWhatIsHidden() {
+        let wager = Self.wager(.offered, ends: 2)
+        #expect(woken([.train], Self.live(wager: wager)) == ["0", "The Blacksmith's wager"])
+        #expect(woken([.train], Self.live(wager: wager, hidden: wager.id)) == ["0"])
+        #expect(woken([.train], Self.live(visit: Self.visit(.roadwarden, leaves: 3), enabled: false)) == ["0"])
+    }
+
     @Test("A gap is filled up to four, and with a workout open nothing could start")
     func fillers() {
         func titles(_ parts: Set<TrainPart>, last: IconShortcuts.Outing? = nil, going: IconShortcuts.Going? = nil, hasResult: Bool = true) -> [String]? {

@@ -1196,8 +1196,16 @@ struct PhoneRootScreen: View {
 
     private var iconShortcuts: IconShortcutsHost {
         IconShortcutsHost(store: liveWorkout, place: place.train, player: settings.configuration == nil ? nil : .current(settings),
-                          isFree: !firstRunHidesGame && !fight.isInFight, newestEntry: newestWorkoutEndDate, stakes: iconStakes,
-                          clear: closeWhatIsOver, openTrain: { if showsTrain { openTrain() } }, openPage: openFromIcon)
+                          isFree: !firstRunHidesGame && !fight.isInFight, newestEntry: newestWorkoutEndDate, stakes: iconStakes, stakesReadAt: randomEvents.answeredAt,
+                          clear: closeWhatIsOver, openTrain: { if showsTrain { openTrain() } }, openPage: openFromIcon,
+                          refresh: readWhatIsLive)
+    }
+
+    private func readWhatIsLive() async {
+        guard runsLiveRefreshes else { return }
+        async let skills: Void = viewModel.refresh()
+        async let events: Void = randomEvents.refresh()
+        _ = await (skills, events)
     }
 
     private var iconStakes: IconShortcuts.Stakes {

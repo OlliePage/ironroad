@@ -88,7 +88,9 @@ final class IronroadAppDelegate: NSObject, UIApplicationDelegate,
                 userInfo, categoryIdentifier: categoryIdentifier
             )
             return handled ? .newData : .noData
-        case .bonusWeekend, .planNudge, .visitor:
+        case .bonusWeekend, .visitor:
+            return await IconShortcutWake.shared.eventBegan(isInFront: application.applicationState == .active)
+        case .planNudge:
             return .noData
         case .outcome:
             // `.foreground`'s origin never forces navigation to a detail

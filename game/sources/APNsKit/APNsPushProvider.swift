@@ -213,6 +213,10 @@ public struct APNsPushProvider: PushProvider, Sendable {
         // to fetch and react through the same path a foreground alert uses
         // today. `route`/`event_id`/`schema_version` (below) are what that
         // fetch actually needs, and stay identical either way.
+        // The notice of an event that has begun is seen and also wakes the app,
+        // which puts the event among the lines on its icon. A Watch has none.
+        let wakesApp = isSilent || (delivery.platform == .ios
+            && [.visitorArrival, .bonusWeekend].contains(delivery.presentation.category))
         // Only the iPhone has an extension that reads the list, and a silent
         // wake-up never reaches that extension.
         let levelUps = delivery.levelUpNotification != nil && delivery.levelUpNotices.count > 1
@@ -226,7 +230,7 @@ public struct APNsPushProvider: PushProvider, Sendable {
                 ),
                 category: delivery.presentation.categoryIdentifier.rawValue,
                 mutableContent: !isSilent && iconToken != nil && delivery.platform == .ios ? 1 : nil,
-                contentAvailable: isSilent ? 1 : nil
+                contentAvailable: wakesApp ? 1 : nil
             ),
             schemaVersion: 1,
             eventID: delivery.eventID,

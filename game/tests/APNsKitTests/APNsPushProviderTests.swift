@@ -383,8 +383,7 @@ struct APNsPushProviderTests {
         // `decayWarningCarriesBundledArtworkWithoutLevelUpFields` below.
         let categories: [(WorkoutOutcomePresentationCategory, WorkoutOutcomeCategoryIdentifier, WorkoutOutcomeActionIdentifier)] = [
             (.workoutSummary, .workoutSummary, .viewWorkout), (.correction, .correction, .viewLevels),
-            (.rewardReady, .rewardReady, .openLoot),
-            (.visitorArrival, .visitorArrival, .viewVisitor)
+            (.rewardReady, .rewardReady, .openLoot)
         ]
         for (category, identifier, action) in categories {
             let presentation = WorkoutOutcomePresentationPayload(contentVersion: 2, category: category,
@@ -401,6 +400,27 @@ struct APNsPushProviderTests {
             #expect(alert == ["title": presentation.title, "body": presentation.body])
             #expect(LevelUpNotificationPreview.parse(userInfo: root, title: presentation.title,
                 body: presentation.body, categoryIdentifier: identifier.rawValue) == nil)
+        }
+    }
+
+    @Test("The notice of an event is still seen, and on an iPhone it also wakes the app for the lines on its icon", arguments: PushPlatform.allCases)
+    func eventsWakeTheApp(_ platform: PushPlatform) throws {
+        let events: [(WorkoutOutcomePresentationCategory, WorkoutOutcomeCategoryIdentifier, WorkoutOutcomeActionIdentifier, WorkoutOutcomePresentationRouteToken)] = [
+            (.visitorArrival, .visitorArrival, .viewVisitor, .workoutOutcome), (.bonusWeekend, .bonusWeekend, .viewBonusWeekend, .bonusWeekend)
+        ]
+        for (category, identifier, action, route) in events {
+            let presentation = WorkoutOutcomePresentationPayload(contentVersion: 1, category: category, categoryIdentifier: identifier,
+                title: "Stored title", body: "Stored ordinary notification.", iconToken: .adventureLog, actionIdentifier: action,
+                actionTitle: "Open", route: route)
+            let request = try APNsPushProvider.makeRequest(Self.claim(platform: platform, presentation: presentation))
+            let root = try #require(JSONSerialization.jsonObject(with: request.body) as? [String: Any])
+            let aps = try #require(root["aps"] as? [String: Any])
+            #expect(aps["content-available"] as? Int == (platform == .ios ? 1 : nil))
+            #expect(Set(aps.keys).subtracting(["content-available"]) == ["alert", "category"])
+            #expect(aps["alert"] as? [String: String] == ["title": presentation.title, "body": presentation.body])
+            // It stays an alert to Apple: a background push is never shown.
+            #expect(request.headers["apns-push-type"] == "alert" && request.headers["apns-priority"] == "10")
+            #expect(APNSwiftTransport.makeWireRequest(request).pushType == .alert)
         }
     }
 

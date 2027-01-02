@@ -64,6 +64,30 @@ public enum IconShortcuts {
         public var hasResult = false
 
         public init() {}
+
+        /// With what is live as it was read when a notice woke the app.
+        public func with(_ live: Live?) -> Self {
+            guard let live else { return self }
+            var stakes = self
+            (stakes.weekend, stakes.visit, stakes.wager) = (live.weekend, live.visit, live.wager)
+            return stakes
+        }
+    }
+
+    /// The events that are on, as the server says.
+    public struct Live: Equatable, Sendable {
+        public let weekend: BonusWeekend?
+        public let visit: RandomEventPayload?
+        public let wager: SmithWager?
+        /// The server's own time. A notice comes the moment an event begins, which a slow phone would call the future.
+        let serverNow: Date?
+
+        public init(weekend: BonusWeekend?, events: RandomEventsPayload, hiddenWagerID: String?) {
+            self.weekend = weekend
+            serverNow = events.serverNow
+            visit = events.active.flatMap { events.shows($0.visitorID) ? $0 : nil }
+            wager = events.smithWager.flatMap { $0.id == hiddenWagerID ? nil : $0 }
+        }
     }
 
     /// As many of our own as iPhone shows.
@@ -91,6 +115,29 @@ public enum IconShortcuts {
                                symbol: .race, target: .race(last.kind, startedAt: last.item.startedAt)))
         }
         return Array((lines + atStake + fillers(home, stakes)).prefix(most))
+    }
+
+    /// A place in the menu after a notice has woken the app: a line already on the icon, or a new one.
+    public enum Place: Equatable, Sendable {
+        case kept(Int), new(IconShortcut)
+    }
+
+    /// The menu with what is live now among the lines already there. A woken app may have no window, and knows neither
+    /// today's plan nor the last run, so those lines stay as they are. Nil leaves the icon alone.
+    public static func woken(_ kept: [IconShortcut.Target], live now: Live, hasLift: Bool, at date: Date, calendar: Calendar) -> [Place]? {
+        // None at all: nobody is signed in. Only the way back and no lift: a run is open, and it stands over every page.
+        guard !kept.isEmpty, kept != [.back] || hasLift else { return nil }
+        var training: [Place] = [], saves: [Place] = [], fillers: [Place] = []
+        for (index, target) in kept.enumerated() {
+            switch target {
+            case .back, .train, .plan, .routine, .race: training.append(.kept(index))
+            case .page(.save): saves.append(.kept(index))
+            case .stretch, .empty, .page(.result): fillers.append(.kept(index))
+            case .page(.weekend), .page(.visitor), .page(.smith): break
+            }
+        }
+        let events = live(Stakes().with(now), now: max(date, now.serverNow ?? date), calendar: calendar).map(Place.new)
+        return Array((training + (saves + events).prefix(2) + fillers).prefix(most))
     }
 
     // MARK: What is at stake

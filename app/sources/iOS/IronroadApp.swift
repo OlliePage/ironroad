@@ -245,6 +245,8 @@ struct IronroadApp: App {
         #endif
         restEnd.said = { [weak liveWorkout] in liveWorkout?.note($0, ofRest: $1) }
         _liveWorkout = State(initialValue: liveWorkout)
+        // The notice of an event can start the app with no window.
+        if !isUISmokeTest { IconShortcutWake.shared.services = .init(settings: settings, lifts: liveWorkout) }
         let runHeart = WatchFirstHeart()
         let liveRun = isUISmokeTest ? nil : RunRecording.make(
             settings: settings, cardio: cardioStore, inbox: notifications.inbox, heart: runHeart,
