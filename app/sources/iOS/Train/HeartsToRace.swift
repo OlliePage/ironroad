@@ -2,7 +2,8 @@ import Foundation
 import IronroadCore
 import Observation
 
-/// The rides on a gym bike whose heart can be raced, and the one that is chosen: those this iPhone kept, and older ones from Apple Health.
+/// The workouts of one kind on a gym machine whose heart can be raced, and the one that is chosen: those this iPhone kept, and
+/// for a gym bike older ones from Apple Health.
 @MainActor @Observable
 final class HeartsToRace {
     enum Row: Hashable { case lastTime, hardest, picked, nobody }
@@ -32,6 +33,8 @@ final class HeartsToRace {
         var older: () async -> [Item] = { [] }
     }
 
+    /// What they all are. A run and a walk each race their own.
+    let activity: ActivityType
     /// The newest first.
     private(set) var items: [Item] = []
     private(set) var chosen: Row = .lastTime
@@ -40,8 +43,9 @@ final class HeartsToRace {
     /// When the ride to be raced again began. It may only be in Apple Health, which answers later.
     @ObservationIgnored private var wanted: Date?
 
-    init(_ services: Services) {
+    init(_ services: Services, activity: ActivityType = .cycling) {
         self.services = services
+        self.activity = activity
         items = services.kept()
     }
 
@@ -99,17 +103,19 @@ final class HeartsToRace {
 
 extension HeartsToRace {
     /// Those of whoever is signed in. Nil where this device keeps no heart rate, and until the player's highest is known.
-    convenience init?(_ run: LiveRun) {
-        guard let files = run.heartRides, run.heartReference != nil else { return nil }
+    convenience init?(_ run: LiveRun, _ kind: WorkoutRecordingKind) {
+        guard kind.racesHeart, run.movesByHeart, let files = run.heartRides else { return nil }
         self.init(.init(kept: {
-            files.rides(scope: run.player).filter { $0.kind.racesHeart && $0.canBeRaced }
+            files.rides(scope: run.player).filter { $0.kind == kind && $0.canBeRaced }
                 .map { .init(place: .kept($0.runID), startedAt: $0.startedAt, seconds: $0.raceSeconds, beats: $0.averageBeats) }
         }, trace: { files.trace(ofRun: $0, scope: run.player) }, older: {
-            await run.olderRides().compactMap { ride in
+            // Health is read for gym bikes alone, as the privacy policy says.
+            guard kind.activity == .cycling else { return [] }
+            return await run.olderRides().compactMap { ride in
                 ride.trace.averageBeats.map {
                     .init(place: .health(ride.id), startedAt: ride.startedAt, seconds: ride.trace.raceSeconds, beats: $0, trace: ride.trace)
                 }
             }
-        }))
+        }), activity: kind.activity)
     }
 }

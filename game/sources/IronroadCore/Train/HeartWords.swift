@@ -1,16 +1,19 @@
 import Foundation
 
-/// What the pages of a race by heart rate say (`HeartRace`). It is told in seconds and in beats, and never in metres.
+/// What the pages of a workout run on heart rate say (`HeartRace`). It is told in seconds and in beats, and never in metres.
 public enum HeartWords {
     public static let hardest = "Your hardest", noHeart = "No heart rate", listening = "Finding your heart rate"
     public static let yourAverage = "Your average", itsAverage = "Its average"
-    public static let noRides = "No rides to race yet. This one will be here next time."
+    /// Before the first of its kind, which has nobody to race.
+    public static func nobodyYet(_ activity: ActivityType) -> String {
+        "No \(RaceWords.outing(activity))s to race yet. Your heart rate moves you, and next time you race this one."
+    }
     /// On the finish of a race that nobody can judge.
     public static let tooLittle = "No race. Too little of your heart rate was heard.", tooShort = "No race. It takes 5 minutes."
     /// Under "Nobody".
-    public static let alone = "Just the ride"
-    /// Before START, where only a Watch or a strap can say.
-    public static let wear = "Wear your Watch to race."
+    public static func alone(_ activity: ActivityType) -> String { "Just the \(RaceWords.outing(activity))" }
+    /// Before START. Apple hears a strap for the iPhone's own workout (`SessionHeartRateSource`).
+    public static let wear = "Wear your Watch, or a heart rate strap paired with your iPhone."
 
     /// "Your heart rate moves you. Win by 0:54."
     public static func how(plannedSeconds: Double?) -> String {
@@ -33,6 +36,7 @@ public enum HeartWords {
         return "\(RaceWords.shortDay(date, calendar: calendar))\(isOld ? " \(calendar.component(.year, from: date))" : ""), \(RaceWords.time(seconds))"
     }
 
-    public static let all = [hardest, noHeart, listening, yourAverage, itsAverage, noRides, tooLittle, tooShort, alone, wear, how(plannedSeconds: 1_800), how(plannedSeconds: nil), how(plannedSeconds: 60),
+    public static let all = [hardest, noHeart, listening, yourAverage, itsAverage, nobodyYet(.cycling), nobodyYet(.rowing), nobodyYet(.running), nobodyYet(.walking), tooLittle, tooShort,
+                             alone(.cycling), alone(.rowing), alone(.running), alone(.walking), wear, how(plannedSeconds: 1_800), how(plannedSeconds: nil), how(plannedSeconds: 60),
                              gap(41), gap(-8), win(at: 54)]
 }

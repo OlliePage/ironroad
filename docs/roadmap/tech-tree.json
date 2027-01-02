@@ -18246,6 +18246,24 @@
       "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it."
     },
     {
+      "id": "sh-train-heart-race-run",
+      "area": "shell",
+      "title": "Every gym machine that will not connect is moved by your heart",
+      "releaseExemption": "An addition Ollie asked for on 2 January 2027; the iPhone game does not wait for it.",
+      "status": "branch",
+      "size": "M",
+      "summary": "A gym bike, a rowing machine or a belt that shares nothing is run on your heart rate, with an earlier workout to race or with nobody.",
+      "depends": [
+        "sh-train-heart-race-screens",
+        "sh-train-machines-nearest"
+      ],
+      "evidence": [
+        "game/tests/IronroadCoreTests/HeartRaceTests.swift"
+      ],
+      "updated": "2027-01-02",
+      "branch": "claude/sh-train-heart-race-run"
+    },
+    {
       "id": "sh-train-heart-race-screens",
       "area": "shell",
       "title": "Race by heart rate on a gym bike: its screens",

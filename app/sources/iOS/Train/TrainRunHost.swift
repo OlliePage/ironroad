@@ -38,16 +38,18 @@ protocol RunSource: AnyObject, Observable {
     /// What joins a gym machine. Nil where nothing can.
     var machine: MachineSession? { get }
     var race: RaceActions { get }
-    /// Whose heart can be raced on a gym bike that says nothing. Nil until the player's highest is known, and where nothing hears a heart.
-    func heartsToRace() -> HeartsToRace?
+    /// Whether a heart moves the player on a gym machine that says nothing. False until their highest is known, and where nothing hears a heart.
+    var movesByHeart: Bool { get }
+    /// Whose heart can be raced there. Nil where none moves the player.
+    func heartsToRace(_ kind: WorkoutRecordingKind) -> HeartsToRace?
     /// How a race by heart rate ended, from Finish on.
     var heartEnd: RaceEnd? { get }
     /// Metres on the machine that may be somebody else's, which only the player can say (`LiveRun.unclaimed`).
     var unclaimed: Double? { get }
     func say(isOurs: Bool)
     func start(_ aim: RunAim, against ghost: Ghost?, medals: [MedalGhost], planID: String?) async
-    /// A race by heart rate.
-    func start(_ aim: RunAim, racing heart: HeartRival, planID: String?) async
+    /// The same, and a race by heart rate where nothing says how far.
+    func start(_ aim: RunAim, against ghost: Ghost?, medals: [MedalGhost], racing heart: HeartRival, planID: String?) async
     /// The guided list, from its first.
     func startStretches() async
     func answer(_ answer: ActivityAnswer)
@@ -62,8 +64,11 @@ protocol RunSource: AnyObject, Observable {
 
 extension RunSource {
     var win: MedalWin? { nil }
-    func heartsToRace() -> HeartsToRace? { nil }
-    func start(_ aim: RunAim, racing heart: HeartRival, planID: String?) async { await start(aim, against: nil, medals: [], planID: planID) }
+    var movesByHeart: Bool { false }
+    func heartsToRace(_ kind: WorkoutRecordingKind) -> HeartsToRace? { nil }
+    func start(_ aim: RunAim, against ghost: Ghost?, medals: [MedalGhost], racing heart: HeartRival, planID: String?) async {
+        await start(aim, against: ghost, medals: medals, planID: planID)
+    }
     var heartEnd: RaceEnd? { nil }
     var owesClimb: Bool { false }
     func climbStarted() {}
@@ -127,7 +132,7 @@ final class RunDesk {
     @ObservationIgnored let map = RunMap()
     /// Those to race, by what is done. They are read again at every set-up.
     @ObservationIgnored private var toRace: [ActivityType: RunsToRace] = [:]
-    @ObservationIgnored private var heartRides: HeartsToRace?
+    @ObservationIgnored private var heartRides: [WorkoutRecordingKind: HeartsToRace] = [:]
     /// Whose heart RACE IT AGAIN was pressed for, until it is raced or another exercise is set up.
     @ObservationIgnored private var heartAgain: HeartRider?
     /// START was pressed with a machine near and none joined, and the page asks which it is to be (`MachineStartQuestion`).
@@ -148,7 +153,7 @@ final class RunDesk {
     /// The page of one exercise, over everything.
     func setUp(_ kind: WorkoutRecordingKind, plan: TrainPlannedToday? = nil) {
         guard source != nil else { return }
-        (toRace, heartRides) = ([:], nil)
+        (toRace, heartRides) = ([:], [:])
         choose(kind, plan: plan)
         isSettingUp = true
     }
@@ -229,12 +234,25 @@ final class RunDesk {
     }
     var runs: RunsToRace? { runs(for: aim.kind) }
     /// Raced by heart rate, where nothing will say how far.
-    var hearts: HeartsToRace? {
-        guard !hasGhosts, aim.kind.racesHeart else { return nil }
-        if let heartRides { return heartRides }
-        heartRides = source?.heartsToRace()
-        if let heartAgain { heartRides?.raceAgain(heartAgain) }
-        return heartRides
+    var hearts: HeartsToRace? { hasGhosts ? nil : hearts(for: aim.kind) }
+
+    private func hearts(for kind: WorkoutRecordingKind) -> HeartsToRace? {
+        guard kind.racesHeart else { return nil }
+        if let kept = heartRides[kind] { return kept }
+        let made = source?.heartsToRace(kind)
+        if let heartAgain { made?.raceAgain(heartAgain) }
+        heartRides[kind] = made
+        return made
+    }
+
+    /// Whose heart is raced. Where a distance is expected it is last time's, for an iPhone left on the shelf and a machine that
+    /// shares nothing after all, and only where an earlier one of your own was to be raced: a pace has no heart.
+    private func heartRival(beside ghost: Ghost?) -> HeartRival? {
+        guard hasGhosts, heartAgain == nil else { return hearts(for: aim.kind)?.rival }
+        return switch ghost?.kind {
+        case .lastTime, .usual, .best, .past: hearts(for: aim.kind)?.rival
+        case .setPace, .justAhead, nil: nil
+        }
     }
 
     /// Offered before anything done on a machine, where the server has it switched on.
@@ -315,8 +333,8 @@ final class RunDesk {
             let planID = plan?.exercise?.kind == aim.kind ? plan?.planID : nil
             if let watchOffer, let live = source as? LiveRunSource {
                 await live.startFromWatch(watchOffer, aim: aim, against: ghost, medals: medals, planID: planID)
-            } else if let rival = hearts?.rival {
-                await source.start(aim, racing: rival, planID: planID)
+            } else if let rival = heartRival(beside: ghost) {
+                await source.start(aim, against: ghost, medals: medals, racing: rival, planID: planID)
             } else {
                 await source.start(aim, against: ghost, medals: medals, planID: planID)
             }

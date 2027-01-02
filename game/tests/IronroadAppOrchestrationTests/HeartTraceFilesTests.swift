@@ -154,9 +154,9 @@ struct HeartTraceFilesTests {
         }
     #endif
 
-    @Test("It is for a gym bike, and for a run or a walk on a machine")
+    @Test("It is for a gym bike, a rowing machine, and a run or a walk on a machine")
     func kinds() {
         func keeps(_ activity: ActivityType, _ isIndoor: Bool) -> Bool { WorkoutRecordingKind(activity: activity, isIndoor: isIndoor).keepsHeart }
-        #expect([.cycling, .running, .walking].allSatisfy { keeps($0, true) && !keeps($0, false) } && !keeps(.rowing, true) && !keeps(.swimming, true))
+        #expect([.cycling, .rowing, .running, .walking].allSatisfy { keeps($0, true) && !keeps($0, false) } && !keeps(.swimming, true))
     }
 }

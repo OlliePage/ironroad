@@ -35,9 +35,10 @@ public struct HeartRival: Sendable, Equatable {
     }
 }
 
-/// A race on a machine that says nothing of how far it went: your heart moves
-/// you, and the heart of an earlier ride moves the ghost. It asks who worked
-/// harder, and never who went further.
+/// A machine that says nothing of how far it went is run on your heart rate: your
+/// heart moves you, and the heart of an earlier workout moves the ghost. The race
+/// asks who worked harder, and never who went further. With nobody to race, your
+/// heart still moves you (Ollie, 2 January 2027).
 ///
 /// Its metres are for the drawing alone. It stands beside the run and is no part
 /// of `RunBody`, so nothing that saves, sends, pays or ranks a run can find them
@@ -51,17 +52,23 @@ public struct HeartRace: Sendable, Equatable {
     /// How far off a whole bicycle is still on an iPhone's road, in `GhostScale`'s metres.
     private static let roadHolds = 27.0
 
-    public let rider: HeartRider
+    /// Nil with nobody to race.
+    public let rider: HeartRider?
     /// The road, for the picture.
     public private(set) var state: RaceState
     /// How long until the ghost is where you are, or below nothing, how long since it was. It is
-    /// as it was last told while no reading comes.
+    /// as it was last told while no reading comes. Nought with nobody to race.
     public private(set) var gapSeconds = 0.0
     public private(set) var yours = HeartTrace()
 
-    private let its: HeartTrace.Road
-    private let itsBeats: Double
-    private let ghost: Ghost
+    /// The earlier workout, by the maximum and the resting rate of today.
+    private struct Other: Sendable, Equatable {
+        let road: HeartTrace.Road
+        let beats: Double
+        let ghost: Ghost
+    }
+
+    private let other: Other?
     private let reference: CardioXP.HeartRateReference
     private let constants: CardioXP.Constants
     private let usual: Double
@@ -74,16 +81,23 @@ public struct HeartRace: Sendable, Equatable {
         let road = rival.trace.road(reference: reference, constants: constants, usual: usual)
         guard rival.trace.canBeRaced, let beats = rival.trace.averageBeats, road.metres > 0 else { return nil }
         rider = rival.rider
-        (its, itsBeats) = (road, beats)
         (self.reference, self.constants, self.usual) = (reference, constants, usual)
-        ghost = Ghost(kind: rider.kind, name: rider.name, track: road.track, stepSeconds: 1, raceSeconds: rival.trace.raceSeconds,
-                      distanceMetres: road.metres, headStartMetres: 0)
+        let ghost = Ghost(kind: rival.rider.kind, name: rival.rider.name, track: road.track, stepSeconds: 1, raceSeconds: rival.trace.raceSeconds,
+                          distanceMetres: road.metres, headStartMetres: 0)
+        other = Other(road: road, beats: beats, ghost: ghost)
         self.plannedSeconds = plannedSeconds
         state = RaceState(activity: activity, plannedMetres: nil, ghost: ghost)
         // A lead that wins is most of half a kilometre, and the road of an iPhone holds a fifth of one. So it is
         // drawn closer, and the ghost leaves the road about where you win.
         let win = Self.needs(for: plannedSeconds ?? rival.trace.raceSeconds) * usual
         state.gapScale = min(1, Self.roadHolds * kit.metresToOne / win)
+    }
+
+    /// Nobody to race: it is the first of its kind, or nobody was chosen.
+    public init(alone activity: ActivityType, reference: CardioXP.HeartRateReference, constants: CardioXP.Constants) {
+        (rider, other, plannedSeconds) = (nil, nil, nil)
+        (self.reference, self.constants, usual) = (reference, constants, JourneyKit.kit(for: activity).usualSpeed)
+        state = RaceState(activity: activity, plannedMetres: nil, ghost: nil)
     }
 
     // MARK: - As it is ridden
@@ -96,8 +110,11 @@ public struct HeartRace: Sendable, Equatable {
         yours = HeartTrace(readings: readings + later, pauses: yours.pauses, raceSeconds: yours.raceSeconds)
     }
 
-    /// Nothing was heard in time, so nobody is raced.
-    public func isOff(at raceSeconds: Double) -> Bool { (yours.readings.first?.raceSeconds ?? raceSeconds) > Self.waits }
+    /// Nothing was heard in time, so nobody is raced. Alone there is nobody to be late for.
+    public func isOff(at raceSeconds: Double) -> Bool {
+        guard let first = yours.readings.first?.raceSeconds else { return raceSeconds > Self.waits }
+        return other != nil && first > Self.waits
+    }
 
     /// Once a second, and at every press.
     public mutating func move(_ clock: ActiveClock, at now: Date) {
@@ -111,7 +128,8 @@ public struct HeartRace: Sendable, Equatable {
         let metres = road(yours).metres
         state.read(metres: metres, raceSeconds: seconds, activeSeconds: clock.activeSeconds(at: now),
                    speed: HeartRoad.speed(beats: last.beats, reference: reference, constants: constants, usual: usual))
-        gapSeconds = apart(metres, at: seconds)
+        guard let other else { return }
+        gapSeconds = Self.apart(metres, from: other, at: seconds)
         (state.gapSeconds, state.winsAt) = (gapSeconds, winsAt(seconds))
     }
 
@@ -119,8 +137,8 @@ public struct HeartRace: Sendable, Equatable {
     public static func needs(for raceSeconds: Double) -> Double { raceSeconds * margin }
     /// As it stands after so long, or at the end of the time that was set.
     public func winsAt(_ raceSeconds: Double) -> Double { Self.needs(for: plannedSeconds ?? raceSeconds) }
-    /// Of the whole of the earlier ride.
-    public var itsAverage: Double { itsBeats }
+    /// Of the whole of the earlier workout. Nil with nobody to race.
+    public var itsAverage: Double? { other?.beats }
     public var yourAverage: Double? { yours.averageBeats }
     /// Something has been heard, so there is a race to see.
     public var isHeard: Bool { !yours.readings.isEmpty }
@@ -128,9 +146,10 @@ public struct HeartRace: Sendable, Equatable {
     // MARK: - As it ended
 
     /// Your road worked out again from every reading, by the sum that drew it, so that the finish
-    /// and the picture cannot tell of two winners. Nil when it was no race: too little of it was
-    /// heard, or it was shorter than five minutes with no time set.
+    /// and the picture cannot tell of two winners. Nil when it was no race: there was nobody, too little
+    /// of it was heard, or it was shorter than five minutes with no time set.
     public func result(_ clock: ActiveClock, until end: Date, plannedSeconds: Double?) -> RaceResult? {
+        guard let other else { return nil }
         var yours = yours
         yours.follow(clock, until: end)
         guard yours.heard >= HeartTrace.leastHeard, let beats = yours.averageBeats else { return nil }
@@ -141,16 +160,17 @@ public struct HeartRace: Sendable, Equatable {
             stop = .init(metres: 0, activeSeconds: active, target: .seconds(planned), share: active / planned)
         }
         guard stop != nil || yours.canBeRaced else { return nil }
-        return RaceResult(ghost: ghost, gapSeconds: apart(metres, at: seconds), gapMetres: metres - ghost.metres(atRaceSeconds: seconds, you: metres),
-                          raceSeconds: seconds, stop: stop, heart: .init(needsSeconds: Self.needs(for: seconds), yourBeats: beats, itsBeats: itsBeats))
+        return RaceResult(ghost: other.ghost, gapSeconds: Self.apart(metres, from: other, at: seconds),
+                          gapMetres: metres - other.ghost.metres(atRaceSeconds: seconds, you: metres), raceSeconds: seconds, stop: stop,
+                          heart: .init(needsSeconds: Self.needs(for: seconds), yourBeats: beats, itsBeats: other.beats))
     }
 
     private func road(_ trace: HeartTrace) -> HeartTrace.Road { trace.road(reference: reference, constants: constants, usual: usual) }
 
     /// It may have stood where you are, and then the moment nearest to now is the one: two
     /// who have yet to set off are level.
-    private func apart(_ you: Double, at seconds: Double) -> Double {
-        let there = ghost.metres(atRaceSeconds: seconds, you: you)
+    private static func apart(_ you: Double, from other: Other, at seconds: Double) -> Double {
+        let its = other.road, ghost = other.ghost, there = ghost.metres(atRaceSeconds: seconds, you: you)
         if abs(you - there) < 0.01 { return 0 }
         guard you < its.metres else { return you * ghost.raceSeconds / its.metres - seconds }
         // The first second that ended as far as this, or, of one in front of you, further.
@@ -167,6 +187,7 @@ public struct HeartRace: Sendable, Equatable {
 }
 
 extension WorkoutRecordingKind {
-    /// Raced by heart where nothing says how far: a gym bike. A run indoors is measured by its steps.
-    public var racesHeart: Bool { activity == .cycling && isIndoor }
+    /// Moved by heart rate where nothing says how far: every gym machine there is a road for (Ollie, 2 January 2027).
+    /// What the machine says of its distance, and the steps of a run indoors, come first.
+    public var racesHeart: Bool { keepsHeart }
 }
