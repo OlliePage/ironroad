@@ -335,6 +335,11 @@ struct LiveRunTests {
     @Test("An iPhone on the shelf: at 45 seconds the race is by heart and stands as it has from START, and after five minutes no step takes it back")
     func onTheShelf() async throws {
         let device = racer(measured: true)
+        // The run it races is kept on this iPhone, for when the app is opened again.
+        let before = RunBody(runID: UUID(uuidString: "00000000-0000-0000-0000-0000000000AA")!, activity: .running, isIndoor: true, plannedMetres: nil,
+                             startedAt: Self.start - 86_400, distanceSource: .typed)
+        for reading in Self.rival.trace.readings { device.hearts.add(reading, to: before.runID, scope: "one") }
+        device.hearts.keep(before, until: before.clock.startedAt + 1_800, scope: "one")
         let run = device.open([.init(second: 45, metres: 0, signal: .refused), .init(second: 350, metres: 6)], heart: Self.heart(1...400, 150))
         let ghost = Ghost(kind: .lastTime, name: "Last time", raceSeconds: 100, distanceMetres: 300, headStartMetres: 0)
         #expect(await run.start(Self.treadmill, target: .none, against: ghost, heart: Self.rival))
