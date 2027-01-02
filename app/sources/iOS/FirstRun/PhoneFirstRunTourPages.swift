@@ -13,8 +13,6 @@ struct FirstRunGatePage: View {
             Spacer(minLength: 0)
             FirstRunHeading(FirstRunCopy.gateTitle, size: 70)
             FirstRunLine(FirstRunCopy.gateLine, size: 29)
-            FirstRunEvenLines { FirstRunHeading(FirstRunCopy.gateShutTitle) }.padding(.top, 14)
-            FirstRunEvenLines { FirstRunLine(FirstRunCopy.gateShutLine) }
             FirstRunPrimaryButton(FirstRunCopy.gateAction, action: next).padding(.top, 14)
         }
     }
