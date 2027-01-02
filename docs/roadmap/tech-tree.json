@@ -5248,6 +5248,7 @@
         "ch-item-intake",
         "ch-rook-fittings",
         "ch-rook-parity",
+        "ch-rook-growth-edge",
         "qa-joining-day"
       ],
       "evidence": [],
@@ -14154,6 +14155,20 @@
         "https://github.com/OlliePage/ironroad/pull/891",
         "teardown 2027-01-02: freed 0.0 GB; worktree removed"
       ],
+      "updated": "2027-01-02"
+    },
+    {
+      "id": "ch-rook-growth-edge",
+      "area": "character",
+      "title": "Keep the shape of a trained arm as its painting changes",
+      "status": "active",
+      "size": "S",
+      "summary": "Keep the shared silhouette steady while making the interior of both travellers opaque.",
+      "session": "Codex/ch-rook-growth-edge — Check the player and Rook at intermediate muscle levels.",
+      "depends": [
+        "ch-rook-parity"
+      ],
+      "evidence": [],
       "updated": "2027-01-02"
     },
     {
