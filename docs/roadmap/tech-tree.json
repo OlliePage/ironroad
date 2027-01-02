@@ -5246,10 +5246,11 @@
         "sh-rook-career-play",
         "ch-wardrobe-94",
         "ch-item-intake",
-        "ch-rook-fittings"
+        "ch-rook-fittings",
+        "qa-joining-day"
       ],
       "evidence": [],
-      "updated": "2027-01-01"
+      "updated": "2027-01-02"
     },
     {
       "id": "go-collections",
@@ -14902,6 +14903,20 @@
         "teardown 2026-10-14: freed 5.2 GB; worktree kept (no worktree at that path)"
       ],
       "updated": "2026-12-27"
+    },
+    {
+      "id": "qa-joining-day",
+      "area": "quality",
+      "title": "Keep both sample runs on the joining day",
+      "status": "active",
+      "size": "S",
+      "summary": "Avoid a false two-player failure just after UTC midnight without changing scoring or import rules.",
+      "session": "Codex/qa-joining-day — Keep the friend’s sample run on their joining day",
+      "depends": [
+        "qa-swift-suite"
+      ],
+      "evidence": [],
+      "updated": "2027-01-02"
     },
     {
       "id": "qa-journey-ownership",
