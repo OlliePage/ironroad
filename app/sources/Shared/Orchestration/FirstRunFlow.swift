@@ -90,7 +90,7 @@ public struct FirstRunFlow: Sendable, Equatable {
         case .hevy, .noHevyPro: step = .health
         case .hevyRefused: step = .hevy
         case .health: leaveHealth(facts)
-        case .alerts: leaveAlerts(facts)
+        case .alerts: leaveAlerts()
         case .firstSession: finish()
         }
     }
@@ -153,11 +153,12 @@ public struct FirstRunFlow: Sendable, Equatable {
     }
 
     private mutating func leaveHealth(_ facts: FirstRunFacts) {
-        if facts.liftsCount || isReturning, facts.alertsUndecided { step = .alerts } else { leaveAlerts(facts) }
+        if facts.liftsCount || isReturning, facts.alertsUndecided { step = .alerts } else { leaveAlerts() }
     }
 
-    private mutating func leaveAlerts(_ facts: FirstRunFacts) {
-        if facts.hasSession, !isReturning { step = .firstSession } else { finish() }
+    /// The closing page is for everybody new, with a first session to show or not.
+    private mutating func leaveAlerts() {
+        if isReturning { finish() } else { step = .firstSession }
     }
 
     private mutating func finish() { ending = .game }

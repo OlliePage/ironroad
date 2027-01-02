@@ -108,9 +108,7 @@ struct PhoneFirstRunHost: ViewModifier {
     }
 
     private func show(_ showing: Showing) {
-        var services = self.services(showing.world)
-        // The session has just been celebrated, so its page does not follow.
-        if showing == .alerts { services.facts = { FirstRunFacts(isConnected: true) } }
+        let services = self.services(showing.world)
         open = (showing, services)
         // Signed in already, so signing in will not ask who they are: iOS closed
         // the app while they fetched a key, or they signed in from Settings.
@@ -128,8 +126,9 @@ struct PhoneFirstRunHost: ViewModifier {
             .environment(\.joinAsNewPlayer, { show(.joining($0)) })
             .overlay {
                 if let (showing, services) = open {
-                    PhoneFirstRunScreen(startingAt: start(showing, services),
-                                        isTourOnly: showing == .tour, isReturning: showing == .returning, services: services) { ending, problem in
+                    // Alerts by themselves come once the first session has been celebrated, so the closing page does not follow.
+                    PhoneFirstRunScreen(startingAt: start(showing, services), isTourOnly: showing == .tour,
+                                        isReturning: showing == .returning || showing == .alerts, services: services) { ending, problem in
                         // Anyone who leaves for Settings still needs the name
                         // and weight screens once they sign in with Apple.
                         if showing != .tour, showing != .alerts {

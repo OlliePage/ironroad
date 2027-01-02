@@ -109,12 +109,14 @@ struct FirstRunFlowTests {
         held.offersHevy = false
         held.liftsCount = false
         held.hasSession = false
-        #expect(walk(from: .weight, held) == [.weight, .health])
+        #expect(walk(from: .weight, held) == [.weight, .health, .firstSession])
     }
 
     @Test("Asked about by themselves, after the first session, alerts are the only screen")
     func alertsAlone() {
-        #expect(walk(from: .alerts, FirstRunFacts(isConnected: true)) == [.alerts])
+        var flow = FirstRunFlow(startingAt: .alerts, isReturning: true)
+        flow.next(Self.everything)
+        #expect(flow.ending == .game)
     }
 
     @Test("Without Hevy Pro the player goes on to Apple Health, and can change their mind")
@@ -151,7 +153,7 @@ struct FirstRunFlowTests {
         #expect(flow.step == step)
     }
 
-    @Test("A known weight, decided alerts and no session are each passed over")
+    @Test("A known weight and decided alerts are each passed over")
     func passedOver() {
         var facts = Self.everything
         facts.needsName = false
@@ -159,8 +161,17 @@ struct FirstRunFlowTests {
         #expect(walk(from: .signIn, facts) == [.signIn, .hevy, .health, .alerts, .firstSession])
         facts.alertsUndecided = false
         #expect(walk(from: .health, facts) == [.health, .firstSession])
-        facts.hasSession = false
-        #expect(walk(from: .health, facts) == [.health])
+    }
+
+    @Test("The closing page comes to everybody new, with a first session or without, and the game comes after it", arguments: [true, false])
+    func closingPage(hasSession: Bool) {
+        var facts = Self.everything
+        (facts.liftsCount, facts.hasSession) = (hasSession, hasSession)
+        let expected: [FirstRunStep] = hasSession ? [.health, .alerts, .firstSession] : [.health, .firstSession]
+        #expect(walk(from: .health, facts) == expected)
+        var flow = FirstRunFlow(startingAt: .firstSession)
+        flow.next(facts)
+        #expect(flow.ending == .game)
     }
 
     @Test("Settings plays the four screens that show the game and stops, connected or not", arguments: [true, false])
