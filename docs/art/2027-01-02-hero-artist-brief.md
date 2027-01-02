@@ -104,8 +104,7 @@ itself open the locked world.
 
 ## Not in this job
 
-Creatures, the world, fights and their animation, items beyond the base clothes, any redesign of the approved look, and
-any accessibility work.
+Creatures, the world, fights and their animation, items beyond the base clothes, and any redesign of the approved look.
 
 ## To be agreed
 

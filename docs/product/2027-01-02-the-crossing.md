@@ -61,4 +61,8 @@ The world and fight pictures on them are the approved **target** pictures. They 
 The Map tab stays locked. The board below also shows "Start now." after the line. Those two words are not part of the
 ruling.
 
+The board puts the gate, the line and ENTER IRONROAD on one page. In the app those are two pages: the title page
+(IRONROAD, BEGIN) and the last page (ENTER IRONROAD). The line goes on the last page, with the gate behind it, which is
+the page the board matches. The title page stays as it is.
+
 ![One line, or none](2027-01-02-the-crossing/gate-line.jpg)
