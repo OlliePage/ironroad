@@ -16,8 +16,8 @@
       "report": "docs/roadmap/2026-09-09-active-work-audit.md"
     },
     "release": {
-      "label": "Version 78.3, TestFlight build 3703",
-      "commit": "3726d3f8a / 1049facef",
+      "label": "Version 78.4, TestFlight build 3704",
+      "commit": "5ebcf0b4a / 1049facef",
       "date": "2027-01-02"
     }
   },
@@ -16024,7 +16024,7 @@
       "id": "qa-traveller-screens",
       "area": "quality",
       "title": "Review the app on screen",
-      "status": "merged",
+      "status": "live",
       "size": "L",
       "summary": "Check the screens against the art guide on the devices that show them, correct visual defects and repeat the review.",
       "depends": [
