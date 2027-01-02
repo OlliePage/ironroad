@@ -16,8 +16,8 @@
       "report": "docs/roadmap/2026-09-09-active-work-audit.md"
     },
     "release": {
-      "label": "Version 78.4, TestFlight build 3704",
-      "commit": "5ebcf0b4a / 1049facef",
+      "label": "Version 79, TestFlight build 3706",
+      "commit": "47e75cce0 / 9732fac81",
       "date": "2027-01-02"
     }
   },
@@ -14161,7 +14161,7 @@
       "id": "ch-rook-growth-edge",
       "area": "character",
       "title": "Keep the shape of a trained arm as its painting changes",
-      "status": "merged",
+      "status": "live",
       "size": "S",
       "summary": "Keep the shared silhouette steady while making the interior of both travellers opaque.",
       "depends": [
@@ -14177,7 +14177,7 @@
       "id": "ch-rook-parity",
       "area": "character",
       "title": "Give Rook the same start and growth as a player",
-      "status": "merged",
+      "status": "live",
       "size": "L",
       "summary": "Start barefoot in linen and show Rook’s own training and equipped gear wherever his body appears.",
       "depends": [
