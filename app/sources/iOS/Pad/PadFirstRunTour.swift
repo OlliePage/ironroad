@@ -5,7 +5,7 @@ import SwiftUI
 
 extension FirstRunGatePage {
     func pad(_ arrangement: FirstRunArrangement) -> some View {
-        FirstRunPadPage(step: .gate, hanging: .init(picture: .gate(dim: 0, shade: 0.47))) { _ in
+        FirstRunPadPage(step: .gate, hanging: .init(picture: .gate(dim: 0, shade: 0.6))) { _ in
             EmptyView()
         } words: {
             Text(FirstRunCopy.gateTitle)
@@ -15,6 +15,10 @@ extension FirstRunGatePage {
                 .lineLimit(1).minimumScaleFactor(0.5)
                 .padding(.bottom, arrangement.size(18))
             FirstRunPadLine(FirstRunCopy.gateLine, size: arrangement.size(38, atLeast: 25))
+                .padding(.bottom, arrangement.size(36))
+            FirstRunPadHeading(FirstRunCopy.gateShutTitle, size: 58)
+                .padding(.bottom, arrangement.size(14))
+            FirstRunPadLine(FirstRunCopy.gateShutLine, size: arrangement.size(32, atLeast: 25))
         } foot: {
             FirstRunPadFoot { FirstRunPrimaryButton(FirstRunCopy.gateAction, action: next) }
         }

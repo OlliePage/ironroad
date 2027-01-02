@@ -83,6 +83,12 @@ struct FirstRunContentTests {
         #expect(shown.map(\.to) == shown.map(\.to).sorted(by: >))
     }
 
+    @Test("The gate says why it is shut, in the words Ollie approved")
+    func shutGate() {
+        #expect(FirstRunCopy.gateShutTitle == "THE ROAD BEYOND IS BEING BUILT.")
+        #expect(FirstRunCopy.gateShutLine == "Every level you earn now comes with you.")
+    }
+
     @Test("The words to send are the words on the screen")
     func message() {
         #expect(FirstRunCopy.waitingMessage(["amber", "otter"]) == "Let me into Ironroad: amber otter")
