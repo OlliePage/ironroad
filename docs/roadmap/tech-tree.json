@@ -16,8 +16,8 @@
       "report": "docs/roadmap/2026-09-09-active-work-audit.md"
     },
     "release": {
-      "label": "Version 79, TestFlight build 3706",
-      "commit": "47e75cce0 / 9732fac81",
+      "label": "Version 79, TestFlight build 3707",
+      "commit": "661fdb7db / 9732fac81",
       "date": "2027-01-02"
     }
   },
@@ -11727,17 +11727,17 @@
       "id": "ch-portrait-continuity",
       "area": "character",
       "title": "Keep the same traveller through every change of kit",
-      "status": "branch",
+      "status": "live",
       "size": "L",
       "summary": "Rebuild standing portraits around continuous anatomy, fitted clothes and working grips for both identities. Verify twenty stages and the ninety-four suits and record the process for new kit.",
       "depends": [
         "ch-rook-parity"
       ],
       "evidence": [
-        "docs/art/2027-01-02-portrait-review.md"
+        "docs/art/2027-01-02-portrait-review.md",
+        "teardown 2027-01-02: freed 0.0 GB; worktree removed"
       ],
-      "updated": "2027-01-02",
-      "branch": "Codex/ch-portrait-continuity"
+      "updated": "2027-01-02"
     },
     {
       "id": "ch-flexibility-icon",
