@@ -2292,8 +2292,7 @@
       "summary": "Ruins, stalls, carts, gates and the six boss assets: the complex, one-off, non-repeating world art a script is bad at. Generated mesh in, script decimates to the §11.3 budget and exports. Shape depends on whether props are drawn or modelled.",
       "depends": [
         "wd-props-2d",
-        "ch-mesh-inputs",
-        "ch-hero-artist-brief"
+        "ch-mesh-inputs"
       ],
       "evidence": [],
       "updated": "2027-01-02"
@@ -2634,7 +2633,8 @@
         "ch-style-anchor",
         "ch-sculpted-loader",
         "ch-body-uv-seams",
-        "ch-muscle-growth"
+        "ch-muscle-growth",
+        "ch-hero-artist-brief"
       ],
       "evidence": [
         "docs/art/handover.md#next-steps-in-order",
