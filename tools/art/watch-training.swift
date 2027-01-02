@@ -84,7 +84,7 @@ func compilePortraits() throws {
         if let array = node as? [Any] { return array.map(wearerOnly) }
         return node
     }
-    for path in ["index.json", "armour/index.json", "armour/extras.json"] {
+    for path in ["index.json"] {
         let data = try Data(contentsOf: portraits.appendingPathComponent(path))
         let original = try JSONSerialization.jsonObject(with: data)
         let book = arguments.last == "--portraits-only" ? wearerOnly(original) : original
@@ -96,7 +96,7 @@ func compilePortraits() throws {
     for (name, length) in lengths {
         let path = name + ".png"
         try compile(portraits.appendingPathComponent(path), to: output.appendingPathComponent(path),
-                    maximum: name.hasPrefix("pose/front-") ? 488 : (length * 340 + 1609) / 1610)
+                    maximum: (length * 340 + 1609) / 1610)
     }
 }
 

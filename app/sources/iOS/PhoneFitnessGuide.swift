@@ -50,10 +50,11 @@ struct PhoneFitnessGuide: View {
 
     var body: some View {
         #if DEBUG
-        // The offline journey visits both views of the same traveller.
-        let sample = FriendsSamples.asked?.traveller
-        let traveller = sample ?? self.traveller
-        let worn = sample?.worn ?? self.worn
+        // The offline journey borrows the Friends outfit. The Skills screen
+        // starts at level one before the first read. Keep its body in both views.
+        let sampleKit = FriendsSamples.asked?.traveller?.worn
+        let traveller = self.traveller ?? sampleKit.map { _ in OwnBody(levels: [:]) }
+        let worn = sampleKit ?? self.worn
         #endif
         VStack(alignment: .leading, spacing: 7) {
             HStack(spacing: 6) {

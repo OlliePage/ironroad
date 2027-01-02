@@ -1,0 +1,22 @@
+{
+  "origin": "generated",
+  "tool": "OpenAI image_gen.imagegen",
+  "transparent_background": true,
+  "sourceSHA256": {
+    "design/style/portrait-poses/grips/leather.png": "760ebf3e258446f7d746a5601e45df05b81606db92d989288e654e7d776c7150",
+    "app/sources/Shared/SkillAssets.xcassets/Items/Item_still_hour_handwraps.imageset/Item_still_hour_handwraps@3x.png": "fc60370e782ad7328a95a48fa5bcf03fb2f59c94ce3346d4d94a8cb28589746b"
+  },
+  "output": "still_hour_handwraps.png",
+  "sha256": "1b35e1462bb6262dccffdea5e8674790f32fc6f70e7ca61e4385c3dcd7fe869d",
+  "prompt": "still_hour_handwraps.prompt.txt",
+  "promptSHA256": "b8ba29ca2d514ecae75320439875690a048f95a90296d5fb7861d36727b8fe15",
+  "size": [
+    1254,
+    1254
+  ],
+  "originalPromptSHA256": "f906163b242e81068a11c1e3b6455c4f9e4e5bb049812cb8968bfa1265bfa3db",
+  "originalTrailingWhitespaceByLine": {
+    "2": " ",
+    "4": " "
+  }
+}

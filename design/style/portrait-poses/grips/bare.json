@@ -1,0 +1,17 @@
+{
+  "origin": "generated",
+  "tool": "OpenAI image_gen.imagegen",
+  "transparent_background": true,
+  "sourceSHA256": {
+    "design/style/portrait-poses/grips/leather.png": "760ebf3e258446f7d746a5601e45df05b81606db92d989288e654e7d776c7150",
+    "design/style/portrait-poses/linen/one.png": "6f2a1bd652e00687fd3618330d095df422dea7a0a455ab50001b7ee9aae27cdd"
+  },
+  "output": "bare.png",
+  "sha256": "07fb752604215e0aa075a07842a73b2b3d36973478b2765144ae18b60b3d1a7e",
+  "prompt": "bare.prompt.txt",
+  "promptSHA256": "1d0790cd5a033ae46119db06c3ff4f6298a5f50ee1569e8a932ab13270e84370",
+  "size": [
+    1254,
+    1254
+  ]
+}

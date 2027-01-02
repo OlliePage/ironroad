@@ -1,0 +1,17 @@
+{
+  "origin": "generated",
+  "tool": "OpenAI image_gen.imagegen",
+  "transparent_background": true,
+  "sourceSHA256": {
+    "design/style/portrait-poses/grips/leather.png": "760ebf3e258446f7d746a5601e45df05b81606db92d989288e654e7d776c7150",
+    "design/style/portrait-poses/armour/one/ironbound.png": "9f2ec02de8190dc4295cebcb5de0f83c49b4eb5a88d694e8f4a7e17b9497144f"
+  },
+  "output": "ironbound.png",
+  "sha256": "cd32ac0bb41b1e76b5b9ad42fe8689ddc8f1a0a2469dbcaef24eb7de7b3cf1b5",
+  "prompt": "ironbound.prompt.txt",
+  "promptSHA256": "100d81128dc5afc8dc4308c2565cb8fb4a7866bdfb907518609aeeaa713995cc",
+  "size": [
+    1254,
+    1254
+  ]
+}

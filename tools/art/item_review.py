@@ -15,15 +15,20 @@ import wardrobe_coverage as motion
 
 ROOT = Path(__file__).resolve().parents[2]
 BUILDS = ("1", "20", "40", "60", "80", "99", "Upper", "Lower")
-FRONTS = {"TravellerFront" + build for build in BUILDS}
+FRONTS = tuple("TravellerFront" + build for build in BUILDS)
+REGIONS = ("shoulders", "chest", "core", "upper", "forearms", "legs")
 SLOTS = (*motion.SLOTS, "weapon", "shield", "ring", "none")
+
+
+def catalogue(root):
+    path = root / "game/content/ironroad-content.sqlite"
+    return closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True))
 
 
 def slot_for(root, item, requested):
     if not re.fullmatch(r"[a-z][a-z0-9_]*", item):
         raise ValueError("Use a catalogue ID in lower case.")
-    path = root / "game/content/ironroad-content.sqlite"
-    with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+    with catalogue(root) as db:
         row = db.execute("SELECT slot FROM item WHERE id = ?", (item,)).fetchone()
     if row is None:
         if requested is None:
@@ -37,31 +42,74 @@ def slot_for(root, item, requested):
     return slot, "in the catalogue"
 
 
+def grip_checks(root, book, item, slot, entry, exists):
+    # Count against the independent rig and catalogue, never against the
+    # exported handles. A missing angle or glove must stay in the denominator.
+    rig = json.loads((root / "tools/art/wardrobe/rig-config.json").read_text())["one"]
+    if slot == "hands":
+        materials = [item]
+        angles = rig["handles"]
+    else:
+        angle = entry.get("handle")
+        weapon = rig["weapons"].get(item)
+        if not angle or angle not in rig["handles"]:
+            yield "Handle", "missing or unregistered one-hand angle", False
+            return
+        if not weapon or angle != str(180 + weapon["heading"]):
+            yield "Handle", f"{angle}° does not match the weapon rig", False
+        with catalogue(root) as db:
+            materials = ["bare"] + [row[0] for row in db.execute(
+                "SELECT id FROM item WHERE slot = 'hands' ORDER BY id")]
+        angles = [angle]
+    for angle in angles:
+        grips = {name: book.get("handles", {}).get(name, {}).get(angle, {}) for name in materials}
+        complete = True
+        parts = []
+        for field, label in (("palm", "palm"), ("fingers", "curl")):
+            missing = [name for name, grip in grips.items() if not exists(grip.get(field))]
+            complete = complete and not missing
+            count = len(materials) - len(missing)
+            detail = f" (missing {', '.join(missing)})" if missing else ""
+            parts.append(f"{label} {count}/{len(materials)}{detail}")
+        yield f"Grip at {angle}°", ", ".join(parts), complete
+
+
 def portrait_rows(root, item, slot):
     gear = root / "design/assets/PortraitGear"
     book = json.loads((gear / "index.json").read_text())
     portraits = book["items"]
-    extras = json.loads((gear / "armour/extras.json").read_text())
-    widget = root / "design/assets/WidgetGear"
-    front = json.loads((widget / "index.json").read_text()).get(item, {})
-    offsets = FRONTS.intersection(front.get("offsets", {}))
-    present = front.get("slot") == slot and (widget / (item + ".png")).is_file()
-    yield "Large widget", f"{len(offsets)}/8 offsets" if present else "missing strip"
 
     def exists(layer):
-        return bool(layer.get("file")) and (gear / (layer["file"] + ".png")).is_file()
+        return bool(layer and layer.get("file")
+                    and all(isinstance(layer.get(k), int) for k in ("x", "y", "width", "height"))
+                    and layer["width"] > 0 and layer["height"] > 0
+                    and (gear / (layer["file"] + ".png")).is_file())
 
-    empty = sum(exists(book.get("rival", {}).get(figure, {})) for figure in FRONTS)
-    yield "Rook, empty kit", f"base {empty}/{len(FRONTS)}"
+    # An empty kit is the relaxed pose, even on a two-handed weapon's card.
+    empty = sum(exists(book["poses"].get("one-" + figure, {}).get("rival")) for figure in FRONTS)
+    yield "Rook, empty kit", f"base {empty}/{len(FRONTS)} in one-hand pose"
 
     entry = portraits.get(item, {})
     if entry.get("slot") != slot:
         entry = {}
     poses = ("one", "two")
+    weapon_present = grips_present = True
     if slot == "weapon":
-        if "twoHanded" in entry:
-            poses = ("two",) if entry["twoHanded"] else ("one",)
-        yield "Weapon", "canvas present" if exists(entry.get("weapon", {})) else "missing weapon"
+        with catalogue(root) as db:
+            row = db.execute("SELECT two_handed FROM item WHERE id = ?", (item,)).fetchone()
+        two = bool(row[0]) if row else entry.get("twoHanded")
+        if two is not None:
+            poses = ("two",) if two else ("one",)
+        stance = two is not None and entry.get("twoHanded") is two
+        if not stance:
+            yield "Weapon stance", "missing or incorrect handedness"
+        canvas = exists(entry.get("weapon"))
+        weapon_present = stance and canvas
+        yield "Weapon", "canvas present" if canvas else "missing weapon"
+    if slot == "hands" or (slot == "weapon" and "one" in poses):
+        for label, detail, complete in grip_checks(root, book, item, slot, entry, exists):
+            grips_present = grips_present and complete
+            yield label, detail
     for pose in poses:
         if slot == "shield" and pose == "two":
             yield "Two hands", "shield blocked by grip, verify removal"
@@ -69,30 +117,52 @@ def portrait_rows(root, item, slot):
         keys = [f"{pose}-{figure}" for figure in FRONTS]
         frames = [book["poses"].get(key, {}) for key in keys]
         fits = [entry.get("fits", {}).get(key, {}) for key in keys]
+        definitions = [frame.get("definition", {}) for frame in frames]
+        yield f"Definition, {pose}-hand pose", ", ".join(
+            f"{region} {sum(exists(d.get(region)) for d in definitions)}/{len(keys)}"
+            for region in REGIONS)
+        fields = [] if slot == "weapon" else ["layer"]
+        # A cloak closes on the chest. The sash crosses it directly, and
+        # only the off-hand book has a separate carrying strap.
+        fastening = (slot == "cape" and item != "ironbelly_sash") or item == "book_of_the_dead"
+        if slot == "hands" or fastening or any("over" in fit for fit in fits):
+            fields.append("over")
+        for field in ("erase", "belt", "withGreaves", "withTallBoots"):
+            required = field == "belt" and item in ("plate_greaves", "blackiron_greaves")
+            if required or any(field in fit for fit in fits):
+                fields.append(field)
         for label, base in (("Traveller", "base"), ("Rook", "rival")):
             parts = []
             for layer in ("base", "forearm", "fingers"):
                 field = base if layer == "base" else layer
                 count = sum(exists(frame.get(field, {})) for frame in frames)
                 parts.append(f"{layer} {count}/{len(keys)}")
-            if slot != "weapon":
-                # Only a head fit can replace the shared layer with Rook's lining.
-                if label == "Rook" and slot == "head":
-                    count = sum(exists(fit.get("rival", fit.get("layer", {}))) for fit in fits)
-                else:
-                    count = sum(exists(fit.get("layer", {})) for fit in fits)
-                parts.append(f"item layer {count}/{len(keys)}")
-                if slot == "hands":
-                    count = sum(exists(fit.get("over", {})) for fit in fits)
-                    parts.append(f"item over {count}/{len(keys)}")
+            for field in fields:
+                lining = label == "Rook" and slot == "head" and field == "layer"
+                count = sum(exists(fit.get("rival", fit.get(field)) if lining else fit.get(field))
+                            for fit in fits)
+                parts.append(f"item {field} {count}/{len(keys)}")
             yield f"{label}, {pose}-hand pose", ", ".join(parts)
+        # WidgetKit compiles reduced player copies, stripping every rival key.
+        # These are the input registrations, not evidence of an installed widget.
+        present = sum(
+            all(exists(frame.get(k)) for k in ("base", "forearm", "fingers"))
+            and all(exists(definition.get(k)) for k in REGIONS)
+            and all(exists(fit.get(k)) for k in fields)
+            and weapon_present and (pose == "two" or grips_present)
+            for frame, definition, fit in zip(frames, definitions, fits))
+        yield f"Large widget, {pose}-hand pose", (
+            f"PortraitGear player source {present}/{len(keys)}, verify installed export")
         if slot == "weapon":
             continue
-        if slot in ("neck", "cape", "shield", "ring"):
-            found = exists(extras.get(f"{pose}-{item}", {}))
-            yield f"Fitted suits, {pose}-hand pose", "extra layer" if found else "no dedicated extra"
-        else:
-            yield f"Fitted suits, {pose}-hand pose", "verify suit selection and joins"
+        check = "verify joins in complete and partial sets"
+        if fastening:
+            check = "verify fastening and depth against the wearer"
+        elif slot == "neck":
+            check = "verify contact with collar, chin and raised arm"
+        elif slot == "ring":
+            check = "visible on bare, Twin Bell and linen fingers, covered by other gloves"
+        yield f"Fitted suits, {pose}-hand pose", check
 
 
 def motion_rows(root, item):
