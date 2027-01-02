@@ -1,0 +1,22 @@
+{
+  "origin": "generated",
+  "tool": "OpenAI image_gen.imagegen",
+  "transparent_background": true,
+  "sourceSHA256": {
+    "design/style/portrait-poses/grips/leather.png": "760ebf3e258446f7d746a5601e45df05b81606db92d989288e654e7d776c7150",
+    "app/sources/Shared/SkillAssets.xcassets/Items/Item_linen_wrist_wraps.imageset/Item_linen_wrist_wraps@3x.png": "dc50701e446f69ab960f93cec1a39fa8749fc6040d9124961e79c84a479e09ab"
+  },
+  "output": "linen_wrist_wraps.png",
+  "sha256": "dd79196b6b33b8123537ed6836772eb0a5f9e8dd9ad597a0b148cc53d9d3df9f",
+  "prompt": "linen_wrist_wraps.prompt.txt",
+  "promptSHA256": "c77626a6eb39e736e748704d9f0ee560e1f9349cb0772da1ecbad21264f70011",
+  "size": [
+    1254,
+    1254
+  ],
+  "originalPromptSHA256": "dc4d3f2805ff2ae56a1f1b653cb6216c00bd148f4e19431e345f730ccc1ce0cf",
+  "originalTrailingWhitespaceByLine": {
+    "2": " ",
+    "4": " "
+  }
+}

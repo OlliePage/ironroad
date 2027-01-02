@@ -85,8 +85,7 @@ struct SkillsWidgetView: View {
             let levels = Dictionary(uniqueKeysWithValues: snapshot.skills.map { ($0.skill, $0.level) })
             let traveller = OwnBody(levels: levels)
             if let slots = snapshot.equippedSlots(at: date), let portrait = gear?.render(traveller, worn: slots) {
-                Image(uiImage: UIImage(cgImage: portrait))
-                    .resizable().interpolation(.high).scaledToFit()
+                StandingPortrait(image: portrait)
             } else {
                 VStack(spacing: 8) {
                     Image(systemName: "person.crop.rectangle").font(.system(size: 30))

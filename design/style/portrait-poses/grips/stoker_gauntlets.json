@@ -1,0 +1,22 @@
+{
+  "origin": "generated",
+  "tool": "OpenAI image_gen.imagegen",
+  "transparent_background": true,
+  "sourceSHA256": {
+    "design/style/portrait-poses/grips/leather.png": "760ebf3e258446f7d746a5601e45df05b81606db92d989288e654e7d776c7150",
+    "app/sources/Shared/SkillAssets.xcassets/Items/Item_stoker_gauntlets.imageset/Item_stoker_gauntlets@3x.png": "6aabfa7931291455fab8d45025171ea9f0d418280469eff9a728f7b1525636ef"
+  },
+  "output": "stoker_gauntlets.png",
+  "sha256": "5726158fa50ee8ce6632d174eb4813a159763d0ca7b7b2ba0af693da3383cc00",
+  "prompt": "stoker_gauntlets.prompt.txt",
+  "promptSHA256": "7f6ab35e086a5cbabb72c4fd04d21352ef9a872ecf95d69071443359282c92bf",
+  "size": [
+    1254,
+    1254
+  ],
+  "originalPromptSHA256": "008a8b9f6ed8550c4efecec9da751eabde1be6dc29aff344776cda8ba9a470d3",
+  "originalTrailingWhitespaceByLine": {
+    "2": " ",
+    "4": " "
+  }
+}

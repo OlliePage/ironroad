@@ -1,0 +1,17 @@
+{
+  "origin": "generated",
+  "tool": "OpenAI image_gen.imagegen",
+  "transparent_background": true,
+  "sourceSHA256": {
+    "design/style/portrait-poses/grips/leather.png": "760ebf3e258446f7d746a5601e45df05b81606db92d989288e654e7d776c7150",
+    "design/style/portrait-poses/armour/one/abbey.png": "add9bf1ee4f24529cd917ea1c644130de75dfc0e83d2579e596b70fd90c78df9"
+  },
+  "output": "abbey.png",
+  "sha256": "4670c6c8bb440c92396e68f5c63a2e0f85925dc8a0dbb86b6ee0cb64f6539845",
+  "prompt": "abbey.prompt.txt",
+  "promptSHA256": "276e9bd9566f5d4cda80144a0b3182a018f48793d9ccf42e6ba9aa52a25c4fbc",
+  "size": [
+    1254,
+    1254
+  ]
+}

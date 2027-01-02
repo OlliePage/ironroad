@@ -61,19 +61,52 @@ function checkAxis(id, pose, ctx) {
   assert(Math.abs(before - after) < 0.01, id + ' bends through the plates')
 }
 
+// Register the painted axe in its own haft coordinates. The centre of
+// the leather binding sits between palm and thumb. Retain the curve of
+// the original tool and the broad grind on the silver edge. A thick bag
+// handle is tapered for a human grasp independently of the blade.
+async function paintedTool(id, pose) {
+  const tool = pose.weapons[id]
+  const {anchor, axis, lengthScale, handleScale, bladeScale} = tool.painting
+  const file = fs.readFileSync('docs/art/item-audit.csv','utf8').split('\n')
+    .find(row => row.startsWith(id + ',')).split(',')[5]
+  const source = await loadImage(file)
+  const [left, top, width, height] = pose.weaponFrame
+  const [x,y] = pose.handles[180+tool.heading]
+  const stock = createCanvas(1024,1024).getContext('2d')
+  stock.translate(256,512)
+  stock.rotate(-axis*Math.PI/180)
+  stock.drawImage(source,-anchor[0],-anchor[1],768,768)
+  const fitted = createCanvas(1024,1024).getContext('2d')
+  fitted.imageSmoothingQuality = 'high'
+  for(let i=0; i<1024; i++) {
+    const k=Math.min(1, Math.max(0, (i-354)/294))
+    const size=handleScale + (bladeScale-handleScale)*k*k*(3-2*k)
+    fitted.drawImage(stock.canvas,i,0,1,1024,i,512-512*size,1,1024*size)
+  }
+  const out=createCanvas(width,height).getContext('2d')
+  out.imageSmoothingQuality='high'
+  out.translate(x-left,y-top)
+  out.rotate(tool.heading*Math.PI/180)
+  out.scale(lengthScale,1)
+  out.drawImage(fitted.canvas,-256,-512)
+  return out.canvas
+}
+
 async function main() {
   if (!check) fs.mkdirSync(dir, { recursive: true })
   for (const id of expected) {
     const two = !!config.two.weapons[id],
       pose = two ? config.two : config.one
     const [left, top, width, height] = pose.weaponFrame
-    const image = await loadImage(Buffer.from(render(id)))
+    const image = pose.weapons[id].painting ? await paintedTool(id, pose) : await loadImage(Buffer.from(render(id)))
     assert(image.width === width && image.height === height, id)
     const surface = createCanvas(width, height)
     const ctx = surface.getContext('2d')
     ctx.drawImage(image, 0, 0)
     if (two) checkAxis(id, pose, ctx)
-    for (const [x, y] of pose.grips.slice(0, two ? 2 : 1)) {
+    const sockets = two ? pose.grips : [pose.handles[180 + pose.weapons[id].heading]]
+    for (const [x, y] of sockets) {
       const alpha = ctx.getImageData(x - left - 5, y - top - 5, 11, 11).data
       for (let i = 3; i < alpha.length; i += 4) assert(alpha[i] > 200, id + ' misses a hand')
     }

@@ -1,0 +1,18 @@
+{
+  "origin": "generated",
+  "tool": "OpenAI image_gen.imagegen",
+  "transparent_background": true,
+  "sourceSHA256": {
+    "design/style/portrait-poses/armour/one/leather.png": "6e02a8e9e3fa987eace9a476533bd522542d88682b3e243d99e5013ea2856e6e",
+    "design/assets/PortraitGear/weapon/wood_axe.png": "e1b77e7056c7e660e88a7ba91f629e23e9d8213298e52a34738d4e83262eddfa"
+  },
+  "output": "leather.png",
+  "sha256": "760ebf3e258446f7d746a5601e45df05b81606db92d989288e654e7d776c7150",
+  "prompt": "leather.prompt.txt",
+  "promptSHA256": "d6a3b6dfef66717ba1bfdc7a80ea258fea3e129a7c3fa8b27b4636e865c78597",
+  "size": [
+    1254,
+    1254
+  ],
+  "weaponReferenceCommit": "51256f5b761d32fcd8fce2243e08174906e1c6fc"
+}

@@ -347,7 +347,7 @@ struct PhoneAdventurerAvatar: View {
 
     @ViewBuilder private var pixelArtBody: some View {
         if equipmentLayers.isEmpty, petLayer == nil {
-            SkillPortrait(traveller: traveller ?? OwnBody(levels: [:])).equatable()
+            EquippedPortrait(traveller: traveller ?? OwnBody(levels: [:]), worn: [:])
         } else {
             layeredPixelBody
         }
