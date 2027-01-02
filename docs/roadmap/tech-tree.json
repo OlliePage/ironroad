@@ -4018,15 +4018,17 @@
       "id": "pl-skill-icon-sources-out",
       "area": "platform",
       "title": "Two reference captures of another game leave the repository",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "The folder of skill icon sources held two captures of another game, kept as a reference for the look. They leave master and stay in Git history. The sixteen pictures of Ironroad's own icons stay, because the icon extractor reads them.",
-      "session": "claude/pl-skill-icon-sources-out — removing two reference captures of another game from design/SKILL LOGOS, as Ollie ruled on 2 January 2027",
       "depends": [
         "pl-share-source"
       ],
-      "evidence": [],
-      "updated": "2027-01-02"
+      "evidence": [
+        "app/sources/Shared/SkillAssets.md"
+      ],
+      "updated": "2027-01-02",
+      "branch": "claude/pl-skill-icon-sources-out"
     },
     {
       "id": "pl-runbook",
