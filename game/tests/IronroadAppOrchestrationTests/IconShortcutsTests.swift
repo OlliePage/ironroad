@@ -33,8 +33,122 @@ struct IconShortcutsTests {
                     distanceMetres: metres, hasTrack: true, source: "ironroad", isIndoor: isIndoor), activity: activity)
     }
 
-    private func lines(_ home: TrainHomePayload?, going: IconShortcuts.Going? = nil, last: IconShortcuts.Outing? = nil, now: Date = now) -> [IconShortcut]? {
-        IconShortcuts.lines(home: home, going: going, last: last, now: now, calendar: Self.calendar)
+    /// Without what fills a gap, which has a test of its own.
+    private func lines(_ home: TrainHomePayload?, going: IconShortcuts.Going? = nil, last: IconShortcuts.Outing? = nil,
+                       stakes: IconShortcuts.Stakes = .init(), now: Date = now) -> [IconShortcut]? {
+        IconShortcuts.lines(home: home, going: going, last: last, stakes: stakes, now: now, calendar: Self.calendar)?
+            .filter { ![.stretch, .empty, .page(.result)].contains($0.target) }
+    }
+
+    private static func day(_ days: Double) -> Date { now.addingTimeInterval(days * 86_400) }
+
+    private static func falling(_ drops: [Skill: Double], saves: [(id: String, skills: [Skill])] = [], planned: [(id: String, skills: [Skill], day: Double)] = []) -> IconShortcuts.Stakes {
+        var stakes = IconShortcuts.Stakes()
+        stakes.fading = drops.compactMapValues { SkillFading(level: 62, best: 64, decayStartsAt: day(-9), dropsAt: day($0), now: now) }
+        stakes.levels = drops.mapValues { _ in 62 }
+        func workout(_ id: String, _ skills: [Skill]) -> HoldingWorkout { .init(id: id, title: id, skills: skills, lastDoneAt: nil) }
+        stakes.holding = .init(workouts: saves.map { workout($0.id, $0.skills) },
+                               planned: planned.map { .init(id: "plan-" + $0.id, plannedAt: day($0.day), workout: workout($0.id, $0.skills), topSkill: nil) })
+        return stakes
+    }
+
+    private static func visit(_ visitor: RandomEventVisitorID, leaves days: Double?, rook: RookVisit? = nil, done: Bool = false) -> RandomEventPayload {
+        .init(id: 7, visitorID: visitor, templateID: .distanceOuting, params: .init(target: 5_000), conditionText: "", pitch: .atLevel, targetLevel: 1,
+              lampGrade: .allCases[0], cosmeticAlreadyOwned: false, arrivedAt: day(-1), departsAt: days.map(day), completedAt: done ? now : nil,
+              reward: [], rewardWorkoutID: nil, rook: rook)
+    }
+
+    private static func wager(_ state: SmithWager.State, ends days: Double) -> SmithWager {
+        .init(id: "forge", routineID: "push", routineTitle: "Push A", offeredAt: day(-1), expiresAt: day(days), state: state,
+              silver: SmithArmour.silver, gold: SmithArmour.gold, targets: [], required: 3)
+    }
+
+    private func said(_ stakes: IconShortcuts.Stakes, going: IconShortcuts.Going? = nil, now: Date = now) -> [String] {
+        (lines(Self.home(), going: going, stakes: stakes, now: now) ?? []).dropFirst().map { "\($0.title), \($0.subtitle ?? "")" }
+    }
+
+    @Test("A skill that drops within two days is there to save, unless a plan saves it in time")
+    func save() throws {
+        let back = Self.falling([.back: 2], saves: [("routine:legs", [.quads]), ("routine:pull", [.back])])
+        #expect(said(back) == ["Save your Back, Drops to 61 on Monday"])
+        #expect(lines(Self.home(), stakes: back)?.last?.target == .page(.save(workoutID: "routine:pull")))
+        #expect(said(Self.falling([.back: 3])) == [])
+        #expect(said(Self.falling([.back: 2], planned: [("routine:pull", [.back], 1)])) == [])
+        #expect(said(Self.falling([.back: 1], planned: [("routine:pull", [.back], 2)])) == ["Save your Back, Drops to 61 on Sunday"])
+        // Overdue, it goes on the day that the line is written.
+        #expect(said(Self.falling([.back: -1])) == ["Save your Back, Drops to 61 on Saturday"])
+        #expect(lines(Self.home(), stakes: Self.falling([.back: 1]))?.last?.target == .page(.save(workoutID: nil)))
+    }
+
+    @Test("Several to save are counted, the first to go is named, and the workout is the one that saves the most of them")
+    func saveSeveral() {
+        let many = Self.falling([.back: 2, .chest: 1, .quads: 2, .triceps: 9], saves: [("a", [.chest, .triceps]), ("b", [.back, .quads])])
+        #expect(said(many) == ["Save 3 skills, Chest drops to 61 on Sunday"])
+        #expect(IconShortcuts.saving(many, now: Self.now, calendar: Self.calendar)?.workoutID == "b")
+    }
+
+    @Test("What is live says when it ends, and is gone once it has ended")
+    func live() {
+        var stakes = IconShortcuts.Stakes()
+        stakes.weekend = .init(startsAt: Self.now.addingTimeInterval(-43_200))
+        #expect(said(stakes) == ["Bonus weekend, 1.5× XP until the end of Sunday"])
+        #expect(said(stakes, now: Self.day(2)) == [])
+        stakes = .init()
+        stakes.visit = Self.visit(.roadwarden, leaves: 3)
+        #expect(said(stakes) == ["See the Roadwarden, Leaves on Tuesday"] && said(stakes, now: Self.day(3)) == [])
+        stakes.visit = Self.visit(.roadwarden, leaves: 3, done: true)
+        #expect(said(stakes) == [])
+        stakes = .init()
+        stakes.wager = Self.wager(.offered, ends: 5)
+        #expect(said(stakes) == ["The Blacksmith's wager, Open until Thursday"])
+        stakes.wager = Self.wager(.accepted, ends: 7)
+        #expect(said(stakes) == ["Beat the Blacksmith, Push A by 9 January"] && said(stakes, now: Self.day(7)) == [])
+        stakes.wager = Self.wager(.won, ends: 5)
+        #expect(said(stakes) == [])
+    }
+
+    @Test("A rival goes by the name the player gave him")
+    func rival() {
+        var stakes = IconShortcuts.Stakes()
+        stakes.visit = Self.visit(.rook, leaves: 3, rook: .init(name: "Bramble", race: .init(kind: .running, metres: 5_000, seconds: 1_500)))
+        #expect(said(stakes) == ["See Bramble, Leaves on Tuesday"])
+    }
+
+    @Test("What ends soonest comes first. A second event takes the place of a skill to save, and a third waits")
+    func order() {
+        var stakes = IconShortcuts.Stakes()
+        stakes.weekend = .init(startsAt: Self.now.addingTimeInterval(-43_200))
+        stakes.visit = Self.visit(.roadwarden, leaves: 3)
+        stakes.wager = Self.wager(.offered, ends: 1)
+        #expect(said(stakes).map { $0.prefix(13) } == ["The Blacksmit", "Bonus weekend"])
+        let back = Self.falling([.back: 1])
+        (stakes.fading, stakes.levels) = (back.fading, back.levels)
+        #expect(said(stakes).map { $0.prefix(13) } == ["Save your Bac", "The Blacksmit"])
+        // A lift goes on in its bar. A run stands over every page.
+        #expect(said(stakes, going: .lift(title: "Push A")).count == 2 && said(stakes, going: .outing(.running)) == [])
+    }
+
+    @Test("A gap is filled up to four, and with a workout open nothing could start")
+    func fillers() {
+        func titles(_ parts: Set<TrainPart>, last: IconShortcuts.Outing? = nil, going: IconShortcuts.Going? = nil, hasResult: Bool = true) -> [String]? {
+            var stakes = IconShortcuts.Stakes()
+            stakes.hasResult = hasResult
+            return IconShortcuts.lines(home: Self.home(parts: parts), going: going, last: last, stakes: stakes, now: Self.now, calendar: Self.calendar)?.map(\.title)
+        }
+        #expect(titles([.lift, .run, .stretch]) == ["Start Pull", "See your last result", "Stretch", "Empty workout"])
+        #expect(titles([.lift, .run, .stretch], last: Self.outing(.running, metres: 5_000, seconds: 1_500))
+            == ["Start Pull", "Race your last run", "See your last result", "Stretch"])
+        #expect(titles([.lift], hasResult: false) == ["Start Pull", "Empty workout"])
+        #expect(titles([.lift, .stretch], going: .lift(title: "Push A")) == ["Back to Push A"])
+    }
+
+    @Test("A page opens beside a lift that is open and never under a run, and nothing starts in place of either")
+    func pages() {
+        #expect(opens(.page(.visitor), nil) == .page(.visitor))
+        #expect(opens(.page(.weekend), Self.home(), going: .lift(title: "Push A")) == .page(.weekend))
+        #expect(opens(.page(.weekend), Self.home(), going: .outing(.running)) == .back)
+        #expect(opens(.empty, Self.home(), going: .lift(title: "Push A")) == .back && opens(.stretch, Self.home()) == .train)
+        #expect(opens(.empty, Self.home()) == .empty && opens(.stretch, Self.home(parts: [.stretch])) == .stretch)
     }
 
     private func opens(_ target: IconShortcut.Target, _ home: TrainHomePayload?, going: IconShortcuts.Going? = nil, now: Date = now) -> IconShortcuts.Opens {
@@ -104,7 +218,11 @@ struct IconShortcutsTests {
     func keptAndSaid() throws {
         let last = Self.outing(.rowing, metres: 5_000, seconds: 1_300, isIndoor: true)
         let all = [lines(Self.home([Self.push]), last: last), lines(Self.home()), lines(Self.home(suggested: false)), lines(nil, going: .outing(.running))]
-        for line in all.compactMap(\.self).joined() {
+        var live = Self.falling([.back: 1])
+        live.wager = Self.wager(.accepted, ends: 5)
+        var events = IconShortcuts.Stakes()
+        (events.weekend, events.visit) = (.init(startsAt: Self.now.addingTimeInterval(-43_200)), Self.visit(.roadwarden, leaves: 3))
+        for line in (all + [lines(Self.home(), stakes: live), lines(Self.home(), stakes: events)]).compactMap(\.self).joined() {
             #expect(try JSONDecoder().decode(IconShortcut.Target.self, from: JSONEncoder().encode(line.target)) == line.target)
             for words in [line.title, line.subtitle].compactMap(\.self) {
                 #expect(DisplayCopyPolicy.violations(in: words, context: "trainRun").isEmpty, "\(words)")

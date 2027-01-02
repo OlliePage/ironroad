@@ -180,7 +180,7 @@ struct TrainShellTests {
             try await Self.settle()
             #expect(PhoneIconShortcutRouter.shared.pending == nil)
         }
-        #expect(UIApplication.shared.shortcutItems?.map(\.localizedTitle) == ["Start Push A"])
+        #expect(UIApplication.shared.shortcutItems?.first?.localizedTitle == "Start Push A")
         try await tap(.plan("yesterday's"))
         #expect(shell.store.workout == nil && !shell.place.train.isWorkoutOpen)
         try await tap(.routine("push-a"))
@@ -190,6 +190,14 @@ struct TrainShellTests {
         shell.place.train.isWorkoutOpen = false
         try await tap(.routine("legs"))
         #expect(shell.store.workout?.id == started.id && shell.place.train.isWorkoutOpen)
+        // A page is looked at with the lift still going in its bar.
+        try await tap(.page(.visitor))
+        #expect(shell.store.workout?.id == started.id && !shell.place.train.isWorkoutOpen)
+        shell.store.discard()
+        try await Self.settle()
+        try await tap(.empty)
+        let empty = try #require(shell.store.workout)
+        #expect(empty.id != started.id && empty.title == WorkoutLogCopy.workout && shell.place.train.isWorkoutOpen)
     }
 
     @Test("With the workout gone, the same tap opens TRAIN")

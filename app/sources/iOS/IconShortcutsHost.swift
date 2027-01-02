@@ -37,9 +37,11 @@ struct IconShortcutsHost: ViewModifier {
     let isFree: Bool
     /// When the Log's newest entry ended: the list of what can be raced is read again after it.
     let newestEntry: Date?
+    let stakes: IconShortcuts.Stakes
     /// Closes whatever lies over the pages.
     let clear: () -> Void
     let openTrain: () -> Void
+    let openPage: (IconShortcut.Page) async -> Void
 
     @ObservedObject private var router = PhoneIconShortcutRouter.shared
     @Environment(\.scenePhase) private var scenePhase
@@ -64,7 +66,7 @@ struct IconShortcutsHost: ViewModifier {
     private var lines: [IconShortcut]? {
         guard let player else { return [] }
         let last = done.scope == player.scope ? done.outings.first { desk.canRace($0.kind) } : nil
-        return IconShortcuts.lines(home: store.home, going: going, last: last, now: store.now, calendar: .current)
+        return IconShortcuts.lines(home: store.home, going: going, last: last, stakes: stakes, now: store.now, calendar: .current)
     }
 
     /// The tap to answer now.
@@ -105,6 +107,11 @@ struct IconShortcutsHost: ViewModifier {
         case .startRoutine(let id): await start(.routine(id))
         case .setUp(let plan): if let kind = plan.exercise?.kind, desk.source != nil { desk.setUp(kind, plan: plan) } else { openTrain() }
         case .race(let kind, let startedAt): if desk.source != nil { desk.setUpRace(kind, from: startedAt) } else { openTrain() }
+        case .stretch: if desk.source != nil { desk.setUpStretches() } else { openTrain() }
+        case .empty:
+            openTrain()
+            if (try? await store.startEmpty()) != nil, store.workout != nil { (place.panel, place.isWorkoutOpen) = (.addExercises, true) }
+        case .page(let page): await openPage(page)
         }
     }
 

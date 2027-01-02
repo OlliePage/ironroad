@@ -25,14 +25,16 @@ These are mock-ups with sample figures. Apple draws the real menu and sets its l
 | | **Start a workout** | Train | There is no routine to suggest |
 | 2. Race | **Race your last row**, 5,000 m in 21:40 | The page before START, with that one chosen to race | Nothing is open, and the last run, row or ride can be raced |
 | 3. Save | **Save your Back**, Drops to 61 on Monday | The page of the workout that saves the most, or Home if none would | A skill drops within two days and no plan saves it in time |
-| 4. Live now | **Bonus weekend**, 1.5× XP until Sunday night | Home, where its banner is | A bonus weekend is on |
-| | **Answer Rook**, He leaves on Tuesday. Others read **See the Roadwarden**, Leaves on Tuesday | Challenges, at the visitor | A visitor is waiting |
+| 4. Live now | **Bonus weekend**, 1.5× XP until the end of Sunday | Home, where its banner is | A bonus weekend is on |
+| | **Answer Rook**, Leaves on Tuesday. Others read **See the Roadwarden**, Leaves on Tuesday | Challenges, at the visitor | A visitor is waiting |
 | | **Beat the Blacksmith**, Push A by Thursday. Before it is taken, **The Blacksmith's wager**, Open until Thursday | His page, which asks before anything is staked | His wager is open or taken |
 
 - With several skills about to drop, line 3 reads **Save 3 skills**, and below it the first to go.
 - Line 4 is whatever is live and **ends soonest** (Ollie, 2 January 2027: "any temporary event that could show up there").
   A second live event takes line 3 when no skill needs saving. A new kind of event joins with a name, an end date and a page.
-- The rival goes by the name the player gave him.
+- The rival goes by the name the player gave him, and the line does not say "he": the player chooses the body too.
+- With a lift open, lines 3 and 4 stay, and the lift goes on in its bar. With a run open only **Back to your run** is there,
+  because a run stands over every page.
 - If lines 2, 3 or 4 have nothing to say, these fill up to four, in this order: **See your last result** (not seen yet, or
   its chest is unopened), **Stretch**, **Empty workout**. With a workout open nothing fills: none of them could start.
 
