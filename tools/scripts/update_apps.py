@@ -141,8 +141,9 @@ def command(args, cwd=ROOT, timeout=120, build=False, keep=(), retryable=False, 
     if build:
         # Xcode script-phase logs must not inherit unrelated service secrets.
         # `keep` names what this one command is told as well.
+        # IRONROAD_WARDROBE_PYTHON is where this Mac keeps a Python with Pillow: Xcode puts its own first.
         allowed = {"HOME", "PATH", "USER", "LOGNAME", "TMPDIR", "LANG", "LC_ALL",
-                   "DEVELOPER_DIR", "SSH_AUTH_SOCK", "SHELL", "TERM", *keep}
+                   "DEVELOPER_DIR", "SSH_AUTH_SOCK", "SHELL", "TERM", "IRONROAD_WARDROBE_PYTHON", *keep}
         env = {key: value for key, value in env.items() if key in allowed}
     timeout = time_limit(timeout)
     if cancel is not None and cancel.is_set():

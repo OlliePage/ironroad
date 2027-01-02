@@ -15732,6 +15732,23 @@
       "updated": "2027-01-01"
     },
     {
+      "id": "pl-release-artwork-python",
+      "area": "platform",
+      "title": "A release finds the artwork's Python",
+      "status": "branch",
+      "size": "S",
+      "summary": "A release passes on where Pillow is kept, so a Mac whose own Python lacks it can fit the Watch artwork.",
+      "depends": [
+        "pl-watch-size"
+      ],
+      "evidence": [
+        "tools/scripts/update_apps.py"
+      ],
+      "updated": "2027-01-02",
+      "releaseExemption": "A fix to the way a release is made, found on 2 January 2027.",
+      "branch": "claude/pl-release-artwork-python"
+    },
+    {
       "id": "pl-release-check-follows",
       "area": "platform",
       "title": "A release check that names every fault, and a second try that does not start again",
