@@ -5250,7 +5250,8 @@
         "ch-rook-parity",
         "ch-portrait-continuity",
         "ch-rook-growth-edge",
-        "qa-joining-day"
+        "qa-joining-day",
+        "ch-portrait-finish"
       ],
       "evidence": [],
       "updated": "2027-01-02"
@@ -11737,6 +11738,20 @@
         "docs/art/2027-01-02-portrait-review.md",
         "teardown 2027-01-02: freed 0.0 GB; worktree removed"
       ],
+      "updated": "2027-01-02"
+    },
+    {
+      "id": "ch-portrait-finish",
+      "area": "character",
+      "title": "Fit the traveller and Rook to every light and outfit",
+      "status": "active",
+      "size": "L",
+      "summary": "Review every standing portrait against its world, refine the artwork and require independent top marks for the same revision.",
+      "session": "Codex/ch-portrait-finish — Reopen the art review, preserve every combination and test character identity across poses, lighting and clothing.",
+      "depends": [
+        "ch-portrait-continuity"
+      ],
+      "evidence": [],
       "updated": "2027-01-02"
     },
     {
