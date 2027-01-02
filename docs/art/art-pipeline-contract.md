@@ -7,7 +7,7 @@
 > below, not mesh/generator schemas or combat balance. Read them before visual
 > work; run `python3 tools/art/validate_art.py` before handing it off.
 
-**Version 1.2.0, amended 2026-09-23 (AD-029); amended 2026-09-08; ratified 2026-09-05.** This document fixes how every piece of
+**Version 1.3.0, amended 2027-01-02 (AD-086); amended 2026-09-23 (AD-029); amended 2026-09-08; ratified 2026-09-05.** This document fixes how every piece of
 art in Ironroad is made: characters, garments, props, world plates, icons. It
 sits beside the character contract (`docs/character/character-contract.md`)
 and the world contract (`docs/world/world-contract.md`), which fix *what* is
@@ -274,6 +274,14 @@ is quicker than the cleanup; anything seen from one fixed angle at map scale
 is drawn, not modelled. `docs/superpowers/specs/2026-09-07-generated-mesh-inputs.md`
 sorts the current asset list and argues each row.
 
+**A hired artist's model (AD-086).** A 3D character artist hired by Ollie may
+make the traveller's body and clothes. That model is committed as the source
+`.glb` that the character contract reads (§4.2 and §11.3 there). It does not
+need a Blender script that builds it from nothing (§2.2). Record where it came
+from beside it, and its rights in the decision log. The scripted build, the
+contract's checks, the game's own camera (§2.4) and the critique (§2.5) all
+still apply.
+
 ---
 
 ## 4. Style anchors
@@ -330,10 +338,11 @@ Each of these was found the hard way by someone in the research.
 - **No generated meshes as sources — but they may be inputs.** A mesh from
   Rodin, Meshy, Hunyuan, an image-to-3D service or a CC0 kit may never be an
   exported source. It may be a **committed input to a script or to a drawing**
-  under §3.4. For the character body and its garments not even that: the
-  registry's joint positions, the region values, the shape keys and the growth
-  bands make the script the only way, and the body's whole purpose is that it
-  changes with proportion.
+  under §3.4. For the character body and its garments not even that: they need
+  the registry's joint positions, the region values, the shape keys and the
+  growth bands, and the body's whole purpose is that it changes with
+  proportion. They come from a script, or from a hired artist's model made to
+  the character contract (§3.4, AD-086).
 - **No judging from the editor.** A Blender viewport, a preview script or a
   contact sheet is not evidence of how the asset looks in the game.
 - **No self-approval.** The session that made a thing does not score it and
@@ -342,7 +351,8 @@ Each of these was found the hard way by someone in the research.
   that reached the build without a decision-log row is a breach, whoever
   chose it.
 - **No `.blend` sources.** If it cannot be regenerated from a script in the
-  repository, it is not a source.
+  repository, it is not a source. A hired artist's `.glb` is the one exception
+  (§3.4, AD-086). Their `.blend` files are still not committed.
 
 ---
 
