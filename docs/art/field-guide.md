@@ -80,6 +80,8 @@ Give each item a name a traveller could say across a counter. Write in UK Englis
 
 ## The same person on every screen
 
+Start a [review record for each new item](item-intake.md), including the views that need a different drawing.
+
 **Workout reference.** Begin with the [painted traveller between sets](own-body-brief.md#the-painted-workout-traveller).
 Compare [linen in the valley](rest-valley.html) and [the seated cuirass](wardrobe-gallery.html).
 Keep the neck flowing into the shoulders, the forearm resting on the thigh and the cloth
