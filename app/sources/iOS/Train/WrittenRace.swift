@@ -11,6 +11,19 @@ import Observation
 @MainActor @Observable
 final class WrittenRace: RunSource {
     static let plays = ProcessInfo.processInfo.arguments.contains("--ironroad-race-plays")
+
+    // The same draw on every replay. Byte 14 gives the usual 1.05 pace of the
+    // row boards, so the two finishes still land on opposite sides of Rook.
+    static let rivalID = UUID(uuidString: "00000000-0000-4000-8000-000000009F01")!
+
+    static func meetRival(_ season: RivalSeason, in body: inout RunBody) {
+        let runID = body.runID
+        if body.distanceSource == .machine, let kind = body.kind.machine {
+            body.machine = SavedMachine(id: runID, odometer: MachineOdometer(kind: kind))
+        }
+        body.race?.meetRival(RivalSettings(state: .active), id: runID, season: season)
+    }
+
     private static let at: Double? = {
         let arguments = ProcessInfo.processInfo.arguments
         return arguments.firstIndex(of: "--ironroad-race-at").flatMap { arguments.indices.contains($0 + 1) ? Double(arguments[$0 + 1]) : nil }
@@ -207,11 +220,14 @@ final class WrittenRace: RunSource {
 
     private func begin(at start: Date, against ghost: Ghost?, medals: [MedalGhost]) {
         (started, last, stood) = (start, start, 0)
-        var made = RunBody(runID: UUID(), activity: runs.activity, isIndoor: isOnMachine, plannedMetres: runs.target.metres, plannedSeconds: runs.target.seconds,
+        let season = RookSample.outfit(ProcessInfo.processInfo.arguments)
+        let runID = season == nil ? UUID() : Self.rivalID
+        var made = RunBody(runID: runID, activity: runs.activity, isIndoor: isOnMachine, plannedMetres: runs.target.metres, plannedSeconds: runs.target.seconds,
                            startedAt: start, distanceSource: isOnMachine ? .machine : .gps, figures: RunBoards.figures(runs.activity))
         let levels: [Skill: Int] = isRide ? [.endurance: 61, .quads: 55, .glutes: 51] : [.endurance: 61, .calves: 49]
         made.race = RaceState(activity: runs.activity, plannedMetres: runs.target.metres, ghost: ghost, medals: medals,
                               levels: isRide ? levels : levels.merging([.calves: calves]) { $1 })
+        if let season { Self.meetRival(season, in: &made) }
         if isRide { made.turns = TurnCount() }
         body = made
     }

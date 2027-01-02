@@ -306,15 +306,20 @@ enum TrainBoards {
     // MARK: The rest road
 
     /// A real free match in the bench fixture. No player file or service.
-    static func rivalBench() -> LiveWorkout {
+    static func rivalBench(season: RivalSeason? = nil) -> LiveWorkout {
         var press = bench
         press.targets = sets(4, 60, 8)
         press.last = press.targets
         press.rest = 90
         var id = UUID().uuid
         id.15 = 0
-        var workout = LiveWorkout(payload([press]), id: UUID(uuid: id), at: TrainFixture.instant.addingTimeInterval(-600))
-        workout.offerRookMatch()
+        let start = payload([press])
+        var workout = LiveWorkout(start, id: UUID(uuid: id), at: TrainFixture.instant.addingTimeInterval(-600))
+        if let season, let match = RivalMatch(start, settings: .init(state: .active)) {
+            workout.join(match, season: season)
+        } else {
+            workout.offerRookMatch()
+        }
         workout.acceptRookMatch()
         for (index, reps) in [8, 8, 9].enumerated() {
             try? workout.log(.repetitions(reps), at: TrainFixture.instant.addingTimeInterval(Double(index * 120 - 250)))
@@ -360,7 +365,7 @@ enum TrainBoards {
         }
         if [.restStart, .padRestStart].contains(board),
            ProcessInfo.processInfo.arguments.contains("--ironroad-rook-rest") {
-            return Scene(workout: rivalBench())
+            return Scene(workout: rivalBench(season: RookSample.outfit(ProcessInfo.processInfo.arguments)))
         }
         /// Also done a year ago to the day, which the road says. The panel has the last time of all.
         func aYearAgo(_ lift: Lift) -> Lift {

@@ -93,11 +93,13 @@ actor WardrobeCache {
         }
     }
 
-    /// Viewing a friend never changes the player's saved outfit or its pins.
-    /// Missing pieces live only as long as the visible preview.
-    func preview(_ pose: String, of body: OwnBody, fetch: Fetch) async throws -> [Data] {
+    /// A friend's preview stays in memory. A private opponent can race again
+    /// offline, using spare room in this account's cache and no outfit pins.
+    func preview(_ pose: String, of body: OwnBody, forRace: Bool = false, fetch: Fetch) async throws -> [Data] {
         var layers = [Data]()
-        for (path, entry) in try selection(pose, of: body) {
+        let selected = try selection(pose, of: body)
+        var downloaded = [String: Data]()
+        for (path, entry) in selected {
             try Task.checkCancellation()
             if entry.item == nil {
                 layers.append(try Self.read(bundled.appendingPathComponent(path), entry))
@@ -107,7 +109,22 @@ actor WardrobeCache {
                 let data = try await fetch(Request(path: "objects/" + entry.name, bytes: entry.bytes))
                 try Task.checkCancellation()
                 try lifetime.whileOpen { try entry.verify(data) }
+                if forRace { downloaded[entry.name] = data }
                 layers.append(data)
+            }
+        }
+        if !downloaded.isEmpty {
+            try Task.checkCancellation()
+            try lifetime.whileOpen {
+                // A player download may have started while the opponent was
+                // loading. Keep space for it as well as the saved outfit.
+                var wanted = pending?.objects ?? [:]
+                for (_, entry) in selected where entry.item != nil { wanted[entry.name] = entry }
+                // Even a full cache can show the verified pose for this race.
+                guard (try? reserve(wanted, protecting: savedOutfit())) != nil else { return }
+                for (name, data) in downloaded {
+                    try? data.write(to: objects.appendingPathComponent(name), options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+                }
             }
         }
         return layers

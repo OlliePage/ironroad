@@ -108,6 +108,10 @@ public struct BesideState: Codable, Equatable, Sendable {
     /// where there is no longer a live Race message.
     private let rideRivalName: String?
     public var rivalName: String? { row?.rivalName ?? rideRivalName }
+    /// Keep the admitted rival through pauses and the finish, when race is nil.
+    public fileprivate(set) var rivalBody: OwnBody?
+    /// Only on a crowded wire message. Expand it before storage or relay.
+    private var kit: Data?
     public let row: BesideRow?
     /// Only the rower's boat needs this. An older sender has no pennant to report.
     private let pennant: Bool?
@@ -120,7 +124,7 @@ public struct BesideState: Codable, Equatable, Sendable {
     public init(workoutID: String, revision: Int = 0, kind: Kind, isIndoor: Bool = true, startedAt: Date, pausedAt: Date? = nil,
                 countsFrom: Date? = nil, rest: Rest? = nil, next: String? = nil, metres: Double? = nil, records: Int = 0,
                 overtakes: Int = 0, overtaken: Int? = nil, race: Race? = nil, rivalResult: RowRivalResult? = nil, ended: Bool = false, player: String? = nil,
-                hasPennant: Bool = false, row: BesideRow? = nil, rideRivalName: String? = nil) {
+                hasPennant: Bool = false, row: BesideRow? = nil, rideRivalName: String? = nil, rivalBody: OwnBody? = nil) {
         v = Self.version
         self.workoutID = workoutID
         self.revision = revision
@@ -138,6 +142,7 @@ public struct BesideState: Codable, Equatable, Sendable {
         self.race = race
         self.rivalResult = rivalResult
         self.rideRivalName = kind == .ride && !ended ? rideRivalName : nil
+        self.rivalBody = ended ? nil : rivalBody
         self.row = kind == .row && !ended ? row : nil
         pennant = kind == .row && hasPennant ? true : nil
         self.ended = ended
@@ -162,6 +167,7 @@ public struct BesideState: Codable, Equatable, Sendable {
         race = state.race
         rivalResult = state.rivalResult
         rideRivalName = ended ? nil : state.rideRivalName
+        rivalBody = ended ? nil : state.rivalBody
         row = ended ? nil : state.row
         pennant = state.pennant
         self.ended = ended
@@ -201,11 +207,29 @@ public struct BesideState: Codable, Equatable, Sendable {
         }
     }
 
-    public var data: Data? { try? JSONEncoder.beside.encode(self) }
+    public var data: Data? {
+        let encoder = JSONEncoder.beside
+        guard let message = try? encoder.encode(self) else { return nil }
+        guard message.count >= Self.mostBytes, let rivalBody else { return message }
+        // A long ghost name and four level marks can fill the iPad relay.
+        // Compress the outfit first, preserving all the controls and marks.
+        var compact = self
+        compact.rivalBody = nil
+        if let snapshot = rivalBody.wristSnapshot {
+            compact.kit = snapshot
+            if let packed = try? encoder.encode(compact), packed.count < Self.mostBytes { return packed }
+            compact.kit = nil
+        }
+        return try? encoder.encode(compact)
+    }
 
     /// Nil for one of another version, or one that says nothing this app knows.
     public init?(_ data: Data) {
-        guard let read = try? JSONDecoder().decode(BesideState.self, from: data), read.v == Self.version else { return nil }
+        guard var read = try? JSONDecoder().decode(BesideState.self, from: data), read.v == Self.version else { return nil }
+        if let kit = read.kit {
+            read.rivalBody = read.ended ? nil : OwnBody(wristSnapshot: kit)
+            read.kit = nil
+        }
         self = read
     }
 }
@@ -216,7 +240,7 @@ extension BesideState {
         let isOver = lift.finishedAt != nil
         self.init(workoutID: lift.id.uuidString.lowercased(), kind: .lift, startedAt: lift.startedAt,
                   rest: isOver ? nil : lift.rest.map { Rest(startedAt: $0.startedAt, endsAt: $0.endsAt) }, next: isOver ? nil : next,
-                  records: lift.recordsSaid)
+                  records: lift.recordsSaid, rivalBody: !isOver && lift.rookRestLift != nil ? lift.rivalBody : nil)
     }
 
     /// A run, a walk, a row or a ride in hand. With no `overtakes` given it goes by
@@ -234,7 +258,8 @@ extension BesideState {
         self.init(workoutID: run.runID.uuidString.lowercased(), kind: kind, isIndoor: run.isIndoor, startedAt: run.clock.startedAt,
                   pausedAt: run.clock.pausedAt, countsFrom: run.clock.countsFrom, metres: run.metres, overtakes: overtakes,
                   overtaken: run.race?.wasPassedAt.map { Int($0) + 1 }, race: race, rivalResult: result, hasPennant: hasPennant, row: row,
-                  rideRivalName: race?.rival != nil || result != nil ? run.race?.rivalName : nil)
+                  rideRivalName: race?.rival != nil || result != nil ? run.race?.rivalName : nil,
+                  rivalBody: kind == .row || kind == .ride ? run.race?.rivalBody : nil)
     }
 }
 
@@ -273,7 +298,7 @@ public struct BesideReader: Sendable {
     /// Takes one in, and says what the wrist is to feel for it. The first never
     /// taps for what is already counted, and two of a sort in one message tap once.
     public mutating func take(_ data: Data) -> [Tap] {
-        guard let next = BesideState(data) else { return [] }
+        guard var next = BesideState(data) else { return [] }
         guard let before = state else {
             state = next
             return []
@@ -283,6 +308,12 @@ public struct BesideReader: Sendable {
             return []
         }
         guard next.workoutID == before.workoutID, next.revision > before.revision else { return [] }
+        // A race admits one rival, before halfway. A crowded message may
+        // reuse that picture only on this player's same uninterrupted race.
+        if next.rivalBody == nil, !next.ended, !before.ended, next.player == before.player,
+           next.kind == before.kind, next.kind == .row || next.kind == .ride {
+            next.rivalBody = before.rivalBody
+        }
         state = next
         return (next.records > before.records ? [.record] : []) + (next.overtakes > before.overtakes ? [.overtake] : [])
             + (next.overtaken ?? 0 > before.overtaken ?? 0 ? [.overtaken] : [])

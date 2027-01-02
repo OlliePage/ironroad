@@ -69,12 +69,34 @@ async function main() {
     for (let p = 0; p < pixels.length / 4; p++) {
       // Remove the study's translucent backing, keeping a soft silhouette.
       const alpha = p * 4 + 3;
-      pixels[alpha] = (pixels[alpha] - 223) * 255 / 31;
+      // The sheet also fades the forearms. Make the skin opaque before
+      // placing a traveller over a sunlit wall or the light shows through.
+      pixels[alpha] = (pixels[alpha] - 223) * 255 / 18;
       if (pixels[alpha] < 64) continue;
       assert(p % 312 > 0 && p % 312 < 311 && p >= 312 && p < 487 * 312, 'Cropped ' + build);
       area++;
     }
     assert(area > 20000);
+    // At wrist height the three solid spans are arm, waist, arm.
+    const spans = Array.from({ length: 312 }, (_, x) =>
+      pixels[(230 * 312 + x) * 4 + 3] === 255 ? '#' : ' ').join('').match(/#{10,}/g);
+    assert(spans?.length === 3, 'Light through the wrists or waist on build ' + build);
+    // The growth study has two white flecks between the curled fingers.
+    // Restore the crease, leaving the knuckles and alpha edge untouched.
+    const [left, right, row] = [[81, 226, 258], [81, 228, 258], [81, 230, 259], [82, 230, 259],
+      [77, 235, 264], [59, 250, 266], [78, 235, 264], [77, 236, 264]][i];
+    for (const x of [left, right]) {
+      for (let v = row - 2; v <= row + 2; v++) {
+        for (let u = x - 2; u <= x + 2; u++) {
+          const offset = (v * 312 + u) * 4;
+          if (pixels[offset + 2] < 75) continue;
+          const depth = Math.min(1, (pixels[offset + 2] - 75) / 55);
+          for (const [c, tone] of [87, 46, 31].entries()) {
+            pixels[offset + c] += (tone - pixels[offset + c]) * depth;
+          }
+        }
+      }
+    }
     ctx.putImageData(image, 0, 0);
     asset('TravellerFront' + build, canvas.toBuffer('image/png'));
     return canvas;

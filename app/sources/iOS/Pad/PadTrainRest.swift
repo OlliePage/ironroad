@@ -19,11 +19,21 @@ struct PadTrainRest: View {
             TimelineView(.periodic(from: rest.startedAt, by: 1)) { timeline in
                 // A fifteen counts at once, not at the next second.
                 let now = still ?? max(timeline.date, .now)
+                let turn = RookRestTurn(workout: workout, rest: rest, now: now)
+                let aside = place.dialogue.restLine(rest, workout: workout, now: now)
                 ZStack(alignment: .top) {
                     RestRoadScene(workout: workout, light: RestRoad.light(rest, now: now))
                         .animation(still == nil ? .easeInOut(duration: 0.5) : nil, value: rest.endsAt)
                         .contentShape(Rectangle())
                         .onTapGesture { place.leaveRoad(store) }
+                    if turn != nil, let rival = workout.rivalBody {
+                        let above: CGFloat = isWide ? 506 : 596
+                        let below: CGFloat = aside == nil ? 82 : 188
+                        if proxy.size.height - above - below >= 142 {
+                            RookRestScene(rival: rival, light: RestRoad.light(rest, now: now),
+                                          above: above, below: below)
+                        }
+                    }
                     ZStack(alignment: .top) {
                         HStack(spacing: 0) {
                             fifteen("−15", id: "train.rest.less", by: -15, box: box, isWide: isWide)
@@ -58,9 +68,7 @@ struct PadTrainRest: View {
                     .padding(.horizontal, 30)
                 }
                 .overlay(alignment: .bottom) {
-                    RestRivalLine(place: place, workout: workout, rest: rest, now: now,
-                                  turn: RookRestTurn(workout: workout, rest: rest, now: now),
-                                  aside: place.dialogue.restLine(rest, workout: workout, now: now),
+                    RestRivalLine(place: place, workout: workout, rest: rest, now: now, turn: turn, aside: aside,
                                   isPad: true, isWide: isWide)
                 }
                 .clipped()

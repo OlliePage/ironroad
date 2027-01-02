@@ -6,6 +6,7 @@ import SwiftUI
 struct RookWagerCard: View {
     let price: RookWager.Terms
     let name: String
+    let rival: OwnBody?
     private var chance: Int { price.chance }
     private var risk: Int { price.risk }
     private var reward: Int { price.baseWin }
@@ -50,7 +51,7 @@ struct RookWagerCard: View {
                 .padding(.horizontal, 20)
                 ScrollView {
                     VStack(spacing: 20) {
-                        RookConversation(line: line, name: name)
+                        RookConversation(line: line, rival: rival, name: name)
                         terms.padding(.horizontal, 14)
                     }
                 }
@@ -153,7 +154,7 @@ struct RookWagerCard: View {
     private var inline: some View {
         VStack(spacing: 14) {
             if let line {
-                RookConversation(line: line, pictureHeight: 160, name: name)
+                RookConversation(line: line, rival: rival, pictureHeight: 160, name: name)
                 terms
             } else {
                 invitation

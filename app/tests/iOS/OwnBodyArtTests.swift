@@ -120,6 +120,26 @@ final class OwnBodyArtTests: XCTestCase {
         XCTAssertEqual(Array(actual.suffix(4)), [255, 0, 0, 255])
     }
 
+    func testRivalDressesAfterReconnectAndKeepsTheVerifiedKitOffline() async throws {
+        let pose = "TrainRunPaused"
+        let fixture = try wardrobeFixture(pose)
+        let cache = try WardrobeCache(local: folder, player: "alice", root: fixture.cacheRoot)
+        let attempts = OSAllocatedUnfairLock(initialState: 0)
+        let player = WardrobeSession.Player(scope: "alice", cache: cache, fetch: { _ in
+            let attempt = attempts.withLock { $0 += 1; return $0 }
+            guard attempt > 1 else { throw URLError(.networkConnectionLost) }
+            return fixture.hat
+        }, poses: [pose])
+        let body = OwnBody(levels: [:], worn: [.head: "leather_hood"])
+        let dressed = await player.rivalFigure(pose, of: body, using: fixture.art)
+        let image = try XCTUnwrap(dressed?.drawings.first?.cgImage)
+        XCTAssertEqual(Array(try pixels(image).prefix(4)), [0, 0, 255, 255])
+        let reopened = try WardrobeCache(local: folder, player: "alice", root: fixture.cacheRoot)
+        let layers = try await reopened.layers(pose, of: body)
+        XCTAssertEqual(layers.last, fixture.hat)
+        XCTAssertEqual(attempts.withLock { $0 }, 2)
+    }
+
     func testPreparedWardrobeIsOfflineAndAccountScoped() async throws {
         let pose = "TrainRunPaused"
         let body = OwnBody(levels: [:], worn: [.head: "leather_hood"])
@@ -226,6 +246,47 @@ final class OwnBodyArtTests: XCTestCase {
         try JSONSerialization.data(withJSONObject: ["schema": 1, "bookSHA256": digest(raw), "files": files])
             .write(to: folder.appendingPathComponent("wardrobe.json"))
         return WardrobeFixture(art: OwnBodyArt(folder: local, baseOnly: true), hat: hat, cacheRoot: folder.appendingPathComponent("cache"))
+    }
+
+    #if DEBUG
+    @MainActor
+    func testRoadFinishKeepsTheAdmittedOutfitAndTheGhostResult() throws {
+        let outfit = RookSample.season(["mixed"])
+        let now = Date(timeIntervalSince1970: 1_798_394_400)
+        for board in [TrainFixture.Board.padRunDone, .padRunSaved, .rideDone] {
+            let source = RunProof(board, at: now, outfit: outfit)
+            let run = try XCTUnwrap(source.reading(at: now)?.body)
+            let result = try XCTUnwrap(run.rivalResult(at: now))
+            let finish = RivalFinishScene(run: run, result: result).finish
+            XCTAssertEqual(finish.rivalBody, outfit.rivalBody)
+            XCTAssertEqual(finish.rival?.isStanding, true)
+            XCTAssertEqual(try XCTUnwrap(finish.rival).gap > 0, result.youWon)
+            XCTAssertEqual(run.raceResults(at: now).first?.ghost.runID, "before")
+            XCTAssertNil(run.winningRowMeetingID)
+        }
+    }
+    #endif
+
+    func testRacingRivalHasHisOwnBuildAndNeverChangesOutfitWhenPaused() async throws {
+        let body = OwnBody(levels: Dictionary(uniqueKeysWithValues: Skill.lifting.map { ($0, 99) }))
+        for kit in [JourneyKit.running, .walking, .cycling, .rowing] {
+            let rival = JourneyFigures.bundled(kit, of: body)
+            let starter = JourneyFigures.bundled(kit, of: nil)
+            let frame = try XCTUnwrap(rival.stride.drawings.first?.cgImage)
+            let untrained = try XCTUnwrap(starter.stride.drawings.first?.cgImage)
+            XCTAssertFalse(try pixels(frame) == pixels(untrained))
+            let incomplete = await JourneyFigures.dressed(kit) { name in
+                name == kit.figure.strip ? rival.stride : nil
+            }
+            if kit.figure.isOnFoot {
+                XCTAssertNil(incomplete)
+                let pause = try XCTUnwrap(rival.standing?.drawings.first?.cgImage)
+                let initial = try XCTUnwrap(starter.standing?.drawings.first?.cgImage)
+                XCTAssertFalse(try pixels(pause) == pixels(initial))
+            } else {
+                XCTAssertNotNil(incomplete)
+            }
+        }
     }
 
     func testEveryPoseKeepsDetailBeforeAndAfterReadingSkills() throws {

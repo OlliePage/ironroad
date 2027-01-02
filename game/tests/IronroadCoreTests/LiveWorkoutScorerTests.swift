@@ -236,17 +236,28 @@ struct LiveWorkoutScorerTests {
         var workout = Self.match()
         let match = try Self.profileMatch(workout)
         try Self.log(&workout, minute: 1)
-        workout.join(match)
+        var season = RivalCareer(seed: 3, daysPerWeek: 1, weeklyXP: 0, levels: [.init(skill: "chest", level: 31)], difficulty: .normal).season
+        season.equipped = ["leather_jerkin"]
+        let picture = OwnBody(levels: [.chest: 31], worn: [.body: "leather_jerkin"])
+        workout.join(match, season: season)
+        #expect(workout.rivalBody == picture)
+        #expect(BesideState(workout, next: "Bench press").rivalBody == nil)
         let first = try #require(workout.current)
         #expect(workout.rookName == "Slate" && workout.rookInvitation(at: first)?.count == 2)
         #expect(workout.rookLift(first) == nil && workout.rookScore() == nil)
         var solo = workout
         solo.trainSolo()
-        solo.join(match)
+        solo.join(match, season: season)
         solo.offerRookMatch()
+        #expect(solo.rivalBody == nil)
         #expect(solo.rivalMatch == nil && solo.rookInvitation(at: first) == nil)
         #expect(workout.submittedRookPracticeSlots == nil && solo.submittedRookPracticeSlots == nil)
         workout.acceptRookMatch()
+        let watch = BesideState(workout, next: "Bench press")
+        #expect(watch.rivalBody == picture && watch.over.rivalBody == nil)
+        var ready = workout
+        ready.endRest()
+        #expect(BesideState(ready, next: "Bench press").rivalBody == nil)
         for (offset, turn) in match.turns.enumerated() {
             let current = try #require(workout.current)
             #expect(workout.rookLift(current) == turn.lift)
@@ -260,10 +271,13 @@ struct LiveWorkoutScorerTests {
         #expect(result.you == result.rook && result.rook == match.turns.reduce(0) { $0 + $1.xp })
         #expect(result.rookName == "Slate" && result.transfer == nil)
         let summary = WorkoutFinishSummary(workout, finishedAt: Self.six)
-        #expect(try JSONDecoder().decode(WorkoutFinishSummary.self, from: JSONEncoder().encode(summary)).rook == result)
+        let restored = try JSONDecoder().decode(WorkoutFinishSummary.self, from: JSONEncoder().encode(summary))
+        #expect(restored.rook == result && restored.rivalBody == picture)
         let sent = try #require(workout.submission(finishedAt: Self.six, keepBoth: false))
+        let submission = try APIJSONCoding.encode(sent)
+        #expect(!String(decoding: submission, as: UTF8.self).contains("leather_jerkin"))
         #expect(sent.rookSlots == nil && sent.rookPracticeSlots == [-1, 0, 1])
-        let plain = try #require(LoggedWorkoutSubmission.withoutRookPractice(try APIJSONCoding.encode(sent)))
+        let plain = try #require(LoggedWorkoutSubmission.withoutRookPractice(submission))
         let legacy = try APIJSONCoding.decode(LoggedWorkoutSubmission.self, from: plain)
         #expect(legacy.rookPracticeSlots == nil && legacy.exercises == sent.exercises)
         #expect(LoggedWorkoutSubmission.withoutRookPractice(plain) == nil)
@@ -333,7 +347,9 @@ struct LiveWorkoutScorerTests {
                 sets: [0, 1].map { .init(templateID: "bench", index: $0, lift: nil) },
                 receipt: receipt, terms: .init(baseline: baseline, chance: 40), rivalName: "Slate")
         }
-        workout.join(try Self.profileMatch(workout))
+        var season = RivalCareer(seed: 9, daysPerWeek: 1, weeklyXP: 0, levels: [], difficulty: .normal).season
+        season.equipped = ["lotus_band"]
+        workout.join(try Self.profileMatch(workout), season: season)
         #expect(workout.rookWagerInvitation != nil)
         let offer = reply(.offered)
         var free = workout
@@ -361,6 +377,7 @@ struct LiveWorkoutScorerTests {
         #expect(summary.settled(with: reply(.won, transfer: 8)) == nil)
         #expect(summary.settled(with: reply(.won, baseline: 99, transfer: 9)) == nil)
         #expect(summary.settled(with: reply(.won, transfer: 9))?.rook?.transfer == 9)
+        #expect(summary.settled(with: reply(.won, transfer: 9))?.rivalBody?.worn[.ring] == "lotus_band")
     }
 
     @Test func wagerExactNormalLaw() throws {

@@ -92,7 +92,7 @@ private struct PlumKnotStatus: View {
     var body: some View {
         HStack(spacing: 12) {
             if state == .rival {
-                RookWearingKnot()
+                ItemArtwork(itemID: RookKeepsake.plumKnot.itemID)
                     .frame(width: 116, height: 116)
                     .clipShape(RoundedRectangle(cornerRadius: 8))
             }
@@ -121,10 +121,9 @@ private struct FriendGear: View {
             GeometryReader { room in
                 ScrollView {
                     if face == .avatar {
-                        let portrait = EquippedPortrait(traveller: player.figure, rival: player.isRival)
-                        portrait
+                        EquippedPortrait(traveller: player.figure, rival: player.isRival)
+                            .grounded()
                             .frame(width: room.size.width, height: room.size.height)
-                            .background { FriendPortraitLight(subject: portrait.subject) }
                     } else {
                         equipment(in: room.size)
                     }
@@ -177,44 +176,6 @@ private struct FriendGear: View {
                 }
             }
         }
-    }
-}
-
-/// The light and the soles travel with the painting when a narrow window fits
-/// it by width. A two-handed grip puts the traveller left of the weapon.
-private struct FriendPortraitLight: View {
-    let subject: PortraitSubject
-
-    var body: some View {
-        GeometryReader { room in
-            let plain = subject.build != nil && subject.worn.isEmpty
-            let ordinaryRook = subject.build == nil && subject.worn.isEmpty
-            let weapon = subject.worn[.weapon]
-            let two = weapon.map(ItemCatalog.isTwoHanded) == true
-            // Front painting, then the three canvas widths in PortraitGear.
-            let width: CGFloat = two ? 1280 : weapon == nil ? 1104 : 1440
-            let aspect: CGFloat = ordinaryRook ? 0.47 : plain ? 312 / 488 : width / 1610
-            let height = min(room.size.height, room.size.width / aspect)
-            let centre = room.size.width / 2 - (two ? height * 0.065 : 0)
-            let ground = room.size.height / 2 + height * (plain ? 0.474 : 0.464)
-            let stance = height * (two ? 0.182 : ordinaryRook ? 0.109 : plain ? 0.116 : 0.14)
-            let light = centre - height * 0.035
-
-            EllipticalGradient(colors: [IronroadStyle.cream.opacity(0.2), .clear])
-                .frame(width: min(light * 2, height * 0.94), height: height * 0.82)
-                .position(x: light, y: room.size.height / 2 - height * 0.08)
-            EllipticalGradient(colors: [IronroadStyle.cream.opacity(0.24), .clear])
-                .frame(width: min(centre * 2, height * 0.95), height: height * 0.12)
-                .position(x: centre, y: ground - height * 0.035)
-            ForEach([-1, 1], id: \.self) { side in
-                let backFoot = two && side < 0
-                EllipticalGradient(colors: [.black.opacity(0.9), .black.opacity(0.53), .clear])
-                    .frame(width: height * 0.245, height: height * (backFoot ? 0.066 : 0.046))
-                    .position(x: centre + CGFloat(side) * stance + height * 0.01,
-                              y: ground - (backFoot ? height * 0.014 : 0))
-            }
-        }
-        .allowsHitTesting(false)
     }
 }
 

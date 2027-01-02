@@ -90,9 +90,14 @@ again on the fully fitted route with its valid neighbours. For a new core garmen
 verify which route is selected. An unrecognised grade combination can switch the
 entire portrait back to individual pieces. Review the other four pieces after the swap.
 In Friends compare the small portrait, expanded avatar and equipment board. In Skills
-toggle equipment without changing the pose. For Rook, compare the list and expanded avatar with his
-intact front painting. Go from an empty kit to a lone ring, one-handed weapon, two-handed
-weapon, complete suit and back to empty. Look closely at his sleeves, belt, wrists and fists.
+toggle equipment without changing the pose. Check both identities at all eight builds
+in each applicable grip. The 16 poses share garment, forearm and finger fits. Each pose
+includes a separate painting of Rook. If a hood or helmet shows his face, check its own
+lining against his jaw. A neutral headpiece may use the shared layer.
+
+Start with Rook's empty kit at the same build. Try a lone ring, one-handed weapon,
+two-handed weapon, complete suit and back to empty. Check his face, shoulders, waist,
+wrists and fists at each change.
 Include the original Abbey cowl, leather jerkin and handwraps when changing collars or shoulders.
 
 ## The same traveller in a race

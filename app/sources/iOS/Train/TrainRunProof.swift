@@ -212,7 +212,7 @@ final class RunProof: RunSource {
         stage = board == .stretchDone ? .finish(.no) : board == .stretchPaused ? .paused : .going
     }
 
-    init(_ board: TrainFixture.Board, at now: Date) {
+    init(_ board: TrainFixture.Board, at now: Date, outfit: RivalSeason? = RookSample.outfit(ProcessInfo.processInfo.arguments)) {
         speed = 0
         typealias B = TrainFixture.Board
         if [B.runPickRefused].contains(board) { refused = [RunCopy.locationIsOff(on: DeviceWords.kind), RunCopy.healthIsOff] }
@@ -243,25 +243,36 @@ final class RunProof: RunSource {
         if TrainFixture.photograph == .machineWhoBike { unclaimed = 0 }
         let hold: Double = [B.runHeld, .padRunHeld].contains(board) ? 48 : unclaimed != nil ? 42 : 0
         let start = now.addingTimeInterval(-seconds - hold)
-        var made = RunBody(runID: UUID(uuidString: "00000000-0000-0000-0000-000000000006")!, activity: activity, isIndoor: isRow || isRide || isSteps,
+        let paired = [B.runDoneRun, .runSavedRun, .rideDone, .padRunDone, .padRunSaved, .padRideDone].contains(board)
+        let season = paired ? outfit : nil
+        let runID = season == nil ? UUID(uuidString: "00000000-0000-0000-0000-000000000006")! : WrittenRace.rivalID
+        var made = RunBody(runID: runID, activity: activity, isIndoor: isRow || isRide || isSteps,
                            plannedMetres: planned, startedAt: start, distanceSource: measures, figures: RunBoards.figures(activity))
         if board == .runLooking {
             made = RunBody(runID: made.runID, activity: activity, isIndoor: false, plannedMetres: 6_000, startedAt: now.addingTimeInterval(-9),
                            distanceSource: .gps, figures: made.figures)
-        } else if isSteps {
+        }
+        let levels = board.hasRoute && activity == .running ? RunBoards.levels : []
+        let ahead: Double = isRide ? 232 : isWalk ? 140 : isRow ? 44 : board == .kinShort ? -8 : 58
+        let ghost = season.map { _ in
+            Ghost(kind: .lastTime, name: "Last time", raceSeconds: seconds, distanceMetres: whole.metres - ahead, headStartMetres: 0, runID: "before")
+        }
+        made.race = RaceState(activity: activity, plannedMetres: made.plannedMetres, ghost: ghost,
+                              levels: Dictionary(uniqueKeysWithValues: levels.map { ($0.skill, $0.level - 1) }))
+        if let season {
+            // Let the recorded race admit Rook at halfway before it crosses the line.
+            WrittenRace.meetRival(season, in: &made)
+            made.reach(whole.metres / 2, at: start.addingTimeInterval(seconds / 2))
+        }
+        if isSteps {
             made.reach(4_830, at: start.addingTimeInterval(whole.seconds))
-        } else if isTyped {
-            // The finish types the distance that was set.
-        } else {
+        } else if !isTyped && board != .runLooking {
             for (metres, second) in isDone || isWalk ? [(whole.metres, whole.seconds)] : RunBoards.track {
                 made.reach(metres, at: start.addingTimeInterval(second))
             }
         }
         for (zone, time) in [226.0, 384, 723, 75, 0].enumerated() { made.zones.add(time, zone: zone + 1) }
         // The two that the finish's map has as mountains. The walk's has none.
-        let levels = board.hasRoute && activity == .running ? RunBoards.levels : []
-        made.race = RaceState(activity: activity, plannedMetres: made.plannedMetres, ghost: nil,
-                              levels: Dictionary(uniqueKeysWithValues: levels.map { ($0.skill, $0.level - 1) }))
         for level in levels {
             let second = level.atMetres / whole.metres * whole.seconds
             made.race?.read(metres: level.atMetres, raceSeconds: second, activeSeconds: second, speed: whole.metres / whole.seconds,
@@ -284,7 +295,6 @@ final class RunProof: RunSource {
         signal = isTyped ? nil : board == .runLooking ? .looking : .good
         heart = [B.runPlain, .padRunHeart, .padRunTallHeart, .padRunNarrowHeart, .runHeld].contains(board) ? 159 : nil
         if isDone {
-            let ahead: Double = isRide ? 232 : isWalk ? 140 : isRow ? 44 : board == .kinShort ? -8 : 58
             before = RunHistoryItem(id: "before", recordID: nil, title: "Run", startedAt: start.addingTimeInterval(-86_400 * 5), activeSeconds: seconds,
                                     raceSeconds: seconds, distanceMetres: (isTyped && !isRide ? 5_000 : whole.metres) - ahead, hasTrack: true, source: "ironroad")
         }

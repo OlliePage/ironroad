@@ -24,8 +24,10 @@ struct RowRivalTests {
     private let prior = "activity-health-8f2b41c0-7e9d-4a65-83ba-1e7c9d05f301"
 
     private var enabled: RivalProfile {
+        var season = RivalCareer(seed: 7, daysPerWeek: 1, weeklyXP: 0, levels: [.init(skill: "back", level: 75)], difficulty: .normal).season
+        season.equipped = ["stoker_gauntlets"]
         var profile = RivalProfile(settings: .init(revision: 7, state: .active, name: "Kellan"), weekStart: start,
-                                   trainingDays: [1, 1, 1, 1], meetingsThisWeek: 0)
+                                   trainingDays: [1, 1, 1, 1], meetingsThisWeek: 0, season: season)
         profile.rowReturnsEnabled = true
         return profile
     }
@@ -63,6 +65,7 @@ struct RowRivalTests {
         let late = reply(body)
         let accepted = body.acceptRowRival(late, for: request)
         #expect(!accepted && body.race?.instant(atRaceSeconds: 625).rival == nil)
+        #expect(body.race?.rivalBody == nil)
     }
 
     @Test("The server's frozen pace survives a restart and a changed ghost. Only the observed win can be checked after Save",
@@ -87,6 +90,7 @@ struct RowRivalTests {
         let instant = try #require(body.race?.instant(atRaceSeconds: 725))
         let rival = try #require(instant.rival)
         #expect(instant.rivalName == "Kellan" && abs(rival.metresPerSecond - 3.5 * 1.05) < 0.001)
+        #expect(instant.rivalBody == OwnBody(levels: [.back: 75], worn: [.hands: "stoker_gauntlets"]))
         let seconds = win ? 1_350.0 : 1_460.0
         reach(&body, 5_000, seconds)
         #expect(body.winningRowMeetingID == nil)
@@ -202,13 +206,40 @@ struct RowRivalTests {
     func size() throws {
         let marks = (1...4).map { BesideState.Race.Mark(skill: .conditioning, level: 90 + $0, atMetres: Double($0) * 1_234.567, isReached: false) }
         let rival = RowRivalInstant(metres: 12_345.678, gap: 12.34, metresPerSecond: 4.166_666, joinedFor: 1_234.567, passedFor: 1.234)
-        let race = BesideState.Race(plannedMetres: 20_000, metresPerSecond: 4.2, usualSpeed: 4.01, ghostName: String(repeating: "é", count: 60),
+        let race = BesideState.Race(plannedMetres: 20_000, metresPerSecond: 4.2, usualSpeed: 4.01, cadence: 27.6, ghostName: String(repeating: "é", count: 60),
                                     ghostMetres: 12_345.678, ghostMetresPerSecond: 4.166_666, rival: rival, levels: marks)
+        let controls = BesideRow(phase: .live, rowerConnected: true, rivalName: "Rook")
         let state = BesideState(workoutID: UUID().uuidString, revision: 123_456, kind: .row, startedAt: start, metres: 12_345.678,
-                                overtakes: 6_012, overtaken: 5_912, race: race, player: String(repeating: "a", count: 16), hasPennant: true)
+                                overtakes: 6_012, overtaken: 5_912, race: race, player: String(repeating: "a", count: 16), hasPennant: true, row: controls)
         let data = try #require(state.data)
         #expect(data.count < BesideState.mostBytes)
         #expect(BesideState(data) == state)
+
+        // A Watch joining halfway must receive every marker, control and
+        // piece of kit in its first message, without borrowing an earlier one.
+        let look = OwnBody(levels: [.quads: 99, .chest: 62, .core: 40], worn: [
+            .head: "blackiron_helm", .body: "blackiron_cuirass", .legs: "blackiron_greaves",
+            .feet: "blackiron_sabatons", .hands: "blackiron_gauntlets", .weapon: "ironbound_barbell",
+            .neck: "road_amulet", .ring: "lotus_band"
+        ])
+        let full = BesideState(workoutID: state.workoutID, revision: state.revision, kind: .row,
+                               startedAt: start, metres: state.metres, overtakes: state.overtakes,
+                               overtaken: state.overtaken, race: race, player: state.player, hasPennant: true, row: controls, rivalBody: look)
+        let crowded = try #require(full.data)
+        #expect(crowded.count < BesideState.mostBytes)
+        var reader = BesideReader()
+        _ = reader.take(crowded)
+        #expect(reader.state == full)
+        // Another catalogue must never turn an index into a different item.
+        var message = try #require(JSONSerialization.jsonObject(with: crowded) as? [String: Any])
+        let encoded = try #require(message["kit"] as? String)
+        var bytes = try #require(Data(base64Encoded: encoded))
+        bytes[0] ^= 1
+        message["kit"] = bytes.base64EncodedString()
+        let incompatible = try JSONSerialization.data(withJSONObject: message)
+        #expect(BesideState(incompatible) == state)
+        _ = reader.take(try #require(state.numbered(state.revision + 1).of(String(repeating: "b", count: 16)).data))
+        #expect(reader.state?.rivalBody == nil)
     }
 
     @Test("Watch controls follow the current row, its player and its clock")

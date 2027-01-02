@@ -68,7 +68,6 @@ app/sources/iOS/PhoneDiaryRewardChestScreen.swift: Text(item.name).font(.headlin
 app/sources/iOS/PhoneDiaryViews.swift: .font(.body)
 app/sources/iOS/PhoneDiaryViews.swift: .font(.subheadline)
 app/sources/iOS/PhoneDiaryViews.swift: .font(.subheadline)
-app/sources/iOS/PhoneDiaryViews.swift: .font(.system(size: 13))
 app/sources/iOS/PhoneDiaryViews.swift: Text(DiaryCopy.rewardLabel).font(.caption).foregroundStyle(ParchmentInk.secondaryText)
 app/sources/iOS/PhoneDiaryViews.swift: Text(claimedText).font(.caption).foregroundStyle(ParchmentInk.secondaryText)
 app/sources/iOS/PhoneDiaryViews.swift: Text(evidenceLine).font(.caption).foregroundStyle(ParchmentInk.doneGreen)
@@ -158,10 +157,6 @@ app/sources/iOS/PhoneSkillLiftsSection.swift: .font(.system(size: 15, weight: .b
 app/sources/iOS/PhoneSkillLiftsSection.swift: .font(.system(size: 8, weight: .heavy))
 app/sources/iOS/PhoneSkillLiftsSection.swift: .font(.system(size: 9, weight: .heavy))
 app/sources/iOS/PhoneSkillLiftsSection.swift: .font(.system(size: 9, weight: .heavy))
-app/sources/iOS/PhoneWikiScreen.swift: .font(.system(size: 11)).foregroundStyle(IronroadStyle.cream)
-app/sources/iOS/PhoneWikiScreen.swift: Text(item.subtitle).font(.system(size: 11)).foregroundStyle(IronroadStyle.muted)
-app/sources/iOS/PhoneWikiScreen.swift: Text(label).font(.system(size: 11)).foregroundStyle(IronroadStyle.header)
-app/sources/iOS/PhoneWikiScreen.swift: private func paragraph(_ text: String) -> some View { Text(text).font(.system(size: 13)).foregroundStyle(IronroadStyle.cream).lineSpacing(4).fixedSize(horizontal: false, vertical: true) }
 app/sources/iOS/PhoneWorkoutOutcomeScreen.swift: .font(.system(size: 10, weight: .bold))
 app/sources/iOS/PhoneWorkoutOutcomeScreen.swift: .font(.system(size: 12))
 app/sources/iOS/PhoneWorkoutOutcomeScreen.swift: .font(.system(size: 12))

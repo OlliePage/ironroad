@@ -121,6 +121,11 @@ public struct SQLiteRandomEventStore: RandomEventStore {
                 if let kept = RandomEventPastVisit(visit, reachedMinutes: best.minutes, at: date) { past.append(kept) }
             }
             let smithEnabled: Bool? = liftingVisitorsEnabled ? try smithEnabledSince(in: db, for: user) != nil : nil
+            // A current visit, an unseen reward or a farewell can show Rook.
+            // Historical marks and visitors hidden by settings need no body.
+            let showsRival = rivalActive && (active?.rook != nil || payloads.contains {
+                $0.rook != nil && $0.seenAt == nil && ($0.completedAt != nil || $0.hasDeparted(at: date)) && visible($0)
+            })
             return RandomEventsPayload(enabled: judged[.roadwarden] != nil, active: active,
                 completed: payloads.filter { $0.completedAt != nil }, departed: departed, serverNow: date,
                 liftingEnabled: liftingVisitorsEnabled, healthVisitors: healthVisitorsEnabled
@@ -128,7 +133,8 @@ public struct SQLiteRandomEventStore: RandomEventStore {
                 records: RandomEventVisitorRecord.all(in: past),
                 smithWager: smithEnabled == true ? try latestSmithWager(at: date, hidingSeen: true, in: db, for: user) : nil,
                 smithEnabled: smithEnabled, rookEnabled: registered,
-                plumKnot: rivalActive ? try plumKnotState(in: db, for: user) : nil)
+                plumKnot: rivalActive ? try plumKnotState(in: db, for: user) : nil,
+                rivalBody: showsRival ? RivalCalendar.visitBody(in: db, for: user) : nil)
         }
     }
 

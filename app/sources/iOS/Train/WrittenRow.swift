@@ -82,7 +82,8 @@ final class WrittenRow: RunSource {
         (began, last) = (start, start)
         // Keep the usual boards quiet. --ironroad-rival exercises the real draw and crossing on both sizes of screen.
         let withRival = frame != nil || arguments.contains("--ironroad-rival")
-        let runID = UUID(uuidString: withRival ? "00000000-0000-4000-8000-000000000001" : "00000000-0000-4000-8000-0000000000FF")!
+        let season = withRival ? RookSample.outfit(arguments) : nil
+        let runID = withRival ? WrittenRace.rivalID : UUID(uuidString: "00000000-0000-4000-8000-0000000000FF")!
         var made = RunBody(runID: runID, activity: .rowing, isIndoor: true, plannedMetres: Self.isTimed ? nil : 5_000, plannedSeconds: Self.isTimed ? 600 : nil, startedAt: start,
                            distanceSource: .machine, figures: scored ? Self.figures : RunBoards.figures(.rowing))
         var ghost = runs.ghost
@@ -93,6 +94,7 @@ final class WrittenRow: RunSource {
         made.race = RaceState(activity: .rowing, plannedMetres: Self.isTimed ? nil : 5_000, ghost: ghost, medals: runs.medalGhosts,
                               levels: scored ? Dictionary(uniqueKeysWithValues: Self.skills.map { ($0.skill, LevelCurve.level(forXP: $0.xp)) }) : [.back: 56],
                               allowsRowRival: withRival)
+        if let season { made.race?.meetRival(RivalSettings(state: .active), id: runID, season: season) }
         body = made
         for second in stride(from: 1.0, through: seconds + (Self.isTimed ? moment : 0), by: 1) { reach(start.addingTimeInterval(second)) }
         let here = start.addingTimeInterval(seconds)

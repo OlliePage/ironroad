@@ -1,5 +1,9 @@
 # Rook’s visitors and keepsakes
 
+> Historical record. [Rook's current appearance](2027-01-02-rook-parity.md)
+> replaces the fixed costume and the earlier clothing fits. The old illustrations
+> are preserved at revision `c7762e640`.
+
 Ollie approved the three encounter paintings and the three collection pictures on 31 December 2026 (AD-084). The originals came from OpenAI ImageGen on 30 December. The archived review folder is `2026-12-30-sh-rook-profile/rook-visitors`. Its study labels describe the day before the decision. No new painting was made for the export.
 
 ## Encounters
@@ -8,9 +12,9 @@ The challenge chooses the picture. In the road race the two flags stand over the
 
 | Original | Shared asset | SHA-256 |
 | --- | --- | --- |
-| `road.png` | [VisitorRookRoad](../../app/sources/Shared/SkillAssets.xcassets/VisitorRookRoad.imageset/VisitorRookRoad.png) | `046891b7c433a812257b230910f1312f872da2f752046c9668ffdfdd4693d2e3` |
-| `yard.png` | [VisitorRookYard](../../app/sources/Shared/SkillAssets.xcassets/VisitorRookYard.imageset/VisitorRookYard.png) | `585666bcbffda7cffce77856c1016c2f1f8424fd134712f03d53caa87350232e` |
-| `rook-at-the-inn.png` | [VisitorRookInn](../../app/sources/Shared/SkillAssets.xcassets/VisitorRookInn.imageset/VisitorRookInn.png) | `67ccda7f2e1c75be179c2004d49e199f07032b7ceb96760213f5c8b7a608d7ed` |
+| `road.png` | [VisitorRookRoad](https://github.com/OlliePage/ironroad/blob/c7762e640/app/sources/Shared/SkillAssets.xcassets/VisitorRookRoad.imageset/VisitorRookRoad.png) | `046891b7c433a812257b230910f1312f872da2f752046c9668ffdfdd4693d2e3` |
+| `yard.png` | [VisitorRookYard](https://github.com/OlliePage/ironroad/blob/c7762e640/app/sources/Shared/SkillAssets.xcassets/VisitorRookYard.imageset/VisitorRookYard.png) | `585666bcbffda7cffce77856c1016c2f1f8424fd134712f03d53caa87350232e` |
+| `rook-at-the-inn.png` | [VisitorRookInn](https://github.com/OlliePage/ironroad/blob/c7762e640/app/sources/Shared/SkillAssets.xcassets/VisitorRookInn.imageset/VisitorRookInn.png) | `67ccda7f2e1c75be179c2004d49e199f07032b7ceb96760213f5c8b7a608d7ed` |
 
 ## Keepsakes
 
@@ -91,5 +95,5 @@ The practice portrait supplied Rook’s face for this set. It matches the origin
 
 | Shared reference | Original in the Ironroad review archive | Evidence beside the original | SHA-256 |
 | --- | --- | --- | --- |
-| [Rook at practice](../../app/sources/watchOS/WatchArt.xcassets/RookAtPractice.imageset/RookAtPractice.png) | `2026-12-30-rook-banter-1c156f8f/Rook.png` | `approved-rook.md` and the generation record in `receipt.txt` | `48aa5b5f0fe37732831789fb24c3e45f48ae192ba6b9b36d81ffc26452dce343` |
-| [Rook at the bench](../../app/sources/watchOS/WatchArt.xcassets/RookAtBench.imageset/RookAtBench.png) | `2026-12-30-sh-rook-match-9774a652/bench-identity.png` | `bench-identity.json` records the prompt and inputs. `receipt.txt` records the output. | `21d10d27f807cba9b1c69b2a6ef515ef5f12a174a47a0a5c216b45524db7de26` |
+| [Rook at practice](https://github.com/OlliePage/ironroad/blob/c7762e640/app/sources/watchOS/WatchArt.xcassets/RookAtPractice.imageset/RookAtPractice.png) | `2026-12-30-rook-banter-1c156f8f/Rook.png` | `approved-rook.md` and the generation record in `receipt.txt` | `48aa5b5f0fe37732831789fb24c3e45f48ae192ba6b9b36d81ffc26452dce343` |
+| [Rook at the bench](https://github.com/OlliePage/ironroad/blob/c7762e640/app/sources/watchOS/WatchArt.xcassets/RookAtBench.imageset/RookAtBench.png) | `2026-12-30-sh-rook-match-9774a652/bench-identity.png` | `bench-identity.json` records the prompt and inputs. `receipt.txt` records the output. | `21d10d27f807cba9b1c69b2a6ef515ef5f12a174a47a0a5c216b45524db7de26` |

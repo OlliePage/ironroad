@@ -7,6 +7,39 @@ import UIKit
 
 @Suite("Equipped portraits")
 struct EquippedPortraitTests {
+    @MainActor @Test func rivalStartsBarefootAndGrowsWithHisOwnSkills() throws {
+        let art = try #require(EquippedPortraitArt.bundled)
+        // The asset catalogue and the wardrobe decode into different pixel
+        // formats. Compare the two painted figures in a common colour space.
+        func pixels(_ image: CGImage) throws -> Data {
+            let width = image.width, height = image.height
+            let space = try #require(CGColorSpace(name: CGColorSpace.sRGB))
+            let canvas = try #require(CGContext(data: nil, width: width, height: height, bitsPerComponent: 8,
+                bytesPerRow: width * 4, space: space,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+            canvas.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return Data(bytes: try #require(canvas.data), count: width * height * 4)
+        }
+        var builds = Set<Data>()
+        let peak = Dictionary(uniqueKeysWithValues: Skill.lifting.map { ($0, 99) })
+        let profiles: [[Skill: Int]] = [[:], [.biceps: 99], [.calves: 99], peak]
+        for levels in profiles {
+            let body = OwnBody(levels: levels)
+            let player = try #require(SkillPortrait.image(for: body))
+            let rook = try #require(art.render(PortraitSubject(traveller: body, rival: true), detail: true))
+            try #require(rook.width == player.width && rook.height == player.height)
+            let a = try pixels(player), b = try pixels(rook)
+            // Hair, face and the neck transition end above row 88 of 488.
+            let neck = 88 * rook.width * 4
+            let ownFace = zip(a.prefix(neck), b.prefix(neck)).contains { lhs, rhs in abs(Int(lhs) - Int(rhs)) > 32 }
+            let sameBody = zip(a.dropFirst(neck), b.dropFirst(neck)).allSatisfy { lhs, rhs in abs(Int(lhs) - Int(rhs)) <= 2 }
+            #expect(ownFace)
+            #expect(sameBody)
+            let differentBuild = builds.insert(Data(b.dropFirst(neck))).inserted
+            #expect(differentBuild)
+        }
+    }
+
     @Test func trainingChangesTheWearerUnderTheSameKit() throws {
         let art = try #require(EquippedPortraitArt.bundled)
         for weapon: ItemID in ["wood_axe", "ironbound_barbell"] {
@@ -135,6 +168,12 @@ struct EquippedPortraitTests {
         let expected = ItemCatalog.all.filter { $0.slot != nil }
         #expect(Set(art.book.items.keys) == Set(expected.map { $0.id.rawValue }))
         var files = Set<String>()
+        let plain = try #require(art.book.rival)
+        for (key, pose) in art.book.poses {
+            let rival = try #require(pose.rival)
+            let bare = try #require(plain[String(key.dropFirst(4))])
+            files.formUnion([pose.base.file, rival.file, bare.file])
+        }
         for definition in expected {
             let item = try #require(art.book.items[definition.id.rawValue])
             #expect(item.slot == definition.slot)
@@ -147,6 +186,10 @@ struct EquippedPortraitTests {
                     if item.slot == .shield && pose.hasPrefix("two-") { continue }
                     let fit = try #require(item.fits[pose])
                     files.insert(fit.layer.file)
+                    if let rival = fit.rival {
+                        #expect(item.slot == .head)
+                        files.insert(rival.file)
+                    }
                     if item.slot == .hands {
                         let fingers = try #require(fit.over)
                         files.insert(fingers.file)
@@ -167,7 +210,7 @@ struct EquippedPortraitTests {
                 ($0, [Skill.quads, .hamstrings, .glutes, .calves].contains($0) ? lower : upper)
             })
             let body = OwnBody(levels: levels)
-            for rival in upper == 1 ? [false, true] : [false] {
+            for rival in [false, true] {
                 var worn: [WornSlot: ItemID] = [.shield: "wayfarer_shield", .weapon: "wood_axe",
                     .body: "plate_cuirass", .hands: "plate_gauntlets", .cape: "tattered_cape",
                     .legs: "plate_greaves", .feet: "plate_sabatons"]
@@ -178,11 +221,11 @@ struct EquippedPortraitTests {
                 #expect(guardPose.worn[.shield] == nil)
                 for subject in [axe, guardPose] {
                     seen.insert(subject.figure)
-                    #expect(art.render(subject, detail: rival) != nil)
+                    #expect(art.render(subject, detail: rival && upper == 1) != nil)
                 }
             }
         }
-        #expect(seen.count == 18)
+        #expect(seen.count == 16)
         #expect(seen == Set(art.book.poses.keys))
     }
 }

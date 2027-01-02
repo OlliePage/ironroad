@@ -22,7 +22,7 @@ Friends and Skills use the plain front view when the player has nothing equipped
 players `EquippedPortrait` uses the standing or two-handed pose, softens the untrained chest
 and waist, fits the clothes with the wearer and draws the weapon and fingers over them.
 **Hide gear** removes the items while keeping the same pose, build, lighting and framing.
-Rook keeps his own portrait. For a visual check compare a new player and two with equal totals who
+[Rook](2027-01-02-rook-parity.md) keeps his face and follows these same rules. For a visual check compare a new player and two with equal totals who
 trained different muscles. Repeat with hidden gear, a one-handed weapon and the Ironbound Barbell.
 The grip should stay on the handle, and the feet should stay put.
 See [fitted armour](2027-01-01-armour-fittings.md) for the 94 outfits, both stances and the Abbey cowl.

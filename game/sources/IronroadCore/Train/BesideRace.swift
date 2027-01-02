@@ -83,7 +83,7 @@ public struct BesideRoad: Equatable, Sendable {
     public mutating func take(_ state: BesideState?, at now: Date) {
         guard state != heard else { return }
         let second = now.timeIntervalSinceReferenceDate
-        if let state, state.pausedAt != nil, state.workoutID == heard?.workoutID {
+        if let state, state.pausedAt != nil, state.workoutID == heard?.workoutID, state.player == heard?.player {
             pausedAt = pausedAt ?? second
             return
         }
@@ -91,7 +91,7 @@ public struct BesideRoad: Equatable, Sendable {
             self = BesideRoad()
             return
         }
-        if state.workoutID != heard?.workoutID { self = BesideRoad() }
+        if state.workoutID != heard?.workoutID || state.player != heard?.player { self = BesideRoad() }
         pausedAt = state.pausedAt == nil ? nil : second
         let before = heard, race = state.race
         // Without a race nobody says how fast, so it goes by the last two messages.
@@ -124,6 +124,7 @@ public struct BesideRoad: Equatable, Sendable {
         guard let heard, let metres = heard.metres else { return nil }
         let second = min(now.timeIntervalSinceReferenceDate, pausedAt ?? .infinity)
         var instant = RaceInstant(you: you.drawn(at: second))
+        instant.rivalBody = heard.rivalBody
         instant.isStanding = pausedAt != nil || !you.isMoving(at: second)
         guard let race = heard.race else { return instant }
         if let ghost, let ghostMetres = race.ghostMetres {

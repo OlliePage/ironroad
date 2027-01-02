@@ -17,6 +17,7 @@ public struct WorkoutFinishSummary: Codable, Equatable, Sendable {
     /// A run, row or ride inside it, which is paid as an award of its own.
     public let hasDistance: Bool
     public let rook: RookResult?
+    public let rivalBody: OwnBody?
     public let rookStory: RookStory?
     public let rookWagerID: String?
     public let rookTerms: RookWager.Terms?
@@ -28,7 +29,8 @@ public struct WorkoutFinishSummary: Codable, Equatable, Sendable {
               rookTerms == wager.terms, let result = wager.rookResult(), rook == nil || rook == result else { return nil }
         return WorkoutFinishSummary(workoutID: workoutID, title: title, minutes: minutes, sets: sets, lastXP: lastXP,
             setsBeaten: setsBeaten, setsShort: setsShort, skills: skills, hasDistance: hasDistance,
-            rook: result, rookStory: rookStory, rookWagerID: rookWagerID, rookTerms: rookTerms, improvedLift: improvedLift)
+            rook: result, rookStory: rookStory, rookWagerID: rookWagerID, rookTerms: rookTerms, improvedLift: improvedLift,
+            rivalBody: rivalBody)
     }
 
     public let improvedLift: ImprovedLift?
@@ -58,7 +60,8 @@ public struct WorkoutFinishSummary: Codable, Equatable, Sendable {
 
     public init(workoutID: String, title: String, minutes: Int, sets: Int, lastXP: Double?, setsBeaten: Int, setsShort: Int? = nil,
                 skills: [Skill], hasDistance: Bool, rook: RookResult? = nil, rookStory: RookStory? = nil,
-                rookWagerID: String? = nil, rookTerms: RookWager.Terms? = nil, improvedLift: ImprovedLift? = nil) {
+                rookWagerID: String? = nil, rookTerms: RookWager.Terms? = nil, improvedLift: ImprovedLift? = nil,
+                rivalBody: OwnBody? = nil) {
         self.workoutID = workoutID
         self.title = title
         self.minutes = minutes
@@ -69,6 +72,7 @@ public struct WorkoutFinishSummary: Codable, Equatable, Sendable {
         self.skills = skills
         self.hasDistance = hasDistance
         self.rook = rook
+        self.rivalBody = rivalBody
         self.rookStory = rookStory
         self.rookWagerID = rookWagerID
         self.rookTerms = rookTerms
@@ -104,7 +108,8 @@ public struct WorkoutFinishSummary: Codable, Equatable, Sendable {
             setsBeaten: beaten, setsShort: short,
             skills: Self.order(workout, figures ?? workout.figures), hasDistance: known.contains { $0?.entryKind == .distance },
             rook: workout.rookResult(), rookStory: RookStory(workout), rookWagerID: workout.rookWagerID,
-            rookTerms: workout.rookAgreement?.validTerms, improvedLift: beaten == 1 && short == 0 ? improvement : nil)
+            rookTerms: workout.rookAgreement?.validTerms, improvedLift: beaten == 1 && short == 0 ? improvement : nil,
+            rivalBody: workout.rookMatch?.accepted == true ? workout.rivalBody : nil)
     }
 
     /// How much more it paid than last time, or how much less, for a workout of `total`. Nil the first time, and with a

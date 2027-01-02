@@ -444,8 +444,8 @@ struct TrainRunFinish: View {
     private func picture(_ sizes: RunFinishSizes) -> some View {
         let dark = Color(hex: 0x141109)
         return Group {
-            if let rival, reading.body.activity == .rowing {
-                RowRivalFinishScene(row: reading.body, result: rival)
+            if let rival {
+                RivalFinishScene(run: reading.body, result: rival)
             } else if let raced {
                 RaceEndScene(end: raced.end, activity: reading.body.activity, metres: reading.body.distance ?? 0)
             } else {
@@ -495,7 +495,10 @@ struct TrainRunFinish: View {
     /// The figures of the run, and once it is saved who won its race.
     @ViewBuilder
     private func told(_ sizes: RunFinishSizes) -> some View {
-        if let raced { RaceEndWords(page: raced, sizes: sizes, rival: reading.body.activity == .rowing ? rival : nil, rivalName: reading.body.race?.rivalName ?? RowRivalInstant.name) } else { facts(sizes) }
+        if let raced {
+            RaceEndWords(page: raced, sizes: sizes, rival: rival, rivalName: reading.body.race?.rivalName ?? RowRivalInstant.name,
+                         activity: reading.body.activity)
+        } else { facts(sizes) }
     }
 
     private func facts(_ sizes: RunFinishSizes) -> some View {

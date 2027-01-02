@@ -7,10 +7,12 @@ struct WatchQuestsScreen: View {
     let refresh: () async -> Void
     var body: some View {
         WatchMasterScreen(title: "Challenges") {
-            WatchMasterIcon(name: "NavQuests", size: 56).frame(maxWidth: .infinity).padding(.vertical, 4)
+            let visitor = visits.value.flatMap { RandomEventGlance($0, at: Date()) }
+            if visitor?.rook == nil {
+                WatchMasterIcon(name: "NavQuests", size: 56).frame(maxWidth: .infinity).padding(.vertical, 4)
+            }
             if let payload = visits.value {
-                let visitor = RandomEventGlance(payload, at: Date())
-                if let visitor { notice(visitor) }
+                if let visitor { notice(visitor, rivalBody: payload.rivalBody) }
                 if let state = payload.plumKnot {
                     knotStatus(state, rival: payload.active?.rook?.name ?? "Your rival")
                 }
@@ -56,10 +58,13 @@ struct WatchQuestsScreen: View {
         await refresh()
         await visits.refresh()
     }
-    private func notice(_ visitor: RandomEventGlance) -> some View {
+    private func notice(_ visitor: RandomEventGlance, rivalBody: OwnBody?) -> some View {
         WatchMasterPanel {
             if let rival = visitor.rook {
-                Image(ironroad: rival.scene.artworkName).resizable().scaledToFit()
+                // The scene takes the scroll icon's place. The whole rival
+                // fits between the navigation bar and title at both sizes.
+                RookStoryScene(moment: .visit(rival.scene), rival: rivalBody)
+                    .aspectRatio(4 / 3.0, contentMode: .fit)
                     .frame(maxWidth: .infinity)
                 Text(rival.title).font(IronroadStyle.gameFont(size: 17)).foregroundStyle(WatchMasterStyle.gold)
                 Text(rival.visitTerms).foregroundStyle(WatchMasterStyle.muted)
@@ -87,8 +92,8 @@ struct WatchQuestsScreen: View {
     private func knotStatus(_ state: PlumKnotState, rival: String) -> some View {
         WatchMasterPanel {
             if state == .rival {
-                RookWearingKnot()
-                    .frame(maxWidth: 132)
+                ItemArtwork(itemID: RookKeepsake.plumKnot.itemID)
+                    .frame(width: 100, height: 100)
                     .clipShape(RoundedRectangle(cornerRadius: 8))
                     .frame(maxWidth: .infinity)
             }

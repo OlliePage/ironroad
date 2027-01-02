@@ -139,6 +139,9 @@ struct PadVisitorEncounter: View {
             ForEach(PadVisitorNote.Setting.allCases, id: \.self) { paper($0) }
             ScrollView { paper(.close) }.scrollBounceBehavior(.basedOnSize)
         }
+        // Reset the note once per visit. Giving each candidate the same
+        // event ID causes ViewThatFits to trap on duplicate child identities.
+        .id(notice.eventID)
         .containerIdentifier(notice.showsBoard(at: stage) ? "event.board" : "pad.visitor.note")
     }
 
@@ -297,7 +300,6 @@ private struct PadVisitorNote: View {
     @ViewBuilder private var content: some View {
         if let rival = notice.rook {
             RookVisitPaper(notice: notice, rival: rival, stage: stage, now: now)
-                .id(notice.eventID)
         } else if notice.isDeparture {
             VStack(alignment: .leading, spacing: isRoomy ? 24 : 16) {
                 name

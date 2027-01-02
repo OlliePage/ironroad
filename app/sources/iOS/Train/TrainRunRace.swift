@@ -614,18 +614,12 @@ private struct RiverArrival: View {
     }
 }
 
-/// The same portrait windows as the road encounter, in the original art's coordinates.
+/// Use the same speaking portrait on the road and on the river.
 struct RiverPortrait: View {
     let side: CGFloat
     var finish = false
 
     var body: some View {
-        let k = side / (finish ? 221 : 220)
-        Image("RookAtPractice").resizable()
-            .frame(width: 887 * k, height: 1774 * k)
-            .offset(x: -(finish ? 466 : 451) * k, y: -(finish ? 632 : 46) * k)
-            .frame(width: side, height: side, alignment: .topLeading)
-            .clipShape(Circle())
-            .overlay(Circle().strokeBorder(IronroadStyle.phoneBronze))
+        RookExpression(mood: finish ? .smug : .neutral, size: side)
     }
 }

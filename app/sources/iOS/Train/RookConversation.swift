@@ -1,38 +1,18 @@
 import IronroadCore
 import SwiftUI
 
-/// One painting contains three equally tall scenes. Clip each one before
-/// drawing the nameplate so a short banner never shows a neighbouring panel.
+/// Keep the same rival and the story's location across banner and full-page layouts.
 struct RookScenePicture: View {
     let scene: RookLine.Scene
     let height: CGFloat?
-
-    private var index: CGFloat {
-        switch scene {
-        case .offer: 0
-        case .payback: 1
-        case .encore: 2
-        }
-    }
+    let rival: OwnBody?
 
     var body: some View {
         Color.clear
             .aspectRatio(height == nil ? 402 / 291.0 : nil, contentMode: .fit)
             .frame(maxWidth: .infinity)
             .frame(height: height)
-            .overlay {
-                GeometryReader { proxy in
-                    let width = max(proxy.size.width, proxy.size.height * 450 / 291)
-                    let panel = width * 2 / 3
-                    // Leave Rook's eyes and the book in view in the short invitation.
-                    let top = min(panel * 0.055, (panel - proxy.size.height) * 0.28)
-                    Image("RookAtPractice")
-                        .resizable()
-                        .frame(width: width, height: width * 2)
-                        .offset(x: (proxy.size.width - width) / 2, y: -index * panel - top)
-                }
-                .clipped()
-            }
+            .overlay { RookStoryScene(moment: .workout(scene), rival: rival) }
             .overlay(alignment: .bottom) {
                 LinearGradient(colors: [.clear, Color.black.opacity(0.38)], startPoint: .top, endPoint: .bottom)
                     .frame(height: 46)
@@ -43,6 +23,7 @@ struct RookScenePicture: View {
 
 struct RookConversation: View {
     let line: RookLine
+    let rival: OwnBody?
     var pictureHeight: CGFloat?
     var name = RowRivalInstant.name
     private var compact: Bool { (pictureHeight ?? 291) <= 170 }
@@ -52,10 +33,9 @@ struct RookConversation: View {
         VStack(spacing: 0) {
             if compact, let height = pictureHeight {
                 ViewThatFits(in: .horizontal) {
-                    // In a wide invitation keep the whole painting beside
-                    // the words. Stretching it across the page cuts his face.
+                    // In a wide invitation leave room for the setting beside the words.
                     HStack(spacing: 0) {
-                        RookScenePicture(scene: line.scene, height: height)
+                        RookScenePicture(scene: line.scene, height: height, rival: rival)
                             .frame(width: height * 450 / 291)
                         dialogue(beside: true)
                             .frame(minWidth: 266, idealWidth: 266, maxWidth: .infinity)
@@ -72,7 +52,7 @@ struct RookConversation: View {
 
     private var stacked: some View {
         VStack(spacing: 0) {
-            RookScenePicture(scene: line.scene, height: pictureHeight)
+            RookScenePicture(scene: line.scene, height: pictureHeight, rival: rival)
             dialogue(beside: false)
         }
     }

@@ -51,6 +51,9 @@ def portrait_rows(root, item, slot):
     def exists(layer):
         return bool(layer.get("file")) and (gear / (layer["file"] + ".png")).is_file()
 
+    empty = sum(exists(book.get("rival", {}).get(figure, {})) for figure in FRONTS)
+    yield "Rook, empty kit", f"base {empty}/{len(FRONTS)}"
+
     entry = portraits.get(item, {})
     if entry.get("slot") != slot:
         entry = {}
@@ -63,17 +66,25 @@ def portrait_rows(root, item, slot):
         if slot == "shield" and pose == "two":
             yield "Two hands", "shield blocked by grip, verify removal"
             continue
-        for label, figures in (("Traveller", FRONTS), ("Rook", {"Rook"})):
-            keys = [f"{pose}-{figure}" for figure in figures]
+        keys = [f"{pose}-{figure}" for figure in FRONTS]
+        frames = [book["poses"].get(key, {}) for key in keys]
+        fits = [entry.get("fits", {}).get(key, {}) for key in keys]
+        for label, base in (("Traveller", "base"), ("Rook", "rival")):
             parts = []
             for layer in ("base", "forearm", "fingers"):
-                count = sum(exists(book["poses"].get(key, {}).get(layer, {})) for key in keys)
+                field = base if layer == "base" else layer
+                count = sum(exists(frame.get(field, {})) for frame in frames)
                 parts.append(f"{layer} {count}/{len(keys)}")
             if slot != "weapon":
-                layers = ("layer", "over") if slot == "hands" else ("layer",)
-                for layer in layers:
-                    count = sum(exists(entry.get("fits", {}).get(key, {}).get(layer, {})) for key in keys)
-                    parts.append(f"item {layer} {count}/{len(keys)}")
+                # Only a head fit can replace the shared layer with Rook's lining.
+                if label == "Rook" and slot == "head":
+                    count = sum(exists(fit.get("rival", fit.get("layer", {}))) for fit in fits)
+                else:
+                    count = sum(exists(fit.get("layer", {})) for fit in fits)
+                parts.append(f"item layer {count}/{len(keys)}")
+                if slot == "hands":
+                    count = sum(exists(fit.get("over", {})) for fit in fits)
+                    parts.append(f"item over {count}/{len(keys)}")
             yield f"{label}, {pose}-hand pose", ", ".join(parts)
         if slot == "weapon":
             continue
@@ -112,13 +123,14 @@ def card(root, item, requested=None):
     if slot != "none":
         rows.extend(portrait_rows(root, item, slot))
         rows.extend([("Friends list and profile", "check player and Rook separately"),
-                     ("Rook with a single find", "compare sleeves, belt, wrists and empty hand"),
+                     ("Rook with a single find", "compare face, shoulders, waist, wrists and empty hand"),
                      ("Rook changing grips", "empty, accessory, axe, barbell, full suit, empty"),
                      ("Skills and Combat", "check gear shown and hidden"),
                      ("Camp, map and fight", "record each view separately")])
         rows.extend(motion_rows(root, item))
         lines += ["Each row below needs the painted contact studies and the rendered comparison.",
-                  "Use the six even builds, upper 80/20 and lower 80/20. Check local muscle extremes too.", "",
+                  "Check both identities at each build, including upper 80/20 and lower 20/80. "
+                  "Check local muscle extremes too.", "",
                   "| Build | Contact study | Individual and mixed outfit | Motion and rest |",
                   "|---|---|---|---|"]
         lines += [f"| {build} | | | |" for build in BUILDS]

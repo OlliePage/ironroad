@@ -164,6 +164,28 @@ async function painting(pose, name) {
     boots:name.startsWith('glove-') ? null : contour(source.boots)};
 }
 
+// The Abbey neckline and folds belong to the finished painting. Trace
+// its opening independently for each grip and relight the face inside.
+async function abbeyLining(pose, abbey) {
+  const two = pose === 'two';
+  const head = await loadImage('design/style/portrait-poses/rook/' + pose + '.png');
+  const base = await loadImage('design/style/portrait-poses/' + rig[pose].body);
+  const portrait = require('./rook-identity.cjs')(base, head, pose);
+  const layer = createCanvas(width, height).getContext('2d');
+  layer.putImageData(new ImageData(new Uint8ClampedArray(abbey.pixels.buffer), width, height), 0, 0);
+  layer.translate(two ? 175 : 300, 0);
+  layer.clip(new Path2D(two
+    ? 'M102 196Q142 56 210 58Q264 52 288 195Q300 229 240 249Q213 259 194 282Q144 249 114 237Q90 222 102 196Z'
+    : 'M107 201Q149 76 222 74Q268 72 283 137L305 202Q315 231 246 254L201 284Q160 258 126 246Q99 230 107 201Z'));
+  layer.drawImage(portrait, two ? -169 : -300, -12);
+  const shade = layer.createRadialGradient(205, 169, 47, 205, 163, 112);
+  shade.addColorStop(0, 'rgba(22,10,6,0)');
+  shade.addColorStop(1, 'rgba(22,10,6,.86)');
+  layer.fillStyle = shade;
+  layer.fillRect(48, 0, 281, 300);
+  return new Uint32Array(layer.getImageData(0, 0, width, height).data.buffer);
+}
+
 // Taper a painted variation back into its matching chest or upper thigh.
 // Every section is already registered and is identical at its boundary.
 function join(pixels, original, start, end, backwards = false) {
@@ -296,7 +318,10 @@ async function stance(pose) {
     return (c & 0xffffff) | (Math.round(depth*(c>>>24)) << 24);
   }));
   const abbey = await painting(pose, 'abbey');
-  book[prefix+'abbey'] = {layers:[piece(prefix+'abbey', 0, height, () => abbey.pixels)],
+  const lined = await abbeyLining(pose, abbey);
+  book[prefix+'abbey'] = {layers:[piece(prefix+'abbey', 0, 308, () => abbey.pixels),
+    piece(prefix+'abbey-body', 306, height, () => abbey.pixels)],
+    rival:piece(prefix+'rook-abbey', 0, 308, () => lined),
     fingers:piece(prefix+'abbey-fingers', 0, height, () => fingers(abbey))};
   for (let grade = 1; grade <= 3; grade++) {
     for (let bits = 0; bits < 32; bits++) {

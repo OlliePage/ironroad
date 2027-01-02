@@ -497,6 +497,7 @@ struct WatchRowRace: View {
         guard let result = state.rivalResult else { return picture }
         let speed = result.rivalSeconds > 0 ? finish / result.rivalSeconds : 0
         let lead = abs(result.gapSeconds) < 0.05 ? 0 : result.gapSeconds * speed
+        picture.rivalBody = state.rivalBody
         picture.rival = RowRivalInstant(metres: finish - lead, gap: lead, metresPerSecond: speed,
                                         joinedFor: result.yourSeconds, isStanding: true)
         return picture

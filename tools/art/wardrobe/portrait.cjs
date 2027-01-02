@@ -15,7 +15,6 @@ const builds = {
   TravellerFront40: [0, 0], TravellerFront60: [.055, .045],
   TravellerFront80: [.115, .09], TravellerFront99: [.17, .14],
   TravellerFrontUpper: [.115, -.06], TravellerFrontLower: [-.07, .09],
-  Rook: [-.07, -.06],
 };
 
 function save(file, data) {
@@ -83,7 +82,7 @@ function body(source, two, upper, lower) {
       const side = Math.abs(x - chest);
       const fixedArm = two
         ? mix(0, 1, (y - 350) / 85) * mix(1, 0, (y - 760) / 90)
-        : mix(0, 1, (y - 530) / 142) * mix(1, 0, (y - 870) / 80);
+        : mix(0, 1, (y - 425) / 150) * mix(1, 0, (y - 870) / 80);
       const pin = mix(0, 1, (side - 72) / (two ? 45 : 135)) * fixedArm;
       const sx = Math.round(chest + (x - chest) / (1 + size * (1 - pin)));
       out[y * 1024 + x] = sx < 0 || sx >= 1024 ? 0 : src[y * 1024 + sx];
@@ -225,16 +224,12 @@ function scaleBox([x, y, w, h], scale) {
   return [x - w * (scale - 1) / 2, y, w * scale, h];
 }
 
-const rookFits = {
-  feet: require('./rook-boots.cjs'),
-  body: require('./rook-shirt.cjs'),
-  head: require('./rook-head.cjs'),
-  legs: require('./rook-legs.cjs'),
-};
+const identity = require('./rook-identity.cjs');
+const head = require('./rook-head.cjs');
 
 async function main() {
   if (!check) for (const path of ['pose', 'kit']) fs.mkdirSync(output + '/' + path, {recursive: true});
-  const book = {poses: {}, items: {}};
+  const book = {poses: {}, items: {}, rival: {}};
   const catalogue = fs.readFileSync('docs/art/item-audit.csv', 'utf8').trim().split('\n').slice(1)
     .map(line => line.split(',')).filter(row => row[3]);
   assert.deepEqual(catalogue.map(row => row[0]).sort(), Object.keys(front).sort());
@@ -246,25 +241,24 @@ async function main() {
     assert(source.width === 1024 && source.height === 1536);
     const rook = await loadImage('design/style/portrait-poses/rook/' + pose + '.png');
     assert(rook.width === spec.width && rook.height === spec.height);
+    const rival = identity(source, rook, pose);
     const fingerPath = spec.frontHands.join(' ');
     const fingers = paint('pose/' + pose + '-fingers', clipped(source, fingerPath), .75);
     const forearm = paint('pose/' + pose + '-forearms', clipped(source, forearms[pose]));
     for (const [build, [upper, lower]] of Object.entries(builds)) {
       const name = pose + '-' + build;
-      // A single find can reveal the whole shirt. Keep the cuffs and
-      // foreground hand on the same painting as the rest of the wearer.
-      if (build === 'Rook') {
-        const sleeve = two
-          ? 'M24 522L126 478L175 545L212 597L230 628Q264 627 280 673L280 698L220 743H90Z ' +
-            'M459 473Q475 412 527 410L565 431L612 472Q681 439 721 478L743 482L738 570L574 560L556 535L480 510Z'
-          : forearms.one;
-        book.poses[name] = {
-          base: paint('pose/' + name, body(rook, two, 0, 0)),
-          forearm: paint('pose/' + name + '-forearms', clipped(rook, sleeve)),
-          fingers: paint('pose/' + name + '-fingers', clipped(rook, fingerPath), .75),
-        };
-      } else {
-        book.poses[name] = { base: paint('pose/' + name, body(source, two, upper, lower)), forearm, fingers };
+      const label = build.replace('TravellerFront', 'Rook');
+      book.poses[name] = {
+        base: paint('pose/' + name, body(source, two, upper, lower)),
+        rival: paint('pose/' + pose + '-' + label, body(rival, two, upper, lower)),
+        forearm, fingers,
+      };
+      if (!two) {
+        const plain = await loadImage('app/sources/watchOS/WatchArt.xcassets/' + build + '.imageset/' + build + '.png');
+        assert(plain.width === 312 && plain.height === 488);
+        const file = 'pose/front-' + label;
+        save(file + '.png', identity(plain, rook, 'front').toBuffer('image/png'));
+        book.rival[build] = frame(file, 0, 0, plain.width, plain.height);
       }
     }
     for (const [id, strip] of Object.entries(front)) {
@@ -289,15 +283,12 @@ async function main() {
         held.drawImage(hand.canvas, 0, 0);
         const over = paint(key + '-fingers', held, .75);
         for (const name of Object.keys(builds)) item.fits[pose + '-' + name] = {layer, over};
-        item.fits[pose + '-Rook'] = require('./rook-hands.cjs')({
-          pose, rook, id, key, paint, clipped, glove, fingerPath,
-        });
         continue;
       }
       const art = await loadImage('design/assets/WidgetGear/' + id + '.png');
       const {g, box} = clothing(id, strip, art, two);
       if (id === 'rope_sandals') {
-        // Open straps need bare toes beneath them even on Rook's booted base.
+        // Open straps need bare toes beneath them when masking the heel.
         g.globalCompositeOperation = 'destination-over';
         g.drawImage(source, 0, 1390, 820, 138, 0, 79, 410, 69);
       }
@@ -305,23 +296,18 @@ async function main() {
       const separate = slot === 'legs' || slot === 'feet';
       const file = separate ? key : 'kit/' + id;
       if (!two || separate) save(file + '.png', g.canvas.toBuffer('image/png'));
+      const lining = slot === 'head'
+        ? await head({id, pose, rook: rival, inventory: inventory.get(id), paint, key, drawing}) : null;
       for (const [name, [upper, lower]] of Object.entries(builds)) {
         const growth = slot === 'body' ? upper : slot === 'legs' ? lower * .6 :
           slot === 'cape' ? upper * .55 : 0;
-        item.fits[pose + '-' + name] = {layer: frame(file, ...scaleBox(box, 1 + growth))};
-      }
-      const tailor = rookFits[slot];
-      if (tailor) {
-        const fitting = item.fits[pose + '-Rook'];
-        const fitted = await tailor({id, pose, rook, source, g, box, paint, key, clipped, drawing,
-          fit: fitting.layer, inventory: inventory.get(id)});
-        if (fitted) item.fits[pose + '-Rook'] = fitted;
+        item.fits[pose + '-' + name] = {layer: frame(file, ...scaleBox(box, 1 + growth)), rival: lining?.layer};
       }
     }
   }
   for (const [id, item] of Object.entries(book.items)) {
     if (item.slot === 'weapon') assert(item.weapon, 'Missing weapon ' + id);
-    else assert(Object.keys(item.fits).length === (item.slot === 'shield' ? 9 : 18), 'Missing fit ' + id);
+    else assert(Object.keys(item.fits).length === (item.slot === 'shield' ? 8 : 16), 'Missing fit ' + id);
   }
   save('index.json', Buffer.from(JSON.stringify(book) + '\n'));
   console.log(Object.keys(book.poses).length + ' portraits, ' + Object.keys(book.items).length + ' equipped items.');

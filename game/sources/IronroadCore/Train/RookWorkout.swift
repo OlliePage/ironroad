@@ -189,6 +189,7 @@ extension LiveWorkout {
         guard rookWagerID == nil, pendingRookDecision == nil, !rookGearLocked else { return }
         declinedRook = true
         rivalMatch = nil
+        rivalBody = nil
         rookLifts = nil
         rookMatch = nil
     }
@@ -199,6 +200,14 @@ extension LiveWorkout {
               let row = row(reference), row.set.kind == "normal",
               row.loggedAt != nil || reference == current else { return nil }
         return lift
+    }
+
+    /// Standalone and paired Watch rests show the same accepted turn.
+    /// Do not reveal a wager's next lift or an unanswered invitation.
+    public var rookRestLift: RookLift? {
+        guard rest != nil, finishedAt == nil, rookWagerID == nil, !rookGearLocked,
+              rookAgreement == nil, let current else { return nil }
+        return rookLift(current)
     }
 
     /// A different load isn't a win or loss on reps alone.
@@ -301,7 +310,7 @@ extension LiveWorkout {
 
     /// The server chooses one opponent. Freeze the same turns against row UUIDs
     /// for every comparison, even when a set is removed or the draft resumes.
-    public mutating func join(_ match: RivalMatch, gearLocked: Bool = false) {
+    public mutating func join(_ match: RivalMatch, gearLocked: Bool = false, season: RivalSeason? = nil) {
         guard routineID == match.routineID, finishedAt == nil, planID == match.plannedVisit?.plan.id,
               rivalLiftPlan == match.plannedVisit?.plan,
               match.plannedVisit.map({ $0.workoutID == id && !gearLocked }) ?? true,
@@ -323,6 +332,7 @@ extension LiveWorkout {
             lifts[row.id.uuidString] = turn.lift
         }
         rivalMatch = match
+        rivalBody = season?.rivalBody
         rookLifts = lifts
         rookMatch = RookMatch(figures: match.figures, previous: previous, scheduled: schedule,
                               accepted: gearLocked, gearLocked: gearLocked)

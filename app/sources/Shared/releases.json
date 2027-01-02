@@ -3,13 +3,14 @@
   "releases": [
     {
       "date": "2027-01-02",
+      "label": "Version 79",
       "notes": [
+        "Rook starts barefoot in a loincloth and shows the muscles and kit he earns, just like you.",
         "Race markers are easier to read, and both riders stay in view at the finish.",
         "The guide explains how your Combat level relates to Power.",
         "The Skills widget shows both hands on heavy weapons and keeps the last update in view.",
         "Watch icons are back, and your traveller wears the kit you have equipped.",
-        "Your traveller and Rook keep their detail on the road and river from the first stride or stroke.",
-        "Rook keeps his own shirt and belt as he equips his first items in Friends."
+        "Your traveller and Rook keep their detail on the road and river from the first stride or stroke."
       ]
     },
     {
