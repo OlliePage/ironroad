@@ -88,35 +88,54 @@ public struct RookWager: Codable, Equatable, Sendable {
 }
 
 extension RookWager {
+    /// The price is meant to favour whoever takes the wager (Ollie, 2 January 2027): a win pays more than the odds
+    /// ask, so that staking beats never staking. Never even it out. What makes a loss hurt is how much is staked.
     public struct Terms: Codable, Equatable, Sendable {
+        /// Forty Kinetics, at the most that one size risks.
+        public static let largest = 10
+
         public let baseline: Int
         public let baseWin: Int
         public let risk: Int
         public let chance: Int
+        /// How many times the smallest wager at these odds. Absent for one, as it is on every wager from before version 80.
+        private let scale: Int?
 
         /// Whole percent, conditional on a decisive match. Use the best
         /// supported risk tier without rounding a marginal offer upwards.
-        public init?(baseline: Int, chance: Int) {
-            guard (1...10_000_000).contains(baseline), (20...70).contains(chance) else { return nil }
+        public init?(baseline: Int, chance: Int, size: Int = 1) {
+            guard (1...10_000_000).contains(baseline), (20...70).contains(chance), (1...Self.largest).contains(size) else { return nil }
             self.baseline = baseline
             self.chance = chance
-            risk = min(4, chance / 10)
+            scale = size == 1 ? nil : size
+            risk = min(4, chance / 10) * size
             // p * (win + risk) >= 1.1 * risk
             baseWin = max(risk + 1, (110 * risk + chance - 1) / chance - risk)
         }
 
-        public var reserve: Int { baseWin + 2 }
+        public var size: Int { scale ?? 1 }
+        /// For 5% more than last time. It is twice as much for 10%.
+        public var bonus: Int { size }
+        public var reserve: Int { baseWin + 2 * bonus }
         public var fivePercent: Int { (105 * baseline + 99) / 100 }
         public var tenPercent: Int { (110 * baseline + 99) / 100 }
 
         public func transfer(you: Int, rook: Int) -> Int {
             guard you > rook else { return you == rook ? 0 : -risk }
-            return baseWin + (you >= tenPercent ? 2 : you >= fivePercent ? 1 : 0)
+            return baseWin + (you >= tenPercent ? 2 * bonus : you >= fivePercent ? bonus : 0)
+        }
+
+        /// The largest wager at these odds that stakes no more than a quarter of what you hold and that Rook can pay.
+        /// Both purses are in thousandths. The smallest wager is offered to anybody who can cover it.
+        public func raised(yours: Int64, rooks: Int64) -> Self {
+            let coin = Kinetics.thousandthsPerCoin
+            return (1...Self.largest).reversed().lazy.compactMap { Self(baseline: baseline, chance: chance, size: $0) }
+                .first { Int64($0.risk) * coin * 4 <= yours && Int64($0.reserve) * coin <= rooks } ?? self
         }
     }
 
     public var validTerms: Terms? {
-        guard let terms, terms == Terms(baseline: terms.baseline, chance: winChance),
+        guard let terms, terms == Terms(baseline: terms.baseline, chance: winChance, size: terms.size),
               terms.risk == yourStake, terms.reserve == rookStake else { return nil }
         return terms
     }
@@ -128,7 +147,7 @@ public struct RookDice: Codable, Sendable {
     let dice: [[Int]]
     // Older contracts froze only scores. Their missing lift evidence stays absent.
     private var facesBySet: [[RookLift]]?
-    public let terms: RookWager.Terms
+    public private(set) var terms: RookWager.Terms
 
     public init?(baseline: [RookWager.Set], figures: TrainFiguresPayload, at now: Date, conservativeXP: Int? = nil) {
         guard (2...24).contains(baseline.count), let scorer = LiveWorkoutScorer(figures) else { return nil }
@@ -162,6 +181,9 @@ public struct RookDice: Codable, Sendable {
         facesBySet = lifts
         self.terms = terms
     }
+
+    /// Before it is offered, and never after: the dice and their odds stay as they are.
+    public mutating func raise(yours: Int64, rooks: Int64) { terms = terms.raised(yours: yours, rooks: rooks) }
 
     /// Convolve all possible totals. Round positive mass down throughout,
     /// including the draw mass removed from the denominator. Bound server

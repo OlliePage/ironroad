@@ -171,9 +171,9 @@ struct RookWagerCard: View {
     private var draw: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Last time · \(price.baseline) match XP")
-            Text("Win with 5% more (\(price.fivePercent) XP) for +\(reward + 1).")
+            Text("Win with 5% more (\(price.fivePercent) XP) for +\(reward + price.bonus).")
             Text("Win with 10% more (\(price.tenPercent) XP) for +\(price.reserve).")
-            Text("Only the higher bonus counts. A draw returns both stakes.")
+            Text("Only the higher bonus counts. A draw returns both stakes. Stakes grow with your purse and \(name)’s.")
             Text("We hold \(risk) from you and \(price.reserve) from \(name). Send within 24 hours or both stakes return. \(name)’s score stays hidden until the result.")
                 .foregroundStyle(IronroadStyle.muted)
         }

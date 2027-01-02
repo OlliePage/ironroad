@@ -82,6 +82,13 @@ struct RookContest: Codable {
         return dice.terms
     }
 
+    /// The same odds for as much as both purses bear.
+    mutating func raise(yours: Int64, rooks: Int64) throws -> RookWager.Terms {
+        dice?.raise(yours: yours, rooks: rooks)
+        guard let dice else { throw RookWagerError.unavailable }
+        return dice.terms
+    }
+
     init(_ start: TrainStartPayload) throws {
         figures = start.figures
         var slots: [RookWager.Set] = []

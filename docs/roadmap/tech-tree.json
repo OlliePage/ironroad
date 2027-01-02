@@ -12673,6 +12673,20 @@
       "updated": "2026-12-31"
     },
     {
+      "id": "sh-rook-bigger-stakes",
+      "area": "shell",
+      "title": "Rook's stakes grow with both purses",
+      "status": "active",
+      "size": "S",
+      "summary": "A Kinetics wager is worth up to a quarter of your purse, as far as Rook's purse covers it, at the same odds in the player's favour.",
+      "session": "claude/sh-rook-bigger-stakes — Stakes that grow with both purses, at the same odds",
+      "depends": [
+        "sh-rook-positive-ev"
+      ],
+      "evidence": [],
+      "updated": "2027-01-02"
+    },
+    {
       "id": "sh-rook-work-in",
       "area": "shell",
       "title": "Rook works in between lifting sets",
