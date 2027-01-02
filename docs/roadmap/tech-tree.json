@@ -18232,16 +18232,18 @@
       "area": "shell",
       "title": "Every gym machine that will not connect is moved by your heart",
       "releaseExemption": "An addition Ollie asked for on 2 January 2027; the iPhone game does not wait for it.",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "summary": "A gym bike, a rowing machine or a belt that shares nothing is run on your heart rate, with an earlier workout to race or with nobody.",
-      "session": "claude/sh-train-heart-race-run — the rule, its tests, the pages and the words",
       "depends": [
         "sh-train-heart-race-screens",
         "sh-train-machines-nearest"
       ],
-      "evidence": [],
-      "updated": "2027-01-02"
+      "evidence": [
+        "game/tests/IronroadCoreTests/HeartRaceTests.swift"
+      ],
+      "updated": "2027-01-02",
+      "branch": "claude/sh-train-heart-race-run"
     },
     {
       "id": "sh-train-heart-race-screens",
