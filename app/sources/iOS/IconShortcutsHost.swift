@@ -95,6 +95,8 @@ struct IconShortcutsHost: ViewModifier {
         store.load()
         await live?.load()
         clear()
+        // The page before START would stand over the workout.
+        if desk.isSettingUp { desk.close() }
         switch IconShortcuts.opens(target, home: store.home, going: going, now: store.now, calendar: .current) {
         // A run stands over everything by itself.
         case .back: if store.workout != nil { place.isWorkoutOpen = true }
