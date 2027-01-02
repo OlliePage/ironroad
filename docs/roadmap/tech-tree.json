@@ -4548,9 +4548,9 @@
         "docs/product/2026-12-22-privacy-policy.md",
         "game/tests/IronroadQATests/PrivacyPageTests.swift"
       ],
-      "updated": "2026-12-28",
-      "branch": "claude/pl-privacy-policy",
-      "session": "claude/pl-privacy-policy — The privacy page inside the app: in Settings, and before Sign in with Apple in the welcome"
+      "updated": "2027-01-02",
+      "branch": "claude/pl-privacy-policy-page",
+      "session": "claude/pl-privacy-policy-page — The whole policy on a public page, and the app's link to it"
     },
     {
       "id": "pl-dev-server",

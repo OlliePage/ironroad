@@ -757,7 +757,7 @@ asks for them for TestFlight alone.
    not given players' records. To let one see them, the policy must name it and say it is never shown anything
    from Apple Health, each friend must agree to it separately (5.1.2(i)), and you need a Claude plan that comes
    with Anthropic's data processing agreement: Team, Enterprise or an API account.
-3. **Host the page.** GitHub Pages costs nothing and already serves the roadmap, from a small public
+3. *Done, 2 January 2027, on Ollie's word: it stands beside the roadmap, made by `tools/roadmap/build_privacy_page.py`.* **Host the page.** GitHub Pages costs nothing and already serves the roadmap, from a small public
    repository because the main one is private. Use a second small public repository. The roadmap's own would
    also work, but anyone who shortened the address would find the roadmap. Then put the address in App Store
    Connect, in TestFlight's test information and in `project.yml` at `IronroadPrivacyPolicy`, from where the

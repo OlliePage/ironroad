@@ -38,6 +38,7 @@ sha=$(git -C "$root" rev-parse --short "$src_ref")
 # template and the builder as they are at $src_ref, then build with history.
 mkdir -p "$work/src" "$work/site"
 git -C "$root" archive "$src_ref" docs/roadmap/tech-tree.json docs/roadmap/tech-tree.template.html tools/roadmap/build_tech_tree.py \
+    docs/product/2026-12-22-privacy-policy.md tools/roadmap/build_privacy_page.py \
   | tar -x -C "$work/src"
 repo=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['meta'].get('pagesRepo',''))" "$work/src/docs/roadmap/tech-tree.json")
 if [ -z "$repo" ]; then
@@ -45,6 +46,8 @@ if [ -z "$repo" ]; then
 fi
 python3 "$work/src/tools/roadmap/build_tech_tree.py" --root "$root" --history "$src_ref" --out "$work/site" >/dev/null
 cp "$work/site/index.html" "$work/index.html"
+# The app links to the privacy policy here, so a policy that cannot be made stops the lot.
+python3 "$work/src/tools/roadmap/build_privacy_page.py" --root "$work/src" --out "$work" >/dev/null
 preview="$scratch/preview/$src_ref"
 mkdir -p "$preview" && cp "$work/site/tech-tree.html" "$preview/tech-tree.html"
 echo "publish_pages: artifact preview at $preview/tech-tree.html"
@@ -70,7 +73,7 @@ if ! git clone -q --depth 1 "$remote" "$mirror" 2>"$work/clone.err"; then
   fi
 fi
 git -C "$mirror" checkout -q -B main 2>/dev/null || true
-cp "$work/index.html" "$work/.nojekyll" "$work/robots.txt" "$mirror/"
+cp "$work/index.html" "$work/privacy.html" "$work/.nojekyll" "$work/robots.txt" "$mirror/"
 # Public, machine-readable freshness proof; contains no source or credentials.
 python3 -c 'import json,sys; from pathlib import Path; Path(sys.argv[1]).write_text(json.dumps({"sourceCommit": sys.argv[2], "sourceRef": "refs/heads/master"}) + "\n")' "$mirror/source.json" "$src_ref"
 git -C "$mirror" add -A
