@@ -46,7 +46,7 @@ extension FightSession {
         )
         let ticket = FightTicketPayload(
             fightID: 0, seed: SeedHex.encode(4), input: input,
-            species: formerSelf?.species(rules: .default) ?? SpeciesRegistry.species(species)!
+            species: input.opponent(rules: .default)!
         )
         // The registry guarantees the species and the rules version is the default's.
         return try! FightSession(ticket: ticket, revealState: revealState)

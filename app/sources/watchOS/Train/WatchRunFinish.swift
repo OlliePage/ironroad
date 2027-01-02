@@ -249,7 +249,7 @@ struct WatchKineticScreen: View {
             RadialGradient(stops: [.init(color: Color(hex: 0xC8853A).opacity(0.53), location: 0), .init(color: Color(hex: 0xC8853A).opacity(0.13), location: 0.38),
                                    .init(color: .clear, location: 0.62)],
                            center: .init(x: 0.5, y: 0.38), startRadius: 0, endRadius: scale(186))
-            Image("KineticCoin").resizable().scaledToFit()
+            Image(ironroad: "KineticCoin").resizable().scaledToFit()
                 // Cold metal until there is one.
                 .grayscale(card.hasForged ? 0 : 1).brightness(card.hasForged ? 0 : -0.25)
                 .placed(scale, 62, 30, 84, 84)

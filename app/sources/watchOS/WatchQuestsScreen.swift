@@ -59,7 +59,7 @@ struct WatchQuestsScreen: View {
     private func notice(_ visitor: RandomEventGlance) -> some View {
         WatchMasterPanel {
             if let rival = visitor.rook {
-                Image(rival.scene.artworkName).resizable().scaledToFit()
+                Image(ironroad: rival.scene.artworkName).resizable().scaledToFit()
                     .frame(maxWidth: .infinity)
                 Text(rival.title).font(IronroadStyle.gameFont(size: 17)).foregroundStyle(WatchMasterStyle.gold)
                 Text(rival.visitTerms).foregroundStyle(WatchMasterStyle.muted)

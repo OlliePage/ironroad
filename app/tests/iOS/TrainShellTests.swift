@@ -216,6 +216,26 @@ struct TrainShellTests {
         }
     }
 
+    @Test("A level and three medals tied with you stay distinct even at either end of the strip",
+          arguments: [false, true], [0.0, 500, 1_000])
+    func stripBadges(large: Bool, metres: Double) {
+        var stones = LevelStones(levels: [.endurance: 61])
+        _ = stones.update(metres: metres, ahead: [], reached: [(.endurance, 62)])
+        let ghosts = Medal.allCases.map { JourneyGhost(metres: metres, isMain: false, medal: $0) }
+        let strip = RunStrip(you: metres, ghosts: ghosts, plannedMetres: 1_000, stones: stones)
+        let width = large ? 820.0 : 280.0
+        let badges = TrainRunStrip.Badges(strip, width: width, large: large)
+        #expect(badges.pins == Array(repeating: width * strip.you, count: 4))
+        #expect(badges.centres.count == 4)
+        let sorted = badges.centres.sorted()
+        for (left, right) in zip(sorted, sorted.dropFirst()) {
+            #expect(right - left > badges.side)
+        }
+        for x in sorted {
+            #expect(x - badges.side / 2 >= 0 && x + badges.side / 2 < width)
+        }
+    }
+
     /// As the drawings have them, at the widths they draw.
     @Test("The tiles of the levels in reach are as high as the boards draw them")
     func boardHeights() throws {

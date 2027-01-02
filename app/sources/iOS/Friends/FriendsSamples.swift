@@ -57,6 +57,7 @@ struct FriendsSamples {
                     levels: Self.payload(words).you.skills, difficulty: .normal).season : nil
                 // A first find leaves Rook's own shirt and belt visible.
                 if words.contains("first-find") { season?.equipped = ["lotus_band"] }
+                if words.contains("wrist") { season?.equipped = ["leather_palm_guards"] }
                 if words.contains("barbell") { season?.equipped = ["ironbound_barbell"] }
                 let profile = RivalProfile(settings: RivalSettings(state: active ? .active : .unintroduced),
                     weekStart: .now, trainingDays: [1, 1, 1, 1], meetingsThisWeek: 0, season: season,

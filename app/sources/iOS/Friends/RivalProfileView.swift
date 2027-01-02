@@ -8,7 +8,11 @@ struct FriendProfileView: View {
     let player: FriendsPresentation.Row
     var wide = false
     private enum Page: String { case levels = "Levels", gear = "Gear", season = "Season", settings = "Setup" }
+    #if DEBUG
+    @State private var page = FriendsSamples.asked?.words.contains("portrait") == true ? Page.gear : .levels
+    #else
     @State private var page = Page.levels
+    #endif
 
     var body: some View {
         VStack(spacing: wide ? 12 : 8) {

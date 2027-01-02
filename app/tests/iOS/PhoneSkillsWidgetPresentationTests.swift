@@ -4,13 +4,13 @@ import Testing
 import UIKit
 @testable import Ironroad
 
-private final class WidgetTestResources {}
-
 @MainActor
 @Suite("iPhone skills widget presentation", .serialized)
 struct PhoneSkillsWidgetPresentationTests {
     private var gear: WidgetGear? {
-        Bundle(for: WidgetTestResources.self).resourceURL.flatMap { WidgetGear(directory: $0.appendingPathComponent("WidgetGear")) }
+        Bundle.main.builtInPlugInsURL.flatMap {
+            WidgetGear(directory: $0.appendingPathComponent("IronroadSkillsWidget.appex/PortraitGear"))
+        }
     }
 
     private func pixels(_ image: CGImage, _ rows: Range<Int>) throws -> Data {
@@ -52,8 +52,18 @@ struct PhoneSkillsWidgetPresentationTests {
             return try #require(gear.render(body, worn: worn))
         }
         let start = try portrait(1), firstGain = try portrait(6), strong = try portrait(99)
-        let arms = try [start, firstGain, strong].map { try pixels($0, 135..<183) }
-        let grips = try [start, firstGain, strong].map { try pixels($0, 252..<286) }
+        let arms = try [start, firstGain, strong].map { try pixels($0, 62..<80) }
+        // Both grips are on the diagonal shaft. Sample only the fingers,
+        // since the upper hand shares a row with a growing biceps.
+        let grips = try [start, firstGain, strong].map { image in
+            try [CGPoint(x: 97, y: 74), CGPoint(x: 53, y: 108)].map { centre in
+                let hand = try #require(image.cropping(to: CGRect(x: centre.x - 4, y: centre.y - 4,
+                                                                  width: 8, height: 8)))
+                let samples = try pixels(hand, 0..<8)
+                #expect(samples.contains { $0 != 0 })
+                return samples
+            }
+        }
         #expect(Set(arms).count == 3)
         #expect(Set(grips).count == 1)
     }
@@ -96,7 +106,9 @@ struct PhoneSkillsWidgetPresentationTests {
                 guard let slot = item.slot else { continue }
                 try autoreleasepool {
                     let image = try #require(gear.render(body, worn: [slot.rawValue: item.id.rawValue]))
-                    #expect(image.width == 352 && image.height == 512)
+                    let weapon = gear.art.book.items[item.id.rawValue]?.weapon
+                    #expect(image.width == Int(Double(weapon?.width ?? 1104) * 0.15))
+                    #expect(image.height == Int(Double(weapon?.height ?? 1610) * 0.15))
                 }
             }
         }

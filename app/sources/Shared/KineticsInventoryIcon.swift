@@ -15,7 +15,7 @@ struct KineticsInventoryIcon: View {
                 artScale: artScale, relativeWidth: stage.relativeWidth,
                 badgeWidth: badgeSize.width, badgeHeight: badgeSize.height)
             ZStack(alignment: .topLeading) {
-                Image(stage.assetName).resizable().interpolation(.none).scaledToFit()
+                Image(ironroad: stage.assetName).resizable().interpolation(.none).scaledToFit()
                     .frame(width: frames.art.width, height: frames.art.height)
                     .offset(x: frames.art.x, y: frames.art.y)
                 IronroadStyle.numberText(text, size: CGFloat(countFontSize))

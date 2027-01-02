@@ -16024,15 +16024,17 @@
       "id": "qa-traveller-screens",
       "area": "quality",
       "title": "Review the app on screen",
-      "status": "active",
+      "status": "branch",
       "size": "L",
       "summary": "Check the screens against the art guide on the devices that show them, correct visual defects and repeat the review.",
-      "session": "Codex/qa-traveller-screens — Review the shell, profiles and other player screens.",
       "depends": [
         "sh-friends-avatar-kit"
       ],
-      "evidence": [],
-      "updated": "2027-01-01"
+      "evidence": [
+        "docs/art/2027-01-02-traveller-screen-review.md"
+      ],
+      "updated": "2027-01-02",
+      "branch": "Codex/qa-traveller-screens"
     },
     {
       "id": "qa-train-replay",

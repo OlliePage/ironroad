@@ -85,7 +85,7 @@ struct WatchWorkoutNavigationLabel<Content: View>: View {
 
     var body: some View {
         HStack(alignment: .center, spacing: 9) {
-            Image(assetName)
+            Image(ironroad: assetName)
                 .resizable()
                 .renderingMode(.original)
                 .interpolation(.none)
@@ -171,7 +171,7 @@ struct WatchWorkoutDetailHeader: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 7) {
             HStack(spacing: 7) {
-                Image("NavLog")
+                Image(ironroad: "NavLog")
                     .resizable()
                     .renderingMode(.original)
                     .interpolation(.none)

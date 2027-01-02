@@ -9,8 +9,7 @@ struct WatchCharacterHomeScreen: View {
     let hub: WatchWorkoutHub
 
     var body: some View {
-        ZStack(alignment: .bottom) {
-        WatchMasterScreen(title: "Home", bottomInset: 54) {
+        WatchMasterScreen(title: "Home") {
             HStack(alignment: .center, spacing: 0) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(HomeHeadline.primaryTitle.uppercased()).font(IronroadStyle.gameFont(size: 15)).lineLimit(1)
@@ -27,6 +26,7 @@ struct WatchCharacterHomeScreen: View {
                 }.buttonStyle(.plain)
             }
             .padding(.horizontal, 4)
+            WatchResourceIsland(settings: settings, character: hub.character, skills: hub.skills)
             if !skills.snapshots.isEmpty {
                 Text("YOUR SKILLS").font(IronroadStyle.gameFont(size: 14)).foregroundStyle(WatchMasterStyle.gold)
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 2), spacing: 6) {
@@ -69,11 +69,6 @@ struct WatchCharacterHomeScreen: View {
                 Text("Levels updated \(date.formatted(date: .abbreviated, time: .shortened))").foregroundStyle(WatchMasterStyle.muted)
             }
         }
-
-            WatchResourceIsland(settings: settings, character: hub.character, skills: hub.skills)
-                .padding(.horizontal, 4).padding(.bottom, 7)
-        }
-        .ignoresSafeArea(.container, edges: .bottom)
         .refreshable { await hub.refresh() }
         .task(id: equipment.requestIdentity) { await hub.refreshEquipment() }
         .accessibilityIdentifier("watch.home")

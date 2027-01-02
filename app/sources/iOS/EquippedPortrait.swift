@@ -416,6 +416,10 @@ struct EquippedPortraitArt {
                 let leg = bell(y - 925, 310) * (u - (two ? 184 : 147)) * 0.27 * thigh
                 dx = (dx * (y < 640 ? 0.46 : 0.68) + torso + leg) * (1 - bell(u, 116))
                 dy *= 0.52
+            }
+            // An isolated cuirass or a first weapon needs the same fixed
+            // contact points as a complete suit, even as the upper arm grows.
+            if dressed || two {
                 let grip = two
                     ? max(bell(x - 512, 180) * bell(y - 459, 176),
                           bell(x - 216, 180) * bell(y - 685, 176))

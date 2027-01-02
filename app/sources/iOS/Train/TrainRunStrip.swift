@@ -7,49 +7,79 @@ struct TrainRunStrip: View {
     /// Across a wide iPad (board `PadRun`): larger, and with no mark at each kilometre.
     var isLarge = false
 
-    /// Of its coins, half as large again as an iPhone's (board `MedalPad`).
-    private static let largeSteps = MarkerStack.Steps(touching: 25.5, first: 19, each: 12)
-
     var body: some View {
         GeometryReader { proxy in
             // The flag stands past the end of the line.
-            line(width: proxy.size.width - 16)
+            line(width: max(0, proxy.size.width - 16))
         }
-        // A larger ring stands a little out of it, above and below.
         .frame(height: 32)
         .containerIdentifier("train.run.strip")
     }
 
+    /// The pins stay at the true distance. Only their pictures spread out, above
+    /// the runners, so an exact tie still shows every level and medal.
+    struct Badges {
+        let pins: [Double], centres: [Double], side: Double
+
+        init(_ strip: RunStrip, width: Double, large: Bool) {
+            pins = (strip.levels.map(\.at) + strip.medals.map(\.at)).map { $0 * width }
+            let room = max(0, width - (strip.hasFlag ? 6 : 0))
+            let step = min(large ? 27.5 : 19, room / Double(max(1, pins.count)))
+            side = max(0, step - 2)
+            let bounds = side / 2...max(side / 2, room - side / 2)
+            // Split the displacement evenly instead of pushing a bunch to one side.
+            let right = GapChart.apart(pins, by: step, within: bounds)
+            let left = GapChart.apart(pins.reversed().map { room - $0 }, by: step, within: bounds)
+            centres = zip(right, left.reversed()).map { ($0 + room - $1) / 2 }
+        }
+    }
+
     private func line(width: CGFloat) -> some View {
-        let thick: CGFloat = isLarge ? 8 : 6, ring: CGFloat = isLarge ? 44 : 32, icon: CGFloat = isLarge ? 32 : 24
-        let ghostly = isLarge ? CGSize(width: 12, height: 30) : CGSize(width: 9, height: 22), you: CGFloat = isLarge ? 16 : 12, coin: CGFloat = isLarge ? 25.5 : 17
+        let badges = Badges(strip, width: width, large: isLarge)
+        let plain = badges.pins.isEmpty
+        let rail: CGFloat = plain ? 16 : (isLarge ? 29 : 25)
+        let thick: CGFloat = isLarge ? 8 : 6
+        let pad: CGFloat = plain ? 3 : 1
+        let you: CGFloat = plain ? (isLarge ? 16 : 12) : (isLarge ? 12 : 9)
+        let ghostHeight: CGFloat = plain ? (isLarge ? 30 : 22) : (isLarge ? 16 : 14)
         return ZStack(alignment: .topLeading) {
-            Capsule().fill(Color(hex: 0x3A3122)).frame(width: width, height: thick).offset(y: 16 - thick / 2)
-            Capsule().fill(IronroadStyle.figure).frame(width: max(thick, width * strip.you), height: thick).offset(y: 16 - thick / 2)
+            Capsule().fill(Color(hex: 0x3A3122)).frame(width: width, height: thick).offset(y: rail - thick / 2)
+            Capsule().fill(IronroadStyle.figure).frame(width: max(thick, width * strip.you), height: thick).offset(y: rail - thick / 2)
             ForEach(isLarge ? [] : strip.kilometres, id: \.self) { at in
-                Color(hex: 0x5B4E36).frame(width: 2, height: 5).offset(x: width * at, y: 22)
+                Color(hex: 0x5B4E36).frame(width: 2, height: plain ? 5 : 3).offset(x: width * at, y: rail + (plain ? 6 : 4))
             }
-            ForEach(strip.levels) { level in
-                SkillIcon(skill: level.skill).frame(width: icon, height: icon).frame(width: ring, height: ring)
-                    .background { Circle().fill(IronroadStyle.background) }
-                    .overlay { Circle().strokeBorder(level.isPassed ? IronroadStyle.progress : TrainPalette.quietEdge, lineWidth: isLarge ? 3 : 2) }
-                    .offset(x: width * level.at - ring / 2, y: 16 - ring / 2)
-            }
-            // One too near another goes up when it is in front of you, and down when it is behind. None is moved along.
-            ForEach(strip.places(width: width, by: isLarge ? Self.largeSteps : .strip).reversed(), id: \.id) { place in
-                if let medal = place.id {
-                    MedalMark(medal: medal, isCoin: true, size: coin).frame(width: coin, height: coin).offset(x: place.x - coin / 2, y: 16 - coin / 2 + place.lift)
-                }
-            }
-            // Over the levels, which are wide enough to hide it, and taller than you, so that it shows when you are side by side.
+            pictures(badges, rail: rail)
             if let ghost = strip.ghost {
-                Rectangle().fill(Color(hex: 0x9FB4C9)).frame(width: ghostly.width, height: ghostly.height).padding(3).background(IronroadStyle.background)
-                    .offset(x: width * ghost - ghostly.width / 2 - 3, y: 13 - ghostly.height / 2)
+                Rectangle().fill(Color(hex: 0x9FB4C9)).frame(width: you * 0.75, height: ghostHeight).padding(pad).background(IronroadStyle.background)
+                    .position(x: width * ghost, y: rail)
                     .accessibilityIdentifier("train.run.strip.ghost")
             }
-            if strip.hasFlag { RunFlag().frame(width: 18, height: 20).offset(x: width - 4) }
-            Rectangle().fill(IronroadStyle.figure).frame(width: you, height: you).padding(3).background(IronroadStyle.background)
-                .offset(x: width * strip.you - you / 2 - 3, y: 13 - you / 2)
+            if strip.hasFlag { RunFlag().frame(width: 18, height: 20).offset(x: width - 4, y: rail - 16) }
+            Rectangle().fill(IronroadStyle.figure).frame(width: you, height: you).padding(pad).background(IronroadStyle.background)
+                .position(x: width * strip.you, y: rail)
+        }
+    }
+
+    @ViewBuilder private func pictures(_ badges: Badges, rail: CGFloat) -> some View {
+        let y: CGFloat = 8.5, side = CGFloat(badges.side)
+        Path { path in
+            for (centre, pin) in zip(badges.centres, badges.pins) {
+                path.move(to: CGPoint(x: centre, y: y))
+                path.addLine(to: CGPoint(x: pin, y: rail - 3))
+            }
+        }.stroke(TrainPalette.quietEdge, lineWidth: 1.5)
+        ForEach(badges.pins.indices, id: \.self) { index in
+            let x = badges.centres[index]
+            if index < strip.levels.count {
+                let level = strip.levels[index]
+                SkillIcon(skill: level.skill).frame(width: side * 0.76, height: side * 0.76).frame(width: side, height: side)
+                    .background { Circle().fill(IronroadStyle.background) }
+                    .overlay { Circle().strokeBorder(level.isPassed ? IronroadStyle.progress : TrainPalette.quietEdge, lineWidth: isLarge ? 2 : 1.5) }
+                    .position(x: x, y: y)
+            } else {
+                MedalMark(medal: strip.medals[index - strip.levels.count].medal, isCoin: true, size: side)
+                    .position(x: x, y: y)
+            }
         }
     }
 }

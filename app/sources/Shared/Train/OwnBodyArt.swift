@@ -54,9 +54,10 @@ final class OwnBodyArt: Sendable {
             .flatMap { try? JSONDecoder().decode(BodyArtBook.self, from: $0) }
     }
 
-    /// Before the first skills read, rest on the same stone with the lean, unequipped figure.
+    /// A first outing, a rival and an account change all need complete art
+    /// before there are any skills to read. Keep the stand-in for a missing sheet.
     func figure(_ name: String, of body: OwnBody?) -> FigureArt {
-        let actor = (baseOnly ? body?.withoutClothing : body) ?? (name.hasPrefix("RestRoad") ? OwnBody(levels: [:]) : nil)
+        let actor = (baseOnly ? body?.withoutClothing : body) ?? OwnBody(levels: [:])
         let key = Key(name: name, body: book?.pictures[name] == nil ? nil : actor)
         if let known = made.withLock({ $0[key] }) { return known }
         let figure = figure(name, sheet: key.body.flatMap { sheet(name, of: $0) })

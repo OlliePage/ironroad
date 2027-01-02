@@ -58,16 +58,18 @@ struct RestPortrait: View {
         guard let linen = UIImage(named: standing ? "RestStretch" : "RestSeated")?.cgImage else { return nil }
         let chest = actor.worn[.body] != nil, legs = actor.worn[.legs] != nil, feet = actor.worn[.feet] != nil
         #if os(watchOS)
-        let divisor = 6
+        // watch-training.swift has already reduced the seated paintings to
+        // 240 × 320. The masks and muscle landmarks use the master's coordinates.
+        let width = linen.width, height = linen.height
+        let rect = CGRect(x: 0, y: 0, width: 1086, height: 1448)
         #else
-        let divisor = 2
+        let width = linen.width / 2, height = linen.height / 2
+        let rect = CGRect(x: 0, y: 0, width: linen.width, height: linen.height)
         #endif
-        let width = linen.width / divisor, height = linen.height / divisor
         guard let canvas = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
                                      space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
         else { return nil }
-        let rect = CGRect(x: 0, y: 0, width: linen.width, height: linen.height)
-        let scaleX = Double(width) / Double(linen.width), scaleY = Double(height) / Double(linen.height)
+        let scaleX = Double(width) / Double(rect.width), scaleY = Double(height) / Double(rect.height)
         canvas.scaleBy(x: scaleX, y: scaleY)
         canvas.interpolationQuality = .high
         if chest || legs || feet {

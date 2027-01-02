@@ -228,18 +228,23 @@ final class OwnBodyArtTests: XCTestCase {
         return WardrobeFixture(art: OwnBodyArt(folder: local, baseOnly: true), hat: hat, cacheRoot: folder.appendingPathComponent("cache"))
     }
 
-    func testRestKeepsDetailBeforeAndAfterReadingSkills() throws {
+    func testEveryPoseKeepsDetailBeforeAndAfterReadingSkills() throws {
         let loaded = OwnBody(levels: [.chest: 99, .back: 99], worn: [.head: "plate_helm", .body: "plate_cuirass"])
-        for name in BodyArtBook.drawings.keys where name.hasPrefix("RestRoad") {
-            let day = try XCTUnwrap(UIImage(named: name)?.cgImage)
+        let book = try XCTUnwrap(OwnBodyArt.shipped.book)
+        for (name, across) in BodyArtBook.drawings {
+            let reference = try XCTUnwrap(UIImage(named: name)?.cgImage, name)
+            let lights = name.hasPrefix("RestRoad") ? 9 : 1
+            let scale = try XCTUnwrap(book.pixelScale(for: name), name)
+            XCTAssertEqual(scale, 6, name)
             for actor: OwnBody? in [nil, loaded] {
                 let art = OwnBodyArt.shipped.figure(name, of: actor)
-                XCTAssertEqual(art.drawings.count, 9, name)
+                XCTAssertEqual(art.drawings.count, across * lights, name)
+                XCTAssertEqual(art.margin, CGFloat(BodyArtBook.margin), name)
                 for frame in art.drawings {
-                    XCTAssertEqual(frame.scale, 6, name)
-                    let image = try XCTUnwrap(frame.cgImage)
-                    XCTAssertEqual(image.width, (day.width + 24) * 6, name)
-                    XCTAssertEqual(image.height, (day.height / 9 + 12) * 6, name)
+                    let image = try XCTUnwrap(frame.cgImage, name)
+                    XCTAssertEqual(frame.scale, CGFloat(scale), name)
+                    XCTAssertEqual(image.width, (reference.width / across + 2 * BodyArtBook.margin) * scale, name)
+                    XCTAssertEqual(image.height, (reference.height / lights + BodyArtBook.margin) * scale, name)
                 }
             }
         }
@@ -252,11 +257,6 @@ final class OwnBodyArtTests: XCTestCase {
         XCTAssertEqual(margin([name: [.init(name: "body")]]), 0, "a file is missing")
         try write(paused(.red, height: 68), "\(name)/body.png")
         XCTAssertEqual(margin([name: [.init(name: "body")]]), 0, "one drawing where there should be twelve")
-        XCTAssertNotNil(OwnBodyArt.shipped.book, "the book is in the app")
-        for (name, count) in BodyArtBook.drawings {
-            XCTAssertNotNil(OwnBodyArt.shipped.figure(name, of: nil).drawings.last?.cgImage, name)
-            XCTAssertEqual(OwnBodyArt.shipped.figure(name, of: nil).drawings.count, name.hasPrefix("RestRoad") ? 9 : count, name)
-        }
     }
 
     func testRiderKeepsTheFullImageInsideTheSameRoadBox() throws {

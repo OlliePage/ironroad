@@ -158,7 +158,7 @@ struct WatchLampRitualScreen: View {
 
     @ViewBuilder private func lampPicture(size: CGFloat) -> some View {
         if let lampAsset {
-            Image(lampAsset).resizable().scaledToFit().frame(width: size, height: size)
+            Image(ironroad: lampAsset).resizable().scaledToFit().frame(width: size, height: size)
         }
     }
 

@@ -150,7 +150,7 @@ struct WatchResultBoxPlate: View {
 
     var body: some View {
         VStack(spacing: 4) {
-            Image(casket == .clue ? "NavQuests" : "NavInventory")
+            Image(ironroad: casket == .clue ? "NavQuests" : "NavInventory")
                 .resizable()
                 .interpolation(.none)
                 .scaledToFit()
@@ -547,7 +547,7 @@ private struct WatchOutcomeIcon: View {
     var body: some View {
         switch token {
         case .adventureLog:
-            Image("NavLog")
+            Image(ironroad: "NavLog")
                 .resizable()
                 .interpolation(.none)
                 .scaledToFit()

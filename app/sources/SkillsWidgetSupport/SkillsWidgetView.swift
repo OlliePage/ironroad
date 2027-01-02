@@ -18,7 +18,7 @@ struct SkillsWidgetView: View {
                         GeometryReader { geometry in
                             HStack(spacing: 10) {
                                 portrait(snapshot).frame(width: geometry.size.width * 0.36)
-                                skills(snapshot.orderedSkills, columns: 3, compact: true)
+                                skills(snapshot.orderedSkills, columns: 3, height: geometry.size.height)
                             }
                         }
                     } else if !snapshot.fadingSkills.isEmpty {
@@ -101,9 +101,13 @@ struct SkillsWidgetView: View {
         .overlay(RoundedRectangle(cornerRadius: 5).stroke(IronroadStyle.skillBevelShade, lineWidth: 1))
     }
 
-    private func skills(_ rows: [SkillsWidgetRow], columns: Int, compact: Bool) -> some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: columns), spacing: 5) {
-            ForEach(rows, id: \.skill) { row in skillTile(row, compact: compact) }
+    private func skills(_ rows: [SkillsWidgetRow], columns: Int, height: CGFloat) -> some View {
+        // Leave the full footer available even when the saved time spans both columns.
+        let count = CGFloat(max(1, (rows.count + columns - 1) / columns))
+        let spacing: CGFloat = 4
+        let tileHeight = max(0, (height - spacing * (count - 1)) / count)
+        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: spacing), count: columns), spacing: spacing) {
+            ForEach(rows, id: \.skill) { row in skillTile(row, compact: true, height: tileHeight) }
         }.frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
@@ -151,7 +155,7 @@ struct SkillsWidgetView: View {
             .background(IronroadStyle.phoneRail, in: RoundedRectangle(cornerRadius: 4))
     }
 
-    private func skillTile(_ row: SkillsWidgetRow, compact: Bool) -> some View {
+    private func skillTile(_ row: SkillsWidgetRow, compact: Bool, height: CGFloat = 46) -> some View {
         VStack(spacing: 1) {
             HStack(spacing: 2) {
                 SkillIcon(skill: row.skill).frame(width: compact ? 20 : 24, height: compact ? 20 : 24)
@@ -165,7 +169,7 @@ struct SkillsWidgetView: View {
                 Rectangle().fill(row.fading == nil ? IronroadStyle.phoneProgress : IronroadStyle.rustBar).frame(width: proxy.size.width * row.progress)
             }.frame(height: 2).background(row.fading == nil ? IronroadStyle.inset : IronroadStyle.rustTrack).padding(.horizontal, 5)
         }
-        .frame(maxWidth: .infinity).frame(height: compact ? 42 : 46)
+        .frame(maxWidth: .infinity).frame(height: height)
         .background {
             if let fading = row.fading { FadingStone(skill: row.skill, wear: fading.wear) } else { IronroadStyle.skillStone }
         }

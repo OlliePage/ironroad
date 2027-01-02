@@ -70,7 +70,7 @@ struct PhoneWikiScreen: View {
                                 Image(item.icon).resizable().interpolation(.none).scaledToFit().frame(width: 32, height: 32)
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text(item.title).font(IronroadStyle.gameFont(size: 21)).foregroundStyle(IronroadStyle.cream)
-                                    Text(item.subtitle).font(.system(size: 11)).foregroundStyle(IronroadStyle.muted)
+                                    Text(item.subtitle).font(IronroadStyle.gameFont(size: 15)).foregroundStyle(IronroadStyle.muted)
                                 }
                                 Spacer(minLength: 0)
                             }.frame(maxWidth: .infinity, minHeight: 54, alignment: .leading).contentShape(Rectangle())
@@ -135,15 +135,15 @@ struct PhoneWikiScreen: View {
         ForEach(section.paragraphs, id: \.self) { paragraph($0) }
     }
     private func heading(_ text: String) -> some View { Text(text).font(IronroadStyle.gameFont(size: 22)).foregroundStyle(IronroadStyle.header) }
-    private func paragraph(_ text: String) -> some View { Text(text).font(.system(size: 13)).foregroundStyle(IronroadStyle.cream).lineSpacing(4).fixedSize(horizontal: false, vertical: true) }
+    private func paragraph(_ text: String) -> some View { Text(text).font(IronroadStyle.gameFont(size: 16)).foregroundStyle(IronroadStyle.cream).lineSpacing(4).fixedSize(horizontal: false, vertical: true) }
     private func number(_ label: String, _ value: Int) -> some View {
         VStack(spacing: 2) {
             Text("\(value)").font(IronroadStyle.gameFont(size: 31)).foregroundStyle(IronroadStyle.figure)
-            Text(label).font(.system(size: 11)).foregroundStyle(IronroadStyle.header)
+            Text(label).font(IronroadStyle.gameFont(size: 15)).foregroundStyle(IronroadStyle.header)
         }.frame(maxWidth: .infinity)
     }
     private func contribution(_ label: String, _ amount: Double) -> some View {
         HStack { Text(label); Spacer(); Text(String(format: "%.2f", amount)).foregroundStyle(IronroadStyle.figure) }
-            .font(.system(size: 11)).foregroundStyle(IronroadStyle.cream)
+            .font(IronroadStyle.gameFont(size: 15)).foregroundStyle(IronroadStyle.cream)
     }
 }

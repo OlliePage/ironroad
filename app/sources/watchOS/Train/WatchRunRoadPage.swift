@@ -469,6 +469,12 @@ struct WatchRunStrip: View {
 
     var body: some View {
         if let strip {
+            // Keep pictures above the line, so passing a level never covers its skill.
+            let pins = (strip.levels.map(\.at) + strip.medals.map(\.at)).map { 164 * $0 }
+            let step = min(19.0, 164.0 / Double(max(1, pins.count)))
+            let side = max(1, step - 2)
+            let places = GapChart.apart(pins, by: step, within: side / 2...(164 - side / 2))
+            let rail: CGFloat = pins.isEmpty ? 220 : 230
             ZStack(alignment: .topLeading) {
                 Color.clear
                 Capsule().fill(WatchTrainColour.well)
@@ -478,17 +484,28 @@ struct WatchRunStrip: View {
                     }
                     .clipShape(Capsule())
                     .overlay { Capsule().strokeBorder(Color(hex: 0x6D5A38), lineWidth: 1) }
-                    .placed(scale, 22, 216, 164, 9)
-                ForEach(strip.levels) { level in
-                    SkillIcon(skill: level.skill).frame(width: scale(19), height: scale(19))
-                        .frame(width: scale(25), height: scale(25))
-                        .background(Circle().fill(Color(hex: 0x141109)))
-                        .overlay { Circle().strokeBorder(level.isPassed ? WatchTrainColour.done : Color(hex: 0x6D5A38), lineWidth: scale(2)) }
-                        .placed(scale, 22 + 164 * level.at - 12.5, 208, 25, 25)
+                    .placed(scale, 22, rail - 3, 164, 6)
+                ForEach(places.indices, id: \.self) { index in
+                    let x = 22 + places[index] - side / 2
+                    if index < strip.levels.count {
+                        let level = strip.levels[index]
+                        SkillIcon(skill: level.skill).frame(width: scale(side * 0.78), height: scale(side * 0.78))
+                            .frame(width: scale(side), height: scale(side))
+                            .background(Circle().fill(Color(hex: 0x141109)))
+                            .overlay { Circle().strokeBorder(level.isPassed ? WatchTrainColour.done : Color(hex: 0x6D5A38), lineWidth: scale(1)) }
+                            .placed(scale, x, 226 - side, side, side)
+                    } else {
+                        WatchRunCoin(medal: strip.medals[index - strip.levels.count].medal)
+                            .scaleEffect(scale(side) / WatchRunCoin.side)
+                            .placed(scale, x, 226 - side, side, side)
+                    }
                 }
-                WatchRunStripMedals(strip: strip, scale: scale)
-                Rectangle().fill(WatchTrainColour.figure).border(.black, width: scale(3))
-                    .placed(scale, 22 + 164 * strip.you - 7.5, 213, 15, 15)
+                if !strip.medals.isEmpty, let ghost = strip.ghost {
+                    Rectangle().fill(Color(hex: 0x9FB4C9))
+                        .placed(scale, 22 + 164 * ghost - 1.5, rail - 5, 3, 10)
+                }
+                Rectangle().fill(WatchTrainColour.figure).border(.black, width: scale(1.5))
+                    .placed(scale, 22 + 164 * strip.you - 4, rail - 4, 8, 8)
             }
             .allowsHitTesting(false)
         }
