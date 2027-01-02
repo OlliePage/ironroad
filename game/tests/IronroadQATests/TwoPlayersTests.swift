@@ -224,8 +224,10 @@ struct TwoPlayersTests {
 
     @Test("Nothing one player does changes what is the other's, or is shown to them")
     func nothingCrosses() async throws {
-        try await withServer { server in
-            _ = try server.clock.advance(by: 40 * Self.day)
+        try await withServer(clockStands: true) { server in
+            // Join at 00:25 UTC so the half-hour run crosses midnight.
+            let today = (server.clock.now().timeIntervalSince1970 / Self.day).rounded(.down)
+            _ = try server.clock.set(to: Date(timeIntervalSince1970: (today + 40) * Self.day + 25 * 60))
             let owner = try await server.join(as: "test.ollie") { ["account-link", "--words", $0, "--user", "owner"] }
             let friend = try await server.join(as: "test.sam") { ["account-admit", "--words", $0, "--label", "Sam"] }
             let friendID = try #require(try await server.database.writer.read {
@@ -753,8 +755,9 @@ struct TwoPlayersTests {
     /// change in every row the other player has, but for what passes to this one.
     private func play(_ player: Player, beside other: String, passing: Set<String> = [], on server: Server) async throws {
         let now = Date(timeIntervalSince1970: server.clock.now().timeIntervalSince1970.rounded(.down))
+        // Health counts a run by the UTC day it ends, even if it started the day before.
         let run = HealthActivitySubmission(submissionID: "health-\(player.run)", workoutUUID: player.run, sourceRevision: 1,
-            activity: .running, startedAt: now.addingTimeInterval(-3_600), endedAt: now.addingTimeInterval(-1_800),
+            activity: .running, startedAt: now.addingTimeInterval(-1_800), endedAt: now,
             activeSeconds: 1_800, distanceMetres: player.metres, averageWatts: nil, method: .performanceDistance,
             heartRateBaseXP: nil, formulaVersion: 6)
         // The two phones happen to have used the same id for their ledger.
