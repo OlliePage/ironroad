@@ -14161,15 +14161,17 @@
       "id": "ch-rook-growth-edge",
       "area": "character",
       "title": "Keep the shape of a trained arm as its painting changes",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "Keep the shared silhouette steady while making the interior of both travellers opaque.",
-      "session": "Codex/ch-rook-growth-edge — Check the player and Rook at intermediate muscle levels.",
       "depends": [
         "ch-rook-parity"
       ],
-      "evidence": [],
-      "updated": "2027-01-02"
+      "evidence": [
+        "app/tests/iOS/PhoneSkillsWidgetPresentationTests.swift"
+      ],
+      "updated": "2027-01-02",
+      "branch": "Codex/ch-rook-growth-edge"
     },
     {
       "id": "ch-rook-parity",
