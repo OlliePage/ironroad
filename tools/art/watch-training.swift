@@ -76,18 +76,18 @@ func compilePortraits() throws {
             for value in array { try measure(value) }
         }
     }
-    // Neither of these two small portrait surfaces can display a friend.
-    // Remove the unused poses and heads from the indexes before walking them.
+    // Only the widget is player-only. On Watch Rook can visit or race.
     func wearerOnly(_ node: Any) -> Any {
         if let entries = node as? [String: Any] {
-            return entries.filter { !["one-Rook", "two-Rook", "rival"].contains($0.key) }.mapValues(wearerOnly)
+            return entries.filter { $0.key != "rival" }.mapValues(wearerOnly)
         }
         if let array = node as? [Any] { return array.map(wearerOnly) }
         return node
     }
     for path in ["index.json", "armour/index.json", "armour/extras.json"] {
         let data = try Data(contentsOf: portraits.appendingPathComponent(path))
-        let book = wearerOnly(try JSONSerialization.jsonObject(with: data))
+        let original = try JSONSerialization.jsonObject(with: data)
+        let book = arguments.last == "--portraits-only" ? wearerOnly(original) : original
         try measure(book)
         try emit(JSONSerialization.data(withJSONObject: book, options: [.sortedKeys]),
                  to: output.appendingPathComponent(path))
@@ -96,7 +96,7 @@ func compilePortraits() throws {
     for (name, length) in lengths {
         let path = name + ".png"
         try compile(portraits.appendingPathComponent(path), to: output.appendingPathComponent(path),
-                    maximum: (length * 340 + 1609) / 1610)
+                    maximum: name.hasPrefix("pose/front-") ? 488 : (length * 340 + 1609) / 1610)
     }
 }
 

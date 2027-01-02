@@ -1,11 +1,57 @@
 import Foundation
 import IronroadCore
+import SwiftUI
 import Testing
+import UIKit
 
 @testable import Ironroad
 
 #if DEBUG
 @MainActor struct RookDialogueTests {
+    @Test("An iPad can measure both a short visit and an inn challenge prompting a reply")
+    func padVisitorFits() throws {
+        for scene in ["road", "inn"] {
+            let proof = RoadwardenProofConfiguration(arguments: ["--rook-visit=\(scene)", "--rook-outfit=mixed"])
+            let note = proof.notice(for: .challenge)
+            let encounter = PadVisitorEncounter(notice: note, stage: .challenge, artwork: note.artwork,
+                                                 hasMoved: true, advance: {}, skip: {}, referenceDate: proof.now)
+            // Exercise the real ViewThatFits child list in the visitor layout.
+            // The size calculations alone cannot catch a SwiftUI fitting trap.
+            let renderer = ImageRenderer(content: encounter.frame(width: 834, height: 1194))
+            renderer.scale = 1
+            let measured = try #require(renderer.cgImage)
+            #expect(measured.width == 834 && measured.height == 1194)
+        }
+    }
+
+    @Test("Visits and accepted sets use the same current outfit as Friends")
+    func sameRivalAcrossScenes() throws {
+        let season = RookSample.season(["mixed"])
+        let workout = TrainBoards.rivalBench(season: season)
+        #expect(workout.rivalBody == season.rivalBody)
+        #expect(workout.rivalBody?.worn[.head] == "plate_helm")
+        let event = try #require(RookSample.visit(["--rook-visit=inn"], grade: .standard, now: .now))
+        let notice = RandomEventNotice(event: event, bestMetres: 0, checking: false, isDeparture: false,
+                                       rivalBody: season.rivalBody)
+        #expect(notice.artwork.rivalBody == workout.rivalBody && notice.artwork.hasScene)
+        let older = RandomEventNotice(event: event, bestMetres: 0, checking: false, isDeparture: false)
+        #expect(older.artwork.rivalBody == nil && older.artwork.hasScene)
+    }
+
+    @Test("Without an outfit all four settings retain a distinct speaking portrait")
+    func olderStoryArtwork() throws {
+        let moments: [RookStoryScene.Moment] = [.visit(.road), .visit(.yard), .visit(.inn), .workout(.payback)]
+        var portraits = Set<Data>()
+        for moment in moments {
+            let scene = RookStoryScene(moment: moment, rival: nil)
+            let picture = try #require(ImageRenderer(content: scene.frame(width: 300, height: 120)).cgImage)
+            let face = try #require(picture.cropping(to: CGRect(x: 131, y: 41, width: 38, height: 38)))
+            portraits.insert(try #require(UIImage(cgImage: face).pngData()))
+            #expect(UIImage(named: moment.setting) != nil)
+        }
+        #expect(portraits.count == 4)
+    }
+
     @Test func benchStory() async throws {
         var bench = TrainBoards.rivalBench()
         let voice = RookDialogue()

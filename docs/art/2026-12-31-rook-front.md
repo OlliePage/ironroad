@@ -1,8 +1,12 @@
 # Rook in ordinary clothes
 
+> Historical record. [Rook's current appearance](2027-01-02-rook-parity.md)
+> replaces the fixed costume and the earlier clothing fits. The old illustrations
+> are preserved at revision `c7762e640`.
+
 Approved with the [rival design](../product/2026-12-31-testflight-design.md) on 31 December. Use this still on the rival Gear page, including offline. The clothing has no item or effect. Keep his earned pieces in the eleven sockets until there are fitted layers for this pose.
 
-OpenAI ImageGen, transparent PNG, from [the yard painting](2026-12-31-rook-keepsakes.md) at 9d66acb9e. The source SHA-256 is `585666bcbffda7cffce77856c1016c2f1f8424fd134712f03d53caa87350232e`. The unchanged [export](../../app/sources/Shared/SkillAssets.xcassets/RookFront.imageset/RookFront.png) is `c34df5ff2da5cce2e7916aa28537f6028efcdc441f06443dae4da54e874db6ec`.
+OpenAI ImageGen, transparent PNG, from [the yard painting](2026-12-31-rook-keepsakes.md) at 9d66acb9e. The source SHA-256 is `585666bcbffda7cffce77856c1016c2f1f8424fd134712f03d53caa87350232e`. The unchanged [export](https://github.com/OlliePage/ironroad/blob/c7762e640/app/sources/Shared/SkillAssets.xcassets/RookFront.imageset/RookFront.png) is `c34df5ff2da5cce2e7916aa28537f6028efcdc441f06443dae4da54e874db6ec`.
 
 ## Prompt
 

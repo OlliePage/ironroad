@@ -75,23 +75,27 @@ struct WatchRestScreen: View {
         WatchTrainPage(hasStone: false) { scale in
             let start = rest.endsAt.addingTimeInterval(-3_600)
             if let workout = train.workout, let row = train.shown, row == workout.current,
-               workout.rookWagerID == nil, !workout.rookGearLocked, workout.rookAgreement == nil,
-               let lift = workout.rookLift(row) {
-                RookBenchScene()
-                    .frame(width: scale.size.width, height: scale.size.height)
-                    .clipped()
-                LinearGradient(stops: [
-                    .init(color: .black.opacity(0.76), location: 0),
-                    .init(color: .clear, location: 0.43),
-                    .init(color: .clear, location: 0.72),
-                    .init(color: .black.opacity(0.6), location: 1)
-                ], startPoint: .top, endPoint: .bottom)
+               let lift = workout.rookRestLift {
                 TimelineView(.periodic(from: start, by: 1)) { moment in
                     let now = train.time(moment.date)
+                    let light = RestRoad.light(rest, now: now)
                     // The score belongs to the set just completed. Keep the next
                     // set on screen after the opening update, even after a resume.
                     let showMargin = now < rest.startedAt.addingTimeInterval(12) && now < rest.endsAt.addingTimeInterval(-12)
                     ZStack(alignment: .topLeading) {
+                        if let rival = workout.rivalBody {
+                            RookRestScene(rival: rival, light: light, above: scale(76),
+                                          below: scale.size.height - scale(192))
+                                .frame(width: scale.size.width, height: scale.size.height)
+                        } else {
+                            WatchRestRoad(light: light, scale: scale)
+                        }
+                        LinearGradient(stops: [
+                            .init(color: .black.opacity(0.76), location: 0),
+                            .init(color: .clear, location: 0.43),
+                            .init(color: .clear, location: 0.72),
+                            .init(color: .black.opacity(0.6), location: 1)
+                        ], startPoint: .top, endPoint: .bottom)
                         benchClock(now, scale)
                         comparison(lift, score: showMargin ? train.store.rookScore : nil, scale)
                     }

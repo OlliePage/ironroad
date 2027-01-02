@@ -45,8 +45,9 @@ struct RaceEndWords: View {
     let sizes: RunFinishSizes
     var rival: RowRivalResult?
     var rivalName = RowRivalInstant.name
+    var activity: ActivityType = .rowing
 
-    // On a three-boat finish the two verdicts can disagree. Name both opponents.
+    // Rook and the ghost can finish on opposite sides of you. Name both.
     private var headline: String {
         guard let rival else { return page.words.title }
         return "You \(RaceWords.time(rival.yourSeconds))   \(rivalName) \(RaceWords.time(rival.rivalSeconds))"
@@ -64,7 +65,7 @@ struct RaceEndWords: View {
             .shadow(color: .black, radius: 0, x: 3, y: 3)
             .frame(height: (sizes.head * 0.9).rounded())
             .accessibilityIdentifier("train.run.race.title")
-            line(rival == nil ? page.words.line : GhostWords.lines(page.end, .rowing).first ?? page.words.line, sizes.under)
+            line(rival == nil ? page.words.line : GhostWords.lines(page.end, activity).first ?? page.words.line, sizes.under)
                 .foregroundStyle(IronroadStyle.cream).accessibilityIdentifier("train.run.race.line")
             if let also = page.words.also { line(also, sizes.score).foregroundStyle(TrainPalette.rest) }
             line(page.words.score, sizes.score).foregroundStyle(IronroadStyle.muted).accessibilityIdentifier("train.run.race.score")
@@ -81,27 +82,29 @@ struct RaceEndWords: View {
     }
 }
 
-/// Both rowers at rest. The ghost's own result, medal and rematch stay below the river.
-struct RowRivalFinishScene: View {
-    let row: RunBody
+/// Both racers at rest. The ghost's own result, medal and rematch stay below the scene.
+struct RivalFinishScene: View {
+    let run: RunBody
     let result: RowRivalResult
     @State private var art: JourneyArt?
 
     var body: some View {
+        let kit = JourneyKit.kit(for: run.activity)
         ZStack {
             IronroadStyle.background
-            if let art { JourneyScene(instant: finish, kit: .rowing, art: art, isBare: true) }
+            if let art { JourneyScene(instant: finish, kit: kit, art: art, isBare: true, isRivalFinish: true) }
         }
-        .loads($art, for: .rowing)
+        .loads($art, for: kit)
     }
 
-    private var finish: RaceInstant {
-        let line = row.plannedMetres ?? row.distance ?? 0
-        let rival = row.race?.instant(atRaceSeconds: result.yourSeconds).rival
+    var finish: RaceInstant {
+        let line = run.plannedMetres ?? run.distance ?? 0
+        let rival = run.race?.instant(atRaceSeconds: result.yourSeconds).rival
         let speed = rival?.metresPerSecond ?? line / result.rivalSeconds
         let gap = (result.youWon ? result.gapSeconds : -abs(result.gapSeconds)) * speed
         var instant = RaceInstant(you: line)
         instant.isStanding = true
+        instant.rivalBody = run.race?.rivalBody
         instant.rival = RowRivalInstant(metres: line - gap, gap: gap, metresPerSecond: speed,
                                         joinedFor: rival?.joinedFor ?? result.yourSeconds, isStanding: true)
         return instant

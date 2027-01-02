@@ -31,15 +31,17 @@ struct RestRoadScreen<Foot: View>: View {
                             .animation(still == nil ? .easeInOut(duration: 0.5) : nil, value: rest.endsAt)
                             // The bronze edge lies over the painting's foot.
                             .padding(.bottom, -6)
-                        if turn != nil {
-                            // The strip sits below the bench. On short screens crop
-                            // the feet first so the clock stays over the sky.
+                        if turn != nil, let rival = workout.rivalBody {
                             GeometryReader { scene in
-                                RookBenchScene()
-                                    .frame(height: max(scene.size.height, scene.size.width * 1.4))
+                                let speech = aside != nil && RestRivalLine.hasSpeechRoom(height: scene.size.height,
+                                                                                       isPad: false, isWide: false, hasTurn: true)
+                                let above = max(34, insets.top - 4) + 107
+                                let below: CGFloat = speech ? 188 : RestLineStrip.turnHeight
+                                if scene.size.height - above - below >= 92 {
+                                    RookRestScene(rival: rival, light: RestRoad.light(rest, now: now),
+                                                  above: above, below: below)
+                                }
                             }
-                            .clipped()
-                            .padding(.bottom, aside == nil ? RestLineStrip.turnHeight - 2 : 0)
                         }
                         LinearGradient(colors: [Color(hex: 0x0D0B08).opacity(0.6), Color(hex: 0x0D0B08).opacity(0)], startPoint: .top, endPoint: .bottom)
                             .frame(height: turn == nil ? 60 : 180)
@@ -352,12 +354,15 @@ struct RestRivalLine: View {
     var isPad = false
     var isWide = false
 
+    static func hasSpeechRoom(height: CGFloat, isPad: Bool, isWide: Bool, hasTurn: Bool) -> Bool {
+        height - (isPad ? (isWide ? 490 : 570) : hasTurn ? 182 : 224) >= 158
+    }
+
     var body: some View {
         GeometryReader { scene in
-            let room = scene.size.height - (isPad ? (isWide ? 490 : 570) : turn != nil ? 182 : 224)
             VStack(spacing: 0) {
                 Spacer(minLength: 0)
-                if let aside, room >= 158 {
+                if let aside, Self.hasSpeechRoom(height: scene.size.height, isPad: isPad, isWide: isWide, hasTurn: turn != nil) {
                     RookSpeechBox(name: workout.rookName, line: place.dialogue.words(for: aside), mood: aside.mood,
                                   setLabel: turn.map { $0.isFinal ? "Final set" : "Next set" }, load: turn?.load)
                         .frame(maxWidth: isPad ? 580 : 440)

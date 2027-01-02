@@ -17,6 +17,26 @@ public struct OwnBody: Hashable, Sendable {
         self.worn = worn
     }
 
+    /// Both the list and an accepted training visit use the current levels.
+    /// The server has already checked the wearer's own peaks for equipment.
+    public init(friendLevels: FriendLevels, equipped: [String]) {
+        var levels = [Skill: Int]()
+        for entry in friendLevels.skills {
+            if let skill = Skill(rawValue: entry.skill) { levels[skill] = entry.level }
+        }
+        self.init(levels: levels, worn: Self.outfit(equipped))
+    }
+
+    private static func outfit(_ ids: [String]) -> [WornSlot: ItemID] {
+        var worn = [WornSlot: ItemID]()
+        for piece in ids {
+            let id = ItemID(rawValue: piece)
+            if let slot = ItemCatalog.item(id)?.slot { worn[slot] = id }
+        }
+        if let weapon = worn[.weapon], ItemCatalog.isTwoHanded(weapon) { worn[.shield] = nil }
+        return worn
+    }
+
     private init(grown: [Skill: Int], worn: [WornSlot: ItemID]) {
         self.grown = grown
         self.worn = worn
@@ -69,6 +89,72 @@ public struct OwnBody: Hashable, Sendable {
 
     private static let portraits: [(String, Int, Int)] =
         [1, 20, 40, 60, 80, 99].map { (String($0), $0, $0) } + [("Upper", 80, 20), ("Lower", 20, 80)]
+}
+
+extension RivalSeason {
+    public var rivalBody: OwnBody { OwnBody(friendLevels: levels, equipped: equipped) }
+}
+
+/// A local draft and the paired Watch need only the appearance at the meeting.
+/// Keep no other player's profile, session history or reward sources with it.
+extension OwnBody: Codable {
+    private enum CodingKeys: String, CodingKey { case growth = "g", items = "i" }
+
+    public func encode(to encoder: Encoder) throws {
+        var fields = encoder.container(keyedBy: CodingKeys.self)
+        // Skill declaration order is the stable wire order. Use catalogue
+        // IDs for the kit since the ordering of the catalogue may change.
+        try fields.encode(Data(Skill.lifting.map { UInt8(grown[$0, default: 1]) }), forKey: .growth)
+        try fields.encode(WornSlot.allCases.compactMap { worn[$0]?.rawValue }, forKey: .items)
+    }
+
+    public init(from decoder: Decoder) throws {
+        let fields = try decoder.container(keyedBy: CodingKeys.self)
+        let stages = try fields.decode(Data.self, forKey: .growth)
+        let items = try fields.decode([String].self, forKey: .items)
+        var growth = [Skill: Int]()
+        for (index, skill) in Skill.lifting.enumerated() {
+            growth[skill] = index < stages.count ? min(Self.stages, max(1, Int(stages[index]))) : 1
+        }
+        self.init(grown: growth, worn: Self.outfit(items))
+    }
+}
+
+extension OwnBody {
+    // A busy row on the wrist can have room for only one byte per item.
+    // The tag binds these short-lived indices to both devices' catalogues.
+    // Drafts and ordinary messages always carry the permanent item IDs.
+    private static let wristItems = ItemCatalog.all.filter { $0.slot != nil }
+    private static let wristTag = SHA256.hash(Array(
+        (Skill.lifting.map(\.rawValue) + wristItems.map { $0.id.rawValue }).joined(separator: "\0").utf8
+    )).prefix(8)
+
+    var wristSnapshot: Data? {
+        var bytes = Data(Self.wristTag)
+        bytes.append(contentsOf: Skill.lifting.map { UInt8(grown[$0, default: 1]) })
+        for slot in WornSlot.allCases {
+            guard let id = worn[slot] else { continue }
+            guard let index = Self.wristItems.firstIndex(where: { $0.id == id && $0.slot == slot }),
+                  let byte = UInt8(exactly: index) else { return nil }
+            bytes.append(byte)
+        }
+        return bytes
+    }
+
+    init?(wristSnapshot bytes: Data) {
+        guard bytes.starts(with: Self.wristTag) else { return nil }
+        let values = bytes.dropFirst(Self.wristTag.count)
+        let stages = values.prefix(Skill.lifting.count)
+        guard stages.count == Skill.lifting.count, stages.allSatisfy({ (1...Self.stages).contains(Int($0)) }) else { return nil }
+        var items = [String]()
+        for index in values.dropFirst(stages.count) {
+            guard Self.wristItems.indices.contains(Int(index)) else { return nil }
+            items.append(Self.wristItems[Int(index)].id.rawValue)
+        }
+        let kit = Self.outfit(items)
+        guard kit.count == items.count else { return nil }
+        self.init(grown: Dictionary(uniqueKeysWithValues: zip(Skill.lifting, stages.map(Int.init))), worn: kit)
+    }
 }
 
 /// Which pictures of the player's own body have been drawn, and how each is put

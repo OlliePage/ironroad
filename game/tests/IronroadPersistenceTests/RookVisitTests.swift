@@ -19,6 +19,41 @@ struct RookVisitTests {
         .init(database: db, enabled: true, liftingVisitorsEnabled: true, rookVisitsEnabled: true)
     }
 
+    @Test("An active visitor follows the owner's wardrobe without changing either player's scorecard")
+    func currentVisitorOutfit() async throws {
+        let database = try IronroadDatabase.inMemory(), now = Self.now, board = events(database)
+        let profiles = SQLiteRivalProfileStore(database: database, roadVisits: true)
+        let other = try UserID("friend")
+        let visit = RookVisit(name: "Kit", race: .init(kind: .walking, metres: 2_000, seconds: 1_800))
+        let event = visit.payload(id: 0, grade: .standard, arrival: now, deadline: now.addingTimeInterval(Self.day))
+        let json = String(decoding: try APIJSONCoding.encode(event), as: UTF8.self)
+        for player in [UserID.owner, other] {
+            _ = try await profiles.save(.init(state: .active, name: "Kit"), at: now, for: player)
+            try await board.setCapability(.init([.roadwarden: true], rookVisits: true), at: now, for: player)
+            try await database.writer.write { db in
+                try db.execute(sql: """
+                    INSERT INTO random_event(user_id, source_ref, arrived_at, payload_json) VALUES (?, ?, ?, ?)
+                    """, arguments: [player.rawValue, "visit-\(player.rawValue)", now.timeIntervalSince1970, json])
+            }
+        }
+        let before = try await board.events(at: now, for: .owner)
+        #expect(before.active?.rook == visit && before.rivalBody?.worn.isEmpty == true)
+        try await RivalWagerTests.giveRivalKit(in: database)
+        let friends = try await profiles.profile(at: now, for: .owner)
+        let latest = try await board.events(at: now, for: .owner)
+        #expect(latest.active == before.active)
+        #expect(latest.rivalBody == friends.season?.rivalBody)
+        #expect(latest.rivalBody?.worn[.head] == "leather_hood")
+        #expect(try await board.events(at: now, for: other).rivalBody?.worn.isEmpty == true)
+        let wire = try APIJSONCoding.encode(latest)
+        #expect(try APIJSONCoding.decode(RandomEventsPayload.self, from: wire).rivalBody == latest.rivalBody)
+        let legacy = latest.forClient(rookVisits: false)
+        #expect(legacy.active == nil && legacy.rivalBody == nil)
+        #expect(try APIJSONCoding.decode(RandomEventsPayload.self, from: APIJSONCoding.encode(legacy)).rivalBody == nil)
+        _ = try await profiles.save(.init(revision: 1, state: .paused, name: "Kit"), at: now, for: .owner)
+        #expect(try await board.events(at: now, for: .owner).rivalBody == nil)
+    }
+
     @Test("Every ordinary visitor gets one ticket, a rival gets two regardless of scene count")
     func tickets() {
         for count in 0...4 {

@@ -177,12 +177,20 @@ extension RoadRookTests {
         #expect(quiet.race?.instant(atRaceSeconds: 1_000).rival == nil)
         #expect(!quiet.canInviteRaceRival)
 
-        ride.race?.meetRival(.init(state: .active, name: "Cato", difficulty: .hardcore), id: id)
+        let levels = FriendLevels(levelsBySkill: [.forearms: 15, .quads: 86, .chest: 42])
+        var season = RivalCareer(seed: 5, daysPerWeek: 2, weeklyXP: 0, levels: levels.skills, difficulty: .hardcore).season
+        season.equipped = ["leather_hood", "ironbound_barbell", "wayfarer_shield", "unknown"]
+        let expected = OwnBody(levels: [.forearms: 15, .quads: 86, .chest: 42], worn: [.head: "leather_hood", .weapon: "ironbound_barbell"])
+        quiet.race?.meetRival(.init(state: .paused), id: id, season: season)
+        #expect(quiet.race?.rivalBody == nil)
+        ride.race?.meetRival(.init(state: .active, name: "Cato", difficulty: .hardcore), id: id, season: season)
         #expect(!ride.canInviteRaceRival)
         fix(&ride, 9_900)
         #expect(ride.race?.instant(atRaceSeconds: 990).rival == nil)
         ride = try JSONDecoder().decode(RunBody.self, from: JSONEncoder().encode(ride))
-        ride.race?.meetRival(.init(state: .active, name: "Other"), id: id)
+        season.equipped = []
+        ride.race?.meetRival(.init(state: .active, name: "Other"), id: id, season: season)
+        #expect(ride.race?.rivalBody == expected)
         fix(&ride, 10_000)
         let joined = try #require(ride.race?.instant(atRaceSeconds: 1_000).rival)
         #expect(joined.joinedFor == 0 && joined.metres == 10_000)
@@ -193,10 +201,12 @@ extension RoadRookTests {
         var road = BesideRoad()
         road.take(BesideState(data), at: now)
         #expect(road.instant(at: now)?.rivalName == "Cato")
+        #expect(road.instant(at: now)?.rivalBody == expected)
         fix(&ride, 20_000)
         ride.finish(at: start + 2_000)
         let finish = BesideState(ride)
         #expect(finish.rivalName == "Cato" && finish.over.rivalName == nil)
+        #expect(finish.rivalBody == expected && finish.over.rivalBody == nil)
         let result = try #require(finish.rivalResult)
         #expect(result.roadFinish(name: "Cato").hasPrefix("Cato won"))
     }

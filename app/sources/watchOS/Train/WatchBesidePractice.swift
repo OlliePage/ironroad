@@ -77,7 +77,8 @@ enum WatchBesideBoards {
                                 cadence: page == .rivalJoined ? 26 : 27, ghostName: RaceWords.lastTime,
                                 ghostMetres: metres - (page == .rivalJoined ? 12 : 43), ghostMetresPerSecond: 500 / 136, rival: rival)
                 return BesideState(workoutID: id, revision: 2, kind: .row, startedAt: now - page.gone, metres: metres, race: race,
-                                   row: BesideRow(phase: .live, plannedMetres: 5_000, rowerConnected: true))
+                                   row: BesideRow(phase: .live, plannedMetres: 5_000, rowerConnected: true),
+                                   rivalBody: RookSample.outfit(ProcessInfo.processInfo.arguments)?.rivalBody)
             }
             // Back 57 half a kilometre on, and Endurance 62 seven tenths of one.
             let race = page.isRow
@@ -94,7 +95,8 @@ enum WatchBesideBoards {
         let ends: Date? = page == .rest ? now + 96 : page == .ready ? now - 0.5 : nil
         let isBench = page == .rest || page == .ready
         return BesideState(workoutID: id, revision: 1, kind: .lift, startedAt: now - 1_570, rest: ends.map { .init(startedAt: $0 - 150, endsAt: $0) },
-                           next: page == .long ? "Chest Supported Incline Row (Dumbbell)" : isBench ? "Bench Press" : "Overhead Press")
+                           next: page == .long ? "Chest Supported Incline Row (Dumbbell)" : isBench ? "Bench Press" : "Overhead Press",
+                           rivalBody: isBench ? RookSample.outfit(ProcessInfo.processInfo.arguments)?.rivalBody : nil)
     }
 
     /// What the iPhone says next, on the boards where something has just happened.
@@ -103,7 +105,8 @@ enum WatchBesideBoards {
         if page == .rivalFinish {
             return BesideState(workoutID: first.workoutID, revision: 3, kind: .row, startedAt: first.startedAt, pausedAt: now, metres: 5_000,
                                rivalResult: RowRivalResult(yourSeconds: page.gone, rivalSeconds: page.gone + 4),
-                               row: BesideRow(phase: .finish, plannedMetres: 5_000, rowerConnected: true, xpWaiting: 24_208))
+                               row: BesideRow(phase: .finish, plannedMetres: 5_000, rowerConnected: true, xpWaiting: 24_208),
+                               rivalBody: first.rivalBody)
         }
         guard [.riverPassed, .riverFell, .riverLevel, .riverPaused, .riverPad].contains(page) else { return nil }
         let ghost: Double = page == .riverPassed ? 3_482 : page == .riverFell ? 3_487 : 3_473

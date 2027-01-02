@@ -50,6 +50,7 @@ public struct RaceInstant: Sendable, Equatable {
     public var ghosts: [JourneyGhost] = []
     public var rival: RowRivalInstant?
     public var rivalName: String?
+    public var rivalBody: OwnBody?
     public var pet: Skill?
     public var name: String?
     /// Beside the name: you minus the ghost, by the readings.
@@ -144,19 +145,23 @@ public struct RaceState: Codable, Sendable, Equatable {
     /// Only a caller that can present a second boat opts in. Older rows omit this key.
     var allowsRowRival: Bool?
     public private(set) var rivalName: String?
+    /// Frozen on admission. An older run or a local pacer has no private kit.
+    public private(set) var rivalBody: OwnBody?
     var rivalFactor: Double?
     private(set) var rowMeeting: RivalRowMeeting?
 
-    mutating func bind(_ meeting: RivalRowMeeting, name: String) {
+    mutating func bind(_ meeting: RivalRowMeeting, name: String, season: RivalSeason?) {
         rowMeeting = meeting
         rivalName = name
+        rivalBody = season?.rivalBody
         rivalFactor = meeting.factor
         allowsRowRival = true
     }
 
-    public mutating func meetRival(_ settings: RivalSettings, id: UUID) {
+    public mutating func meetRival(_ settings: RivalSettings, id: UUID, season: RivalSeason? = nil) {
         guard settings.state == .active, rowMeeting == nil, rivalFactor == nil, rival == nil else { return }
         rivalName = settings.name
+        rivalBody = season?.rivalBody
         let centre = settings.difficulty == .easy ? 0.97 : settings.difficulty == .normal ? 1.03 : 1.09
         rivalFactor = centre + (Double(id.uuid.14) / 255 - 0.5) * 0.16
         if activity == .rowing { allowsRowRival = true }
@@ -322,6 +327,7 @@ public struct RaceState: Codable, Sendable, Equatable {
         let you = glide.drawn(at: seconds)
         var instant = RaceInstant(you: you)
         instant.pet = pet
+        instant.rivalBody = rivalBody
         let turned = turnedAt.map { min(max((seconds - $0) / Self.duskSeconds, 0), 1) } ?? 1
         instant.dusk = isPaused ? turned : 1 - turned
         instant.isStanding = isPaused || !glide.isMoving(at: seconds)

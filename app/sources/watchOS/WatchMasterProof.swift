@@ -125,6 +125,9 @@ enum WatchMasterProof {
                     completedWorkoutID: nil, reward: [.init(itemID: "casket", quantity: 1)])], completed: [])
             })
         let arrival = Date().addingTimeInterval(-86_400), departure = Date().addingTimeInterval(300_000)
+        let arguments = ProcessInfo.processInfo.arguments
+        let rook = RookSample.visit(arguments, grade: .standard, now: Date())
+        let rivalBody = rook == nil ? nil : RookSample.outfit(arguments)?.rivalBody
         let visitor = RandomEventPayload(id: 1, visitorID: .roadwarden, templateID: .distanceOuting,
             params: RandomEventParameters(skill: .endurance, target: 8_000), conditionText: "Cover 8 km in one outing",
             pitch: .atLevel, targetLevel: 40, lampGrade: .standard, cosmeticAlreadyOwned: false,
@@ -132,7 +135,8 @@ enum WatchMasterProof {
         let visits = WatchScopedRead(settings: settings,
             cache: ReadSnapshotCache<RandomEventsPayload>.init(kind: "visits", rootURL: root, validate: WatchResourceValidation.visits),
             validate: WatchResourceValidation.visits, now: { date }, request: { _, _ in
-                RandomEventsPayload(enabled: true, active: visitor, completed: [])
+                RandomEventsPayload(enabled: true, active: rook ?? visitor, completed: [],
+                                    liftingEnabled: rook != nil, rookEnabled: rook == nil ? nil : true, rivalBody: rivalBody)
             })
         let results = WatchResultStore(settings: settings, rootURL: root, request: { _, _ in
             if let inbox = try await WatchOutingProof.inbox { return inbox }

@@ -86,6 +86,31 @@ struct WardrobeCacheTests {
         }
     }
 
+    @Test func raceOutfitSurvivesOfflineWithoutEvictingThePlayerOrCrossingAccounts() async throws {
+        try await device { root in
+            let store = Store()
+            let cache = try WardrobeCache(local: root, player: "one", root: root, byteLimit: 10)
+            try await cache.prepare([Self.ride], of: Self.cuirass, fetch: store.fetch)
+            let rival = try await cache.preview(Self.ride, of: Self.jerkin, forRace: true, fetch: store.fetch)
+            #expect(rival == [Self.ground, Self.hide])
+            let offline = try WardrobeCache(local: root, player: "one", root: root, byteLimit: 10)
+            #expect(try await offline.layers(Self.ride, of: Self.jerkin) == rival)
+            let other = try WardrobeCache(local: root, player: "two", root: root)
+            await #expect(throws: WardrobeCache.Fault.missingLayer) {
+                _ = try await other.layers(Self.ride, of: Self.jerkin)
+            }
+            // The opponent's next find needs five more bytes. It can be
+            // shown, but cannot displace the player's pinned cuirass.
+            let hood = OwnBody(levels: [:], worn: [.body: "leather", .head: "hood"])
+            let both = try await offline.preview(Self.ride, of: hood, forRace: true, fetch: store.fetch)
+            #expect(both == [Self.ground, Self.hide, Self.hood])
+            #expect(try await offline.layers(Self.ride, of: Self.cuirass) == [Self.ground, Self.steel])
+            await #expect(throws: WardrobeCache.Fault.missingLayer) {
+                _ = try await offline.layers(Self.ride, of: hood)
+            }
+        }
+    }
+
     @Test func previewOnlyUsesVerifiedLayersWithoutKeepingAnotherPlayersOutfit() async throws {
         try await device { root in
             let store = Store()

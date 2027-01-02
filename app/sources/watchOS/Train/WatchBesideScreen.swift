@@ -209,7 +209,7 @@ struct WatchBesideScreen: View {
         case .record: WatchBesideRecord(scale: scale)
         case .rest(let rest):
             WatchBesideRest(light: RestRoad.light(startedAt: rest.startedAt, endsAt: rest.endsAt, now: now), left: rest.endsAt.timeIntervalSince(now),
-                            pulse: pulse, isBack: isBack(pulse), next: state?.next, scale: scale)
+                            pulse: pulse, isBack: isBack(pulse), next: state?.next, scale: scale, rival: state?.rivalBody)
         case .ready: WatchBesideRest(light: 1, left: 0, pulse: pulse, isBack: isBack(pulse), next: state?.next, scale: scale)
         case .lift:
             WatchBesideLift(state: state, now: now, pulse: pulse, isLost: helper.lostAt != nil, isPad: helper.helpsPad, isMissing: helper.heartIsMissing(at: now), scale: scale)
@@ -352,10 +352,17 @@ private struct WatchBesideRest: View {
     let isBack: Bool
     let next: String?
     let scale: WatchBoardScale
+    var rival: OwnBody?
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            WatchRestRoad(light: light, scale: scale)
+            if let rival {
+                RookRestScene(rival: rival, light: light, above: scale(109),
+                              below: scale.size.height - scale(next == nil ? 222 : 179))
+                    .frame(width: scale.size.width, height: scale.size.height)
+            } else {
+                WatchRestRoad(light: light, scale: scale)
+            }
             LinearGradient(stops: [.init(color: WatchTrainColour.shade.opacity(0.6), location: 0), .init(color: .clear, location: 0.34)],
                            startPoint: .top, endPoint: .bottom)
             WatchEdgeRing(share: left > 0 ? 1 - light : 0, colour: WatchTrainColour.amber, scale: scale)

@@ -53,14 +53,8 @@ struct FriendsSamples {
             let body: Data
             if request.url?.lastPathComponent == "rival" {
                 let active = words.contains("rival")
-                var season = active ? RivalCareer(seed: 3, daysPerWeek: 1, weeklyXP: 0,
-                    levels: Self.payload(words).you.skills, difficulty: .normal).season : nil
-                // A first find leaves Rook's own shirt and belt visible.
-                if words.contains("first-find") { season?.equipped = ["lotus_band"] }
-                if words.contains("wrist") { season?.equipped = ["leather_palm_guards"] }
-                if words.contains("barbell") { season?.equipped = ["ironbound_barbell"] }
                 let profile = RivalProfile(settings: RivalSettings(state: active ? .active : .unintroduced),
-                    weekStart: .now, trainingDays: [1, 1, 1, 1], meetingsThisWeek: 0, season: season,
+                    weekStart: .now, trainingDays: [1, 1, 1, 1], meetingsThisWeek: 0, season: active ? RookSample.season(words) : nil,
                     wager: active ? RivalWager(available: [], locked: nil, last: nil) : nil)
                 body = try APIJSONCoding.encode(profile)
             } else if request.httpMethod == "PUT" {
@@ -86,7 +80,7 @@ struct FriendsSamples {
             FriendPayload(name: FriendName.none, levels: levels([]), outfit: .init(worn: [:]))
         ]
         return FriendsPayload(name: words.contains("name") ? nil : "Sam", suggestedName: words.contains("name") ? "Sam" : nil,
-                              you: levels([69, 81, 74, 64, 54, 64, 73, 72, 76, 1, 72, 1, 1, 1, 1]), friends: words.contains("alone") ? [] : others,
+                              you: RookSample.startingLevels, friends: words.contains("alone") ? [] : others,
                               yourOutfit: .init(worn: ["weapon": "ironbound_barbell",
                                 "head": "plate_helm", "body": "blackiron_cuirass", "legs": "plate_greaves",
                                 "hands": "blackiron_gauntlets", "feet": "plate_sabatons"]))

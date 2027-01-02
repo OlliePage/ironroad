@@ -553,7 +553,8 @@ struct WorkoutPourScreen<List: View>: View {
 
     private func receipt(_ result: RookResult) -> some View {
         VStack(spacing: 12) {
-            RookMatchReceipt(result: result, title: model.summary?.title ?? model.outcome.workoutTitle, line: line,
+            RookMatchReceipt(result: result, title: model.summary?.title ?? model.outcome.workoutTitle,
+                             rival: model.summary?.rivalBody, line: line,
                              isQuiet: services.rookLine != nil && line == nil, isPad: isPad)
             Group {
                 if let line, !line.replies.isEmpty, !replied, let send = services.rookReply {
@@ -600,6 +601,7 @@ struct WorkoutPourScreen<List: View>: View {
 private struct RookMatchReceipt: View {
     let result: RookResult
     let title: String
+    let rival: OwnBody?
     let line: RookLine?
     let isQuiet: Bool
     let isPad: Bool
@@ -664,7 +666,7 @@ private struct RookMatchReceipt: View {
     private func summaryPanel(height: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             RookScenePicture(scene: line?.scene ?? (difference > 0 ? .payback : difference < 0 ? .encore : .offer),
-                             height: height)
+                             height: height, rival: rival)
             TrainPalette.gold.frame(height: 2)
             VStack(alignment: .leading, spacing: 4) {
                 Text(name).font(IronroadStyle.gameFont(size: 20)).foregroundStyle(plum)
@@ -688,10 +690,11 @@ private struct RookMatchReceipt: View {
     @ViewBuilder
     private func conversation(height: CGFloat) -> some View {
         if let line {
-            RookConversation(line: line, pictureHeight: height, name: name)
+            RookConversation(line: line, rival: rival, pictureHeight: height, name: name)
         } else {
             VStack(alignment: .leading, spacing: 0) {
-                RookScenePicture(scene: difference > 0 ? .payback : difference < 0 ? .encore : .offer, height: height)
+                RookScenePicture(scene: difference > 0 ? .payback : difference < 0 ? .encore : .offer,
+                                 height: height, rival: rival)
                 TrainPalette.gold.frame(height: 2)
                 if !isQuiet {
                     VStack(alignment: .leading, spacing: 4) {

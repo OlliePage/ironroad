@@ -71,10 +71,11 @@ struct RandomEventNotice {
     var quickestMinutes: Int?
     var limitMinutes = 0
     var rook: RookVisit?
+    var rivalBody: OwnBody?
     var earnedKeepsake: RookKeepsake?
     var reply: (@MainActor (Bool) async -> Bool)?
     var eventID: Int64?
-    var artwork: RandomEventArtwork { .init(visitorID: visitorID, rookScene: rook?.scene) }
+    var artwork: RandomEventArtwork { .init(visitorID: visitorID, rookScene: rook?.scene, rivalBody: rivalBody) }
 
     var visitor: RandomEventVisitor { RandomEventVisitors.visitor(for: visitorID) }
     /// Judged from this device's own Health, not from the sets the server holds.
@@ -134,7 +135,7 @@ struct RandomEventNotice {
 
 extension RandomEventNotice {
     init(event: RandomEventPayload, bestMetres: Int, checking: Bool, isDeparture: Bool, measuredHere: Bool = true,
-         quickestMinutes: Int? = nil, answer: (@MainActor (Bool) async -> Bool)? = nil) {
+         quickestMinutes: Int? = nil, rivalBody: OwnBody? = nil, answer: (@MainActor (Bool) async -> Bool)? = nil) {
         let visitor = RandomEventVisitors.visitor(for: event.visitorID)
         self.init(title: event.rook?.name ?? visitor.name, visitorID: event.visitorID, templateID: event.templateID,
             targetRepetitions: event.params.reps, serverProgress: event.progress, isDeparture: isDeparture,
@@ -145,7 +146,8 @@ extension RandomEventNotice {
                 : event.reward.contains { $0.itemID == visitor.cosmeticItemID.rawValue },
             cosmeticAlreadyOwned: event.cosmeticAlreadyOwned, departsAt: event.departsAt, measuredHere: measuredHere,
             quickestMinutes: quickestMinutes, limitMinutes: event.params.limitMinutes,
-            rook: event.rook, earnedKeepsake: event.earnedRookKeepsake, reply: answer, eventID: event.id)
+            rook: event.rook, rivalBody: event.rook == nil ? nil : rivalBody,
+            earnedKeepsake: event.earnedRookKeepsake, reply: answer, eventID: event.id)
     }
 }
 
@@ -201,6 +203,7 @@ extension RandomEventPresentationStage {
 struct RandomEventArtwork {
     var visitorID: RandomEventVisitorID = .roadwarden
     var rookScene: RookVisit.Scene?
+    var rivalBody: OwnBody?
     var backdropSlot: String {
         switch visitorID {
         case .rook: rookScene?.artworkName ?? ""
@@ -748,12 +751,8 @@ struct RandomEventRoadScene: View {
                     RoadwardenMotes(still: portrait || !isMoving)
                 }.frame(width: geometry.size.width, height: geometry.size.height, alignment: .top).clipped()
             }
-        } else if artwork.visitorID == .rook, artwork.hasScene {
-            // The flag at the far right, elbow pad and lamp all carry meaning.
-            // Keep the complete square even in a narrow iPad panel.
-            IronroadStyle.background.overlay {
-                Image(artwork.backdropSlot).resizable().scaledToFit()
-            }
+        } else if artwork.visitorID == .rook, let scene = artwork.rookScene, artwork.hasScene {
+            RookStoryScene(moment: .visit(scene), rival: artwork.rivalBody, showsVisitor: showsVisitor)
         } else if artwork.hasScene {
             // Held by its top edge: a wide or tall place cuts the road, never the visitor's head.
             Color.clear.overlay(alignment: .top) {

@@ -1097,7 +1097,7 @@ final class LiveWorkoutStore {
                     stake?.yourItem == terms.yourItem && stake?.rivalItem == terms.rivalItem
             }
             if matches(profile.wager?.locked), let match = profile.match {
-                draft.join(match, gearLocked: true)
+                draft.join(match, gearLocked: true, season: profile.season)
                 guard draft.rookGearLocked else { return false }
             } else {
                 // An unsent workout expires as a draw and both pieces return.
@@ -1229,7 +1229,7 @@ final class LiveWorkoutStore {
         rivalProfile = profile
         if let match = profile.match {
             let locked = profile.wager?.locked?.workoutID == id
-            change(isNews: false) { $0.join(match, gearLocked: locked) }
+            change(isNews: false) { $0.join(match, gearLocked: locked, season: profile.season) }
         }
     }
 

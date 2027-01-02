@@ -40,10 +40,12 @@ struct RoadwardenProofConfiguration {
     static var isRequested: Bool { ProcessInfo.processInfo.arguments.contains(launchArgument) }
     let beat: RoadwardenProofBeat
     let grade: RandomEventLampGrade
+    private let arguments: [String]
     // A fixed clock also fixes the departure copy in captures taken on later days.
     let now = Date(timeIntervalSince1970: 1_790_208_000)
 
     init(arguments: [String] = ProcessInfo.processInfo.arguments) {
+        self.arguments = arguments
         func value(_ key: String) -> String? {
             arguments.first(where: { $0.hasPrefix(key + "=") }).map { String($0.dropFirst(key.count + 1)) }
         }
@@ -57,6 +59,10 @@ struct RoadwardenProofConfiguration {
     }
 
     func notice(for beat: RoadwardenProofBeat) -> RandomEventNotice {
+        if let visit = RookSample.visit(arguments, grade: grade, now: now) {
+            return RandomEventNotice(event: visit, bestMetres: 0, checking: false, isDeparture: false,
+                                     rivalBody: RookSample.outfit(arguments)?.rivalBody)
+        }
         let pending = beat == .pending || beat == .recovery
         return RandomEventNotice(
             challenge: "Cover 8 km in one outing", lampGrade: grade,
@@ -108,7 +114,7 @@ struct RoadwardenProof<Shell: View>: View {
 
     @ViewBuilder private var content: some View {
         if let stage = state.beat.stage {
-            PhoneRandomEventEncounter(notice: notice, stage: stage,
+            PhoneRandomEventEncounter(notice: notice, stage: stage, artwork: notice.artwork,
                 advance: { state.advance() }, skip: { state.skip() },
                 referenceDate: configuration.now)
         } else if [.ordinary, .interruption, .returned].contains(state.beat) {
@@ -120,7 +126,7 @@ struct RoadwardenProof<Shell: View>: View {
                     }
                 }
         } else {
-            PhoneRandomEventBoard(notice: state.beat == .quiet ? nil : notice,
+            PhoneRandomEventBoard(notice: state.beat == .quiet ? nil : notice, artwork: notice.artwork,
                 continueAction: { state.advance() },
                 referenceDate: configuration.now)
         }

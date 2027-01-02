@@ -1,5 +1,9 @@
 # Rook in Friends
 
+> Historical record. [Rook's current appearance](2027-01-02-rook-parity.md)
+> replaces the fixed costume and the earlier clothing fits. The old illustrations
+> are preserved at revision `c7762e640`.
+
 A single ring takes Rook off the empty wardrobe path. The previous fitting cut a head,
 shirt front and trousers from the standing picture and filled in the missing sleeves.
 The empty sample hid the fault. Test both paths whenever Rook or his garments change.

@@ -48,17 +48,7 @@ struct FriendsPresentation: Equatable {
         let equipped: [String]?
 
         var figure: OwnBody {
-            var skills = [Skill: Int]()
-            for entry in levels.skills {
-                if let skill = Skill(rawValue: entry.skill) { skills[skill] = entry.level }
-            }
-            var worn = [WornSlot: ItemID]()
-            for piece in equipped ?? [] {
-                let id = ItemID(rawValue: piece)
-                if let slot = ItemCatalog.item(id)?.slot { worn[slot] = id }
-            }
-            if let weapon = worn[.weapon], ItemCatalog.isTwoHanded(weapon) { worn[.shield] = nil }
-            return OwnBody(levels: skills, worn: worn)
+            OwnBody(friendLevels: levels, equipped: equipped ?? [])
         }
     }
 

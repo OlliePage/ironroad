@@ -93,12 +93,23 @@ struct RivalCalendar: Codable {
         }.reversed()
     }
 
-    static func preview(in db: Database, for user: UserID, at now: Date, settings: RivalSettings) throws -> (season: RivalSeason, confirmed: Date?)? {
-        guard settings.state == .active,
-              let saved = try String.fetchOne(db, sql: "SELECT career_json FROM rival_profile WHERE user_id = ?",
-                                              arguments: [user.rawValue]) else { return nil }
+    private static func savedCalendar(in db: Database, for user: UserID) throws -> Self? {
+        guard let saved = try String.fetchOne(db, sql: "SELECT career_json FROM rival_profile WHERE user_id = ?",
+                                             arguments: [user.rawValue]) else { return nil }
         var record = try JSONDecoder().decode(Self.self, from: Data(saved.utf8))
         try record.upgrade(from: saved)
+        return record
+    }
+
+    /// Use the last settled levels and the same wardrobe as Friends. Looking
+    /// at a visitor never runs a training day or writes to the rival's career.
+    static func visitBody(in db: Database, for user: UserID) -> OwnBody? {
+        guard let record = try? savedCalendar(in: db, for: user) else { return nil }
+        return OwnBody(friendLevels: record.checkpoint.season.levels, equipped: record.wardrobe.equipped)
+    }
+
+    static func preview(in db: Database, for user: UserID, at now: Date, settings: RivalSettings) throws -> (season: RivalSeason, confirmed: Date?)? {
+        guard settings.state == .active, var record = try savedCalendar(in: db, for: user) else { return nil }
         let calendar = SkillWeeklyXP.calendar
         let today = calendar.startOfDay(for: now)
         guard let elapsed = calendar.dateComponents([.day], from: record.nextDay, to: today).day,

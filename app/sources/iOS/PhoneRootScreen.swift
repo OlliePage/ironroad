@@ -1246,6 +1246,7 @@ struct PhoneRootScreen: View {
             checking: randomEvents.checking, isDeparture: randomEvents.isDepartureFarewell,
             measuredHere: event.visitorID == .floatingLlama ? prayerStore.isEnabled : cardioStore.enabled,
             quickestMinutes: randomEvents.payload?.quickestMinutes(ofVisit: event.id),
+            rivalBody: randomEvents.payload?.rivalBody,
             answer: { [weak randomEvents, weak settings] stretch in
                 guard settings?.accountScope == scope else { return false }
                 return await randomEvents?.answerRook(event.id, stretch: stretch) ?? false

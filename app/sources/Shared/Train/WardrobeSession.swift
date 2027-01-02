@@ -18,11 +18,30 @@ final class WardrobeSession {
         return Resources(local: local, origin: origin)
     }()
 
-    private struct Player: Sendable {
+    struct Player: Sendable {
         let scope: String
         let cache: WardrobeCache
         let fetch: WardrobeCache.Fetch
         let poses: [String]
+
+        func rivalFigure(_ name: String, of body: OwnBody, using art: OwnBodyArt = .shipped) async -> FigureArt? {
+            // A network change doesn't alter the race snapshot or restart the
+            // view task. Give Rook the same retry window as the player's kit.
+            var delays = WardrobeSession.retryDelays.makeIterator()
+            while !Task.isCancelled {
+                do {
+                    let layers = try await cache.preview(name, of: body, forRace: true, fetch: fetch)
+                    try Task.checkCancellation()
+                    return await Task.detached(priority: .utility) {
+                        art.figure(name, of: body, layers: layers)
+                    }.value
+                } catch {
+                    guard WardrobeSession.canRetry(error), let delay = delays.next() else { return nil }
+                    do { try await Task.sleep(for: .seconds(delay)) } catch { return nil }
+                }
+            }
+            return nil
+        }
     }
 
     private let root: URL
@@ -50,7 +69,8 @@ final class WardrobeSession {
         if request?.scope == scope || current?.scope == scope { leave() }
     }
 
-    func prepare(scope: String, body: OwnBody, show: @escaping @MainActor @Sendable (WardrobeReady) -> Void) async {
+    func prepare(scope: String, body: OwnBody?, opened: (Player) -> Void = { _ in },
+                 show: @escaping @MainActor @Sendable (WardrobeReady) -> Void) async {
         guard let resources, !Task.isCancelled else { return }
         leave(except: scope)
         let id = UUID()
@@ -73,6 +93,10 @@ final class WardrobeSession {
             current = opened
         }
         guard let player = current, !player.poses.isEmpty else { return }
+        // A resumed race may have its own verified outfit on disk before
+        // the player's skills or first outfit have arrived.
+        opened(player)
+        guard let body else { return }
 
         let poseReady: WardrobeCache.PoseReady = { [weak self] pose in
             await self?.showPose(pose, player: player, body: body, id: id, show: show)
@@ -104,8 +128,10 @@ final class WardrobeSession {
         }
     }
 
+    nonisolated private static let retryDelays = [1, 5, 30, 120]
+
     private func prepareOnline(_ player: Player, body: OwnBody, id: UUID, poseReady: @escaping WardrobeCache.PoseReady) async throws {
-        var delays = [1, 5, 30, 120].makeIterator()
+        var delays = Self.retryDelays.makeIterator()
         while true {
             guard !Task.isCancelled, request?.id == id else { throw CancellationError() }
             do {
@@ -118,7 +144,7 @@ final class WardrobeSession {
         }
     }
 
-    private static func canRetry(_ error: Error) -> Bool {
+    nonisolated private static func canRetry(_ error: Error) -> Bool {
         if error is WardrobeCache.Transport.TemporaryResponse { return true }
         guard let error = error as? URLError else { return false }
         return [.timedOut, .networkConnectionLost, .notConnectedToInternet, .cannotConnectToHost, .dnsLookupFailed].contains(error.code)
@@ -158,6 +184,7 @@ private struct WardrobeHost: ViewModifier {
     let bodyScope: String?
     @Environment(\.scenePhase) private var phase
     @State private var ready: WardrobeReady?
+    @State private var opened: WardrobeSession.Player?
 
     private struct Subject: Equatable {
         let scope: String?
@@ -175,13 +202,17 @@ private struct WardrobeHost: ViewModifier {
             .environment(\.ownBody, wearer)
             .environment(\.wardrobeReady, ready.flatMap { $0.matches(scope: scope, body: wearer) ? $0 : nil })
             .environment(\.wardrobeScope, session.isEnabled ? scope : nil)
+            .environment(\.raceWardrobe, opened?.scope == scope ? opened : nil)
             .onChange(of: scope) { _, scope in
                 if ready?.scope != scope { ready = nil }
+                if opened?.scope != scope { opened = nil }
             }
             .task(id: subject) {
-                guard session.isEnabled, subject.active, let scope = subject.scope, let body = subject.body,
+                guard session.isEnabled, subject.active, let scope = subject.scope,
                       settings.wardrobeScope == scope, settings.configurationVersion == subject.version else { return }
-                await session.prepare(scope: scope, body: body) {
+                await session.prepare(scope: scope, body: subject.body, opened: { player in
+                    if settings.wardrobeScope == scope && settings.configurationVersion == subject.version { opened = player }
+                }) {
                     if settings.wardrobeScope == scope && settings.configurationVersion == subject.version { ready = $0 }
                 }
             }
@@ -197,6 +228,7 @@ extension View {
 extension EnvironmentValues {
     @Entry var wardrobeReady: WardrobeReady?
     @Entry var wardrobeScope: String?
+    @Entry var raceWardrobe: WardrobeSession.Player?
 }
 
 /// A lightweight loader for the views that draw a pose directly.

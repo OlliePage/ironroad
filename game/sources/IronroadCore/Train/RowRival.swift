@@ -150,7 +150,7 @@ extension RunBody {
               meeting.ghostID == rowChallenge.ghostID, meeting.line == rowChallenge.line,
               (0.89...1.18).contains(meeting.factor), PaceUnit.per500Metres.range.contains(1_000 / meeting.ghostSpeed)
         else { return false }
-        race?.bind(meeting, name: reply.settings.name)
+        race?.bind(meeting, name: reply.settings.name, season: reply.season)
         return true
     }
 

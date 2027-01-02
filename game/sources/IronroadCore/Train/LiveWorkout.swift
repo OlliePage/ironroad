@@ -167,6 +167,8 @@ public struct LiveWorkout: Codable, Sendable, Equatable {
     /// The line for the rest that is running (`chooseRestLine`).
     public internal(set) var restLine: RestLine?
     public internal(set) var rivalMatch: RivalMatch?
+    /// The rival who joined this draft, even if the stake later replaces his turns.
+    public internal(set) var rivalBody: OwnBody?
     /// A late reply to a request for a meeting must not undo a choice to train alone.
     var declinedRook: Bool?
     var rookLifts: [String: RookLift]?

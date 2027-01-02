@@ -976,8 +976,8 @@ private struct RookMatchStrip: View {
                 if quote != nil, voiceWorkout != workout.id {
                     ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else if let quote, let price = quote.validTerms {
-                    let card = RookWagerCard(price: price, name: workout.rookName, sets: quote.sets.count,
-                                             line: line, isPending: store.rookDeciding,
+                    let card = RookWagerCard(price: price, name: workout.rookName, rival: workout.rivalBody,
+                                             sets: quote.sets.count, line: line, isPending: store.rookDeciding,
                                              accept: { answer(quote, accept: true) },
                                              decline: { answer(quote, accept: false) }, page: phonePage)
                     if phonePage != nil {
@@ -1042,7 +1042,7 @@ private struct RookMatchStrip: View {
                         .font(IronroadStyle.gameFont(size: text + 4)).foregroundStyle(plum)
                 }
             } else if let line {
-                RookConversation(line: line, pictureHeight: 160, name: workout.rookName)
+                RookConversation(line: line, rival: workout.rivalBody, pictureHeight: 160, name: workout.rookName)
             } else {
                 HStack(spacing: 12) {
                     RookPortrait(size: text * 3.45)
