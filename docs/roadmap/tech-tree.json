@@ -15467,16 +15467,20 @@
       "id": "ch-hero-artist-brief",
       "area": "character",
       "title": "A brief for a hired character artist, and AD-029 amended",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "A brief that can be sent to a hired 3D character artist for the traveller's body and base clothes. Decision AD-029 is amended so that the artist's model may be the source, and Ollie's rulings of 2 January 2027 are recorded.",
-      "session": "claude/ch-hero-artist-brief — writing the hired artist's brief and today's rulings",
       "depends": [
         "ch-mesh-inputs",
         "ch-visual-standard"
       ],
-      "evidence": [],
-      "updated": "2027-01-02"
+      "evidence": [
+        "docs/art/2027-01-02-hero-artist-brief.md",
+        "docs/art/decision-log.md",
+        "docs/product/2027-01-02-the-crossing.md"
+      ],
+      "updated": "2027-01-02",
+      "branch": "claude/ch-hero-artist-brief"
     },
     {
       "id": "ch-approved-lift-art-12",
