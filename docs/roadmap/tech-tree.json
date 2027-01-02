@@ -16,8 +16,8 @@
       "report": "docs/roadmap/2026-09-09-active-work-audit.md"
     },
     "release": {
-      "label": "Version 79, TestFlight build 3707",
-      "commit": "661fdb7db / 9732fac81",
+      "label": "Version 79.2, TestFlight build 3709",
+      "commit": "a507c820b / 9732fac81",
       "date": "2027-01-02"
     }
   },
@@ -13469,7 +13469,7 @@
       "id": "sh-icon-live",
       "area": "shell",
       "title": "What is at stake, on the app's icon",
-      "status": "branch",
+      "status": "live",
       "size": "M",
       "releaseExemption": "An addition Ollie asked for on 2 January 2027; the iPhone game does not wait for it.",
       "summary": "The icon's menu also says which skill is about to drop, when a bonus weekend ends, who is visiting and whether the Blacksmith's wager is open.",
@@ -13477,16 +13477,17 @@
         "sh-icon-shortcuts"
       ],
       "evidence": [
-        "game/tests/IronroadAppOrchestrationTests/IconShortcutsTests.swift"
+        "game/tests/IronroadAppOrchestrationTests/IconShortcutsTests.swift",
+        "https://github.com/OlliePage/ironroad/pull/898",
+        "teardown 2027-01-02: freed 3.5 GB; worktree removed"
       ],
-      "updated": "2027-01-02",
-      "branch": "claude/sh-icon-live"
+      "updated": "2027-01-02"
     },
     {
       "id": "sh-icon-shortcuts",
       "area": "shell",
       "title": "Shortcuts on the app's icon",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "releaseExemption": "An addition Ollie asked for on 2 January 2027; the iPhone game does not wait for it.",
       "summary": "Hold down Ironroad's icon to start today's workout, race the last outing, save a skill about to drop or answer a visitor. The lines change with the day.",
@@ -15735,18 +15736,18 @@
       "id": "pl-release-artwork-python",
       "area": "platform",
       "title": "A release finds the artwork's Python",
-      "status": "branch",
+      "status": "done",
       "size": "S",
       "summary": "A release passes on where Pillow is kept, so a Mac whose own Python lacks it can fit the Watch artwork.",
       "depends": [
         "pl-watch-size"
       ],
       "evidence": [
+        "https://github.com/OlliePage/ironroad/pull/899",
         "tools/scripts/update_apps.py"
       ],
       "updated": "2027-01-02",
-      "releaseExemption": "A fix to the way a release is made, found on 2 January 2027.",
-      "branch": "claude/pl-release-artwork-python"
+      "releaseExemption": "A fix to the way a release is made, found on 2 January 2027."
     },
     {
       "id": "pl-release-check-follows",
