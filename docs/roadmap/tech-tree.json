@@ -5248,6 +5248,7 @@
         "ch-item-intake",
         "ch-rook-fittings",
         "ch-rook-parity",
+        "ch-portrait-continuity",
         "ch-rook-growth-edge",
         "qa-joining-day"
       ],
@@ -11721,6 +11722,20 @@
       "updated": "2026-12-22",
       "branch": "claude/ch-pixel-traveller-proof",
       "pauseReason": "Ollie approved the body and its growth on 19 October 2026 and rejected the face, which waits for their photos. The growth picture is on master; the proof itself (demo, mixed builds, body program) stays on claude/ch-pixel-traveller-proof, whose draft PR 288 is closed. Keep that branch."
+    },
+    {
+      "id": "ch-portrait-continuity",
+      "area": "character",
+      "title": "Keep the same traveller through every change of kit",
+      "status": "active",
+      "size": "L",
+      "summary": "Rebuild standing portraits around continuous anatomy, fitted clothes and working grips for both identities. Verify twenty stages and the ninety-four suits and record the process for new kit.",
+      "session": "Codex/ch-portrait-continuity — Fit the player and Rook through growth, partial outfits, complete suits and both grips",
+      "depends": [
+        "ch-rook-parity"
+      ],
+      "evidence": [],
+      "updated": "2027-01-02"
     },
     {
       "id": "ch-flexibility-icon",
