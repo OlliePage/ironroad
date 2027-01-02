@@ -5429,10 +5429,11 @@
         "sh-small-faults-next",
         "sh-december-test-finds",
         "sh-body-weight-retry",
-        "en-morning-straight"
+        "en-morning-straight",
+        "sh-welcome-gate-line"
       ],
       "evidence": [],
-      "updated": "2026-12-29"
+      "updated": "2027-01-02"
     },
     {
       "id": "go-living-world",
@@ -14006,6 +14007,20 @@
         "teardown 2026-12-26: kept resources — Nothing is kept: the worktree and scratch were removed on the Mac mini on 26 December 2026 and checked gone. This cloud session cannot see that drive to confirm it itself."
       ],
       "updated": "2026-12-29"
+    },
+    {
+      "id": "sh-welcome-gate-line",
+      "area": "shell",
+      "title": "The welcome's gate says why it is shut",
+      "status": "active",
+      "size": "S",
+      "summary": "While the world is shut, the welcome's gate picture says the road beyond is being built and that every level earned now comes with you. The Map tab stays locked.",
+      "session": "claude/sh-welcome-gate-line — adding the approved line to the welcome's gate picture",
+      "depends": [
+        "sh-welcome-frames"
+      ],
+      "evidence": [],
+      "updated": "2027-01-02"
     },
     {
       "id": "sh-first-run-truth-core",
