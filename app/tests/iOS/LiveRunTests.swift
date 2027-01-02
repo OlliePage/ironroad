@@ -275,15 +275,118 @@ struct LiveRunTests {
         return (desk, source)
     }
 
-    /// One ride on a gym bike, from START to Save.
-    private func ride(_ device: Device, _ beats: Double, until second: Int) async {
+    /// One ride on a gym bike, or its like on another machine, from START to Save.
+    private func ride(_ device: Device, _ beats: Double, until second: Int, on kind: WorkoutRecordingKind = Self.bike) async {
         let from = Int(device.now.timeIntervalSince(Self.start))
         let run = device.open(heart: Self.heart((from + 1)...second, beats))
-        _ = await run.start(Self.bike, target: .none)
+        _ = await run.start(kind, target: .none)
         await device.pass(run, through: second)
         await run.finish()
+        // All but a gym bike's wait for it.
+        if run.body?.needsDistance == true { run.type(metres: 1_000) }
         await run.save()
         run.leaveFinish()
+    }
+
+    private static let treadmill = WorkoutRecordingKind(activity: .running, isIndoor: true), belt = WorkoutRecordingKind(activity: .walking, isIndoor: true)
+    private static let rower = WorkoutRecordingKind(activity: .rowing, isIndoor: true)
+
+    @Test("On every gym machine that says nothing your heart moves you with nobody to race, and nothing that is kept or sent has it or its metres",
+          arguments: [ActivityType.cycling, .rowing, .running, .walking])
+    func movedAlone(activity: ActivityType) async throws {
+        let kind = WorkoutRecordingKind(activity: activity, isIndoor: true)
+        let device = racer(), run = device.open(heart: Self.heart(1...400, 165))
+        #expect(await run.start(kind, target: .none))
+        await device.pass(run, through: 100)
+        let early = try #require(run.racingHeart).state.instant(atRaceSeconds: 100).you
+        await device.pass(run, through: 400)
+        let alone = try #require(run.racingHeart), instant = alone.state.instant(atRaceSeconds: 400)
+        #expect(alone.rider == nil && instant.ghosts.isEmpty && instant.gapWords == nil && !instant.isStanding && instant.you > early + 300)
+        let body = try #require(run.body), page = RunNumbers(try #require(run.reading(at: device.now)))
+        #expect(body.metres == nil && body.track.isEmpty && body.race?.isMeasured == false && body.heartRider == nil)
+        #expect(page.distance == nil && page.gap == nil)
+        #expect(!String(decoding: try RunDraft(deviceID: "a", revision: 1, updatedAt: device.now, body: body).data(), as: UTF8.self).contains("beats"))
+        await run.finish()
+        let finished = try #require(run.body)
+        #expect(run.heartResult == nil && RaceFinish(unjudged: finished, at: device.now) == nil)
+        run.type(metres: 2_000)
+        await run.save()
+        #expect(run.heartResult == nil && run.ending?.raceWinner(at: device.now) == .nobody)
+        // What the player typed and nothing else. A ride indoors is paid without one.
+        #expect(try device.server.submissions().map(\.distanceMetres) == [activity == .cycling ? nil : 2_000])
+        for sent in device.server.runs + device.server.tracks + device.server.outings {
+            #expect(!String(decoding: sent, as: UTF8.self).lowercased().contains("beats"))
+        }
+        // It is there to race next time.
+        #expect(device.hearts.rides(scope: "one").map(\.kind) == [kind])
+    }
+
+    @Test("Closed and opened again with nobody to race, you stand where you stood")
+    func aloneIsTakenUp() async throws {
+        let device = racer(), run = device.open(heart: Self.heart(1...200, 160))
+        #expect(await run.start(Self.rower, target: .none))
+        await device.pass(run, through: 200)
+        let you = try #require(run.racingHeart).state.instant(atRaceSeconds: 200).you
+        let again = device.open(heart: Self.heart(201...210, 160))
+        await again.load()
+        #expect(again.racingHeart.map { $0.rider == nil && abs($0.state.instant(atRaceSeconds: 200).you - you) < 5 } == true)
+    }
+
+    @Test("An iPhone on the shelf: at 45 seconds the race is by heart and stands as it has from START, and after five minutes no step takes it back")
+    func onTheShelf() async throws {
+        let device = racer(measured: true)
+        // The run it races is kept on this iPhone, for when the app is opened again.
+        let before = RunBody(runID: UUID(uuidString: "00000000-0000-0000-0000-0000000000AA")!, activity: .running, isIndoor: true, plannedMetres: nil,
+                             startedAt: Self.start - 86_400, distanceSource: .typed)
+        for reading in Self.rival.trace.readings { device.hearts.add(reading, to: before.runID, scope: "one") }
+        device.hearts.keep(before, until: before.clock.startedAt + 1_800, scope: "one")
+        let run = device.open([.init(second: 45, metres: 0, signal: .refused), .init(second: 350, metres: 6)], heart: Self.heart(1...400, 150))
+        let ghost = Ghost(kind: .lastTime, name: "Last time", raceSeconds: 100, distanceMetres: 300, headStartMetres: 0)
+        #expect(await run.start(Self.treadmill, target: .none, against: ghost, heart: Self.rival))
+        await device.pass(run, through: 44)
+        #expect(run.racingHeart == nil)
+        await device.pass(run, through: 46)
+        #expect(run.racingHeart.map { abs($0.gapSeconds) < 2 && $0.state.instant(atRaceSeconds: 46).you > 100 } == true)
+        await device.pass(run, through: 400)
+        let body = try #require(run.body)
+        #expect(run.racingHeart != nil && body.metres == nil && body.heartRider == Self.rival.rider)
+        #expect(body.distanceSource == .typed && body.race?.race.ghost == nil)
+        // Nor does one after the app was closed.
+        let again = device.open([.init(second: 405, metres: 9)], heart: Self.heart(401...420, 150))
+        await again.load()
+        await device.pass(again, through: 420)
+        #expect(again.racingHeart?.rider == Self.rival.rider && again.body?.metres == nil)
+        await again.finish()
+        #expect(again.asksHowFar && again.heartResult?.ghostWon == true)
+    }
+
+    @Test("One step that is counted, and the run is measured by its steps to the end", arguments: [30.0, 120])
+    func stepsWin(second: Double) async throws {
+        let device = racer(measured: true)
+        // Within five minutes they also win after 45 seconds of nothing.
+        let silent = second > 45 ? [ScriptedRun.Distance(second: 45, metres: 0, signal: .refused)] : []
+        let run = device.open(silent + [.init(second: second, metres: 20), .init(second: 395, metres: 900)], heart: Self.heart(1...400, 150))
+        #expect(await run.start(Self.treadmill, target: .none, heart: Self.rival))
+        await device.pass(run, through: 400)
+        #expect(run.racingHeart == nil && run.body?.heartRider == nil && run.body?.metres == 900)
+    }
+
+    @Test("A run, a walk, a row and a ride each race their own kind")
+    func ownKind() async throws {
+        let device = racer()
+        await ride(device, 150, until: 400, on: Self.treadmill)
+        device.now += 600
+        await ride(device, 160, until: 1_400, on: Self.belt)
+        let run = device.open()
+        func beats(_ kind: WorkoutRecordingKind) -> [Double]? { HeartsToRace(run, kind)?.items.map { $0.beats.rounded() } }
+        #expect(beats(Self.treadmill) == [150] && beats(Self.belt) == [160] && beats(Self.rower) == [] && beats(Self.bike) == [] && beats(Self.outdoors) == nil)
+        #expect(HeartsToRace(run, Self.treadmill)?.rival != nil && HeartsToRace(run, Self.rower)?.rival == nil)
+        // The page of a rowing machine offers it before there is a row to race.
+        let kept = RunAim.kept(in: .standard)
+        defer { kept.keep(in: .standard) }
+        let (desk, _) = desk(device, run)
+        desk.setUp(Self.rower)
+        #expect(desk.hearts?.activity == .rowing && desk.hearts?.offers.isEmpty == true)
     }
 
     @Test("From the page of a gym bike: the last ride is raced, its end is told with the score, and RACE IT AGAIN is against the same one")
@@ -317,7 +420,7 @@ struct LiveRunTests {
         #expect(again.chosen == .picked && again.rival?.rider.startedAt == first.startedAt)
     }
 
-    @Test("With nobody chosen it is the ride of today, and with no highest heart rate known nobody is offered")
+    @Test("With nobody chosen your heart moves you alone, and with no highest heart rate known nobody is offered")
     func nobodyIsRaced() async throws {
         let kept = RunAim.kept(in: .standard)
         defer { kept.keep(in: .standard) }
@@ -328,7 +431,7 @@ struct LiveRunTests {
         try #require(desk.hearts).choose(.nobody)
         desk.start()
         for _ in 0..<50 where run.body == nil { await device.settle() }
-        #expect(run.body != nil && run.racingHeart == nil && run.body?.heartRider == nil)
+        #expect(run.body != nil && run.racingHeart != nil && run.racingHeart?.rider == nil && run.body?.heartRider == nil)
         await run.discard()
         device.reference = nil
         desk.setUp(Self.bike)
@@ -403,13 +506,15 @@ struct LiveRunTests {
         #expect(run.body?.raceResults(at: device.now).isEmpty == true)
     }
 
-    @Test("With no heart in the first minute, or no maximum known, it is the ride of today")
+    @Test("With no heart in the first minute nobody is raced and a late one moves you alone, and with no maximum known it is an ordinary ride")
     func noHeartIsToday() async throws {
         let late = racer(), run = late.open(heart: Self.heart(62...100, 150))
         #expect(await run.start(Self.bike, target: .none, heart: Self.rival))
         #expect(run.racingHeart != nil)
-        await late.pass(run, through: 100)
+        await late.pass(run, through: 61)
         #expect(run.racingHeart == nil && run.body?.heartRider == nil)
+        await late.pass(run, through: 100)
+        #expect(run.racingHeart?.isHeard == true && run.racingHeart?.rider == nil && run.body?.heartRider == nil)
         await run.finish()
         #expect(run.heartResult == nil)
         let unknown = racer()
@@ -429,7 +534,7 @@ struct LiveRunTests {
         #expect(run.racingHeart == nil && run.body?.heartRider == nil && run.body?.metres == 180)
     }
 
-    @Test("Closed and opened again, the race stands where it stood, and is over once its ghost has been deleted")
+    @Test("Closed and opened again, the race stands where it stood, and once its ghost has been deleted your heart moves you alone")
     func heartRaceIsTakenUp() async throws {
         let device = racer(), first = device.open(heart: Self.heart(1...400, 150))
         #expect(await first.start(Self.bike, target: .none))
@@ -450,7 +555,7 @@ struct LiveRunTests {
         device.hearts.remove(ride.runID, scope: "one")
         let gone = device.open()
         await gone.load()
-        #expect(gone.racingHeart == nil && gone.body?.heartRider == nil && gone.body != nil)
+        #expect(gone.racingHeart?.isHeard == true && gone.racingHeart?.rider == nil && gone.body != nil && gone.body?.heartRider == nil)
     }
 
     @Test("Paused, you earn nothing and the ghost goes on")

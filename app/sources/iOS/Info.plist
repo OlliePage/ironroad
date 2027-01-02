@@ -34,7 +34,7 @@
 	<key>IronroadAPSEnvironment</key>
 	<string>$(APS_ENVIRONMENT)</string>
 	<key>IronroadPrivacyPolicy</key>
-	<string></string>
+	<string>https://olliepage.github.io/p-b34bad6f3a43/privacy.html</string>
 	<key>IronroadSourceRevision</key>
 	<string>$(IRONROAD_SOURCE_REVISION)</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>

@@ -4536,7 +4536,7 @@
       "id": "pl-privacy-policy",
       "area": "platform",
       "title": "Privacy policy and distribution",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "The app has a Privacy page, in Settings and before Sign in with Apple: what Ironroad keeps, what others with an account see, what comes from Apple Health and Hevy, and how to delete one kind or everything. A test names every table that holds something of a player's, with the line that covers it. The audit, the draft policy and the privacy labels are done. Left for Ollie: host the policy, sign Fly.io's data agreement, answer Apple's privacy questions and collect each friend's written yes. Decision 26.",
       "depends": [
@@ -4546,11 +4546,11 @@
       "evidence": [
         "docs/product/2026-12-22-privacy-audit.md",
         "docs/product/2026-12-22-privacy-policy.md",
-        "game/tests/IronroadQATests/PrivacyPageTests.swift"
+        "game/tests/IronroadQATests/PrivacyPageTests.swift",
+        "tools/roadmap/tests/test_privacy_page.py"
       ],
-      "updated": "2026-12-28",
-      "branch": "claude/pl-privacy-policy",
-      "session": "claude/pl-privacy-policy — The privacy page inside the app: in Settings, and before Sign in with Apple in the welcome"
+      "updated": "2027-01-02",
+      "branch": "claude/pl-privacy-policy-page"
     },
     {
       "id": "pl-dev-server",
@@ -12673,6 +12673,23 @@
       "updated": "2026-12-31"
     },
     {
+      "id": "sh-rook-bigger-stakes",
+      "area": "shell",
+      "title": "Rook's stakes grow with both purses",
+      "status": "branch",
+      "size": "S",
+      "summary": "A Kinetics wager is worth up to a quarter of your purse, as far as Rook's purse covers it, at the same odds in the player's favour.",
+      "depends": [
+        "sh-rook-positive-ev"
+      ],
+      "evidence": [
+        "docs/operations/2026-12-31-rook-positive-ev.md"
+      ],
+      "updated": "2027-01-02",
+      "releaseExemption": "An addition Ollie asked for on 2 January 2027; the iPhone game does not wait for it.",
+      "branch": "claude/sh-rook-bigger-stakes"
+    },
+    {
       "id": "sh-rook-work-in",
       "area": "shell",
       "title": "Rook works in between lifting sets",
@@ -18227,6 +18244,24 @@
       ],
       "updated": "2027-01-01",
       "releaseExemption": "An addition Ollie asked for on 29 December 2026; the iPhone game does not wait for it."
+    },
+    {
+      "id": "sh-train-heart-race-run",
+      "area": "shell",
+      "title": "Every gym machine that will not connect is moved by your heart",
+      "releaseExemption": "An addition Ollie asked for on 2 January 2027; the iPhone game does not wait for it.",
+      "status": "branch",
+      "size": "M",
+      "summary": "A gym bike, a rowing machine or a belt that shares nothing is run on your heart rate, with an earlier workout to race or with nobody.",
+      "depends": [
+        "sh-train-heart-race-screens",
+        "sh-train-machines-nearest"
+      ],
+      "evidence": [
+        "game/tests/IronroadCoreTests/HeartRaceTests.swift"
+      ],
+      "updated": "2027-01-02",
+      "branch": "claude/sh-train-heart-race-run"
     },
     {
       "id": "sh-train-heart-race-screens",

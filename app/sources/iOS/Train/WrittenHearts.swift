@@ -15,7 +15,7 @@ final class WrittenHearts: RunSource {
     private var body: RunBody?
     private var race: HeartRace?
     private let hearts: HeartsToRace
-    func heartsToRace() -> HeartsToRace? { hearts }
+    func heartsToRace(_ kind: WorkoutRecordingKind) -> HeartsToRace? { hearts }
     private(set) var heartEnd: RaceEnd?
     private(set) var result: PhoneClaimedResult?
     private(set) var stage: RunStage?

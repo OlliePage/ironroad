@@ -98,9 +98,9 @@ targets:
         IronroadAPSEnvironment: $(APS_ENVIRONMENT)
         IronroadSourceRevision: $(IRONROAD_SOURCE_REVISION)
         # The privacy policy's address on the web, which Apple wants for a build outside the
-        # team. While it is blank none can be made (docs/operations/a-friend-comes-in.md), and
-        # the app's own Privacy page has no link to it (PrivacyCopy.policy).
-        IronroadPrivacyPolicy: ""
+        # team (docs/operations/a-friend-comes-in.md). The app's own Privacy page ends with a link
+        # to it (PrivacyCopy.policy). tools/roadmap/build_privacy_page.py makes the page.
+        IronroadPrivacyPolicy: "https://olliepage.github.io/p-b34bad6f3a43/privacy.html"
         ITSAppUsesNonExemptEncryption: false
         # Without it iOS refuses TRAIN's panel on the Lock Screen.
         NSSupportsLiveActivities: true

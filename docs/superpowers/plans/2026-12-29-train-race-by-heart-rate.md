@@ -4,13 +4,14 @@
 > implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Status:** approved by Ollie on 29 December 2026, with all three recommendations below. Tasks 1 and 2 are in version 70.2, and 3 and 4 in
-version 76.1. Tasks 5 and 6 are built on `claude/sh-train-heart-race-screens`, 1 January 2027, and are not released.
+version 76.1. Tasks 5 and 6 were built on `claude/sh-train-heart-race-screens`, 1 January 2027. Task 8 is built for every gym machine on
+`claude/sh-train-heart-race-run`, 2 January 2027, and is not released.
 
 **Goal:** a gym bike that shares nothing with an app still gives a race against your last ride, moved by how hard your heart is working.
 
 **After it, a player can** press START on a gym bike with their Watch on, see last time's ride beside them on the road, pass it by working
-harder, and be told at the finish who worked harder. Release 1 is the gym bike on the iPhone. Release 2 is a treadmill, when the iPhone
-counts no steps.
+harder, and be told at the finish who worked harder. Release 1 is the gym bike on the iPhone. Release 2 is a rowing machine, and a treadmill
+when the iPhone counts no steps, and on all three your heart moves you with nobody to race.
 
 ## For Ollie
 
@@ -106,7 +107,7 @@ or how far off, the ghost is at the place where you are.
 |---|---|---|---|
 | `in-train-heart-trace` | S | Tasks 1 and 2 | `dark`, "nothing races it until `sh-train-heart-race`" |
 | `sh-train-heart-race` | M | Tasks 3 to 7 | Release 1, the gym bike |
-| `sh-train-heart-race-run` | S | Task 8 | Release 2, the treadmill |
+| `sh-train-heart-race-run` | M | Task 8 | Release 2, the treadmill and the rowing machine |
 
 Only `sh-train-heart-race` is on the roadmap now, as `designed`. The other two are added when they are claimed.
 
@@ -292,16 +293,33 @@ pages are not in `contract.json`.
   far apart the readings came, unlocked and locked, is read off the trace on the iPhone. Asked
   after: did the road feel as if it followed you, and was the winner the right one?
 
-### Task 8: The treadmill, release 2
+### Task 8: Every gym machine that will not connect, release 2
 
-Only after Ollie has raced twice on a bike and wants it. The first choice there stays steps. When `StepDistanceSource` says `refused`, which it does
-after 45 seconds of nothing, and no metre has been counted, the race goes by heart from START, with the trace that has been kept since. A
-run that has had one counted metre never changes over.
+It was to wait until Ollie had raced twice on a bike. On 2 January 2027 he asked for it, and for more than the treadmill:
 
-- [ ] Failing `HeartRaceTests`: an iPhone on the shelf becomes a heart race at 45 s with no jump; one step counted, and it never does. The typed distance
-  is saved and paid as today. Runs and walks each race their own kind.
+> "The gym machines, if it can't connect, then we've already made a solution, which is that we run it based on heart rate, and we use heart
+> rate to propel the characters, and the user will be having a heart rate monitor they can attach, usually their Apple Watch, for example."
+
+So a machine that is not joined, and says nothing of how far, is run on heart rate:
+
+- **The gym bike, the rowing machine and the treadmill,** for a run and for a walk. Each goes at its own kit's usual speed, and each races its own kind.
+- **With nobody to race as well.** The first of its kind, or with Nobody chosen, your heart moves you alone. There is no gap, no win and no result.
+  The same happens when no heart was heard in the first minute, or the ghost has been deleted: the race is off, and your heart moves you from then on.
+- **Anything that measures still comes first:** the machine's own distance, then steps. When `StepDistanceSource` says `refused`, after 45 seconds of
+  nothing, and no metre has been counted, the workout goes by heart from START, with the trace that has been kept since.
+- **One measure to the end.** A run that has had one counted metre never changes over. One that has gone five minutes by heart with no step counted
+  stays by heart, so that a few steps to the door with the iPhone in hand do not take the race away.
+- **START is never a dead end.** It asks about a machine only when one that can be joined is beside you (`sh-train-machines-nearest`). Otherwise it goes
+  straight on, and the list says that your heart rate moves you.
+- **The monitor** is the Watch. Where the Watch is silent it is a strap or earphones paired with the iPhone, which Apple's own workout session on the
+  iPhone hears (`SessionHeartRateSource`, `WatchFirstHeart`). There is nothing more to join in Ironroad.
+- **On the iPhone only,** as release 1 is, and once the player's highest heart rate is known.
+
+- [x] `HeartAloneTests`, `HeartRaceTests` and `HeartTraceFilesTests`: the rule on all four, with and without somebody to race.
+- [x] `LiveRunTests`: an iPhone on the shelf goes by heart at 45 s with no jump; one step counted, and it never does; nothing of it is kept in the run
+  or sent. The typed distance is saved and paid as today. Runs and walks each race their own kind.
 
 ## Not in this plan
 
-Rowing, runs outdoors, the Watch by itself, the iPad, medals for effort, racing by a Wattbike's watts, and any change to XP. Watts would
+Runs outdoors, the Watch by itself, the iPad, medals for effort, racing by a Wattbike's watts, and any change to XP. Watts would
 be a better measure than heart rate where a bike sends them, and could use the same seam later.

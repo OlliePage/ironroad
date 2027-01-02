@@ -66,6 +66,39 @@ func migratePositiveRookWagers(in db: Database) throws {
     }
 }
 
+/// Stakes that grow with both purses. Every wager so far keeps its amounts and is of size one.
+func migrateLargerRookWagers(in db: Database) throws {
+    try db.execute(sql: """
+        ALTER TABLE rook_wager RENAME TO rook_prior;
+        DROP INDEX rook_one_open;
+        CREATE TABLE rook_wager (
+            user_id TEXT NOT NULL,
+            id TEXT NOT NULL,
+            workout_id TEXT NOT NULL UNIQUE,
+            state TEXT NOT NULL CHECK (state IN ('offered','accepted','declined','expired','void','won','lost','draw')),
+            expires_at DOUBLE NOT NULL,
+            accepted_at DOUBLE,
+            submitted INTEGER NOT NULL DEFAULT 0 CHECK (submitted IN (0,1)),
+            stake INTEGER NOT NULL,
+            base_win INTEGER,
+            size INTEGER NOT NULL DEFAULT 1 CHECK (size BETWEEN 1 AND 10),
+            transfer INTEGER NOT NULL DEFAULT 0,
+            detail BLOB,
+            snapshot BLOB,
+            CHECK ((base_win IS NULL AND size = 1 AND stake BETWEEN 4 AND 6)
+                OR (base_win IS NOT NULL AND stake BETWEEN 2*size AND 4*size AND base_win BETWEEN stake+1 AND 9*size)),
+            CHECK (CASE state WHEN 'won' THEN transfer BETWEEN COALESCE(base_win,10-stake)
+                    AND COALESCE(base_win+2*size,10-stake)
+                   WHEN 'lost' THEN transfer = -stake ELSE transfer = 0 END),
+            PRIMARY KEY (user_id, id)
+        );
+        CREATE UNIQUE INDEX rook_one_open ON rook_wager (user_id) WHERE state IN ('offered','accepted');
+        INSERT INTO rook_wager (user_id,id,workout_id,state,expires_at,accepted_at,submitted,stake,base_win,transfer,detail,snapshot)
+            SELECT user_id,id,workout_id,state,expires_at,accepted_at,submitted,stake,base_win,transfer,detail,snapshot FROM rook_prior;
+        DROP TABLE rook_prior;
+        """)
+}
+
 /// One transfer is both ledger entries. Neither account gets a separately retryable credit.
 func rookTransfers(in db: Database, for user: UserID) throws -> Int64 {
     let coins = try Int64.fetchOne(db, sql: "SELECT COALESCE(SUM(transfer),0) FROM rook_wager WHERE user_id = ?",
@@ -215,7 +248,8 @@ public struct SQLiteRookWagerStore: RookWagerStore {
             }
             var contest = try RookContest(start)
             let floor = try contest.corroborate(at: date, in: db, for: user)
-            let terms = try contest.price(at: date, conservativeXP: floor, meeting: meeting)
+            _ = try contest.price(at: date, conservativeXP: floor, meeting: meeting)
+            let terms = try contest.raise(yours: kineticsBalanceThousandths(in: db, for: user), rooks: rookBalance(in: db, for: user))
             let wager = RookWager(id: UUID().uuidString.lowercased(), workoutID: request.workoutID,
                                   routineID: request.routineID, state: .offered, winChance: terms.chance,
                                   yourStake: terms.risk, rookStake: terms.reserve,
@@ -224,9 +258,9 @@ public struct SQLiteRookWagerStore: RookWagerStore {
                                   receipt: nil, terms: terms, rivalName: meeting.name)
             guard try funded(wager, in: db, for: user) else { throw RookWagerError.unavailable }
             try db.execute(sql: """
-                INSERT INTO rook_wager (user_id,id,workout_id,state,expires_at,stake,base_win,detail,snapshot)
-                VALUES (?,?,?,'offered',?,?,?,?,?)
-                """, arguments: [user.rawValue, wager.id, key, wager.expiresAt.timeIntervalSince1970, wager.yourStake, terms.baseWin,
+                INSERT INTO rook_wager (user_id,id,workout_id,state,expires_at,stake,base_win,size,detail,snapshot)
+                VALUES (?,?,?,'offered',?,?,?,?,?,?)
+                """, arguments: [user.rawValue, wager.id, key, wager.expiresAt.timeIntervalSince1970, wager.yourStake, terms.baseWin, terms.size,
                                    try APIJSONCoding.encode(wager), try APIJSONCoding.encode(contest)])
             return wager
         }

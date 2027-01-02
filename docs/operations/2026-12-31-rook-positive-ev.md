@@ -13,6 +13,29 @@ This replaces the provisional pricing in the [first service draft](2026-12-30-ro
 
 The server requires an active private rival and an unstaked meeting for this account, routine and workout ID within five minutes at both offer and acceptance. Free practice turns never determine the paid result. Accepting coins replaces those turns and keeps the rival’s name. Gear and coins cannot both bind to a workout.
 
+## Why the odds favour the player
+
+**Ollie, 2 January 2027. Keep it so.** "We want the user to be incentivized to make the wager. [...] Otherwise, the best trade is to make no trade at all,
+which is a stalemate, and that's not what we want. That wasn't meant to be a cotton wool. It was meant to be an incentive for the user to
+gamble and take a chance on themselves." So a win pays more than the odds ask, at every size. Do not even the odds out in the name of
+[no soft landings](../product/2026-12-28-no-soft-landings.md): what makes a loss hurt is how much was staked.
+
+## How large a wager is
+
+Since version 80 the stakes grow with both purses, and the odds stay as they are. The server offers the largest size from 1 to 10 that stakes no more
+than a quarter of what the player holds and that the rival can pay in full, bonus included. Everything in the table below is multiplied by it, the
+improvement bonuses too. Whoever can cover only the smallest still gets that one.
+
+| At a 40% chance, a player holding | Stakes | Wins | With 10% more than last time |
+| ---: | ---: | ---: | ---: |
+| 4 | 4 | 7 | 9 |
+| 32 | 8 | 14 | 18 |
+| 100 | 24 | 42 | 54 |
+| 160 or more | 40 | 70 | 90 |
+
+`Terms.raised` does the sum. `v131-rook-larger-stakes` lets the ledger take it, and wagers made before keep their amounts. An app from before version 80
+does not know a larger size and trains on without a wager.
+
 ## What a return means
 
 At 40% decisive wins, four wins pay 28 and six defeats cost 24. That leaves 4 per ten decisive contests, or 0.4 per contest before bonuses. A draw costs neither player anything. With 10% draws the mean per accepted, completed contest would be 0.36. A single defeat can still cost the full stake.
@@ -37,7 +60,7 @@ For a whole percentage p and risk r, the net win is the greater of r + 1 and cei
 
 [ASSUMPTION] A repeat is plausible when the latest lift is at most 28 days old, two earlier sessions fall within 42 days at least 12 hours apart and both reprice within 4% of the latest lift. Each last set must be near the recorded strength peak. These are provisional screens for missing history, outliers and deliberate reductions. Sustained under-reporting and fabricated repetitions cannot be excluded. The model measures the dice at a fixed effort. It cannot predict what someone will do today.
 
-[ASSUMPTION] Limit wagers to 2–24 slots with at least four distinct legal faces on each, support on either side of last time, bounded score distributions, fewer than 25% draws and a conservative chance from 20% to 70%. Risk rises by one for each ten percentage points and stops at four. Unsupported, unstable and unfunded matches stay free. The client requires consent before any logged set, so a routine already under way, including a logged warm-up, can only continue free.
+[ASSUMPTION] Limit wagers to 2–24 slots with at least four distinct legal faces on each, support on either side of last time, bounded score distributions, fewer than 25% draws and a conservative chance from 20% to 70%. Risk rises by one for each ten percentage points and stops at four, for each size. Unsupported, unstable and unfunded matches stay free. The client requires consent before any logged set, so a routine already under way, including a logged warm-up, can only continue free.
 
 [ASSUMPTION] One funded acceptance per player per rolling day, with fresh evidence for every lift after the previous acceptance. Changing the workout UUID, waiting out a draw or deleting a result cannot reset this limit. Declining makes no draw. An unanswered quote expires after five minutes. An abandoned acceptance releases both holds after 24 hours. A timely submission keeps both holds until the terminal writer runs. An interrupted decision resumes by the original ID, account, slots and terms.
 

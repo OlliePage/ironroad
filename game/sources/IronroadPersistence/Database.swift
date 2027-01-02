@@ -2897,6 +2897,9 @@ public struct IronroadDatabase: Sendable {
         migrator.registerMigration("v130-logged-workout-retry") { db in
             try db.execute(sql: "CREATE INDEX idx_logged_workout_user_end ON logged_workout (user_id, ended_at, workout_id)")
         }
+        migrator.registerMigration("v131-rook-larger-stakes") { db in
+            try migrateLargerRookWagers(in: db)
+        }
         return migrator
     }
 }

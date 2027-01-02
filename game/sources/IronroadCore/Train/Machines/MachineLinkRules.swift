@@ -6,6 +6,8 @@ public enum MachineBlock: String, Sendable { case bluetoothOff, notAllowed, notS
 /// Why a machine that was picked is not joined.
 public enum MachineMiss: String, Sendable {
     case noAnswer
+    /// The same, of one that is not beside the player.
+    case noAnswerFromAfar
     /// It is a machine, and not for this exercise.
     case otherKind
     /// It answered, and shares none of its figures.

@@ -1,7 +1,7 @@
 import IronroadCore
 import SwiftUI
 
-/// "Ride with", on a gym bike that says nothing of how far: the rides whose heart can be raced. It is `TrainGhostPicker` with beats for paces.
+/// "Ride with", or "Row with", on a gym machine that says nothing of how far: those whose heart can be raced. It is `TrainGhostPicker` with beats for paces.
 struct HeartPicker: View {
     @Bindable var hearts: HeartsToRace
     let plannedSeconds: Double?
@@ -10,8 +10,8 @@ struct HeartPicker: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(RaceWords.with(.cycling)).font(IronroadStyle.gameFont(size: 26)).foregroundStyle(IronroadStyle.figure)
-            HeartLine(hearts.offers.isEmpty ? HeartWords.noRides : HeartWords.how(plannedSeconds: plannedSeconds), IronroadStyle.cream)
+            Text(RaceWords.with(hearts.activity)).font(IronroadStyle.gameFont(size: 26)).foregroundStyle(IronroadStyle.figure)
+            HeartLine(hearts.offers.isEmpty ? HeartWords.nobodyYet(hearts.activity) : HeartWords.how(plannedSeconds: plannedSeconds), IronroadStyle.cream)
                 .accessibilityIdentifier("train.run.hearts.how")
             ForEach(hearts.offers) { row($0) }
             HeartLine(HeartWords.wear, IronroadStyle.muted).padding(.top, 4)
@@ -29,7 +29,7 @@ struct HeartPicker: View {
                 figure(offer, isChosen: isChosen).frame(width: 76, height: 54)
                 VStack(alignment: .leading, spacing: 0) {
                     IronroadStyle.wordsText(offer.name, size: 25).font(IronroadStyle.gameFont(size: 25)).foregroundStyle(isChosen ? IronroadStyle.figure : IronroadStyle.cream)
-                    HeartLine(offer.item.map { $0.said(at: still ?? .now) } ?? (offer.row == .nobody ? HeartWords.alone : RaceWords.count(hearts.items.count, activity: .cycling)), IronroadStyle.muted)
+                    HeartLine(offer.item.map { $0.said(at: still ?? .now) } ?? (offer.row == .nobody ? HeartWords.alone(hearts.activity) : RaceWords.count(hearts.items.count, activity: hearts.activity)), IronroadStyle.muted)
                 }
                 .multilineTextAlignment(.leading)
                 .padding(.leading, 6)
@@ -54,12 +54,13 @@ struct HeartPicker: View {
         if offer.row == .picked, offer.item == nil {
             Image("NavLog").resizable().interpolation(.none).scaledToFit().frame(width: 44, height: 44)
         } else if offer.row != .nobody {
-            GhostFigure(figure: JourneyKit.cycling.figure, scale: 2.0 / 3).opacity(isChosen ? 1 : 0.5)
+            let figure = JourneyKit.kit(for: hearts.activity).figure
+            GhostFigure(figure: figure, scale: figure.isOnFoot ? 1 : 2.0 / 3).opacity(isChosen ? 1 : 0.5)
         }
     }
 }
 
-/// Every ride whose heart can be raced, the newest first, to pick one.
+/// Every one whose heart can be raced, the newest first, to pick one.
 struct HeartHistory: View {
     let hearts: HeartsToRace
     let close: () -> Void
@@ -71,7 +72,7 @@ struct HeartHistory: View {
             HStack {
                 Text(RaceWords.history).font(IronroadStyle.gameFont(size: 30)).foregroundStyle(IronroadStyle.figure)
                 Spacer()
-                HeartLine(RaceWords.count(hearts.items.count, activity: .cycling), IronroadStyle.muted)
+                HeartLine(RaceWords.count(hearts.items.count, activity: hearts.activity), IronroadStyle.muted)
             }
             .padding(.horizontal, 4).padding(.vertical, 12)
             ScrollView {

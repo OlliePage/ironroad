@@ -174,8 +174,8 @@ final class ScriptedMachineLink: MachineLink {
         }
     }
 
-    func hear(_ id: UUID, _ name: String?, isConcept2: Bool = true, signal: Int) {
-        onHeard?(HeardMachine(id: id, name: name, isConcept2: isConcept2, signal: signal))
+    func hear(_ id: UUID, _ name: String?, isConcept2: Bool = true, signal: Int, kinds: Set<MachineKind>? = nil) {
+        onHeard?(HeardMachine(id: id, name: name, isConcept2: isConcept2, signal: signal, kinds: kinds))
         onInput?(.heard(id))
     }
 

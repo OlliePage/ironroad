@@ -137,10 +137,54 @@ struct HeartRaceTests {
         #expect(race(HeartTrace(readings: [.init(raceSeconds: 5, beats: 150)], pauses: [], raceSeconds: 1_800)) == nil)
     }
 
-    @Test("Only a gym bike is raced by heart")
+    @Test("Every gym machine with a road is run by heart, and nothing outdoors is")
     func kinds() {
         let kinds = ActivityType.allCases.flatMap { [WorkoutRecordingKind(activity: $0, isIndoor: true), .init(activity: $0, isIndoor: false)] }
-        #expect(kinds.filter(\.racesHeart) == [WorkoutRecordingKind(activity: .cycling, isIndoor: true)])
+        #expect(Set(kinds.filter(\.racesHeart)) == Set(onMachines.map { WorkoutRecordingKind(activity: $0, isIndoor: true) }))
+        #expect(kinds.allSatisfy { !$0.racesHeart || $0.keepsHeart && $0.hasRoad && $0.machine != nil })
+    }
+}
+
+private let onMachines = [ActivityType.cycling, .rowing, .running, .walking]
+
+@Suite("Moved by your heart, with nobody to race")
+struct HeartAloneTests {
+    private func alone(_ activity: ActivityType) -> Ride { Ride(race: HeartRace(alone: activity, reference: scale, constants: constants)) }
+
+    @Test("At an ordinary effort you go at the ordinary speed of the machine, and there is no ghost, no gap and no winner", arguments: onMachines)
+    func moves(activity: ActivityType) {
+        // 70 per cent of the climb from 55 to 190.
+        var ride = alone(activity)
+        ride.go(to: 600) { _ in 149.5 }
+        let instant = ride.race.state.instant(atRaceSeconds: 600), usual = JourneyKit.kit(for: activity).usualSpeed
+        #expect(abs(instant.you - 600 * usual) < 4 * usual && !instant.isStanding)
+        #expect(instant.ghosts.isEmpty && instant.name == nil && instant.gapWords == nil && !instant.isTie)
+        #expect(ride.race.rider == nil && ride.race.itsAverage == nil && ride.race.gapSeconds == 0 && ride.turns.isEmpty)
+        #expect(ride.result() == nil && ride.result(planned: nil) == nil && ride.race.yourAverage.map { abs($0 - 149.5) < 0.001 } == true)
+    }
+
+    @Test("Harder is faster, and at rest, in a pause or with no heart to hear you stand", arguments: onMachines)
+    func stands(activity: ActivityType) {
+        var hard = alone(activity), easy = hard, resting = hard
+        hard.go(to: 300) { _ in 170 }
+        easy.go(to: 300) { _ in 120 }
+        resting.go(to: 300) { _ in 70 }
+        func you(_ ride: Ride, _ second: Double) -> Double { ride.race.state.instant(atRaceSeconds: second).you }
+        #expect(you(hard, 300) > 1.5 * you(easy, 300) && you(easy, 300) > 0 && you(resting, 300) == 0)
+        hard.clock.pause(at: at(300))
+        hard.go(to: 330) { _ in 170 }
+        #expect(hard.race.state.isPaused && you(hard, 330) - you(hard, 300) < 10)
+        easy.go(to: 330, isSilent: true) { _ in 120 }
+        #expect(easy.race.state.isCutOff && easy.race.state.instant(atRaceSeconds: 330).isStanding)
+    }
+
+    @Test("Nobody is waited for after a minute of silence, and a heart first heard later still moves you")
+    func late() {
+        var ride = alone(.rowing)
+        #expect(!ride.race.isOff(at: 60) && ride.race.isOff(at: 61))
+        ride.second = 200
+        ride.go(to: 260) { _ in 150 }
+        #expect(!ride.race.isOff(at: 260) && ride.race.state.isMeasured && !ride.race.state.instant(atRaceSeconds: 260).isStanding)
     }
 }
 
@@ -256,6 +300,24 @@ struct HeartRoadDrawingTests {
         #expect(frame.ghosts.isEmpty != isSeen, "\(ride.race.gapSeconds) s")
         #expect(instant.gapWords == HeartWords.gap(ride.race.gapSeconds) && instant.name == RaceWords.lastTime)
         #expect(instant.isTie == (ride.race.gapSeconds >= 0 && ride.race.gapSeconds < 54))
+    }
+
+    @Test("On each machine the ghost is beside you while it is close, and has left the road once you are well past a win", arguments: onMachines)
+    func seenOnEach(activity: ActivityType) throws {
+        func frame(_ beats: Double) throws -> JourneyFrame {
+            var ride = Ride(race: try #require(HeartRace(
+                against: .init(rider: .init(place: .kept(UUID()), kind: .lastTime, name: RaceWords.lastTime, startedAt: at(-86_400)), trace: trace(1_800) { _ in 150 }),
+                reference: scale, constants: constants, activity: activity, plannedSeconds: 1_800)))
+            ride.go(to: 840) { _ in beats }
+            return JourneyFrame(ride.race.state.instant(atRaceSeconds: 840), kit: .kit(for: activity), width: 402, height: 352)
+        }
+        #expect(try !frame(153).ghosts.isEmpty && !frame(147).ghosts.isEmpty && frame(162).ghosts.isEmpty && frame(138).ghosts.isEmpty)
+    }
+
+    @Test("The words name what was done, and say what moves you with nobody to race")
+    func wordsOfEach() {
+        #expect(onMachines.map(HeartWords.alone) == ["Just the ride", "Just the row", "Just the run", "Just the walk"])
+        #expect(HeartWords.nobodyYet(.rowing) == "No rows to race yet. Your heart rate moves you, and next time you race this one.")
     }
 
     @Test("Every word of it is told in time and beats", arguments: [(41.9, "+0:41"), (-8.2, "−0:08"), (0.4, "0:00"), (-0.9, "0:00"), (72, "+1:12")])

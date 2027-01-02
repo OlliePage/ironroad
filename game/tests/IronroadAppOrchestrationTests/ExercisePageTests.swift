@@ -24,6 +24,8 @@ struct ExercisePageTests {
         #expect(ExercisePageCopy.measuring(run, on: "iPhone", measures: true) == "Your iPhone measures the distance.")
         let treadmill = WorkoutRecordingKind(activity: .running, isIndoor: true)
         #expect(ExercisePageCopy.measuring(treadmill, on: "iPhone", measures: true) == "Keep your iPhone on you. It measures the distance by your steps.")
+        #expect(ExercisePageCopy.measuring(treadmill, on: "iPhone", measures: true, byHeart: true)
+            == "Keep your iPhone on you to count your steps. With none, your heart rate moves you.")
         #expect(ExercisePageCopy.measuring(treadmill, on: "iPhone", measures: false) == "Your iPhone times the run. Enter the distance when you finish.")
         #expect(ExercisePageCopy.measuring(swim, on: "iPhone", measures: true) == "Your iPhone times the swim. Enter the distance when you finish.")
         #expect(ExercisePageCopy.measuring(.init(activity: .cycling, isIndoor: false), on: "iPad", measures: false)

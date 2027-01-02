@@ -1,8 +1,9 @@
 import IronroadCore
 import SwiftUI
 
-/// A race by heart rate, going or held (`HeartRace`): the road with its gap in seconds, your heart and its zones, and under them
-/// how far in front you are beside what each of you has averaged. It has no distance anywhere.
+/// A workout run on heart rate, going or held (`HeartRace`): the road or the river, your heart and its zones, and under them your
+/// average. In a race the gap in seconds stands on the road, and how far in front you are and its average beside yours. It has no
+/// distance anywhere.
 struct HeartRaceScreen: View {
     let read: (Date) -> RunReading
     let actions: RunActions
@@ -68,13 +69,13 @@ struct HeartRaceScreen: View {
     }
 
     private func figures(_ race: HeartRace, _ reading: RunReading) -> some View {
-        let needs = race.winsAt(reading.body.clock.raceSeconds(at: reading.now)), gap = race.gapSeconds
+        let needs = race.winsAt(reading.body.clock.raceSeconds(at: reading.now)), gap = race.gapSeconds, its = race.itsAverage
         // Green is a win as it stands, and amber is behind. Between them it is a tie, which is the ghost's.
         let colour = gap >= needs ? IronroadStyle.progress : gap <= -1 ? IronroadStyle.lagging : IronroadStyle.cream
         return HStack(alignment: .top, spacing: 0) {
-            figure(race.isHeard ? HeartWords.gap(gap) : " ", HeartWords.win(at: needs), colour, "train.run.heart-race.gap")
+            if its != nil { figure(race.isHeard ? HeartWords.gap(gap) : " ", HeartWords.win(at: needs), colour, "train.run.heart-race.gap") }
             figure(race.yourAverage.map(whole) ?? " ", HeartWords.yourAverage, IronroadStyle.cream, "train.run.heart-race.yours")
-            figure(whole(race.itsAverage), HeartWords.itsAverage, IronroadStyle.cream, "train.run.heart-race.its")
+            if let its { figure(whole(its), HeartWords.itsAverage, IronroadStyle.cream, "train.run.heart-race.its") }
         }
     }
 

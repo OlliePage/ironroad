@@ -56,7 +56,7 @@ extension WorkoutRecordingKind {
     public var countsSteps: Bool { isIndoor && [.running, .walking].contains(activity) }
 
     /// Whether every heart-rate reading of it is kept on the iPhone (`HeartTraceFiles`): where a machine may say nothing of how far it was.
-    public var keepsHeart: Bool { isIndoor && [.cycling, .running, .walking].contains(activity) }
+    public var keepsHeart: Bool { isIndoor && [.cycling, .rowing, .running, .walking].contains(activity) }
 
     /// The sort of machine it is done on, which can be joined to say how far (`MachineSession`). Nil for any other.
     public var machine: MachineKind? {

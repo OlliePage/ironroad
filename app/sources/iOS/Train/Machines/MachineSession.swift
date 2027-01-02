@@ -10,7 +10,7 @@ final class MachineSession {
     private(set) var state = MachineLinkState.idle
     private(set) var rows: [NearbyMachines.Row] = []
     private(set) var note: MachineMiss?
-    /// It has looked for ten seconds and found nothing.
+    /// It has looked for ten seconds and found none to offer.
     private(set) var hasFoundNothing = false
     // Neither is watched by a view: they change four times a second, and a page is drawn once.
     /// What the machine last said, all its messages together.
@@ -26,6 +26,8 @@ final class MachineSession {
     /// What the player is about to do, or is doing.
     private(set) var wanted = MachineKind.rowing
 
+    /// Whether a heart can be heard here, which moves the player where no machine does (`HeartRace`).
+    @ObservationIgnored var movesByHeart: () -> Bool = { false }
     @ObservationIgnored private let link: any MachineLink
     @ObservationIgnored private let known: KnownMachines
     @ObservationIgnored private let log: MachineRawLogFile?
@@ -75,12 +77,17 @@ final class MachineSession {
 
     var blockedBy: MachineBlock? { if case .blocked(let block) = state { block } else { nil } }
 
+    /// Those that could be the player's. The list has the others too.
+    var offered: [NearbyMachines.Row] { rows.filter { $0.doubt == nil } }
+
     /// One is near and none is joined, so START asks first (`MachineStartQuestion`).
-    var isOneNear: Bool { if case .looking = state { !rows.isEmpty } else { false } }
+    var isOneNear: Bool { if case .looking = state { !offered.isEmpty } else { false } }
 
     func isPicking(_ id: UUID) -> Bool { machine == id }
 
-    var noteWords: String? { note.map(MachineCopy.words) }
+    var noteWords: String? { note.map { MachineCopy.words($0, byHeart: movesByHeart()) } }
+    /// It has looked and found none to offer, and what moves the player then.
+    var nothingYet: String { MachineCopy.nothingYet(wanted, byHeart: movesByHeart()) }
 
     private var machine: UUID? {
         switch state {
@@ -138,11 +145,12 @@ final class MachineSession {
         }
     }
 
-    /// Those in the list. Nil with none.
+    /// Of those that could be the player's. Nil with none.
     var foundWords: String? {
-        guard let first = rows.first else { return nil }
+        let offered = self.offered
+        guard let first = offered.first else { return nil }
         let name = [first.title, first.digits].compactMap { $0 }.joined(separator: " ")
-        return first.isKnown ? MachineCopy.nearAgain(name) : rows.count == 1 ? MachineCopy.near(name) : MachineCopy.near(rows.count)
+        return first.isKnown ? MachineCopy.nearAgain(name) : offered.count == 1 ? MachineCopy.near(name) : MachineCopy.near(offered.count)
     }
 
     func pick(_ id: UUID) {
@@ -209,7 +217,7 @@ final class MachineSession {
             merger = MachineMerger()
             note = nil
         case (.joining, .looking):
-            note = why
+            note = why == .noAnswer && picked?.doubt == .isFar ? .noAnswerFromAfar : why
             return true
         case (.joining, .blocked): return true
         case (.joined, .reconnecting): sayLost()
@@ -234,14 +242,16 @@ final class MachineSession {
     private func hear(_ machine: HeardMachine) {
         // Concept2 makes no treadmill.
         if wanted == .running, machine.isConcept2 || machine.name?.hasPrefix("PM5") == true { return }
-        nearby.heard(id: machine.id, name: machine.name, isConcept2: machine.isConcept2, signal: machine.signal, at: clock())
+        // A Concept2 is asked what it is once it is joined.
+        let isOther = machine.isConcept2 ? nil : machine.kinds.map { !$0.contains(wanted) }
+        nearby.heard(id: machine.id, name: machine.name, isConcept2: machine.isConcept2, signal: machine.signal, isOtherSort: isOther, at: clock())
         if rows.isEmpty { list() }
     }
 
     private func list() {
         let near = nearby.rows(known: known.ids(for: wanted), now: clock())
         if near != rows { rows = near }
-        if !rows.isEmpty { hasFoundNothing = false }
+        if !offered.isEmpty { hasFoundNothing = false }
     }
 
     /// Once a second while there is anything to follow.
@@ -268,7 +278,7 @@ final class MachineSession {
         if case .looking(let since) = state {
             list()
             let waited = abs(now.timeIntervalSince(since))
-            hasFoundNothing = rows.isEmpty && waited >= MachineLinkRules.patienceSeconds
+            hasFoundNothing = offered.isEmpty && waited >= MachineLinkRules.patienceSeconds
             if waited >= Self.pagePatience { stopLooking() }
         }
         guard startedAt != nil, let odometer else { return }
