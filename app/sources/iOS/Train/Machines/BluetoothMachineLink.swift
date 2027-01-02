@@ -114,12 +114,15 @@ extension BluetoothMachineLink: @preconcurrency CBCentralManagerDelegate {
     }
 
     func centralManager(_ central: CBCentralManager, didDiscover peripheral: CBPeripheral, advertisementData: [String: Any], rssi: NSNumber) {
-        let services = advertisementData[CBAdvertisementDataServiceUUIDsKey] as? [CBUUID] ?? []
+        let said = advertisementData[CBAdvertisementDataServiceDataKey] as? [CBUUID: Data] ?? [:]
+        // Some name the standard only beside what they say of themselves.
+        let services = (advertisementData[CBAdvertisementDataServiceUUIDsKey] as? [CBUUID] ?? []) + said.keys
         let name = advertisementData[CBAdvertisementDataLocalNameKey] as? String ?? peripheral.name
         // Somebody's earphones are none of our business, and nothing of them is kept.
         guard isMine(peripheral) || heard[peripheral.identifier] != nil || NearbyMachines.belongs(name: name, services: services.map(\.uuidString)) else { return }
         heard[peripheral.identifier] = peripheral
-        onHeard?(HeardMachine(id: peripheral.identifier, name: name, isConcept2: services.contains(where: Name.concept2s.contains), signal: rssi.intValue))
+        onHeard?(HeardMachine(id: peripheral.identifier, name: name, isConcept2: services.contains(where: Name.concept2s.contains), signal: rssi.intValue,
+                              kinds: said[Name.fitness].flatMap { NearbyMachines.kinds(called: [UInt8]($0)) }))
         onInput?(.heard(peripheral.identifier))
     }
 

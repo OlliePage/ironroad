@@ -43,13 +43,21 @@ public enum MachineCopy {
     public static func nothingYet(_ kind: MachineKind) -> String {
         switch kind {
         case .rowing, .skiing: "Nothing yet. Press Menu, then Connect on the machine, and stand next to it."
-        case .cycling, .running: "Nothing yet. If yours does not show, carry on without it and type the distance at the end."
+        case .cycling: "Nothing yet. Many machines, Precor's among them, share nothing with an app. Carry on without one, and type the distance at the end."
+        case .running: "Nothing yet. Many machines, Precor's among them, share nothing with an app. Carry on without one: an iPhone in your pocket counts your steps, or type the distance at the end."
         }
     }
     public static let noAnswer = "That machine did not answer. Close any other app joined to it, and try again."
+    public static let noAnswerFromAfar = "That machine did not answer. It is not right beside you, so it may be somebody else's."
     public static let otherKind = "That machine is for something else."
     public static let noFigures = "That machine does not share its distance. Carry on without one and type it at the end."
     public static let usedBefore = "Used before"
+    public static func words(_ doubt: NearbyMachines.Doubt) -> String {
+        switch doubt {
+        case .isFar: "Further away"
+        case .isOtherSort: "For something else"
+        }
+    }
     public static let carryOn = "Carry on without a machine"
     public static let openSettings = "OPEN SETTINGS"
 
@@ -64,6 +72,7 @@ public enum MachineCopy {
     public static func words(_ miss: MachineMiss) -> String {
         switch miss {
         case .noAnswer: noAnswer
+        case .noAnswerFromAfar: noAnswerFromAfar
         case .otherKind: otherKind
         case .noFigures: noFigures
         }
@@ -72,7 +81,7 @@ public enum MachineCopy {
     public static let all: [String] = {
         let byKind = MachineKind.allCases.flatMap { [joinDetail($0), hint($0), nothingYet($0)] }
         let onThePage = [join, lookingNear, near("Concept2 1610"), near(3), nearAgain("Concept2 1610"), joinAndStart, startWithoutIt, startWithoutOne, joining, joined, reconnecting, already(1_000), fromNothing, countThem, more(640), more(0), leaveOut, somebodyElse, itIsMe]
-        let inTheList = [title, looking, noAnswer, otherKind, noFigures, usedBefore, carryOn, openSettings]
+        let inTheList = [title, looking, noAnswer, noAnswerFromAfar, otherKind, noFigures, usedBefore, words(.isFar), words(.isOtherSort), carryOn, openSettings]
         return byKind + onThePage + inTheList + [MachineBlock.bluetoothOff, .notAllowed, .notSupported].map(words)
     }()
 }

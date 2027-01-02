@@ -21,4 +21,6 @@ struct HeardMachine {
     let isConcept2: Bool
     /// In dBm.
     let signal: Int
+    /// What it says it is, where it does (`NearbyMachines.kinds`).
+    var kinds: Set<MachineKind>?
 }
