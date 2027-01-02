@@ -13,16 +13,78 @@ import UIKit
     /// Whether the line was one of ours.
     @discardableResult
     func open(_ item: UIApplicationShortcutItem) -> Bool {
-        guard item.type == Self.type, let data = item.userInfo?[Self.key] as? Data,
-              let target = try? JSONDecoder().decode(IconShortcut.Target.self, from: data) else { return false }
+        guard let target = Self.target(of: item) else { return false }
         pending = target
         return true
+    }
+
+    static func target(of item: UIApplicationShortcutItem) -> IconShortcut.Target? {
+        guard item.type == type, let data = item.userInfo?[key] as? Data else { return nil }
+        return try? JSONDecoder().decode(IconShortcut.Target.self, from: data)
     }
 
     static func item(_ line: IconShortcut) -> UIApplicationShortcutItem? {
         guard let data = try? JSONEncoder().encode(line.target) else { return nil }
         return UIApplicationShortcutItem(type: type, localizedTitle: line.title, localizedSubtitle: line.subtitle,
                                          icon: .init(systemImageName: line.symbol.rawValue), userInfo: [key: data as NSData])
+    }
+}
+
+/// Puts an event on the icon as its notice arrives. The notice may have started the app, with no window and so no
+/// `IconShortcutsHost`, so this works on the lines that iPhone keeps.
+@MainActor final class IconShortcutWake: ObservableObject {
+    struct Services {
+        /// Nil while nobody is signed in.
+        let player: () -> ReadRequestIdentity?
+        let live: () async throws -> IconShortcuts.Live
+        let hasLift: () -> Bool
+    }
+
+    struct Woken: Equatable { let scope: String, live: IconShortcuts.Live, at: Date }
+
+    static let shared = IconShortcutWake()
+    var services: Services?
+    /// What the last notice brought. It counts until the app's own pages have read something newer.
+    @Published private(set) var woken: Woken?
+    /// Counts the notices that came with the app in front, where the pages need the event too.
+    @Published private(set) var seenInFront = 0
+
+    func eventBegan(isInFront: Bool, now: Date = .now, calendar: Calendar = .current) async -> UIBackgroundFetchResult {
+        if isInFront {
+            seenInFront += 1
+            return .newData
+        }
+        guard let services, let player = services.player() else { return .noData }
+        guard let live = try? await services.live() else { return .failed }
+        // Signed out or changed while the server answered.
+        guard services.player() == player else { return .noData }
+        // Read after the answer: the lines may have changed meanwhile.
+        let kept = (UIApplication.shared.shortcutItems ?? []).compactMap { item in PhoneIconShortcutRouter.target(of: item).map { (item, $0) } }
+        guard let places = IconShortcuts.woken(kept.map(\.1), live: live, hasLift: services.hasLift(), at: now, calendar: calendar) else { return .noData }
+        woken = .init(scope: player.scope, live: live, at: now)
+        UIApplication.shared.shortcutItems = places.compactMap { place in
+            switch place {
+            case .kept(let index): kept[index].0
+            case .new(let line): PhoneIconShortcutRouter.item(line)
+            }
+        }
+        return .newData
+    }
+}
+
+extension IconShortcutWake.Services {
+    init(settings: ConnectionSettings, lifts: LiveWorkoutStore) {
+        self.init(
+            player: { settings.configuration == nil ? nil : .current(settings) },
+            live: {
+                guard let configuration = settings.configuration else { throw SkillsAPIError.notConfigured }
+                let client = SkillsAPIClient(baseURL: configuration.url, readKey: configuration.key)
+                async let skills = client.skills()
+                async let events = client.randomEvents()
+                let hidden = try await PhoneRandomEventPersistence().load(scope: settings.accountScope).dismissedSmithID
+                return try await .init(weekend: skills.bonusWeekend, events: events, hiddenWagerID: hidden)
+            },
+            hasLift: { lifts.workout != nil })
     }
 }
 
@@ -38,12 +100,17 @@ struct IconShortcutsHost: ViewModifier {
     /// When the Log's newest entry ended: the list of what can be raced is read again after it.
     let newestEntry: Date?
     let stakes: IconShortcuts.Stakes
+    /// When the server last said what is live.
+    let stakesReadAt: Date
     /// Closes whatever lies over the pages.
     let clear: () -> Void
     let openTrain: () -> Void
     let openPage: (IconShortcut.Page) async -> Void
+    /// Reads again what is live.
+    let refresh: () async -> Void
 
     @ObservedObject private var router = PhoneIconShortcutRouter.shared
+    @ObservedObject private var wake = IconShortcutWake.shared
     @Environment(\.scenePhase) private var scenePhase
     @Environment(LiveRun.self) private var live: LiveRun?
     @State private var done = Done()
@@ -66,7 +133,8 @@ struct IconShortcutsHost: ViewModifier {
     private var lines: [IconShortcut]? {
         guard let player else { return [] }
         let last = done.scope == player.scope ? done.outings.first { desk.canRace($0.kind) } : nil
-        return IconShortcuts.lines(home: store.home, going: going, last: last, stakes: stakes, now: store.now, calendar: .current)
+        let woken = wake.woken.flatMap { $0.scope == player.scope && $0.at > stakesReadAt ? $0.live : nil }
+        return IconShortcuts.lines(home: store.home, going: going, last: last, stakes: stakes.with(woken), now: store.now, calendar: .current)
     }
 
     /// The tap to answer now.
@@ -81,6 +149,11 @@ struct IconShortcutsHost: ViewModifier {
                 guard let lines = IconShortcuts.publish(new, isFirst: old == new) else { return }
                 UIApplication.shared.shortcutItems = lines.compactMap(PhoneIconShortcutRouter.item)
             }
+            .onChange(of: scenePhase) { _, phase in
+                // A notice may have changed the icon without this. Leaving, what the app knows now goes there.
+                if phase == .background, let lines { UIApplication.shared.shortcutItems = lines.compactMap(PhoneIconShortcutRouter.item) }
+            }
+            .onChange(of: wake.seenInFront) { Task { await refresh() } }
             .onChange(of: ready, initial: true) { _, target in
                 guard let target else { return }
                 router.pending = nil

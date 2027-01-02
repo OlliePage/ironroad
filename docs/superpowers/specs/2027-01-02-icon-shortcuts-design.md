@@ -76,6 +76,17 @@ The pages are the app's own with sample data, from version 60. `1-menu-live-even
 
 iPhone wakes a closed app when it chooses to, and never one the player has swiped away. Then the line comes the next time the app opens.
 
+### What a notice does (part 3, card `sh-icon-wake`)
+
+- The notice of a visitor or a bonus weekend is shown as before. To an iPhone or iPad it also carries Apple's
+  `content-available`. In quiet hours the silent one that goes at once does the same work.
+- The woken app may have no window, so nothing that the pages hold is there. It asks the server what is live (`/skills` and
+  `/events`) and puts that among the lines iPhone kept (`IconShortcuts.woken`). The training lines and a skill to save stay
+  as they were. An event that is over goes.
+- It leaves the icon alone when nobody is signed in, when a run is open, and when the server does not answer.
+- With the app in front its pages read the event instead. The lines are written again each time the app is left.
+- A player who has switched off notices of bonus events, or all of Ironroad's, gets the line when the app is next opened.
+
 ## Order of work
 
 1. **Training lines.** Start, back to an open workout, and race. Works by itself, so it can go out by itself.

@@ -13534,6 +13534,21 @@
       "updated": "2027-01-02"
     },
     {
+      "id": "sh-icon-wake",
+      "area": "shell",
+      "title": "An event wakes the app to say so on its icon",
+      "status": "active",
+      "size": "S",
+      "releaseExemption": "The last part of an addition Ollie asked for on 2 January 2027; the iPhone game does not wait for it.",
+      "summary": "The notice of a visitor or a bonus weekend also wakes the app, so the icon's menu names it before the app is next opened.",
+      "session": "claude/sh-icon-wake — the notice wakes the app, which puts the event among the lines on its icon",
+      "depends": [
+        "sh-icon-live"
+      ],
+      "evidence": [],
+      "updated": "2027-01-02"
+    },
+    {
       "id": "nt-reward-own-screen",
       "area": "outcomes",
       "title": "The loot box is its own screen at the end of a workout result",
