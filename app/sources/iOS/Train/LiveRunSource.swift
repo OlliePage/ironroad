@@ -104,10 +104,11 @@ final class LiveRunSource: RunSource {
         _ = await run.start(aim.kind, target: aim.target, against: ghost, medals: medals, planID: planID)
     }
 
-    func heartsToRace() -> HeartsToRace? { HeartsToRace(run) }
+    var movesByHeart: Bool { run.movesByHeart }
+    func heartsToRace(_ kind: WorkoutRecordingKind) -> HeartsToRace? { HeartsToRace(run, kind) }
 
-    func start(_ aim: RunAim, racing heart: HeartRival, planID: String?) async {
-        _ = await run.start(aim.kind, target: aim.target, heart: heart, planID: planID)
+    func start(_ aim: RunAim, against ghost: Ghost?, medals: [MedalGhost], racing heart: HeartRival, planID: String?) async {
+        _ = await run.start(aim.kind, target: aim.target, against: ghost, medals: medals, heart: heart, planID: planID)
     }
 
     var heartEnd: RaceEnd? {

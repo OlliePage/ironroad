@@ -57,6 +57,7 @@ enum RunRecording {
             timeAlert: LocalRestAlert(request: TimeAlert.request, category: TimeAlert.category), askForAlerts: askForAlerts, timeIsUp: { ring() }, passed: { tap(for: $0) },
             claim: { inbox.claimResult(workoutID: $0) }, release: { inbox.releaseClaim(workoutID: $0) },
             trial: .shared))
+        machine.movesByHeart = { [weak run] in run?.movesByHeart == true }
         current = run
         return run
     }

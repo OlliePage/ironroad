@@ -26,6 +26,8 @@ final class MachineSession {
     /// What the player is about to do, or is doing.
     private(set) var wanted = MachineKind.rowing
 
+    /// Whether a heart can be heard here, which moves the player where no machine does (`HeartRace`).
+    @ObservationIgnored var movesByHeart: () -> Bool = { false }
     @ObservationIgnored private let link: any MachineLink
     @ObservationIgnored private let known: KnownMachines
     @ObservationIgnored private let log: MachineRawLogFile?
@@ -83,7 +85,9 @@ final class MachineSession {
 
     func isPicking(_ id: UUID) -> Bool { machine == id }
 
-    var noteWords: String? { note.map(MachineCopy.words) }
+    var noteWords: String? { note.map { MachineCopy.words($0, byHeart: movesByHeart()) } }
+    /// It has looked and found none to offer, and what moves the player then.
+    var nothingYet: String { MachineCopy.nothingYet(wanted, byHeart: movesByHeart()) }
 
     private var machine: UUID? {
         switch state {

@@ -318,6 +318,11 @@ struct MachineSessionTests {
         gym.session.pick(Self.machine)
         gym.link.onInput?(.failed(Self.machine, why))
         #expect(!gym.session.isHeld && gym.session.note == why)
+        #expect(gym.session.noteWords == MachineCopy.words(why))
+        // Where a heart can be heard, that is what moves the player then.
+        gym.session.movesByHeart = { true }
+        #expect(gym.session.noteWords?.contains("your heart rate moves you") == (why == .noFigures))
+        #expect(gym.session.nothingYet.contains("your heart rate moves you"))
         guard case .looking = gym.session.state else { Issue.record("\(gym.session.state)"); return }
     }
 

@@ -99,9 +99,9 @@ final class LiveRun {
         if let worn, worn.isFresh(at: now) { return worn }
         return distance?.beats ?? worn
     }
-    /// The race by heart rate, ridden beside the run and no part of it (`HeartRace`).
+    /// What the player's heart makes of it, beside the run and no part of it (`HeartRace`). It may have nobody to race.
     private var heartRace: HeartRace?
-    /// The same where it is the race: nothing says how far this ride goes.
+    /// The same where it is what moves the player: nothing says how far this one goes.
     var racingHeart: HeartRace? { distance == nil || signal == .notShared || signal == .refused ? heartRace : nil }
     /// How that ended, from Finish until the finish is left. Nil where it was no race.
     var heartResult: RaceResult? {
@@ -234,28 +234,54 @@ final class LiveRun {
         if body?.figures == nil { await readFigures() }
     }
 
-    /// The race by heart rate, made again from the readings of both. One that cannot be is over, and nobody won.
+    /// What moves the player by heart, made again from the readings. So is the one they race. A race that cannot be is over, nobody
+    /// won it, and their own heart goes on moving them.
     private func takeUpHeart(_ taken: RunBody) async {
-        guard let rider = taken.heartRider, let hearts = services.hearts else { return }
-        let asked = scope
-        let trace = switch rider.place {
+        guard taken.metres == nil, let hearts = services.hearts else { return }
+        let asked = scope, rider = taken.heartRider
+        let trace = switch rider?.place {
         case .kept(let runID): hearts.trace(ofRun: runID, scope: asked)
         case .health(let id): await services.olderHeart(id)
+        case nil: HeartTrace?.none
         }
-        guard asked == scope, let now = body, now.runID == taken.runID, now.heartRider == rider, heartRace == nil else { return }
-        guard var race = trace.flatMap({ race(with: HeartRival(rider: rider, trace: $0), now.kind, now.plannedSeconds) }) else { return leaveHeartRace() }
+        guard asked == scope, let now = body, now.runID == taken.runID, now.metres == nil, now.heartRider == rider, heartRace == nil else { return }
+        let rival = rider.flatMap { rider in trace.map { HeartRival(rider: rider, trace: $0) } }
+        guard var race = self.race(with: rival, now.kind, now.plannedSeconds) else { return leaveHeartRace() }
+        if race.rider != rider {
+            body?.heartRider = nil
+            write()
+        }
         race.take(hearts.readings(of: now.runID, scope: asked))
         race.move(now.clock, at: now.end(at: self.now))
         heartRace = race
     }
 
-    private func race(with rival: HeartRival, _ kind: WorkoutRecordingKind, _ plannedSeconds: Double?) -> HeartRace? {
+    /// With nobody, or somebody who cannot be raced, it is the player alone.
+    private func race(with rival: HeartRival?, _ kind: WorkoutRecordingKind, _ plannedSeconds: Double?) -> HeartRace? {
         guard kind.racesHeart, services.hearts != nil, let reference = services.heartReference() else { return nil }
-        return HeartRace(against: rival, reference: reference, constants: ScoringVersion.current.cardio, activity: kind.activity,
-                         plannedSeconds: plannedSeconds)
+        let constants = ScoringVersion.current.cardio
+        return rival.flatMap { HeartRace(against: $0, reference: reference, constants: constants, activity: kind.activity, plannedSeconds: plannedSeconds) }
+            ?? HeartRace(alone: kind.activity, reference: reference, constants: constants)
     }
 
-    /// It is an ordinary ride from here on: how far it goes is known after all, or no heart was heard.
+    /// A heart that is first heard after a minute is too late for a race, and moves the player all the same.
+    private func moveByHeart() {
+        guard let body, body.metres == nil, body.heartRider == nil, var race = self.race(with: nil, body.kind, nil) else { return }
+        race.take(services.hearts?.readings(of: body.runID, scope: scope) ?? [])
+        heartRace = race
+    }
+
+    /// The iPhone has counted no step in five minutes, which is as long as a race by heart takes to count. From here it is by
+    /// heart to the end: a few steps to the door with the iPhone in hand are no measure of it.
+    private func stayByHeart(at now: Date) {
+        guard signal == .refused, let body, body.metres == nil, heartRace?.isHeard == true,
+              body.clock.raceSeconds(at: now) >= HeartTrace.leastSeconds else { return }
+        distance?.stop()
+        (distance, signal) = (nil, nil)
+        goWithout()
+    }
+
+    /// It is an ordinary workout from here on: how far it goes is known after all, or no heart was heard.
     private func leaveHeartRace() {
         guard heartRace != nil || body?.heartRider != nil else { return }
         heartRace = nil
@@ -329,7 +355,7 @@ final class LiveRun {
     // MARK: - Running
 
     /// START. False when a workout is going already, which is brought forward instead. `heart` is whose heart to race
-    /// where nothing says how far.
+    /// where nothing says how far. With nobody's the player's own still moves them there.
     func start(_ kind: WorkoutRecordingKind, target: WorkoutTarget, against ghost: Ghost? = nil, medals: [MedalGhost] = [], heart: HeartRival? = nil,
                planID: String? = nil, stretches: StretchSession? = nil, watchOffer: UUID? = nil) async -> Bool {
         guard services.canRecord, body == nil, !isStarting else { return false }
@@ -373,7 +399,8 @@ final class LiveRun {
                                      medals: distance == nil ? [] : medals)
         }
         started.requiresRivalMeeting = true
-        heartRace = heart.flatMap { race(with: $0, kind, started.plannedSeconds) }
+        // From START, for an iPhone that counts no steps or a machine that shares nothing after all. There is then no jump.
+        heartRace = race(with: heart, kind, started.plannedSeconds)
         started.heartRider = heartRace?.rider
         body = started
         #if os(iOS)
@@ -427,7 +454,9 @@ final class LiveRun {
     /// After the app was closed.
     private func listenAgain(_ body: RunBody) {
         if let machine = body.machine, let kind = body.kind.machine { services.rejoin(machine, kind) }
-        listen(to: source(body.kind, body.runID))
+        // One that went on by its heart counts no steps any more.
+        let isByHeart = body.kind.countsSteps && body.distanceSource == .typed && body.machine == nil
+        listen(to: isByHeart ? nil : source(body.kind, body.runID))
         // A machine that was joined is on its way back, and the race waits for it.
         if body.machine != nil, distance != nil { signal = .lost }
     }
@@ -466,7 +495,8 @@ final class LiveRun {
     }
 
     private func hear(_ reading: DistanceReading) {
-        guard body != nil, !isFinishing else { return }
+        // One that was on its way when the workout went on without it comes too late.
+        guard body != nil, distance != nil, !isFinishing else { return }
         if signal != reading.signal {
             signal = reading.signal
             note(.signal(.init(rawValue: reading.signal.rawValue) ?? .lost), at: reading.at)
@@ -550,7 +580,7 @@ final class LiveRun {
         // What a machine says of a heart never comes here, and is not kept.
         if let body, body.kind.keepsHeart, !isFinishing {
             services.hearts?.add(.init(reading, startedAt: body.clock.startedAt), to: body.runID, scope: scope)
-            heartRace?.hear(reading, startedAt: body.clock.startedAt)
+            if heartRace == nil { moveByHeart() } else { heartRace?.hear(reading, startedAt: body.clock.startedAt) }
         }
     }
 
@@ -577,6 +607,7 @@ final class LiveRun {
         sayTheTimeIsUp(after: next.clock.activeSeconds(at: now))
         if turned { theHoldTurned() }
         if next.clock.activeSeconds(at: now) - writtenAt >= 10 { write() }
+        stayByHeart(at: now)
         let turn = moveHeart(at: now) ?? body?.race?.turn(since: next.race)
         if let turn { services.passed(turn) }
         moved?(turn == .youPassed ? .tookTheLead : turn == .itPassed ? .lostTheLead : passed.isEmpty ? .tick : .turned)
@@ -694,6 +725,9 @@ final class LiveRun {
 
     /// Whether a zone can be told at all.
     var knowsZones: Bool { services.heartReference() != nil }
+
+    /// Whether a heart moves the player on a gym machine that says nothing of how far. This device has to keep the readings for it.
+    var movesByHeart: Bool { services.hearts != nil && services.heartReference() != nil }
 
     /// The zone the heart is in now, 1 to 5. Nil with no fresh reading.
     var heartZone: Int? { body.flatMap { zone($0, at: now) } }

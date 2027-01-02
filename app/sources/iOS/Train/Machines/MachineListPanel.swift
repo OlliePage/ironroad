@@ -57,9 +57,9 @@ struct MachineListPanel: View {
                 .accessibilityIdentifier("train.machines.settings")
             }
         } else if session.rows.isEmpty {
-            line(session.hasFoundNothing ? MachineCopy.nothingYet(session.wanted) : MachineCopy.looking, IronroadStyle.cream, id: "train.machines.looking")
+            line(session.hasFoundNothing ? session.nothingYet : MachineCopy.looking, IronroadStyle.cream, id: "train.machines.looking")
         } else {
-            MachineRows(session: session, rows: session.rows, below: session.hasFoundNothing ? MachineCopy.nothingYet(session.wanted) : nil)
+            MachineRows(session: session, rows: session.rows, below: session.hasFoundNothing ? session.nothingYet : nil)
                 .frame(maxHeight: isCard ? .infinity : 280)
         }
     }
