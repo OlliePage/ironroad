@@ -2,6 +2,12 @@
   "version": 1,
   "releases": [
     {
+      "date": "2027-01-02",
+      "notes": [
+        "Rook keeps his own shirt and belt as he equips his first items in Friends."
+      ]
+    },
+    {
       "date": "2027-01-01",
       "label": "Version 78",
       "notes": [

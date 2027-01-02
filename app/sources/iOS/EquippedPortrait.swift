@@ -98,6 +98,8 @@ struct EquippedPortraitArt {
     struct Fit: Decodable {
         let layer: Layer
         let over: Layer?
+        var cuff: Int? = nil
+        var ankle: Layer? = nil
     }
 
     struct Item: Decodable {
@@ -174,7 +176,7 @@ struct EquippedPortraitArt {
                 weapon = layer
             } else if showGear && (outfit == nil || !OutfitLadder.slots.contains(slot)) {
                 guard let fit = item.fits[subject.figure] else { return nil }
-                if let layer = accessories[(two ? "two-" : "one-") + id.rawValue], outfit != nil {
+                if let layer = accessories[(two ? "two-" : "one-") + id.rawValue], outfit != nil || subject.build == nil {
                     fits[slot] = Fit(layer: layer, over: nil)
                 } else {
                     fits[slot] = fit
@@ -238,7 +240,7 @@ struct EquippedPortraitArt {
 
         let sash = worn[.cape] == "ironbelly_sash"
         guard sash || draw(fits[.cape]?.layer) else { return nil }
-        let bookInHand = outfit != nil && worn[.shield] == "book_of_the_dead"
+        let bookInHand = (outfit != nil || subject.build == nil) && worn[.shield] == "book_of_the_dead"
         if bookInHand, !draw(fits[.shield]?.layer) { return nil }
         if let outfit {
             for (index, layer) in outfit.layers.enumerated() {
@@ -256,10 +258,15 @@ struct EquippedPortraitArt {
             canvas.saveGState()
             // A short kilt reveals the calves. Full breeches hide both the
             // linen wrap and the legs. Preserve the toes for open sandals.
-            let bottom = worn[.feet] == nil ? 1536 : 1420
+            let shoes = fits[.feet]
+            let low = shoes?.ankle != nil
+            let short = ["leather_leggings", "fellrunners_breeches", "heather_kilt"].contains(worn[.legs]?.rawValue ?? "")
+            let footwear = low && !short && worn[.legs] != nil ? shoes?.ankle : shoes?.layer
+            let bottom = shoes == nil ? 1536 : (low ? 1230 : 1420)
             if let legs = worn[.legs] {
-                canvas.addRect(rect(0, 0, 1024, 601))
-                if legs.rawValue.hasSuffix("_skirt") {
+                // Rook's trousers include his own belt and its shadow.
+                canvas.addRect(rect(0, 0, 1024, subject.build == nil ? 621 : 601))
+                if !low && legs.rawValue.hasSuffix("_skirt") {
                     // Both robes rise at the sides. Follow the splayed stance
                     // under the folds so the ankles meet the fabric on each side.
                     let centre = subject.figure.hasPrefix("two-") ? 398 : 497
@@ -272,9 +279,10 @@ struct EquippedPortraitArt {
                     ])
                     canvas.closePath()
                 } else {
-                    let short = ["leather_leggings", "fellrunners_breeches", "heather_kilt"].contains(legs.rawValue)
-                    let hem = short ? 1116 : 1380
-                    canvas.addRect(rect(0, hem, 1024, bottom - hem))
+                    // Rook's wide stance needs both knees behind the folds of the kilt.
+                    let knee = subject.build != nil ? 1116 : (legs == "heather_kilt" ? 1010 : 1072)
+                    let hem = short ? knee : 1380
+                    if bottom > hem { canvas.addRect(rect(0, hem, 1024, bottom - hem)) }
                 }
                 canvas.clip()
             } else {
@@ -285,7 +293,8 @@ struct EquippedPortraitArt {
                 // through the opening and the shoulders under the collar.
                 let centre = subject.figure.hasPrefix("two-") ? 375 : 505
                 canvas.addRect(rect(0, 214, 1024, 1322))
-                canvas.addRect(rect(centre - 78, 71, 156, 143))
+                // Rook's fitted head includes his face and the lining.
+                if subject.build != nil { canvas.addRect(rect(centre - 78, 71, 156, 143)) }
                 canvas.clip()
             }
             guard draw(pose.base) else { return nil }
@@ -295,7 +304,22 @@ struct EquippedPortraitArt {
                 soften(rect(centre - 116, 385, 232, 226), opacity: 0.42 - body.growth(.core) * 0.75)
             }
             canvas.restoreGState()
-            guard draw(fits[.legs]?.layer), draw(fits[.feet]?.layer), draw(fits[.body]?.layer),
+            let robe = subject.build == nil && worn[.legs]?.rawValue.hasSuffix("_skirt") == true
+            // Long hems overlap both the stocking and the shoe. Tuck
+            // trousers inside tall boots at each painting's own cuff.
+            if robe || low, !draw(footwear) { return nil }
+            canvas.saveGState()
+            if low && !robe {
+                canvas.addRect(rect(0, 0, 400, two ? 1360 : 1394))
+                canvas.addRect(rect(400, 0, 624, 1394))
+                canvas.clip()
+            } else if !robe, let cuff = shoes?.cuff {
+                canvas.clip(to: rect(0, 0, 1024, cuff))
+            }
+            guard draw(fits[.legs]?.layer) else { return nil }
+            canvas.restoreGState()
+            if !robe && !low, !draw(footwear) { return nil }
+            guard draw(fits[.body]?.layer),
                   !sash || draw(fits[.cape]?.layer), draw(fits[.neck]?.layer), draw(fits[.head]?.layer),
                   draw(pose.forearm) else { return nil }
         }

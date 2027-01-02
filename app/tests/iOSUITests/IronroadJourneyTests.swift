@@ -971,6 +971,19 @@ final class IronroadJourneyTests: XCTestCase {
         tap("phone.wiki.back")
         tap("phone.panel.back")
         see(Self.settings)
+
+        // The first item changes the portrait path even if it is only a ring.
+        for (sample, slot, name) in [("first-find", "ring", "Lotus Ring"),
+                                     ("barbell", "weapon", "Ironbound Barbell")] {
+            open("--ironroad-ui-smoke", "--ironroad-open=friends/rival/\(sample)")
+            tapInView("phone.friends.player.-2")
+            tap("friends.profile.gear")
+            see("friends.gear.avatar")
+            portrait("rival-\(sample)")
+            tap("friends.gear.equipment")
+            tap("friends.rival.gear.\(slot)")
+            seeWords(name)
+        }
     }
 
     /// Every tab, a den, Settings and a turn of a fight.

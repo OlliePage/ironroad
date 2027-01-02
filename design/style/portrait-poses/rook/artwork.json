@@ -1,0 +1,20 @@
+{
+  "one": {
+    "tool": "OpenAI ImageGen",
+    "sha256": "9fd54dad6c22b2d6fdc95f586eafd48a04423f56a1d4ce2d73b3e6649c90bac1",
+    "transparent_background": true,
+    "references": {
+      "design/style/portrait-poses/rest-base.png": "825f59f51b54bfd9e525d4758ac57ff8b2b344875f2e1040a625b8633306a63e",
+      "app/sources/Shared/SkillAssets.xcassets/RookFront.imageset/RookFront.png": "c34df5ff2da5cce2e7916aa28537f6028efcdc441f06443dae4da54e874db6ec"
+    }
+  },
+  "two": {
+    "tool": "OpenAI ImageGen",
+    "sha256": "508835b39a96dccc539e70327ab12ff72f13180b14e01c174e307d433111e1b0",
+    "transparent_background": true,
+    "references": {
+      "design/style/portrait-poses/grip-base.png": "d5b76d5b5270a26a7396077aeff50ce9991aff03764aa0566df1537acac446e8",
+      "app/sources/Shared/SkillAssets.xcassets/RookFront.imageset/RookFront.png": "c34df5ff2da5cce2e7916aa28537f6028efcdc441f06443dae4da54e874db6ec"
+    }
+  }
+}
