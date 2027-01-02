@@ -16,9 +16,9 @@
       "report": "docs/roadmap/2026-09-09-active-work-audit.md"
     },
     "release": {
-      "label": "Version 78.2, TestFlight build 3702",
-      "commit": "e63b0557d / 1049facef",
-      "date": "2027-01-01"
+      "label": "Version 78.3, TestFlight build 3703",
+      "commit": "3726d3f8a / 1049facef",
+      "date": "2027-01-02"
     }
   },
   "statuses": [
@@ -14142,7 +14142,7 @@
       "id": "ch-rook-fittings",
       "area": "character",
       "title": "Draw Rook in his own clothes for both grips",
-      "status": "merged",
+      "status": "live",
       "size": "M",
       "summary": "Replace cut-out arms and spliced belts for partial outfits with complete dressed poses. Check the rival after a find.",
       "depends": [
