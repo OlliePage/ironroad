@@ -14160,7 +14160,7 @@
       "id": "ch-rook-parity",
       "area": "character",
       "title": "Give Rook the same start and growth as a player",
-      "status": "branch",
+      "status": "active",
       "size": "L",
       "summary": "Start barefoot in linen and show Rook’s own training and equipped gear wherever his body appears.",
       "depends": [
@@ -14171,7 +14171,8 @@
         "docs/art/2027-01-02-rook-parity.md"
       ],
       "updated": "2027-01-02",
-      "branch": "Codex/ch-rook-parity"
+      "branch": "Codex/ch-rook-parity",
+      "session": "Codex/ch-rook-parity — Keep optional medal runners aligned at a tie with Rook on the same road."
     },
     {
       "id": "ch-rounded-v4-source-preservation",
