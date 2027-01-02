@@ -14009,7 +14009,7 @@
       ],
       "updated": "2027-01-02",
       "branch": "claude/sh-welcome-gate-line",
-      "session": "claude/sh-welcome-gate-line — written; waits for one compile and one look on a simulator"
+      "session": "claude/sh-welcome-gate-line — written, and the closing page now comes to every new player; waits for one compile and one look on a simulator"
     },
     {
       "id": "sh-first-run-truth-core",
