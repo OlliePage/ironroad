@@ -4536,7 +4536,7 @@
       "id": "pl-privacy-policy",
       "area": "platform",
       "title": "Privacy policy and distribution",
-      "status": "active",
+      "status": "branch",
       "size": "S",
       "summary": "The app has a Privacy page, in Settings and before Sign in with Apple: what Ironroad keeps, what others with an account see, what comes from Apple Health and Hevy, and how to delete one kind or everything. A test names every table that holds something of a player's, with the line that covers it. The audit, the draft policy and the privacy labels are done. Left for Ollie: host the policy, sign Fly.io's data agreement, answer Apple's privacy questions and collect each friend's written yes. Decision 26.",
       "depends": [
@@ -4546,11 +4546,11 @@
       "evidence": [
         "docs/product/2026-12-22-privacy-audit.md",
         "docs/product/2026-12-22-privacy-policy.md",
-        "game/tests/IronroadQATests/PrivacyPageTests.swift"
+        "game/tests/IronroadQATests/PrivacyPageTests.swift",
+        "tools/roadmap/tests/test_privacy_page.py"
       ],
       "updated": "2027-01-02",
-      "branch": "claude/pl-privacy-policy-page",
-      "session": "claude/pl-privacy-policy-page — The whole policy on a public page, and the app's link to it"
+      "branch": "claude/pl-privacy-policy-page"
     },
     {
       "id": "pl-dev-server",
