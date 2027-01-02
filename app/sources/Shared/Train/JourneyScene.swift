@@ -299,7 +299,10 @@ struct JourneyScene: View {
             let clear = max(0, max(behind - instant.you, instant.you - ahead))
             let room = min(margin, right - margin) * 0.5 * tanh(clear / 3)
             let middle = min(right - room, max(margin + room, frame.yourMiddle + spread))
-            return middle + room * tanh((metres - (ahead + behind) / 2) / 1.5)
+            // A medal can be level with the player even when both other
+            // runners are well behind. Leave its crossing at the player.
+            let separation = room * tanh((metres - (ahead + behind) / 2) / 1.5)
+            return middle + separation * tanh(abs(gap) * 1.5)
         }
         return min(right, max(margin, frame.yourMiddle + spread))
     }
