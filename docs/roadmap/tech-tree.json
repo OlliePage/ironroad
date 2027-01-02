@@ -13467,17 +13467,19 @@
       "id": "sh-icon-shortcuts",
       "area": "shell",
       "title": "Shortcuts on the app's icon",
-      "status": "active",
+      "status": "branch",
       "size": "M",
       "releaseExemption": "An addition Ollie asked for on 2 January 2027; the iPhone game does not wait for it.",
       "summary": "Hold down Ironroad's icon to start today's workout, race the last outing, save a skill about to drop or answer a visitor. The lines change with the day.",
-      "session": "claude/sh-icon-shortcuts — building the training lines",
       "depends": [
         "sh-train-host",
         "sh-fading-home"
       ],
-      "evidence": [],
-      "updated": "2027-01-02"
+      "evidence": [
+        "game/tests/IronroadAppOrchestrationTests/IconShortcutsTests.swift"
+      ],
+      "updated": "2027-01-02",
+      "branch": "claude/sh-icon-shortcuts"
     },
     {
       "id": "nt-reward-own-screen",
